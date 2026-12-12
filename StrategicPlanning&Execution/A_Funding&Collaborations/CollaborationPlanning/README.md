@@ -93,6 +93,8 @@ Set the mailbox in Admin > Email (Titan: `smtp.titan.email`, port 465). The pass
 (shinyapps.io > Settings > Variables) or is pasted in Admin for the running app only. It is never written to the Sheet or BigQuery.
 
 ## Version history
+- 0.10.0: Team up > My profile (overview, skills with levels, interests in startups, funding, learning, work development, research and client work, availability, mentoring, visibility; every field editable; each save copied to Google Drive as Profiles/<email>.json and .html) and Team up > Profiles directory (filter by area, skill, way to collaborate or time; owner can copy all to Drive or bring newer copies back). Partner match now uses profiles. New table `profiles` only.
+- 0.9.0: notification bell and Home > My alerts (daily deadline, check-at-source, saved-search and task alerts, by email too); Write > Answer library with Past answers in Section drafts; Team up > Partner documents (uploads to Google Drive, ticks off what is owed); Learn > Pipeline forecast with monthly snapshots. New tables only; existing tables unchanged.
 - 0.8.0: How to use this app (top of Discover); General collaboration ideas (commercial ideas with notes to build on them); preloaded examples: two open Innovate UK BridgeAI AI competitions, three ideas, one shared analysis.
 - 0.7.0: Usage analytics (owner); analytics and a copy of every table saved to Google Drive (daily when the owner signs in, or by button); ali.jboloori@gmail.com registered as a member (CP_SEED_MEMBERS).
 - 0.6.1: app.R always loads its own global.R, so running it after another version in the same R session no longer uses old code.

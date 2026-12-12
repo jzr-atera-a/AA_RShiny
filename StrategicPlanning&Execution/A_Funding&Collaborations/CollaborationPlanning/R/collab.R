@@ -135,6 +135,10 @@ create_decision <- function(title, context, options, user, programme_id = "", dr
     decided_by = "", decided_at = "", created_by = user, created_at = now_ts(), updated_at = now_ts(),
     kind = kind, tree_inputs = tree_inputs, stringsAsFactors = FALSE), user = user)
   store_append("decision_options", opts, user = user, log = FALSE)
+  # everyone who should weigh in hears about it (the contributors, else the whole team)
+  who <- c(split_emails(contributors), driver, approver); if (!length(split_emails(contributors))) who <- c(who, team_emails())
+  tryCatch(notify(who, "decision", paste("Your view is needed:", title), paste("Weigh in by", decision_deadline()), "decide", "decisions", did, skip = user),
+           error = function(e) log_debug("[Notify] ", safe_error_text(e)))
   did
 }
 

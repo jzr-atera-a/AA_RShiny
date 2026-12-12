@@ -68,6 +68,7 @@ section_drafts_server <- function(id, ctx) {
           div(class = "btn-row",
             tags$button(class = "btn btn-ghost sm", onclick = js_click(ns("draft"), n), icon("robot"), " Draft with Claude"),
             tags$button(class = "btn btn-brand sm", onclick = js_click(ns("save_q"), n), "Save"),
+            tags$button(class = "btn btn-ghost sm", onclick = js_click(ns("past"), n), icon("book-open"), " Past answers"),
             if (nzchar(v %||% "") && !is.na(v)) span(class = "small muted", "Version ", v)))
       }))
     })
@@ -115,12 +116,37 @@ section_drafts_server <- function(id, ctx) {
         "\nWHAT WE KNOW ABOUT THE BID:\n", bid_context(), "\n\n",
         if (nzchar(trimws(cur))) paste0("CURRENT DRAFT (improve it, keep facts that are right):\n", cur, "\n\n"),
         "Write only the answer text. Plain British English, specific, no headings unless the question asks for them. ",
-        "Do not invent numbers, names or results that are not given above; write [to confirm] where a fact is missing.")
+        "Do not invent numbers, names or results that are not given above; write [to confirm] where a fact is missing.",
+        { pa <- similar_answers(qi$question, n = 4); pa <- utils::head(pa[pa$result == "won", , drop = FALSE], 2)
+          if (nrow(pa)) paste0("\n\nOUR PAST WINNING ANSWERS TO SIMILAR QUESTIONS (reuse the wording and evidence that fit this bid; do not copy blindly):\n",
+                               paste(sprintf("[%s, %s] %s", pa$funder, pa$question, substr(pa$text, 1, 2500)), collapse = "\n---\n")) else "" })
       res <- withProgress(message = paste("Drafting answer", n, "..."), tryCatch(claude_call(prompt, max_tokens = 3000)$text,
                           error = function(e) structure(safe_error_text(e), class = "err")))
       if (inherits(res, "err")) return(showNotification(res, type = "error", duration = 10))
       updateTextAreaInput(session, key(n), value = res)
       showNotification(sprintf("Draft ready (%d words). Check it, then Save.", word_count(res)), type = "message")
+    })
+
+    # ---- past answers from the answer library ----
+    observeEvent(input$past, {
+      n <- input$past; q <- qs(); qi <- q[q$question_no == n, , drop = FALSE]; req(nrow(qi) > 0)
+      pa <- similar_answers(qi$question, n = 5)
+      showModal(modalDialog(title = paste("Past answers similar to question", n), size = "l", easyClose = TRUE,
+        if (!nrow(pa)) p("No similar answers yet. Answers are added to the library when a bid's result is recorded, or by hand in Write > Answer library.")
+        else lapply(seq_len(nrow(pa)), function(i) div(class = "res-card",
+          div(class = "small muted", span(class = paste("pill", switch(pa$result[i], won = "pill-ok", lost = "pill-bad", "pill-off")), pa$result[i]), " ",
+              pa$funder[i], " - ", pa$question[i], " - ", pa$words[i], " words - used ", pa$reuse_count[i], " time(s)"),
+          div(style = "white-space:pre-wrap;font-size:.86rem;max-height:180px;overflow:auto", pa$text[i]),
+          tags$button(class = "btn btn-ghost sm", onclick = js_click(ns("insert"), list(q = n, id = pa$snippet_id[i])), icon("plus"), " Add to my answer"))),
+        footer = modalButton("Close")))
+    })
+    observeEvent(input$insert, {
+      v <- input$insert; lib <- latest_library(); r <- lib[lib$snippet_id == v$id, , drop = FALSE]; req(nrow(r) > 0)
+      cur <- input[[key(v$q)]] %||% ""
+      updateTextAreaInput(session, key(v$q), value = if (nzchar(trimws(cur))) paste(cur, r$text, sep = "\n\n") else r$text)
+      r$reuse_count <- as.character(num(r$reuse_count) + 1); r$updated_at <- now_ts()
+      store_append("answer_library", r[, SCHEMAS$answer_library], user = ctx$user(), log = FALSE)
+      removeModal(); showNotification("Added to your answer. Edit it to fit this bid, then Save.", type = "message")
     })
 
     export_rows <- function() {

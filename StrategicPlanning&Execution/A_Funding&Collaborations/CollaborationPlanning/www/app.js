@@ -47,3 +47,10 @@ $(document).on('shown.bs.tab', '.tabs-wrap a[data-bs-toggle="tab"], .tabs-wrap a
   var sub = $(e.target).attr('data-value');
   if (group && sub) cpMarkActive(group, sub);
 });
+
+// notifications panel under the bell
+function cpToggleBell() { var p = document.getElementById('cp-bell-panel'); if (p) p.classList.toggle('open'); }
+document.addEventListener('click', function (e) {
+  var p = document.getElementById('cp-bell-panel');
+  if (p && p.classList.contains('open') && !e.target.closest('.bell-wrap')) p.classList.remove('open');
+});

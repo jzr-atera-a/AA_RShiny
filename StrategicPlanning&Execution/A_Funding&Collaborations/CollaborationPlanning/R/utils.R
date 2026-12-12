@@ -52,7 +52,8 @@ conform <- function(df, tab) {
 # Latest row per key wins (append-only tables such as settings and priorities)
 latest_by <- function(df, keys, time_col = "updated_at") {
   if (!nrow(df)) return(df)
-  df <- df[order(df[[time_col]]), , drop = FALSE]
+  # stable order: rows saved at the same moment keep the order they were written in
+  if (time_col %in% names(df)) df <- df[order(df[[time_col]], method = "radix"), , drop = FALSE]
   k <- do.call(paste, c(df[keys], sep = "\r"))
   df[!duplicated(k, fromLast = TRUE), , drop = FALSE]
 }
@@ -84,6 +85,13 @@ status_pill <- function(ok, yes = "Connected", no = "Not set up") {
 }
 
 example_badge <- function() span(class = "pill pill-example", "Example")
+
+# "YYYY-MM-DD HH:MM:SS" (or a date) -> POSIXct, or NA for empty or unreadable text (as.POSIXct("") is an error, not NA)
+parse_ts <- function(x) {
+  x <- as.character(x %||% "")[1]
+  if (is.na(x) || !nzchar(trimws(x))) return(as.POSIXct(NA))
+  tryCatch(as.POSIXct(x, tz = "", tryFormats = c("%Y-%m-%d %H:%M:%OS", "%Y-%m-%d %H:%M", "%Y-%m-%d")), error = function(e) as.POSIXct(NA))
+}
 
 # ---- optional packages ---------------------------------------------------------------------
 has_pkg <- function(p) requireNamespace(p, quietly = TRUE)

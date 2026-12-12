@@ -152,6 +152,8 @@ collab_ideas_server <- function(id, ctx) {
       if (!nzchar(txt)) return(showNotification("Write the note first.", type = "warning"))
       store_append("collab_notes", data.frame(note_id = new_id("cn"), idea_id = r$idea_id, email = tolower(ctx$user()), note = txt,
                                               created_at = now_ts(), stringsAsFactors = FALSE), user = ctx$user())
+      n <- notes(); notify(c(r$created_by, r$owner_email, n$email[n$idea_id == r$idea_id]), "idea_note", paste("New note on", r$title),
+                           paste0(ctx$user(), ": ", substr(txt, 1, 200)), "discover", "collab_ideas", r$idea_id, skip = ctx$user())
       updateTextAreaInput(session, "note", value = ""); ctx$bump()
     })
     observeEvent(input$set_status, { r <- sel(); req(r, can_edit(r)); r$status <- input$quick_status; r$updated_at <- now_ts()

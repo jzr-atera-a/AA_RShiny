@@ -4,7 +4,7 @@
 
 APP_NAME    <- "Collaboration Planning"
 APP_TAGLINE <- "Choose the right funding, team up, and deliver."
-APP_VERSION <- "0.8.0"
+APP_VERSION <- "0.10.0"
 
 env_or <- function(name, default = "") {
   v <- Sys.getenv(name, "")
@@ -67,7 +67,9 @@ SETTING_DEFAULTS <- list(
   reminder_days    = "7",
   # owner's tab setup (Admin > Tabs and groups), JSON; empty = registry defaults
   tab_config       = "",
-  examples_loaded  = "",          # "1" once the example programmes, ideas and analysis have been loaded
+  examples_loaded  = "",
+  alerts_last_run  = "",          # daily alerts (deadlines, checks due, new matches, tasks due)
+  forecast_last_snapshot = "",    # monthly pipeline snapshot          # "1" once the example programmes, ideas and analysis have been loaded
   # Google Drive copies of the analysis tables (Admin > Google Drive)
   drive_mode       = env_or("CP_DRIVE_MODE", "off"),          # off | api | folder
   drive_folder_id  = env_or("CP_DRIVE_FOLDER_ID", ""),        # api: a folder in a Shared Drive, shared with the service account
@@ -142,6 +144,20 @@ SCHEMAS <- list(
                      "revenue_model", "est_value_gbp", "effort", "status", "next_step", "owner_email", "related_programme_id",
                      "url", "tags", "is_example", "created_by", "created_at", "updated_at", "deleted"),
   collab_notes   = c("note_id", "idea_id", "email", "note", "created_at"),
+  # ---- 0.9.0: alerts, notifications, answer library, partner documents, forecast (new tables only) ----
+  saved_searches = c("search_id", "email", "keywords", "countries", "categories", "active", "created_at", "updated_at"),
+  alert_log      = c("alert_id", "email", "kind", "ref_id", "detail", "sent_at", "channel"),
+  notifications  = c("notif_id", "email", "kind", "title", "detail", "nav_group", "nav_sub", "ref_id", "created_at", "read_at"),
+  answer_library = c("snippet_id", "project_id", "programme_id", "set_id", "question_no", "question", "text", "words", "tags",
+                     "result", "funder", "added_by", "added_at", "reuse_count", "updated_at", "deleted"),
+  documents      = c("doc_id", "programme_id", "email", "doc_type", "file_name", "drive_path", "drive_id", "size_bytes",
+                     "uploaded_by", "uploaded_at", "note", "deleted"),
+  # ---- 0.10.0: collaborator profiles (one row per save, latest per email wins) ----
+  profiles       = c("email", "display_name", "headline", "organisation", "role_title", "location", "bio", "linkedin", "website",
+                     "skills_json", "interests_json", "interest_notes_json", "sectors", "languages", "collaboration_types",
+                     "availability_hours", "available_from", "mentoring", "visibility", "updated_at", "drive_path", "drive_synced_at"),
+  forecast_snapshots = c("snapshot_date", "kind", "ref_id", "title", "stage_status", "value_gbp", "probability_pct",
+                         "expected_gbp", "quarter", "created_by"),
   analyses       = c("analysis_id", "suggestion_id", "title", "instructions", "model", "result_raw", "tables_json",
                      "summary", "country", "category", "topic", "programme", "access_emails", "status", "created_by",
                      "created_at", "updated_at", "drive_id", "drive_path", "drive_synced_at", "deleted")

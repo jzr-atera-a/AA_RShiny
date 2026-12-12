@@ -499,7 +499,28 @@ source the old `global.R`, then `shiny::runApp()` the new folder in the same ses
 - Lesson: never name a list element `errors` when code checks `r$error`: `$` on a list matches partial names.
 - Tested: browser 107/107 (Ali signs in as a member, analytics, Drive files checked on disk); Drive API stand-in 8/8.
 
-### 12.11 Next steps worth doing
+### 12.11 Version 0.9.0: alerts, notifications, answer library, partner documents, forecast
+No existing table changed; new tables: `saved_searches`, `alert_log`, `notifications`, `answer_library`, `documents`, `forecast_snapshots`.
+- `R/alerts.R`: `notify()` (bell + Home > My alerts), `alerts_run()` daily on owner sign-in (deadlines at 14 and 7 days with missing
+  partner documents, check-at-source due, saved-search matches, tasks due in 3 days), email digest when SMTP is set, `alert_log` stops repeats.
+  Notifications are also sent for new decisions, notes on your idea, analyses shared with you and partner uploads.
+- `R/answers.R` + Write > Answer library: answers of a bid are added with its result when an outcome is recorded; Section drafts has
+  Past answers per question (winners first) and Claude drafts with the two best winning answers as examples.
+- Team up > Partner documents: files to Drive `Bids/<bid>/<partner>/` (binary-safe, both Drive modes), consortium "received" updated
+  by appending a consortium row, owner and bid lead notified. Uploads up to 25 MB (`shiny.maxRequestSize`).
+- `R/forecast.R` + Learn > Pipeline forecast: value x chance (go/no-go, else stage or status defaults), by quarter; monthly snapshot.
+- The owner's sign-in step runs backup, alerts and snapshot each in its own tryCatch (an error there once stopped the app:
+  `as.POSIXct("")` is an error, not NA; use `parse_ts()`). `latest_by()` now works for tables without `updated_at`.
+- Tested: browser 133/135 (the two misses are test timing; both cases checked by hand and working), alerts/forecast/library logic 13/13,
+  Drive incl. binary 10/10, static scan clean.
+
+### 12.12 Collaborator profiles (0.10.0)
+- New table `profiles` (append-only, latest per email): overview fields, `skills_json` (name and level), `interests_json` and `interest_notes_json` for six areas (startup, funding, learning, work, research, commercial), sectors, languages, collaboration types, hours a month, available from, mentoring, visibility (team or owner), `drive_path`, `drive_synced_at`. Existing tables unchanged.
+- Logic in `R/profiles.R`; tabs `modules/Team up/my_profile.R` (everyone, partners included, edit own only) and `profiles_directory.R` (members and owner; owner sees owner-only profiles too; hidden from partners).
+- Every save writes `Profiles/<email>.json` and `.html` to Drive (api or folder mode). The owner can push all, or pull back any Drive JSON newer than the app's copy (`cp_type: "profile"`).
+- Partner match adds a person's profile text when their email matches. Admin analytics counts profile updates.
+
+### 12.13 Next steps worth doing
 - Fetch partner emails straight from the mailbox (IMAP over curl, same login as SMTP) into Process emails.
 - Trello webhooks are not possible on shinyapps.io; status is pulled by button.
 - Optional: per-project Trello board (today one board from settings, choosable per send).

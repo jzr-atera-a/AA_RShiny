@@ -165,6 +165,8 @@ analysis_workbench_server <- function(id, ctx) {
         updated_at = now_ts(), drive_id = old$drive_id[1] %||% "", drive_path = old$drive_path[1] %||% "",
         drive_synced_at = old$drive_synced_at[1] %||% "", deleted = "FALSE", stringsAsFactors = FALSE)
       store_append("analyses", row, user = ctx$user())
+      if (!nrow(old)) notify(access, "analysis", paste("Analysis ready:", row$title), "Open it in Suggestions > Analysis library.",
+                             "suggest", "analysis_library", row$analysis_id, skip = ctx$user())
       if (s$status != "analysed") { s$status <- "analysed"; s$updated_at <- now_ts(); store_append("suggestions", s, user = ctx$user()) }
       # keep what was typed when the form is drawn again
       parsed(modifyList(p, list(title = row$title, summary = row$summary, access = access,

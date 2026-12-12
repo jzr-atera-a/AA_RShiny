@@ -49,7 +49,8 @@ outcomes_server <- function(id, ctx) {
         m <- move_programme_stage(input$pid, "Learn", ctx$user())
         if (!is.na(proj %||% NA)) update_project(proj, list(status = input$result), ctx$user())
       }
-      ctx$bump(); showNotification(paste("Saved.", m$msg), type = "message")
+      n_lib <- if (!is.na(proj %||% NA) && input$result %in% c("won", "lost")) tryCatch(add_project_answers_to_library(proj, input$result, ctx$user()), error = function(e) 0) else 0
+      ctx$bump(); showNotification(paste("Saved.", m$msg, if (n_lib) sprintf("%d answer(s) added to the answer library.", n_lib) else ""), type = "message")
     })
     output$table <- renderDT({
       o <- oc(); p <- ctx$programmes(); o <- o[o$programme_id %in% p$programme_id, , drop = FALSE]

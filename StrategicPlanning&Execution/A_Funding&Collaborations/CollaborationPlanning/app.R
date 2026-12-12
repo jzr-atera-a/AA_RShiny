@@ -25,7 +25,7 @@ ui <- page(
           tags$button(type = "button", class = "burger", title = "Hide or show the menu", `aria-label` = "Hide or show the menu",
                       onclick = "cpToggleSide()", icon("bars")),
           div(class = "brand", tags$img(src = "mark.png", alt = ""), span(APP_NAME))),
-      uiOutput("whoami", inline = TRUE)),
+      div(class = "top-right", uiOutput("bell", inline = TRUE), uiOutput("whoami", inline = TRUE))),
   uiOutput("shell"),
   div(class = "app-foot", paste(APP_NAME, "-", APP_TAGLINE)))
 
@@ -104,7 +104,12 @@ server <- function(input, output, session) {
   })
   # once a day, when the owner signs in, every table is copied to Google Drive (Admin > Google Drive)
   observeEvent(auth$authed(), {
-    if (auth$authed() && auth$is_owner()) session$onFlushed(function() drive_backup_if_due(auth$email()), once = TRUE)
+    # each step on its own tryCatch: an error here must never stop the app
+    if (auth$authed() && auth$is_owner()) session$onFlushed(function() {
+      who <- isolate(auth$email())
+      for (step in list(drive_backup_if_due, alerts_run_if_due, forecast_snapshot_if_due))
+        tryCatch(step(who), error = function(e) log_debug("[Daily] ", safe_error_text(e)))
+    }, once = TRUE)
   })
   # sidebar tab links (cpGo in www/app.js); the Admin group's tabs live inside admin_area
   observeEvent(input$nav_to, {
@@ -112,6 +117,32 @@ server <- function(input, output, session) {
     if (identical(g, "admin") && !auth$is_owner()) return()
     ctx$nav(g, s)
   })
+
+  # ---- the bell: unread notifications for the signed-in person ----
+  my_notes <- reactive({
+    req(auth$authed()); n <- latest_notifications(ctx$table("notifications")())
+    n <- n[n$email == tolower(auth$email()), , drop = FALSE]; n[order(n$created_at, decreasing = TRUE), , drop = FALSE]
+  })
+  output$bell <- renderUI({
+    n <- my_notes(); unread <- sum(!nzchar(n$read_at)); top <- utils::head(n, 8)
+    div(class = "bell-wrap",
+      tags$button(type = "button", class = "bell", title = "Notifications", `aria-label` = "Notifications", onclick = "cpToggleBell()",
+                  icon("bell"), if (unread) span(class = "bell-n", if (unread > 9) "9+" else unread)),
+      div(class = "bell-panel", id = "cp-bell-panel",
+        div(class = "bell-head", tags$b("Notifications"),
+            if (unread) tags$a(href = "#", onclick = "Shiny.setInputValue('bell_read_all', Date.now(), {priority:'event'}); return false;", "Mark all read")),
+        if (!nrow(top)) div(class = "bell-empty", "Nothing new. Alerts about deadlines, decisions and your ideas appear here.")
+        else lapply(seq_len(nrow(top)), function(i) tags$a(href = "#", class = paste("bell-item", if (!nzchar(top$read_at[i])) "unread"),
+          onclick = sprintf("Shiny.setInputValue('bell_open', %s, {priority:'event'}); cpToggleBell(); return false;", jsonlite::toJSON(top$notif_id[i], auto_unbox = TRUE)),
+          div(class = "bi-t", top$title[i]), div(class = "bi-d", top$detail[i]), div(class = "bi-w", substr(top$created_at[i], 1, 16)))),
+        div(class = "bell-foot", tags$a(href = "#", onclick = "cpGo('home','my_alerts'); cpToggleBell(); return false;", "See all and set up alerts"))))
+  })
+  observeEvent(input$bell_open, {
+    n <- my_notes(); r <- n[n$notif_id == input$bell_open, , drop = FALSE]; req(nrow(r) > 0)
+    if (!nzchar(r$read_at)) { mark_read(r); bump() }
+    if (nzchar(r$nav_group)) ctx$nav(r$nav_group, if (nzchar(r$nav_sub)) r$nav_sub)
+  })
+  observeEvent(input$bell_read_all, { n <- my_notes(); mark_read(n[!nzchar(n$read_at), , drop = FALSE]); bump() })
 
   output$whoami <- renderUI({
     req(auth$authed())

@@ -33,7 +33,11 @@ CONTRIB_SOURCES <- list(
   outcomes = c("recorded_by", "recorded_at", "Outcomes"),
   question_sets = c("added_by", "added_at", "Question sets"),
   collab_ideas = c("created_by", "updated_at", "Collaboration ideas"),
-  collab_notes = c("email", "created_at", "Notes on ideas"))
+  collab_notes = c("email", "created_at", "Notes on ideas"),
+  documents = c("uploaded_by", "uploaded_at", "Documents uploaded"),
+  answer_library = c("added_by", "added_at", "Library answers"),
+  saved_searches = c("email", "created_at", "Saved alerts"),
+  profiles = c("email", "updated_at", "Profile updates"))
 
 contributions_long <- function() {
   rows <- lapply(names(CONTRIB_SOURCES), function(t) {

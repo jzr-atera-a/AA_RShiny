@@ -78,13 +78,15 @@ drive_put_file <- function(name, content, mime, parent, file_id = "", props = li
   if (length(props)) meta$appProperties <- props
   if (!nzchar(file_id)) meta$parents <- list(parent)
   bd <- paste0("cp", paste(sample(c(letters, 0:9), 20, TRUE), collapse = ""))
-  body <- paste0("--", bd, "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n", jsonlite::toJSON(meta, auto_unbox = TRUE),
-                 "\r\n--", bd, "\r\nContent-Type: ", mime, "; charset=UTF-8\r\n\r\n", content, "\r\n--", bd, "--")
+  # content can be text or raw bytes (PDF, Word...); the body is built as raw so binary files survive
+  head <- charToRaw(enc2utf8(paste0("--", bd, "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n", jsonlite::toJSON(meta, auto_unbox = TRUE),
+                 "\r\n--", bd, "\r\nContent-Type: ", mime, if (!is.raw(content)) "; charset=UTF-8", "\r\n\r\n")))
+  body <- c(head, if (is.raw(content)) content else charToRaw(enc2utf8(content)), charToRaw(paste0("\r\n--", bd, "--")))
   ct <- httr::content_type(paste0("multipart/related; boundary=", bd))
   url <- if (nzchar(file_id)) paste0(DRIVE_UPLOAD, "/", file_id, "?uploadType=multipart&supportsAllDrives=true&fields=id")
          else paste0(DRIVE_UPLOAD, "?uploadType=multipart&supportsAllDrives=true&fields=id")
-  resp <- if (nzchar(file_id)) httr::PATCH(url, drive_auth(), ct, body = charToRaw(enc2utf8(body)), httr::timeout(60))
-          else httr::POST(url, drive_auth(), ct, body = charToRaw(enc2utf8(body)), httr::timeout(60))
+  resp <- if (nzchar(file_id)) httr::PATCH(url, drive_auth(), ct, body = body, httr::timeout(120))
+          else httr::POST(url, drive_auth(), ct, body = body, httr::timeout(120))
   drive_req(resp, paste("save", name))$id
 }
 
@@ -171,15 +173,23 @@ drive_save_file <- function(dirs, filename, content, mime = "text/csv", s = get_
     dir <- do.call(file.path, as.list(c(s$drive_local_path, dirs))); dir.create(dir, recursive = TRUE, showWarnings = FALSE)
     if (!dir.exists(dir)) stop("Cannot create the folder ", dir, call. = FALSE)
     f <- file.path(dir, filename); con <- file(f, open = "wb"); on.exit(close(con))
-    writeBin(charToRaw(enc2utf8(content)), con)
-    return(paste(c(dirs, filename), collapse = "/"))
+    writeBin(if (is.raw(content)) content else charToRaw(enc2utf8(content)), con)
+    return(list(path = paste(c(dirs, filename), collapse = "/"), id = f))
   }
   if (drive_mode(s) != "api") stop("Google Drive is not set up (Admin > Google Drive).", call. = FALSE)
   parent <- s$drive_folder_id
   for (d in dirs) parent <- drive_folder(d, parent)
   old <- drive_find(sprintf("name = '%s' and '%s' in parents and trashed = false", drive_q(filename), drive_q(parent)))
-  drive_put_file(filename, content, mime, parent, if (length(old)) old[[1]]$id else "", list(cp_type = "file"))
-  paste(c(dirs, filename), collapse = "/")
+  id <- drive_put_file(filename, content, mime, parent, if (length(old)) old[[1]]$id else "", list(cp_type = "file"))
+  list(path = paste(c(dirs, filename), collapse = "/"), id = id)
+}
+
+# Read a saved file back as raw bytes (id from drive_save_file: a file id, or a path in folder mode)
+drive_get_raw <- function(id, s = get_settings()) {
+  if (drive_mode(s) == "folder") return(readBin(id, "raw", file.info(id)$size))
+  resp <- httr::GET(paste0(DRIVE_API, "/", id, "?alt=media&supportsAllDrives=true"), drive_auth(), httr::timeout(120))
+  if (httr::status_code(resp) >= 300) drive_req(resp, "read a file")
+  httr::content(resp, as = "raw")
 }
 
 csv_text <- function(df) {
@@ -204,8 +214,8 @@ drive_backup_tables <- function(s = get_settings(), user = "system") {
 # Once a day, when the owner signs in (shinyapps.io has no scheduler)
 drive_backup_if_due <- function(user, s = get_settings()) {
   if (!drive_ready(s) || !is_true(s$drive_auto_backup)) return(invisible(NULL))
-  last <- suppressWarnings(as.POSIXct(s$drive_last_backup %||% ""))
-  if (length(last) && !is.na(last) && difftime(Sys.time(), last, units = "hours") < 24) return(invisible(NULL))
+  last <- parse_ts(s$drive_last_backup)
+  if (!is.na(last) && difftime(Sys.time(), last, units = "hours") < 24) return(invisible(NULL))
   r <- tryCatch(drive_backup_tables(s, user), error = function(e) { log_debug("[Drive] daily backup failed: ", safe_error_text(e)); NULL })
   if (!is.null(r)) log_debug(sprintf("[Drive] daily backup: %d of %d tables to %s", r$saved, r$total, r$folder))
   invisible(r)

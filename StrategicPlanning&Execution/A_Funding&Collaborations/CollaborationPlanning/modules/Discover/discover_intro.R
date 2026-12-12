@@ -31,11 +31,16 @@ INTRO_GROUPS <- list(
            "Example: GBP 6,000 to write, 25% chance, GBP 150,000 grant: expected value GBP 31,500, so bid."))),
   list(g = "teamup", title = "3 Team up: find and manage partners", what = "Build the consortium for each bid.",
        tabs = list(
+         c("my_profile", "My profile", "Your overview, skills and the areas you want to work on next (startups, funding, learning, work development, research, client work). Change any point at any time; it is copied to Google Drive.",
+           "Example: Python (Expert), bid writing (Learning); interested in Innovate UK grants and co-founding a startup; 8 hours a month."),
+         c("profiles_directory", "Profiles directory", "Find who to team up with by area of interest, skill or time available.", ""),
          c("collaborators", "Collaborators", "Contacts and partners. Upload a CV or signature and Claude fills in the details.", ""),
          c("partner_match", "Partner match", "Ranks people by how well their interests and past projects fit a programme.", ""),
          c("outreach", "Outreach", "Claude drafts an email or LinkedIn message for a person and a bid; send it with a meeting invitation.", "Example: ask a deployer for a letter of support by 1 December."),
          c("inbox", "Process emails", "Paste a partner's reply: Claude finds who it is, which bid, whether they said yes, and what they sent.", ""),
-         c("consortium", "Consortium", "Who is in each bid, their role, their share of the budget and the documents they still owe.", ""))),
+         c("consortium", "Consortium", "Who is in each bid, their role, their share of the budget and the documents they still owe.", ""),
+         c("partner_documents", "Partner documents", "Partners upload letters of support, finance forms and CVs; files go to Google Drive and are ticked off as received.",
+           "Example: a deployer uploads its letter of support for the BridgeAI bid."))),
   list(g = "decide", title = "4 Decide: decide in writing", what = "Most decisions are made in writing, in your own time.",
        tabs = list(
          c("decisions", "Decisions", "A question with options, a Driver and an Approver. Everyone adds support, concern or objection by the deadline.", "Example: Bid for BridgeAI, Go or No go?"),
@@ -50,7 +55,8 @@ INTRO_GROUPS <- list(
          c("budget", "Budget by partner", "Costs by partner and category, checked against the programme's maximum.", ""))),
   list(g = "write", title = "6 Write: write the application", what = "Answer each question within its word limit.",
        tabs = list(
-         c("section_drafts", "Section drafts", "One box per question with a live word count; Claude drafts from everything the app knows about the bid.", ""),
+         c("section_drafts", "Section drafts", "One box per question with a live word count; Claude drafts from everything the app knows about the bid. Past answers shows similar answers from earlier bids.", ""),
+         c("answer_library", "Answer library", "Answers from past bids, winners first, ready to reuse.", ""),
          c("question_sets", "Question sets", "The questions and word limits for each funder (three examples included).", ""),
          c("canvases_diagrams", "Canvases and diagrams", "Business model canvas, logic model and a project diagram.", ""),
          c("submit_checklist", "Submit checklist", "Answers within limits, budget, partner documents, eligibility and deadline, all checked before you submit.", ""))),
@@ -63,7 +69,9 @@ INTRO_GROUPS <- list(
   list(g = "learn", title = "8 Learn: get better at winning", what = "Record every result.",
        tabs = list(
          c("outcomes", "Outcomes and lessons", "Won, lost, withdrawn or not pursued, with the funder's feedback and our lessons.", ""),
-         c("win_rate", "Win rate", "Win rate by funder, category and theme, and whether our fit score predicts wins.", ""))),
+         c("win_rate", "Win rate", "Win rate by funder, category and theme, and whether our fit score predicts wins.", ""),
+         c("pipeline_forecast", "Pipeline forecast", "Expected income by quarter from bids and commercial ideas, weighted by their chance of success.",
+           "Example: a GBP 200,000 bid at a 20% chance counts as GBP 40,000."))),
   list(g = "suggest", title = "Suggestions: ideas from anyone", what = "Anyone can suggest a programme or an idea; the owner has Claude analyse it.",
        tabs = list(
          c("my_suggestions", "My suggestions", "Suggest a programme or an idea with a description, a link and your ideas. Only you and the owner see it.", ""),
@@ -114,6 +122,7 @@ discover_intro_ui <- function(id) {
       card("Tips",
         tags$ul(
           tags$li("Use the ", icon("bars"), " button at the top left to hide the menu; the arrows next to each group fold its tabs."),
+          tags$li("The ", icon("bell"), " bell at the top right shows what needs you; set up alerts for new programmes in Home > My alerts."),
           tags$li("Dates are written YYYY-MM-DD, for example 2026-12-08."),
           tags$li("Anything from Claude is a draft: check it against the funder's own page before you rely on it."),
           tags$li("Nothing you type is lost by the automatic refresh, but press Save before you leave a tab.")))))

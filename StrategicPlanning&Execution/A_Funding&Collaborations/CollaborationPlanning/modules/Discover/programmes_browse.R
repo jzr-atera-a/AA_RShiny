@@ -78,7 +78,7 @@ programmes_browse_server <- function(id, ctx) {
         if (is_true(r$is_example)) example_badge(),
         elig_badge(r$elig), fit_badge(r$fit),
         if (!nzchar(r$verified_at)) note("warn", "Not checked at source yet. Confirm amounts and dates on the funder's site.")
-        else if (difftime(Sys.time(), as.POSIXct(r$verified_at), units = "days") > num(ctx$settings()$verify_days))
+        else if (isTRUE(difftime(Sys.time(), parse_ts(r$verified_at), units = "days") > num(ctx$settings()$verify_days)))
           note("warn", "Last checked more than ", ctx$settings()$verify_days, " days ago: check at source."),
         tags$table(class = "kv",
           field("Funder", r$funder), field("Category", r$category),

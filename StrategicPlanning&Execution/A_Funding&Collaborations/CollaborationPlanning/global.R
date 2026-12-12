@@ -33,7 +33,7 @@ if (requireNamespace("flextable", quietly = TRUE)) suppressPackageStartupMessage
 # It is attached here (when installed) so shinyapps.io bundles it.
 if (requireNamespace("bigrquery", quietly = TRUE)) suppressPackageStartupMessages(library(bigrquery))
 
-options(scipen = 999)   # write 900000, not 9e+05, wherever numbers are formatted
+options(scipen = 999, shiny.maxRequestSize = 25 * 1024^2)   # uploads up to 25 MB (partner documents)   # write 900000, not 9e+05, wherever numbers are formatted
 cat("\n== Collaboration Planning: starting ==\n")
 
 # Load .Renviron from the app folder when running locally (shinyapps.io uses its own settings)
@@ -41,7 +41,7 @@ if (file.exists(".Renviron")) readRenviron(".Renviron")
 
 # Sourcing order matters: config and helpers first, then storage, then UI builders.
 for (f in c("R/config.R", "R/utils.R", "R/google_sheets.R", "R/bigquery.R", "R/store.R",
-            "R/seed.R", "R/programmes.R", "R/integrations.R", "R/claude.R", "R/mail.R", "R/collab.R", "R/analysis.R", "R/drive.R", "R/auth.R", "R/module_loader.R", "R/nav.R")) source(f, local = .GlobalEnv)
+            "R/seed.R", "R/programmes.R", "R/integrations.R", "R/claude.R", "R/mail.R", "R/collab.R", "R/analysis.R", "R/drive.R", "R/alerts.R", "R/forecast.R", "R/answers.R", "R/profiles.R", "R/auth.R", "R/module_loader.R", "R/nav.R")) source(f, local = .GlobalEnv)
 
 loader <- ModuleLoader$new("modules")
 loader$print()

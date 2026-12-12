@@ -1,0 +1,1939 @@
+# _module_registry.yml  -  Atera Operations Hub
+#
+# Single source of truth for sidebar structure.
+#
+#   groups:   each top-level group is a MAIN TAB in the sidebar.
+#   sections: inside a group, `sections:` bundles modules by common TOPIC. Each section is ONE sidebar item and its
+#             modules are shown as HORIZONTAL TABS in the page. To regroup, move a module id between `sections:` lists
+#             (keep it in the group's `modules:` list too). A module that no section lists keeps its own sidebar item;
+#             a group with a single section becomes a plain sidebar item. See R/utils_nav.R.
+#   bq_unit:  (optional, on a MODULE below) the BigQuery tables that tab reads when it is shown. They are checked and
+#             read only when the user actually opens THAT tab (not when the group/section is clicked), and only once per
+#             session. Tabs that merely write (inserts) verify their table on first use. Start-up just authenticates.
+#             Units are defined in APIManager (R/api_manager.R: bq_unit_tables):
+#               contacts -> business_contacts, contact_communications
+#               funding  -> funding_programmes
+#               canvases -> business_model_canvas, disciplined_entrepreneurship_canvas, disciplined_entrepreneurship_roadmap
+#               gantt    -> gantt_tasks (append-only task log: Review & Edit saves, Submit to Boards history)
+#   modules:  each module is backed by one `modules/<folder>/<file>.R` defining `<id>_ui()` and `<id>_server()`.
+#
+# Order matters: groups, sections and tabs appear in the order listed here.
+
+# Sidebar (Atera Operations Hub = Business Operations Suite + BooksNetworksStrategySixS, regrouped into 9 main groups +
+# a Start Here page). Each main group holds related former groups; their sections keep a coloured bar (`tone:`) per former
+# group, and every section has a one-line `blurb:` shown at the top of its page and on the Start Here page:
+#   Start Here -> API Settings -> Funding & Projects (Funding, Application, Gantt delivery)
+#   -> Strategy & Analysis (Canvases, Strategic Analysis, Six Sigma) -> Knowledge & Library (Library, Books, Flex Tables,
+#   Mind Maps, Knowledge Graphs, Sankey) -> Technical Designs -> Communications & Web (Contacts, Outreach, Slack, Website
+#   Analytics) -> Plans & Calendar (Day Planner, Events, Travel) -> Health Tracker -> Media Processing
+# `blurb:` on a group = its line on the Start Here page; on a section = the line under the page title.
+# `suite: bns` on a module = a tab from BooksNetworksStrategySixS, loaded unchanged with its own helpers and its own
+#   BigQuery dataset (R/suite_bns.R, files in modules/Knowledge Suite/<its group>/).
+# `suite: ga` on a module = a Website Analytics page from the Atera Analytics dashboard, loaded unchanged (R/suite_ga.R).
+# `suite: dpet` on a module = a tab from DaysPlanningExerciseTravel, loaded unchanged with its own helpers (R/suite_dpet.R).
+
+groups:
+  - id: home
+    label: "Start Here"
+    icon: "home"
+    blurb: "What is in the app and where to find it."
+    expanded: false
+    modules: [app_home]
+    sections:
+      - id: app_home
+        label: "Start Here"
+        icon: "home"
+        modules: [app_home]
+
+  - id: api_settings
+    label: "API Settings"
+    icon: "key"
+    blurb: "Keys and connections for every part of the app. Keys load by themselves from the keys folder."
+    expanded: true
+    modules: [claude_config, claude_api_config, openai_api, titan_auth, bq_config, bigquery_auth, gdrive_config, google_drive_config, settings, drive_settings, debug_console]
+    sections:
+      - id: sec_api_ai
+        label: "AI & Mail Keys"
+        icon: "robot"
+        blurb: "Claude for the business tabs and for the Knowledge, Strategy and Technical Design tools; OpenAI for transcription; Titan for calendar and mail."
+        modules: [claude_config, claude_api_config, openai_api, titan_auth]
+        tab_labels: {claude_config: "Claude", claude_api_config: "Claude - Knowledge Tools", openai_api: "OpenAI (Whisper + ChatGPT)", titan_auth: "Titan Calendar"}
+      - id: sec_api_google
+        label: "Google Data & Drive"
+        icon: "database"
+        blurb: "BigQuery datasets (business_strategy for the business tabs, Wonderfulp_March for the knowledge tools) and where diagrams are saved on Google Drive."
+        modules: [bq_config, bigquery_auth, gdrive_config, google_drive_config]
+        tab_labels: {bq_config: "BigQuery - Business", bigquery_auth: "BigQuery - Knowledge", gdrive_config: "Google Drive", google_drive_config: "Drive - Knowledge Saves"}
+      - id: sec_api_web
+        label: "Website Analytics"
+        icon: "chart-line"
+        blurb: "The GA4 key and property for the Website pages, and where their charts are saved."
+        modules: [settings, drive_settings]
+        tab_labels: {settings: "Google Analytics", drive_settings: "Analytics Charts Drive"}
+      - id: debug_console
+        label: "Debug Console"
+        icon: "terminal"
+        modules: [debug_console]
+
+  - id: funding_projects
+    label: "Funding & Projects"
+    icon: "hand-holding-usd"
+    blurb: "Find funding, write the application, then turn the plan into tickets and keep the team informed."
+    expanded: false
+    modules: [generate_programme, funding_bulk_import, funding_add_single, funding_browse, funding_visualizations, funding_collab_sync, funding_about, project_details, business_case, team_impact, diagram_generator, claude_diagrams, upload_gantt, review_edit, submit_boards, manage_contacts, email_send, email_contacts, api_configuration, email_configuration]
+    sections:
+      - id: sec_fund_find
+        label: "Funding: Find & Add"
+        icon: "search-dollar"
+        tone: funding
+        blurb: "Search for funding programmes with Claude, paste many, or add one by hand."
+        modules: [generate_programme, funding_bulk_import, funding_add_single]
+        tab_labels: {generate_programme: "Find Programmes", funding_bulk_import: "Bulk Import", funding_add_single: "Add Entry"}
+      - id: sec_fund_review
+        label: "Funding: Review"
+        icon: "table"
+        tone: funding
+        blurb: "Browse, chart and export the saved programmes; exchange them with CollaborationPlanning."
+        modules: [funding_browse, funding_visualizations, funding_collab_sync, funding_about]
+        tab_labels: {funding_browse: "Browse Data", funding_visualizations: "Visualizations", funding_collab_sync: "Collaboration Sync", funding_about: "About"}
+      - id: sec_pa_sections
+        label: "Application: Sections"
+        icon: "file-alt"
+        tone: application
+        blurb: "Draft the sections of a funding application from your project notes."
+        modules: [project_details, business_case, team_impact]
+        tab_labels: {project_details: "1-3 Project Details", business_case: "9-13 Business Case", team_impact: "14-17 Team & Impact"}
+      - id: sec_pa_diagrams
+        label: "Application: Diagrams"
+        icon: "project-diagram"
+        tone: application
+        blurb: "Work plans, Gantt charts and other diagrams for the application."
+        modules: [diagram_generator, claude_diagrams]
+        tab_labels: {diagram_generator: "Diagram Generator", claude_diagrams: "Claude Diagrams"}
+      - id: sec_gantt_tasks
+        label: "Delivery: Gantt Tasks"
+        icon: "tasks"
+        tone: gantt
+        blurb: "Turn a Gantt plan into Trello / Jira tickets and keep a history of every change."
+        modules: [upload_gantt, review_edit, submit_boards]
+        tab_labels: {upload_gantt: "Upload Gantt", review_edit: "Review & Edit", submit_boards: "Submit to Boards"}
+      - id: sec_gantt_people
+        label: "Delivery: Contacts & Email"
+        icon: "envelope"
+        tone: gantt
+        blurb: "The project team and the emails that tell them about their tasks."
+        modules: [manage_contacts, email_send, email_contacts]
+        tab_labels: {manage_contacts: "Manage Contacts", email_send: "Email Notifications", email_contacts: "Bulk Email"}
+      - id: sec_gantt_settings
+        label: "Delivery: Settings"
+        icon: "cog"
+        tone: gantt
+        blurb: "Trello / Jira boards and the mail server for project emails."
+        modules: [api_configuration, email_configuration]
+        tab_labels: {api_configuration: "Trello & Jira", email_configuration: "Email (SMTP)"}
+
+  - id: strategy_analysis
+    label: "Strategy & Analysis"
+    icon: "chess"
+    blurb: "Business strategy frameworks: canvases, 150+ strategic diagrams and Six Sigma tools, with AI to fill them in."
+    expanded: false
+    modules: [bm_canvas_generate, bm_canvas_view, de_canvas_generate, de_canvas_view, de_roadmap_generate, de_roadmap_view, diagram_tool_guide, diagram_recommender, generate_diagram, diagram_bulk_import, diagram_add_single, diagram_browse, diagram_visualizations, business_consulting, diagram_about, sixsigma_tool_guide, sixsigma_recommender, generate_sixsigma, sixsigma_bulk_import, sixsigma_add_single, sixsigma_browse, sixsigma_visualizations, sixsigma_about]
+    sections:
+      - id: sec_sc_bm
+        label: "Business Model Canvas"
+        icon: "th"
+        tone: canvas
+        blurb: "Generate and view a Business Model Canvas."
+        modules: [bm_canvas_generate, bm_canvas_view]
+        tab_labels: {bm_canvas_generate: "Generate", bm_canvas_view: "View Canvas"}
+      - id: sec_sc_de
+        label: "Disciplined Ent. Canvas"
+        icon: "layer-group"
+        tone: canvas
+        blurb: "Disciplined Entrepreneurship canvas: the 24 steps on one page."
+        modules: [de_canvas_generate, de_canvas_view]
+        tab_labels: {de_canvas_generate: "Generate", de_canvas_view: "View Canvas"}
+      - id: sec_sc_roadmap
+        label: "Disciplined Ent. Roadmap"
+        icon: "road"
+        tone: canvas
+        blurb: "A dated roadmap from the Disciplined Entrepreneurship steps."
+        modules: [de_roadmap_generate, de_roadmap_view]
+        tab_labels: {de_roadmap_generate: "Generate", de_roadmap_view: "View Roadmap"}
+      - id: sec_bns_strategy
+        label: "Strategic Analysis"
+        icon: "chess-knight"
+        tone: strategy
+        blurb: "Pick a framework (SWOT, Porter, BCG, decision trees, the Questions Wheel ...), let Claude fill it in, then view, edit by tapping and export."
+        modules: [diagram_tool_guide, diagram_recommender, generate_diagram, diagram_bulk_import, diagram_add_single, diagram_browse, diagram_visualizations, business_consulting, diagram_about]
+        tab_labels: {diagram_tool_guide: "Tool Guide", diagram_recommender: "Recommender", generate_diagram: "Generate", diagram_bulk_import: "Bulk Import", diagram_add_single: "Add Single", diagram_browse: "Browse", diagram_visualizations: "Visualise", business_consulting: "Business Consulting", diagram_about: "About"}
+      - id: sec_bns_sixsigma
+        label: "Six Sigma"
+        icon: "microscope"
+        tone: sixsigma
+        blurb: "Six Sigma tools (SIPOC, fishbone, control charts, FMEA ...): choose, generate, view and export."
+        modules: [sixsigma_tool_guide, sixsigma_recommender, generate_sixsigma, sixsigma_bulk_import, sixsigma_add_single, sixsigma_browse, sixsigma_visualizations, sixsigma_about]
+        tab_labels: {sixsigma_tool_guide: "Tool Guide", sixsigma_recommender: "Recommender", generate_sixsigma: "Generate", sixsigma_bulk_import: "Bulk Import", sixsigma_add_single: "Add Single", sixsigma_browse: "Browse", sixsigma_visualizations: "Visualise", sixsigma_about: "About"}
+
+  - id: knowledge_library
+    label: "Knowledge & Library"
+    icon: "book-reader"
+    blurb: "Books, notes and knowledge maps, all searchable in one Library with review cards and a decision journal."
+    expanded: false
+    modules: [lib_search, lib_links, lib_review, lib_decisions, lib_templates, lib_io, library_about, generate_summary, books_bulk_import, add_single, books_browse, visualizations, books_source_check, books_about, generate_table, bulk_import, add_entry, table_viewer, flex_table_browse, flex_table_about, generate_mindmap, message_hierarchy, edit_mindmap, visualize_mindmap, mindmap_browse, mindmap_about, generate_kg, edit_kg, visualize_kg_d3, visualize_kg_cytoscape, kg_browse, kg_about, generate_sankey, sankey_bulk_import, sankey_visualizations, sankey_browse, sankey_about]
+    sections:
+      - id: sec_bns_library
+        label: "Library"
+        icon: "book-reader"
+        tone: library
+        blurb: "Search everything you saved and ask questions of it; link items, review what you read, keep a decision journal."
+        modules: [lib_search, lib_links, lib_review, lib_decisions, lib_templates, lib_io, library_about]
+        tab_labels: {lib_search: "Search and Ask", lib_links: "Links Map", lib_review: "Review Cards", lib_decisions: "Decision Journal", lib_templates: "Templates", lib_io: "Import and Export", library_about: "About"}
+      - id: sec_bns_books
+        label: "Book Summaries"
+        icon: "book"
+        tone: library
+        blurb: "Chapter-by-chapter book summaries made by Claude, with charts and a check of every quote against its source."
+        modules: [generate_summary, books_bulk_import, add_single, books_browse, visualizations, books_source_check, books_about]
+        tab_labels: {generate_summary: "Generate", books_bulk_import: "Bulk Import", add_single: "Add Single", books_browse: "Browse", visualizations: "Visualise", books_source_check: "Source Check", books_about: "About"}
+      - id: sec_bns_flex
+        label: "Comparison Tables"
+        icon: "table"
+        tone: maps
+        blurb: "Flexible comparison tables (options x criteria) generated or typed in, viewed and exported."
+        modules: [generate_table, bulk_import, add_entry, table_viewer, flex_table_browse, flex_table_about]
+        tab_labels: {generate_table: "Generate", bulk_import: "Bulk Import", add_entry: "Add Entry", table_viewer: "Table Viewer", flex_table_browse: "Browse", flex_table_about: "About"}
+      - id: sec_bns_mindmap
+        label: "Mind Maps"
+        icon: "sitemap"
+        tone: maps
+        blurb: "Mind maps and message hierarchies: generate, edit node by node and draw."
+        modules: [generate_mindmap, message_hierarchy, edit_mindmap, visualize_mindmap, mindmap_browse, mindmap_about]
+        tab_labels: {generate_mindmap: "Generate", message_hierarchy: "Message Hierarchy", edit_mindmap: "Edit", visualize_mindmap: "Visualise", mindmap_browse: "Browse", mindmap_about: "About"}
+      - id: sec_bns_kg
+        label: "Knowledge Graphs"
+        icon: "project-diagram"
+        tone: maps
+        blurb: "Entities and relations as a network you can generate, edit and explore."
+        modules: [generate_kg, edit_kg, visualize_kg_d3, visualize_kg_cytoscape, kg_browse, kg_about]
+        tab_labels: {generate_kg: "Generate", edit_kg: "Edit", visualize_kg_d3: "D3 Graph", visualize_kg_cytoscape: "Cytoscape Graph", kg_browse: "Browse", kg_about: "About"}
+      - id: sec_bns_sankey
+        label: "Sankey Flows"
+        icon: "water"
+        tone: maps
+        blurb: "Flows (money, energy, people) drawn as Sankey diagrams."
+        modules: [generate_sankey, sankey_bulk_import, sankey_visualizations, sankey_browse, sankey_about]
+        tab_labels: {generate_sankey: "Generate", sankey_bulk_import: "Bulk Import", sankey_visualizations: "Visualise", sankey_browse: "Browse", sankey_about: "About"}
+
+  - id: technical_designs
+    label: "Technical Designs"
+    icon: "sitemap"
+    blurb: "Software and data architectures, algorithms, social-dynamics playbooks, a design library and studios for matrices and infographics."
+    expanded: false
+    modules: [techdesign_guide, techdesign_recommender, techdesign_ml, techdesign_data, techdesign_patterns, techdesign_about, techdesign_algo_handbook, techdesign_algorithm, techdesign_soc_guide, techdesign_soc_handbook, techdesign_soc_influence, techdesign_soc_romantic, techdesign_soc_business, techdesign_soc_investors, techdesign_soc_collab, techdesign_library, techdesign_editor, techdesign_compare, techdesign_bulk_import, techdesign_matrix, techdesign_infographic]
+    sections:
+      - id: sec_td_arch
+        label: "Architectures & Patterns"
+        icon: "sitemap"
+        blurb: "Choose and generate an ML / GenAI, data-processing or software-pattern design, drawn as a diagram."
+        modules: [techdesign_guide, techdesign_recommender, techdesign_ml, techdesign_data, techdesign_patterns, techdesign_about]
+        tab_labels: {techdesign_guide: "Design Guide", techdesign_recommender: "Recommender", techdesign_ml: "ML / GenAI", techdesign_data: "Data Processing", techdesign_patterns: "Software Patterns", techdesign_about: "About"}
+      - id: sec_td_algo
+        label: "Algorithms"
+        icon: "project-diagram"
+        blurb: "Interview-style algorithms (LeetCode / Meta): the handbook, then generate and visualise one."
+        modules: [techdesign_algo_handbook, techdesign_algorithm]
+        tab_labels: {techdesign_algo_handbook: "Intro and Handbook", techdesign_algorithm: "Select, Generate and Visualise"}
+      - id: sec_td_social
+        label: "Social Dynamics"
+        icon: "users"
+        blurb: "Social-dynamics algorithms as step-by-step playbooks for influencing, business, investors and collaborators."
+        modules: [techdesign_soc_guide, techdesign_soc_handbook, techdesign_soc_influence, techdesign_soc_romantic, techdesign_soc_business, techdesign_soc_investors, techdesign_soc_collab]
+        tab_labels: {techdesign_soc_guide: "Top 36 Overview", techdesign_soc_handbook: "Handbook", techdesign_soc_influence: "Influencing", techdesign_soc_romantic: "Romantic", techdesign_soc_business: "Business", techdesign_soc_investors: "Investors", techdesign_soc_collab: "Collaborators"}
+      - id: sec_td_manage
+        label: "Design Library & Editing"
+        icon: "layer-group"
+        blurb: "Every saved design: browse, edit, compare side by side, import many."
+        modules: [techdesign_library, techdesign_editor, techdesign_compare, techdesign_bulk_import]
+        tab_labels: {techdesign_library: "Design Library", techdesign_editor: "Design Editor", techdesign_compare: "Compare Designs", techdesign_bulk_import: "Bulk Import"}
+      - id: sec_td_studio
+        label: "Studios"
+        icon: "palette"
+        blurb: "Market matrices with checked sources, and infographics as posters, slides and dashboards."
+        modules: [techdesign_matrix, techdesign_infographic]
+        tab_labels: {techdesign_matrix: "Market Matrix", techdesign_infographic: "Infographic Studio"}
+
+  - id: communications_web
+    label: "Communications & Web"
+    icon: "envelope"
+    blurb: "Reach people (contacts, email, Slack) and see how the website performs."
+    expanded: false
+    modules: [process_contact, explore_contacts, collab_contacts, customise_communication, send_email, smtp_config, slack_connection, slack_channels, overview, realtime, trends, visitors, acquisition, pages, behavior, conversions, site_events, explorer]
+    sections:
+      - id: sec_comm_contacts
+        label: "Contacts"
+        icon: "address-book"
+        tone: comms
+        blurb: "Add contacts from cards, emails or notes; explore and de-duplicate them."
+        modules: [process_contact, explore_contacts, collab_contacts]
+        tab_labels: {process_contact: "Process Contact", explore_contacts: "Explore Contacts", collab_contacts: "From CollaborationPlanning"}
+      - id: sec_comm_outreach
+        label: "Outreach"
+        icon: "paper-plane"
+        tone: comms
+        blurb: "Write personalised messages with Claude and send them (with CC and calendar invites)."
+        modules: [customise_communication, send_email, smtp_config]
+        tab_labels: {customise_communication: "Customise Message", send_email: "Send Email", smtp_config: "SMTP Settings"}
+      - id: sec_collab
+        label: "Online Collaboration"
+        icon: "comments"
+        tone: comms
+        blurb: "Slack: connect and read or post in channels."
+        modules: [slack_connection, slack_channels]
+        tab_labels: {slack_connection: "Slack Connection", slack_channels: "Channels"}
+      - id: sec_ga_overview
+        label: "Website: Overview"
+        icon: "tachometer-alt"
+        tone: web
+        blurb: "www.atera-analytics.co.uk at a glance: headline numbers, right now, and the trend ahead."
+        modules: [overview, realtime, trends]
+        tab_labels: {overview: "Overview", realtime: "Real-time", trends: "Trends & Forecast"}
+      - id: sec_ga_audience
+        label: "Website: Audience"
+        icon: "users"
+        tone: web
+        blurb: "Who visits and where they come from."
+        modules: [visitors, acquisition]
+        tab_labels: {visitors: "Visitors", acquisition: "Acquisition"}
+      - id: sec_ga_engagement
+        label: "Website: Content"
+        icon: "file-alt"
+        tone: web
+        blurb: "Which pages work and what people do on them."
+        modules: [pages, behavior]
+        tab_labels: {pages: "Page Performance", behavior: "User Behaviour"}
+      - id: sec_ga_conversions
+        label: "Website: Conversions"
+        icon: "bullseye"
+        tone: web
+        blurb: "Enquiries, calls to action and the events sent by the website theme."
+        modules: [conversions, site_events]
+        tab_labels: {conversions: "Contact Funnel", site_events: "Website Events"}
+      - id: sec_ga_explore
+        label: "Website: Data Explorer"
+        icon: "table"
+        tone: web
+        blurb: "Build any GA4 report: pick dimensions and metrics, filter, chart and export."
+        modules: [explorer]
+
+  - id: plans_calendar
+    label: "Plans & Calendar"
+    icon: "calendar-alt"
+    blurb: "Plan each day, keep commitments, find events and plan the travel to them."
+    expanded: false
+    modules: [generate_schedule, schedule_bulk_import, schedule_add_single, schedule_generate_prep, schedule_prep_checklist, schedule_add_commitment, schedule_commitments_browse, schedule_commitment_config, schedule_browse, schedule_visualizations, schedule_about, scan_events, bulk_import_events, events_to_calendar, zoom_schedule, contacts_send_email, browse_events, visualizations_events, events_about, travel_itinerary_planner]
+    sections:
+      - id: sec_dp_plan
+        label: "Plan the Day"
+        icon: "route"
+        tone: day
+        blurb: "A timed plan for the day from your notes and calendar."
+        modules: [generate_schedule, schedule_bulk_import, schedule_add_single]
+        tab_labels: {generate_schedule: "Generate Schedule", schedule_bulk_import: "Bulk Import", schedule_add_single: "Add Entry"}
+      - id: sec_dp_prep
+        label: "Day Preparation"
+        icon: "clipboard-check"
+        tone: day
+        blurb: "What to prepare the evening before, as a checklist."
+        modules: [schedule_generate_prep, schedule_prep_checklist]
+        tab_labels: {schedule_generate_prep: "Generate Prep Steps", schedule_prep_checklist: "Checklist"}
+      - id: sec_dp_commit
+        label: "Commitments"
+        icon: "handshake"
+        tone: day
+        blurb: "Promises with dates, kept in sync with Trello."
+        modules: [schedule_add_commitment, schedule_commitments_browse, schedule_commitment_config]
+        tab_labels: {schedule_add_commitment: "Add", schedule_commitments_browse: "Browse", schedule_commitment_config: "Trello Config"}
+      - id: sec_dp_review
+        label: "Day Review"
+        icon: "table"
+        tone: day
+        blurb: "Past plans as a table, a timeline and calendar files."
+        modules: [schedule_browse, schedule_visualizations, schedule_about]
+        tab_labels: {schedule_browse: "Browse Data", schedule_visualizations: "Visualizations", schedule_about: "About"}
+      - id: sec_ev_find
+        label: "Find & Save Events"
+        icon: "search"
+        tone: events
+        blurb: "Find conferences and meetups with Claude, or paste many."
+        modules: [scan_events, bulk_import_events]
+        tab_labels: {scan_events: "Scan Events", bulk_import_events: "Bulk Import"}
+      - id: sec_ev_calendar
+        label: "Calendar & Invites"
+        icon: "calendar-alt"
+        tone: events
+        blurb: "Put events in the Titan calendar, read Zoom invites, send invitations."
+        modules: [events_to_calendar, zoom_schedule, contacts_send_email]
+        tab_labels: {events_to_calendar: "Events to Calendar", zoom_schedule: "Zoom Schedule", contacts_send_email: "Send Invites (Titan)"}
+      - id: sec_ev_review
+        label: "Events Review"
+        icon: "table"
+        tone: events
+        blurb: "Saved events as a table and charts."
+        modules: [browse_events, visualizations_events, events_about]
+        tab_labels: {browse_events: "Browse Events", visualizations_events: "Visualizations", events_about: "About"}
+      - id: sec_travel
+        label: "Travel Planning"
+        icon: "globe"
+        tone: events
+        blurb: "An itinerary with routes, timings and a map for getting to the events."
+        modules: [travel_itinerary_planner]
+
+  - id: health_tracker
+    label: "Health Tracker"
+    icon: "heartbeat"
+    blurb: "Workouts, muscle building and diet: plan with Claude, log, review."
+    expanded: false
+    modules: [generate_workout, muscle_programme, muscle_log, muscle_map, muscle_progress, exercise_bulk_import, exercise_add_single, exercise_browse, exercise_visualizations, exercise_about, generate_diet, diet_bulk_import, diet_add_single, diet_browse, diet_visualizations, diet_about]
+    sections:
+      - id: sec_ex_log
+        label: "Workouts"
+        icon: "dumbbell"
+        tone: exercise
+        modules: [generate_workout, exercise_bulk_import, exercise_add_single]
+        tab_labels: {generate_workout: "Generate Workout", exercise_bulk_import: "Bulk Import", exercise_add_single: "Add Entry"}
+      - id: sec_ex_muscle
+        label: "Muscle Building"
+        icon: "child"
+        tone: exercise
+        modules: [muscle_programme, muscle_log, muscle_map, muscle_progress]
+        tab_labels: {muscle_programme: "Programme", muscle_log: "Log Sets", muscle_map: "Muscle Map", muscle_progress: "Progress"}
+      - id: sec_ex_review
+        label: "Workout Review"
+        icon: "table"
+        tone: exercise
+        modules: [exercise_browse, exercise_visualizations, exercise_about]
+        tab_labels: {exercise_browse: "Browse Data", exercise_visualizations: "Visualizations", exercise_about: "About"}
+      - id: sec_diet_log
+        label: "Plan & Log"
+        icon: "utensils"
+        tone: diet
+        modules: [generate_diet, diet_bulk_import, diet_add_single]
+        tab_labels: {generate_diet: "Generate Diet", diet_bulk_import: "Bulk Import", diet_add_single: "Add Entry"}
+      - id: sec_diet_review
+        label: "Diet Review"
+        icon: "table"
+        tone: diet
+        modules: [diet_browse, diet_visualizations, diet_about]
+        tab_labels: {diet_browse: "Browse Data", diet_visualizations: "Visualizations", diet_about: "About"}
+
+  - id: media_processing
+    label: "Media Processing"
+    icon: "photo-video"
+    blurb: "Audio to text, PDF tools, AI images and receipts."
+    expanded: false
+    modules: [video_extractor, converter, transcription, summary, bulk_analysis, analytics, pdf_splitter, pdf_merger, pdf_text_extractor, image_to_pdf, image_generation, further_context, receipt_settings, receipt_pdf_converter, receipt_to_pdf_converter, receipt_upload, receipt_data_view, receipt_categorize]
+    sections:
+      - id: sec_audio_prepare
+        label: "Prepare Audio"
+        icon: "scissors"
+        tone: audio
+        modules: [video_extractor, converter]
+        tab_labels: {video_extractor: "Video Audio Extractor", converter: "Converter & Splitter"}
+      - id: sec_audio_transcribe
+        label: "Transcribe & Summarise"
+        icon: "file-audio"
+        tone: audio
+        modules: [transcription, summary]
+        tab_labels: {transcription: "Transcription", summary: "Summary"}
+      - id: sec_audio_analyse
+        label: "Analysis"
+        icon: "chart-bar"
+        tone: audio
+        modules: [bulk_analysis, analytics]
+        tab_labels: {bulk_analysis: "Bulk Text Analysis", analytics: "Analytics Dashboard"}
+      - id: sec_vm_pdf
+        label: "PDF Tools"
+        icon: "file-pdf"
+        tone: visual
+        modules: [pdf_splitter, pdf_merger, pdf_text_extractor, image_to_pdf]
+        tab_labels: {pdf_splitter: "Splitter", pdf_merger: "Merger", pdf_text_extractor: "Text Extractor", image_to_pdf: "Image to PDF"}
+      - id: sec_vm_ai
+        label: "AI Images"
+        icon: "image"
+        tone: visual
+        modules: [image_generation, further_context]
+        tab_labels: {image_generation: "Image Generation", further_context: "Further Context"}
+      - id: sec_media_receipts
+        label: "Receipt Processor"
+        icon: "receipt"
+        tone: receipts
+        modules: [receipt_settings, receipt_pdf_converter, receipt_to_pdf_converter, receipt_upload, receipt_data_view, receipt_categorize]
+        tab_labels: {receipt_settings: "Settings", receipt_pdf_converter: "PDF to JPG", receipt_to_pdf_converter: "Convert to PDF", receipt_upload: "Upload Receipts", receipt_data_view: "View Processed Data", receipt_categorize: "Categorize"}
+
+modules:
+  claude_config:
+    enabled: true
+    label: "Claude API Config"
+    icon: "robot"
+    folder: "API Settings"
+    file: "claude_config"
+
+  chatgpt_config:
+    enabled: true
+    label: "ChatGPT API Config"
+    icon: "brain"
+    folder: "API Settings"
+    file: "chatgpt_config"
+
+  bq_config:
+    enabled: true
+    label: "BigQuery Config"
+    icon: "database"
+    folder: "API Settings"
+    file: "bq_config"
+
+  gdrive_config:
+    enabled: true
+    label: "Google Drive"
+    icon: "google-drive"
+    folder: "API Settings"
+    file: "gdrive_config"
+
+  debug_console:
+    enabled: true
+    label: "Debug Console"
+    icon: "terminal"
+    folder: "API Settings"
+    file: "debug_console"
+
+  openai_api:
+    enabled: true
+    label: "OpenAI API (Whisper + ChatGPT)"
+    icon: "robot"
+    folder: "API Settings"
+    file: "openai_api"
+
+  openai_base:
+    enabled: false
+    label: "OpenAI API Base (Shared - Utility Only)"
+    icon: "cogs"
+    folder: "API Settings"
+    file: "openai_base"
+
+  whisper_api:
+    enabled: false
+    label: "Whisper API Settings (DEPRECATED - use openai_api)"
+    icon: "microphone"
+    folder: "API Settings"
+    file: "whisper_api"
+
+  chatgpt_api:
+    enabled: false
+    label: "ChatGPT API Settings (DEPRECATED - use openai_api)"
+    icon: "brain"
+    folder: "API Settings"
+    file: "chatgpt_api"
+
+  smtp_config:
+    enabled: true
+    label: "SMTP Configuration"
+    icon: "cog"
+    folder: "Communications"
+    file: "smtp_config"
+
+  process_contact:
+    enabled: true
+    label: "Process Contact"
+    icon: "user-plus"
+    folder: "Communications"
+    file: "process_contact"
+
+  explore_contacts:
+    enabled: true
+    bq_unit: contacts
+    label: "Explore Contacts"
+    icon: "search"
+    folder: "Communications"
+    file: "explore_contacts"
+
+  customise_communication:
+    enabled: true
+    bq_unit: contacts
+    label: "Customise Communication"
+    icon: "comments"
+    folder: "Communications"
+    file: "customise_communication"
+
+  send_email:
+    enabled: true
+    label: "Send Email"
+    icon: "envelope"
+    folder: "Communications"
+    file: "send_email"
+
+  generate_programme:
+    enabled: true
+    bq_unit: funding
+    label: "Find Programmes"
+    icon: "search-dollar"
+    folder: "Funding Programmes"
+    file: "generate_programme"
+
+  funding_bulk_import:
+    enabled: true
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Funding Programmes"
+    file: "funding_bulk_import"
+
+  funding_add_single:
+    enabled: true
+    bq_unit: funding
+    label: "Add Single Entry"
+    icon: "plus-circle"
+    folder: "Funding Programmes"
+    file: "funding_add_single"
+
+  funding_collab_sync:
+    enabled: true
+    label: "Collaboration Sync"
+    icon: "people-arrows"
+    folder: "Funding Programmes"
+    file: "funding_collab_sync"
+
+  funding_browse:
+    enabled: true
+    label: "Browse Data"
+    icon: "table"
+    folder: "Funding Programmes"
+    file: "funding_browse"
+
+  funding_visualizations:
+    enabled: true
+    bq_unit: funding
+    label: "Visualizations"
+    icon: "chart-bar"
+    folder: "Funding Programmes"
+    file: "funding_visualizations"
+
+  funding_about:
+    enabled: true
+    label: "About"
+    icon: "info-circle"
+    folder: "Funding Programmes"
+    file: "funding_about"
+
+  project_details:
+    enabled: true
+    label: "Project Details"
+    icon: "file-text"
+    folder: "Project Application"
+    file: "project_details"
+
+  business_case:
+    enabled: true
+    label: "Business Case"
+    icon: "briefcase"
+    folder: "Project Application"
+    file: "business_case"
+
+  team_impact:
+    enabled: true
+    label: "Team & Impact"
+    icon: "users"
+    folder: "Project Application"
+    file: "team_impact"
+
+  diagram_generator:
+    enabled: true
+    label: "Diagram Generator"
+    icon: "chart-line"
+    folder: "Project Application"
+    file: "diagram_generator"
+
+  claude_diagrams:
+    enabled: true
+    label: "Claude Diagrams"
+    icon: "diagram-project"
+    folder: "Project Application"
+    file: "claude_diagrams"
+
+  bm_canvas_generate:
+    enabled: true
+    label: "Generate BM Canvas"
+    icon: "file-import"
+    folder: "Strategy Canvases"
+    file: "bm_canvas_generate"
+
+  de_canvas_generate:
+    enabled: true
+    label: "Generate DE Canvas"
+    icon: "file-upload"
+    folder: "Strategy Canvases"
+    file: "de_canvas_generate"
+
+  de_roadmap_generate:
+    enabled: true
+    label: "Generate DE Roadmap"
+    icon: "route"
+    folder: "Strategy Canvases"
+    file: "de_roadmap_generate"
+
+  bm_canvas_view:
+    enabled: true
+    bq_unit: canvases
+    label: "Business Model Canvas"
+    icon: "th"
+    folder: "Strategy Canvases"
+    file: "bm_canvas_view"
+
+  de_canvas_view:
+    enabled: true
+    bq_unit: canvases
+    label: "Disciplined Ent. Canvas"
+    icon: "layer-group"
+    folder: "Strategy Canvases"
+    file: "de_canvas_view"
+
+  de_roadmap_view:
+    enabled: true
+    bq_unit: canvases
+    label: "Disciplined Ent. Roadmap"
+    icon: "road"
+    folder: "Strategy Canvases"
+    file: "de_roadmap_view"
+
+  api_configuration:
+    enabled: true
+    label: "API Configuration"
+    icon: "key"
+    folder: "Gantt to Tickets"
+    file: "api_configuration"
+
+  email_configuration:
+    enabled: true
+    label: "Email Configuration"
+    icon: "envelope"
+    folder: "Gantt to Tickets"
+    file: "email_configuration"
+
+  upload_gantt:
+    enabled: true
+    label: "Upload Gantt Chart"
+    icon: "upload"
+    folder: "Gantt to Tickets"
+    file: "upload_gantt"
+
+  review_edit:
+    enabled: true
+    label: "Review & Edit Tasks"
+    icon: "list-check"
+    folder: "Gantt to Tickets"
+    file: "review_edit"
+
+  submit_boards:
+    enabled: true
+    label: "Submit to Boards"
+    icon: "paper-plane"
+    folder: "Gantt to Tickets"
+    file: "submit_boards"
+    bq_unit: gantt
+
+  email_send:
+    enabled: true
+    label: "Send Email Notifications"
+    icon: "mail-bulk"
+    folder: "Gantt to Tickets"
+    file: "email_send"
+
+  manage_contacts:
+    enabled: true
+    label: "Manage Contacts"
+    icon: "address-book"
+    folder: "Gantt to Tickets"
+    file: "manage_contacts"
+
+  email_contacts:
+    enabled: true
+    label: "Email Contacts"
+    icon: "envelope-open-text"
+    folder: "Gantt to Tickets"
+    file: "email_contacts"
+
+  video_extractor:
+    enabled: true
+    label: "Video Audio Extractor"
+    icon: "video"
+    folder: "Audio Transcription"
+    file: "video_extractor"
+
+  converter:
+    enabled: true
+    label: "Audio Converter & Splitter"
+    icon: "scissors"
+    folder: "Audio Transcription"
+    file: "converter"
+
+  transcription:
+    enabled: true
+    label: "Audio Transcription"
+    icon: "file-audio"
+    folder: "Audio Transcription"
+    file: "transcription"
+
+  summary:
+    enabled: true
+    label: "Transcription Summary"
+    icon: "file-alt"
+    folder: "Audio Transcription"
+    file: "summary"
+
+  bulk_analysis:
+    enabled: true
+    label: "Bulk Text Analysis"
+    icon: "folder-open"
+    folder: "Audio Transcription"
+    file: "bulk_analysis"
+
+  analytics:
+    enabled: true
+    label: "Analytics Dashboard"
+    icon: "chart-bar"
+    folder: "Audio Transcription"
+    file: "analytics"
+
+  receipt_settings:
+    enabled: true
+    label: "Settings"
+    icon: "cog"
+    folder: "Receipt Processor"
+    file: "receipt_settings"
+
+  receipt_pdf_converter:
+    enabled: true
+    label: "PDF to JPG Converter"
+    icon: "file-image"
+    folder: "Receipt Processor"
+    file: "receipt_pdf_converter"
+
+  receipt_to_pdf_converter:
+    enabled: true
+    label: "Convert to PDF"
+    icon: "file-pdf"
+    folder: "Receipt Processor"
+    file: "receipt_to_pdf_converter"
+
+  receipt_upload:
+    enabled: true
+    label: "Upload Receipts"
+    icon: "upload"
+    folder: "Receipt Processor"
+    file: "receipt_upload"
+
+  receipt_data_view:
+    enabled: true
+    label: "View Processed Data"
+    icon: "table"
+    folder: "Receipt Processor"
+    file: "receipt_data_view"
+
+  receipt_categorize:
+    enabled: true
+    label: "Categorize Receipts"
+    icon: "tags"
+    folder: "Receipt Processor"
+    file: "receipt_categorize"
+
+  pdf_splitter:
+    enabled: true
+    label: "PDF Splitter"
+    icon: "cut"
+    folder: "Visual Media"
+    file: "pdf_splitter"
+
+  pdf_merger:
+    enabled: true
+    label: "PDF Merger"
+    icon: "puzzle-piece"
+    folder: "Visual Media"
+    file: "pdf_merger"
+
+  pdf_text_extractor:
+    enabled: true
+    label: "Text Extractor"
+    icon: "file-alt"
+    folder: "Visual Media"
+    file: "pdf_text_extractor"
+
+  image_to_pdf:
+    enabled: true
+    label: "Image to PDF"
+    icon: "images"
+    folder: "Visual Media"
+    file: "image_to_pdf"
+
+  image_generation:
+    enabled: true
+    label: "Image Generation"
+    icon: "image"
+    folder: "Visual Media"
+    file: "image_generation"
+
+  further_context:
+    enabled: true
+    label: "Further Context"
+    icon: "edit"
+    folder: "Visual Media"
+    file: "further_context"
+
+  # ---- Online Collaboration (from FundingGanttContactsCollaboration) ----
+  slack_connection:
+    enabled: true
+    label: "Slack Connection"
+    icon: "plug"
+    folder: "Online Collaboration"
+    file: "slack_connection"
+
+  slack_channels:
+    enabled: true
+    label: "Slack Channels"
+    icon: "hashtag"
+    folder: "Online Collaboration"
+    file: "slack_channels"
+
+  # ---- from DaysPlanningExerciseTravel (suite: dpet - see R/suite_dpet.R) ----
+  generate_schedule:
+    enabled: true
+    label: "Generate Schedule"
+    icon: "route"
+    folder: "Day Planner"
+    file: "generate_schedule"
+    suite: dpet
+
+  schedule_generate_prep:
+    enabled: true
+    label: "Generate Prep Steps"
+    icon: "lightbulb"
+    folder: "Day Planner"
+    file: "schedule_generate_prep"
+    suite: dpet
+
+  schedule_prep_checklist:
+    enabled: true
+    label: "Prep Checklist"
+    icon: "tasks"
+    folder: "Day Planner"
+    file: "schedule_prep_checklist"
+    suite: dpet
+
+  schedule_bulk_import:
+    enabled: true
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Day Planner"
+    file: "schedule_bulk_import"
+    suite: dpet
+
+  schedule_add_single:
+    enabled: true
+    label: "Add Single Entry"
+    icon: "plus-circle"
+    folder: "Day Planner"
+    file: "schedule_add_single"
+    suite: dpet
+
+  schedule_browse:
+    enabled: true
+    label: "Browse Data"
+    icon: "table"
+    folder: "Day Planner"
+    file: "schedule_browse"
+    suite: dpet
+
+  schedule_visualizations:
+    enabled: true
+    label: "Visualizations"
+    icon: "chart-bar"
+    folder: "Day Planner"
+    file: "schedule_visualizations"
+    suite: dpet
+
+  schedule_commitment_config:
+    enabled: true
+    label: "Commitment Trello Config"
+    icon: "key"
+    folder: "Day Planner"
+    file: "schedule_commitment_config"
+    suite: dpet
+
+  schedule_add_commitment:
+    enabled: true
+    label: "Add Commitment"
+    icon: "handshake"
+    folder: "Day Planner"
+    file: "schedule_add_commitment"
+    suite: dpet
+
+  schedule_commitments_browse:
+    enabled: true
+    label: "Browse Commitments"
+    icon: "table"
+    folder: "Day Planner"
+    file: "schedule_commitments_browse"
+    suite: dpet
+
+  schedule_about:
+    enabled: true
+    label: "About"
+    icon: "info-circle"
+    folder: "Day Planner"
+    file: "schedule_about"
+    suite: dpet
+
+  generate_diet:
+    enabled: true
+    label: "Generate Diet"
+    icon: "utensils"
+    folder: "Diet Planner"
+    file: "generate_diet"
+    suite: dpet
+
+  diet_bulk_import:
+    enabled: true
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Diet Planner"
+    file: "diet_bulk_import"
+    suite: dpet
+
+  diet_add_single:
+    enabled: true
+    label: "Add Single Entry"
+    icon: "plus-circle"
+    folder: "Diet Planner"
+    file: "diet_add_single"
+    suite: dpet
+
+  diet_browse:
+    enabled: true
+    label: "Browse Data"
+    icon: "table"
+    folder: "Diet Planner"
+    file: "diet_browse"
+    suite: dpet
+
+  diet_visualizations:
+    enabled: true
+    label: "Visualizations"
+    icon: "chart-pie"
+    folder: "Diet Planner"
+    file: "diet_visualizations"
+    suite: dpet
+
+  diet_about:
+    enabled: true
+    label: "About"
+    icon: "info-circle"
+    folder: "Diet Planner"
+    file: "diet_about"
+    suite: dpet
+
+  generate_workout:
+    enabled: true
+    label: "Generate Workout"
+    icon: "dumbbell"
+    folder: "Exercise Tracker"
+    file: "generate_workout"
+    suite: dpet
+
+  muscle_programme:
+    enabled: true
+    label: "Muscle Programme"
+    icon: "dumbbell"
+    folder: "Exercise Tracker"
+    file: "muscle_programme"
+    suite: dpet
+
+  muscle_log:
+    enabled: true
+    label: "Muscle Log"
+    icon: "clipboard-check"
+    folder: "Exercise Tracker"
+    file: "muscle_log"
+    suite: dpet
+
+  muscle_map:
+    enabled: true
+    label: "Muscle Map"
+    icon: "person"
+    folder: "Exercise Tracker"
+    file: "muscle_map"
+    suite: dpet
+
+  muscle_progress:
+    enabled: true
+    label: "Muscle Progress"
+    icon: "chart-line"
+    folder: "Exercise Tracker"
+    file: "muscle_progress"
+    suite: dpet
+
+  exercise_bulk_import:
+    enabled: true
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Exercise Tracker"
+    file: "exercise_bulk_import"
+    suite: dpet
+
+  exercise_add_single:
+    enabled: true
+    label: "Add Single Entry"
+    icon: "plus-circle"
+    folder: "Exercise Tracker"
+    file: "exercise_add_single"
+    suite: dpet
+
+  exercise_browse:
+    enabled: true
+    label: "Browse Data"
+    icon: "table"
+    folder: "Exercise Tracker"
+    file: "exercise_browse"
+    suite: dpet
+
+  exercise_visualizations:
+    enabled: true
+    label: "Visualizations"
+    icon: "chart-bar"
+    folder: "Exercise Tracker"
+    file: "exercise_visualizations"
+    suite: dpet
+
+  exercise_about:
+    enabled: true
+    label: "About"
+    icon: "info-circle"
+    folder: "Exercise Tracker"
+    file: "exercise_about"
+    suite: dpet
+
+  scan_events:
+    enabled: true
+    label: "Scan Events"
+    icon: "search-location"
+    folder: "Events Scheduling"
+    file: "scan_events"
+    suite: dpet
+
+  zoom_schedule:
+    enabled: true
+    label: "Zoom Schedule"
+    icon: "video"
+    folder: "Events Scheduling"
+    file: "zoom_schedule"
+    suite: dpet
+
+  bulk_import_events:
+    enabled: true
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Events Scheduling"
+    file: "bulk_import_events"
+    suite: dpet
+
+  browse_events:
+    enabled: true
+    label: "Browse Events"
+    icon: "table"
+    folder: "Events Scheduling"
+    file: "browse_events"
+    suite: dpet
+
+  visualizations_events:
+    enabled: true
+    label: "Visualizations"
+    icon: "map-marked-alt"
+    folder: "Events Scheduling"
+    file: "visualizations_events"
+    suite: dpet
+
+  events_to_calendar:
+    enabled: true
+    label: "Events to Calendar"
+    icon: "calendar-plus"
+    folder: "Events Scheduling"
+    file: "events_to_calendar"
+    suite: dpet
+
+  contacts_send_email:
+    enabled: true
+    label: "Send Email"
+    icon: "paper-plane"
+    folder: "Events Scheduling"
+    file: "contacts_send_email"
+    suite: dpet
+
+  events_about:
+    enabled: true
+    label: "About"
+    icon: "info-circle"
+    folder: "Events Scheduling"
+    file: "events_about"
+    suite: dpet
+
+  travel_itinerary_planner:
+    enabled: true
+    label: "Travel Itinerary Planner"
+    icon: "map"
+    folder: "Travel Planning"
+    file: "travel_itinerary_planner"
+    suite: dpet
+
+  titan_auth:
+    enabled: true
+    label: "Titan Authentication"
+    icon: "user-lock"
+    folder: "API Settings"
+    file: "titan_auth"
+    suite: dpet
+
+  collab_contacts:
+    enabled: true
+    label: "From CollaborationPlanning"
+    icon: "people-arrows"
+    folder: "Communications"
+    file: "collab_contacts"
+    bq_unit: contacts
+
+  # ---- Website Analytics (Atera Analytics GA4 dashboard; `suite: ga` = loaded unchanged with its own helpers, R/suite_ga.R)
+  overview:
+    enabled: true
+    suite: ga
+    label: "Overview"
+    icon: "tachometer-alt"
+    folder: "Website Analytics"
+    file: "overview"
+
+  realtime:
+    enabled: true
+    suite: ga
+    label: "Real-time"
+    icon: "clock"
+    folder: "Website Analytics"
+    file: "realtime"
+
+  trends:
+    enabled: true
+    suite: ga
+    label: "Trends & Forecast"
+    icon: "chart-area"
+    folder: "Website Analytics"
+    file: "trends"
+
+  visitors:
+    enabled: true
+    suite: ga
+    label: "Visitors"
+    icon: "users"
+    folder: "Website Analytics"
+    file: "visitors"
+
+  acquisition:
+    enabled: true
+    suite: ga
+    label: "Acquisition"
+    icon: "bullhorn"
+    folder: "Website Analytics"
+    file: "acquisition"
+
+  pages:
+    enabled: true
+    suite: ga
+    label: "Page Performance"
+    icon: "file-alt"
+    folder: "Website Analytics"
+    file: "pages"
+
+  behavior:
+    enabled: true
+    suite: ga
+    label: "User Behaviour"
+    icon: "mouse-pointer"
+    folder: "Website Analytics"
+    file: "behavior"
+
+  conversions:
+    enabled: true
+    suite: ga
+    label: "Contact Funnel"
+    icon: "envelope"
+    folder: "Website Analytics"
+    file: "conversions"
+
+  site_events:
+    enabled: true
+    suite: ga
+    label: "Website Events"
+    icon: "bullseye"
+    folder: "Website Analytics"
+    file: "site_events"
+
+  explorer:
+    enabled: true
+    suite: ga
+    label: "Data Explorer"
+    icon: "table"
+    folder: "Website Analytics"
+    file: "explorer"
+
+  settings:
+    enabled: true
+    suite: ga
+    label: "Google Analytics"
+    icon: "chart-line"
+    folder: "Website Analytics"
+    file: "settings"
+
+  drive_settings:
+    enabled: true
+    suite: ga
+    label: "Analytics Charts Drive"
+    icon: "google-drive"
+    folder: "Website Analytics"
+    file: "drive_settings"
+
+  # ---- Start Here page
+  app_home:
+    enabled: true
+    label: "Start Here"
+    icon: "home"
+    folder: "Home"
+    file: "app_home"
+
+  # ---- BooksNetworksStrategySixS (`suite: bns`: loaded unchanged with its own helpers, R/suite_bns.R)
+  add_entry:
+    enabled: true
+    suite: bns
+    label: "Add Single Entry"
+    icon: "plus-circle"
+    folder: "Knowledge Suite/Flex Table"
+    file: "add_entry"
+
+  add_single:
+    enabled: true
+    suite: bns
+    label: "Add Single Entry"
+    icon: "plus"
+    folder: "Knowledge Suite/Book Summary"
+    file: "add_single"
+
+  bigquery_auth:
+    enabled: true
+    suite: bns
+    label: "BigQuery Setup"
+    icon: "database"
+    folder: "Knowledge Suite/API Configuration"
+    file: "bigquery_auth"
+
+  books_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Book Summary"
+    file: "books_about"
+
+  books_browse:
+    enabled: true
+    suite: bns
+    label: "Browse Data"
+    icon: "table"
+    folder: "Knowledge Suite/Book Summary"
+    file: "books_browse"
+
+  books_bulk_import:
+    enabled: true
+    suite: bns
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Knowledge Suite/Book Summary"
+    file: "books_bulk_import"
+
+  books_source_check:
+    enabled: true
+    suite: bns
+    label: "Source Check"
+    icon: "check-double"
+    folder: "Knowledge Suite/Book Summary"
+    file: "books_source_check"
+
+  bulk_import:
+    enabled: true
+    suite: bns
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Knowledge Suite/Flex Table"
+    file: "bulk_import"
+
+  business_consulting:
+    enabled: true
+    suite: bns
+    label: "Business Consulting"
+    icon: "briefcase"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "business_consulting"
+
+  claude_api_config:
+    enabled: true
+    suite: bns
+    label: "Editing Tool API Config"
+    icon: "robot"
+    folder: "Knowledge Suite/API Configuration"
+    file: "claude_api_config"
+
+  diagram_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "diagram_about"
+
+  diagram_add_single:
+    enabled: true
+    suite: bns
+    label: "Add Single Component"
+    icon: "plus-circle"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "diagram_add_single"
+
+  diagram_browse:
+    enabled: true
+    suite: bns
+    label: "Browse Diagrams"
+    icon: "table"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "diagram_browse"
+
+  diagram_bulk_import:
+    enabled: true
+    suite: bns
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "diagram_bulk_import"
+
+  diagram_recommender:
+    enabled: true
+    suite: bns
+    label: "Tool Recommender"
+    icon: "lightbulb"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "diagram_recommender"
+
+  diagram_tool_guide:
+    enabled: true
+    suite: bns
+    label: "Tool Guide"
+    icon: "book-open"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "diagram_tool_guide"
+
+  diagram_visualizations:
+    enabled: true
+    suite: bns
+    label: "Visualizations"
+    icon: "project-diagram"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "diagram_visualizations"
+
+  edit_kg:
+    enabled: true
+    suite: bns
+    label: "Edit Graph"
+    icon: "edit"
+    folder: "Knowledge Suite/Knowledge Graph"
+    file: "edit_kg"
+
+  edit_mindmap:
+    enabled: true
+    suite: bns
+    label: "Edit Mind Map"
+    icon: "edit"
+    folder: "Knowledge Suite/Mind Map"
+    file: "edit_mindmap"
+
+  flex_table_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Flex Table"
+    file: "flex_table_about"
+
+  flex_table_browse:
+    enabled: true
+    suite: bns
+    label: "Browse Data"
+    icon: "table"
+    folder: "Knowledge Suite/Flex Table"
+    file: "flex_table_browse"
+
+  generate_diagram:
+    enabled: true
+    suite: bns
+    label: "Generate Diagram"
+    icon: "magic"
+    folder: "Knowledge Suite/Strategic Analysis"
+    file: "generate_diagram"
+
+  generate_kg:
+    enabled: true
+    suite: bns
+    label: "Generate Graph"
+    icon: "diagram-project"
+    folder: "Knowledge Suite/Knowledge Graph"
+    file: "generate_kg"
+
+  generate_mindmap:
+    enabled: true
+    suite: bns
+    label: "Generate Mind Map"
+    icon: "sitemap"
+    folder: "Knowledge Suite/Mind Map"
+    file: "generate_mindmap"
+
+  generate_sankey:
+    enabled: true
+    suite: bns
+    label: "Generate Sankey"
+    icon: "magic"
+    folder: "Knowledge Suite/Sankey Graph"
+    file: "generate_sankey"
+
+  generate_sixsigma:
+    enabled: true
+    suite: bns
+    label: "Generate Diagram"
+    icon: "magic"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "generate_sixsigma"
+
+  generate_summary:
+    enabled: true
+    suite: bns
+    label: "Generate Summary"
+    icon: "magic"
+    folder: "Knowledge Suite/Book Summary"
+    file: "generate_summary"
+
+  generate_table:
+    enabled: true
+    suite: bns
+    label: "Generate Table"
+    icon: "magic"
+    folder: "Knowledge Suite/Flex Table"
+    file: "generate_table"
+
+  google_drive_config:
+    enabled: true
+    suite: bns
+    label: "Google Drive"
+    icon: "google-drive"
+    folder: "Knowledge Suite/API Configuration"
+    file: "google_drive_config"
+
+  kg_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Knowledge Graph"
+    file: "kg_about"
+
+  kg_browse:
+    enabled: true
+    suite: bns
+    label: "Browse Data"
+    icon: "table"
+    folder: "Knowledge Suite/Knowledge Graph"
+    file: "kg_browse"
+
+  lib_decisions:
+    enabled: true
+    suite: bns
+    label: "Decision Journal"
+    icon: "balance-scale"
+    folder: "Knowledge Suite/Library"
+    file: "lib_decisions"
+
+  lib_io:
+    enabled: true
+    suite: bns
+    label: "Import and Export"
+    icon: "exchange-alt"
+    folder: "Knowledge Suite/Library"
+    file: "lib_io"
+
+  lib_links:
+    enabled: true
+    suite: bns
+    label: "Links Map"
+    icon: "project-diagram"
+    folder: "Knowledge Suite/Library"
+    file: "lib_links"
+
+  lib_review:
+    enabled: true
+    suite: bns
+    label: "Review Cards"
+    icon: "layer-group"
+    folder: "Knowledge Suite/Library"
+    file: "lib_review"
+
+  lib_search:
+    enabled: true
+    suite: bns
+    label: "Search and Ask"
+    icon: "search"
+    folder: "Knowledge Suite/Library"
+    file: "lib_search"
+
+  lib_templates:
+    enabled: true
+    suite: bns
+    label: "Templates and Examples"
+    icon: "th-large"
+    folder: "Knowledge Suite/Library"
+    file: "lib_templates"
+
+  library_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Library"
+    file: "library_about"
+
+  message_hierarchy:
+    enabled: true
+    suite: bns
+    label: "Message Hierarchy"
+    icon: "sitemap"
+    folder: "Knowledge Suite/Mind Map"
+    file: "message_hierarchy"
+
+  mindmap_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Mind Map"
+    file: "mindmap_about"
+
+  mindmap_browse:
+    enabled: true
+    suite: bns
+    label: "Browse Data"
+    icon: "table"
+    folder: "Knowledge Suite/Mind Map"
+    file: "mindmap_browse"
+
+  sankey_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Sankey Graph"
+    file: "sankey_about"
+
+  sankey_browse:
+    enabled: true
+    suite: bns
+    label: "Browse Sankeys"
+    icon: "table"
+    folder: "Knowledge Suite/Sankey Graph"
+    file: "sankey_browse"
+
+  sankey_bulk_import:
+    enabled: true
+    suite: bns
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Knowledge Suite/Sankey Graph"
+    file: "sankey_bulk_import"
+
+  sankey_visualizations:
+    enabled: true
+    suite: bns
+    label: "Visualizations"
+    icon: "water"
+    folder: "Knowledge Suite/Sankey Graph"
+    file: "sankey_visualizations"
+
+  sixsigma_about:
+    enabled: true
+    suite: bns
+    label: "About"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "sixsigma_about"
+
+  sixsigma_add_single:
+    enabled: true
+    suite: bns
+    label: "Add Single Component"
+    icon: "plus-circle"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "sixsigma_add_single"
+
+  sixsigma_browse:
+    enabled: true
+    suite: bns
+    label: "Browse Diagrams"
+    icon: "table"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "sixsigma_browse"
+
+  sixsigma_bulk_import:
+    enabled: true
+    suite: bns
+    label: "Bulk Import"
+    icon: "file-import"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "sixsigma_bulk_import"
+
+  sixsigma_recommender:
+    enabled: true
+    suite: bns
+    label: "Tool Recommender"
+    icon: "lightbulb"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "sixsigma_recommender"
+
+  sixsigma_tool_guide:
+    enabled: true
+    suite: bns
+    label: "Tool Guide"
+    icon: "book-open"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "sixsigma_tool_guide"
+
+  sixsigma_visualizations:
+    enabled: true
+    suite: bns
+    label: "Visualizations"
+    icon: "project-diagram"
+    folder: "Knowledge Suite/Six Sigma Analysis"
+    file: "sixsigma_visualizations"
+
+  table_viewer:
+    enabled: true
+    suite: bns
+    label: "Table Viewer"
+    icon: "th"
+    folder: "Knowledge Suite/Flex Table"
+    file: "table_viewer"
+
+  techdesign_about:
+    enabled: true
+    suite: bns
+    label: "About Technical Designs"
+    icon: "info-circle"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_about"
+
+  techdesign_algo_handbook:
+    enabled: true
+    suite: bns
+    label: "Algorithm Handbook"
+    icon: "book-open"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_algo_handbook"
+
+  techdesign_algorithm:
+    enabled: true
+    suite: bns
+    label: "Algorithm Selector"
+    icon: "project-diagram"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_algorithm"
+
+  techdesign_bulk_import:
+    enabled: true
+    suite: bns
+    label: "Bulk Import Designs"
+    icon: "file-import"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_bulk_import"
+
+  techdesign_compare:
+    enabled: true
+    suite: bns
+    label: "Compare Designs"
+    icon: "columns"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_compare"
+
+  techdesign_data:
+    enabled: true
+    suite: bns
+    label: "Data Processing Architectures"
+    icon: "database"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_data"
+
+  techdesign_editor:
+    enabled: true
+    suite: bns
+    label: "Design Editor"
+    icon: "edit"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_editor"
+
+  techdesign_guide:
+    enabled: true
+    suite: bns
+    label: "Design Guide"
+    icon: "book-open"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_guide"
+
+  techdesign_infographic:
+    enabled: true
+    suite: bns
+    label: "Infographic Studio"
+    icon: "palette"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_infographic"
+
+  techdesign_library:
+    enabled: true
+    suite: bns
+    label: "Design Library"
+    icon: "layer-group"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_library"
+
+  techdesign_matrix:
+    enabled: true
+    suite: bns
+    label: "Market Matrix"
+    icon: "th"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_matrix"
+
+  techdesign_ml:
+    enabled: true
+    suite: bns
+    label: "ML / GenAI Architectures"
+    icon: "brain"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_ml"
+
+  techdesign_patterns:
+    enabled: true
+    suite: bns
+    label: "Software Design Patterns"
+    icon: "puzzle-piece"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_patterns"
+
+  techdesign_recommender:
+    enabled: true
+    suite: bns
+    label: "Design Recommender"
+    icon: "lightbulb"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_recommender"
+
+  techdesign_soc_business:
+    enabled: true
+    suite: bns
+    label: "Social: Business"
+    icon: "handshake"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_soc_business"
+
+  techdesign_soc_collab:
+    enabled: true
+    suite: bns
+    label: "Social: Collaborators"
+    icon: "users"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_soc_collab"
+
+  techdesign_soc_guide:
+    enabled: true
+    suite: bns
+    label: "Social: Top 36 Guide"
+    icon: "book"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_soc_guide"
+
+  techdesign_soc_handbook:
+    enabled: true
+    suite: bns
+    label: "Social: Handbook"
+    icon: "book-open"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_soc_handbook"
+
+  techdesign_soc_influence:
+    enabled: true
+    suite: bns
+    label: "Social: Influencing"
+    icon: "bullhorn"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_soc_influence"
+
+  techdesign_soc_investors:
+    enabled: true
+    suite: bns
+    label: "Social: Investors"
+    icon: "chart-line"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_soc_investors"
+
+  techdesign_soc_romantic:
+    enabled: true
+    suite: bns
+    label: "Social: Romantic"
+    icon: "heart"
+    folder: "Knowledge Suite/Technical Designs"
+    file: "techdesign_soc_romantic"
+
+  visualizations:
+    enabled: true
+    suite: bns
+    label: "Rich Visualizations"
+    icon: "chart-line"
+    folder: "Knowledge Suite/Book Summary"
+    file: "visualizations"
+
+  visualize_kg_cytoscape:
+    enabled: true
+    suite: bns
+    label: "Cytoscape Visualization"
+    icon: "share-nodes"
+    folder: "Knowledge Suite/Knowledge Graph"
+    file: "visualize_kg_cytoscape"
+
+  visualize_kg_d3:
+    enabled: true
+    suite: bns
+    label: "D3 Visualization"
+    icon: "circle-nodes"
+    folder: "Knowledge Suite/Knowledge Graph"
+    file: "visualize_kg_d3"
+
+  visualize_mindmap:
+    enabled: true
+    suite: bns
+    label: "Visualize Mind Map"
+    icon: "project-diagram"
+    folder: "Knowledge Suite/Mind Map"
+    file: "visualize_mindmap"
+

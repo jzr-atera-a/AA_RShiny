@@ -37,7 +37,10 @@ partner_match_server <- function(id, ctx) {
       if (!nrow(ppl)) return(NULL)
       pw <- key_words(c(r$themes, r$conditions, r$summary, r$programme_name))
       cons <- ctx$data$consortium(); inb <- cons$email[cons$programme_id == r$programme_id & cons$status != "declined"]
-      hits <- lapply(seq_len(nrow(ppl)), function(i) intersect(pw, key_words(c(ppl$interests[i], ppl$past_projects[i], ppl$role_title[i], ppl$notes[i]))))
+      # a person's own profile (Team up > My profile) adds their skills and interests
+      prof <- latest_profiles(ctx$table("profiles")())
+      ptxt <- vapply(ppl$email, function(e) { r <- prof[prof$email == e & nzchar(e), , drop = FALSE]; if (nrow(r)) profile_text(r) else "" }, "", USE.NAMES = FALSE)
+      hits <- lapply(seq_len(nrow(ppl)), function(i) intersect(pw, key_words(c(ppl$interests[i], ppl$past_projects[i], ppl$role_title[i], ppl$notes[i], ptxt[i]))))
       ppl$score <- vapply(hits, function(h) if (length(pw)) round(100 * length(h) / length(pw)) else 0, 1)
       ppl$matched <- vapply(hits, function(h) paste(utils::head(h, 12), collapse = ", "), "")
       ppl$in_bid <- ifelse(ppl$email %in% inb & nzchar(ppl$email), "yes", "")
