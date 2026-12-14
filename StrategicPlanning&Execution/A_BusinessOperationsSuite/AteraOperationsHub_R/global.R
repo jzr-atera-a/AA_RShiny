@@ -111,6 +111,8 @@ if (requireNamespace("future", quietly = TRUE) && requireNamespace("promises", q
   message("Package not installed: future and/or promises - Video Audio Extractor will run synchronously and may block the UI during extraction")
 }
 
+source("R/session_log.R")   # one .txt log file per run (API Settings > Debug Console > Session Logs)
+session_log_start()
 source("R/live_log.R")      # live progress logs + step-by-step job runner (audio tabs)
 source("R/utils_timezone.R")          # time zone dropdown + prompt rules + "[time_zone]:" header (from DaysPlanningFundingTravel)
 source("R/api_manager.R")
@@ -124,7 +126,13 @@ source("R/utils_local_creds.R")       # Windows key-folder auto-load + the API C
 source("R/utils_tables.R")            # on-demand table loading per tab group + the TABLES indicator
 source("R/utils_gdrive.R")            # Google Drive REST client + folder scheme (API Settings > Google Drive)
 source("R/utils_collab_sync.R")        # exchange with CollaborationPlanning through its Drive folder (Funding > Collaboration Sync)
-source("R/utils_diagram_export.R")    # "Save diagram" bar: HTML/PDF/PNG/JPG/GIF/TIFF/SVG/CSV to Google Drive or a zip
+source("R/utils_save_formats.R")      # the Save bars' files: paged PDF (A4/Letter/A3/A5), PowerPoint, Word, Excel, Markdown, Text, CSV
+source("R/utils_diagram_export.R")    # "Save diagram" bar (the standard Save bar for the hub's own diagrams)
+source("R/utils_std_save.R")          # standard Save bars: whole-visual pictures, folder / Google Drive / zip, text and table saves
+source("R/utils_bq_backup.R")         # API Settings > Database Stats & Backup: BigQuery statistics + backups for PostgreSQL / MySQL
+source("R/utils_gcp.R")               # Cloud & Data: Google Cloud REST (resources, costs, savings, security, APIs), Ask Your Data, offline answers, audit
+source("R/app_extras.R")              # version + What's new, Search over every tab, recent tabs, the Today summary
+source("R/utils_av.R")                # AV Development: routes, charge points, scenarios, trajectory model, map + VR/USD exports
 
 # Source utility modules that don't appear in the sidebar but are used by other modules
 source("modules/API Settings/openai_base.R")
@@ -140,6 +148,34 @@ ga_registry_init(loader$registry)    # Website Analytics: section/tab names for 
 
 app_css <- paste(readLines("www/css/global.css", warn = FALSE), collapse = "\n")
 
+# Full screen (as in the Android app): the expand button in the top bar, or the up-arrows left of a page's tabs, hide the
+# top bar, the menu, the section text and the tabs (and ask the browser for full screen); the thin bar at the top, or Esc,
+# brings them back.
+hub_full_js <- "
+window.hubFull = function(on) {
+  document.body.classList.toggle('hub-full', !!on);
+  try {
+    if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){});
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){});
+  } catch (e) {}
+  setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 250);
+};
+document.addEventListener('fullscreenchange', function(){ if (!document.fullscreenElement) document.body.classList.remove('hub-full'); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') hubFull(false); });
+$(function(){
+  $('body').append('<div id=\"hub_full_bar\" onclick=\"hubFull(false)\" title=\"Show the top bar, the menu and the tabs\">&#x21E9;&nbsp; <span></span> &nbsp;&middot;&nbsp; tap to show the bars</div>');
+  $('.section-tabs .nav-tabs').each(function(){
+    $(this).prepend('<li class=\"hub-full-li\"><a href=\"#\" onclick=\"hubFull(true); return false;\" title=\"Full screen: hide the top bar, the menu and the tabs\">&#x21E7;</a></li>');
+  });
+  $(document).on('click', '.hub-full-li a', function(e){ e.preventDefault(); e.stopImmediatePropagation(); hubFull(true); return false; });
+  var upd = function(){
+    var t = $('.tab-pane.active .section-tabs .nav-tabs li.active a').first().text() || $('.sidebar-menu li.active > a').last().text();
+    $('#hub_full_bar span').text($.trim(t));
+  };
+  $(document).on('shown.bs.tab click', upd); setInterval(upd, 1500);
+});
+"
+
 # -----------------------------------------------------------------------
 # UI factory - sidebar = tab group > topic section (R/utils_nav.R); the modules
 # of a section are horizontal tabs in the page. The API CONNECTIONS lights and the
@@ -154,14 +190,27 @@ create_ui <- function() {
 
   dashboardPage(
     skin = "blue",
-    dashboardHeader(title = "Atera Operations Hub"),
+    dashboardHeader(title = "Atera Operations Hub",
+      hub_search_button(),
+      tags$li(class = "dropdown", tags$a(href = "#", id = "hub_full_btn", title = "Full screen: hide the top bar, the menu and the tabs",
+                                         onclick = "hubFull(true); return false;", icon("expand")))),
     dashboardSidebar(
       sidebarMenu(id = "sidebar_menu", do.call(tagList, menu_items)),
-      tags$div(id = "sidebar_status_dock", keys_status_box("keys_status"), tables_status_box(), bns_sidebar_ui())
+      # the status dock: open by default, collapsed / opened from its header (remembered in this browser)
+      tags$div(id = "sidebar_status_dock",
+        tags$div(id = "status_dock_head", onclick = "hubDockToggle()", title = "Show or hide the connection lights and table status",
+                 icon("tower-broadcast"), " Connections and tables", tags$span(id = "status_dock_chev", HTML("&#9662;"))),
+        tags$div(id = "status_dock_body", keys_status_box("keys_status"), tables_status_box(), bns_sidebar_ui())),
+      tags$script(HTML("function hubDockToggle(force){ var b=document.getElementById('status_dock_body'), c=document.getElementById('status_dock_chev'); if(!b) return;
+        var open = (typeof force === 'boolean') ? force : b.style.display === 'none';
+        b.style.display = open ? '' : 'none'; if (c) c.innerHTML = open ? '&#9662;' : '&#9652;';
+        try { localStorage.setItem('hub_dock_open', open ? '1' : '0'); } catch(e) {} }
+        document.addEventListener('DOMContentLoaded', function(){ var v = null; try { v = localStorage.getItem('hub_dock_open'); } catch(e) {} if (v === '0') hubDockToggle(false); });"))
     ),
     dashboardBody(
       useShinyjs(),
-      tags$head(tags$style(HTML(app_css)), diagram_export_head(), ga_head(), bns_head()),
+      tags$head(tags$style(HTML(app_css)), tags$script(HTML(hub_full_js)), diagram_export_head(), std_save_head(), ga_head(), bns_head()),
+      std_save_body(),                 # the save-folder chooser and the download link of the standard Save bars
       bns_body_ui(),                   # hidden upload input of the Knowledge Suite's "Save to Google Drive"
       ga_top_bar(),                    # Website Analytics pages only: demo/live banner + Period / Compare bar
       do.call(tabItems, tab_item_list)
@@ -176,6 +225,7 @@ create_ui <- function() {
 
 create_server <- function() {
   function(input, output, session) {
+    session_log_capture_stderr()   # session log: messages, warnings and errors too (R/session_log.R)
     api_manager <- APIManager$new()
 
     # sidebar: connection lights + on-demand table checks (one tab group at a time, when it is opened)
@@ -185,6 +235,8 @@ create_server <- function() {
     tables_wire(api_manager, session, layout, loader$registry)
     ga_wire(input, output, session)                  # Website Analytics: GA4 + Drive connections, Period bar, chart saving
     bns_wire(input, output, session, layout)         # Knowledge Suite: its Claude + BigQuery connection, Drive saving, tabs built on first open
+    std_save_wire(input, output, session)            # standard Save bars: the save folder, the Knowledge pages' bars, zip downloads
+    app_extras_wire(input, output, session, layout, loader$registry)   # Search, recent tabs, What's new
 
     all_ids <- loader$get_all_module_ids()
     for (mod_id in all_ids) {

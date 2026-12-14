@@ -19,7 +19,7 @@ APIManager <- R6::R6Class(
   public = list(
     # ---- Claude API credentials (shared) ----
     claude_api_key = NULL,
-    claude_model = "claude-sonnet-4-6",
+    claude_model = "claude-sonnet-5-5",
     claude_max_tokens = 16000,
     claude_timeout = 300,
     claude_authenticated = FALSE,
@@ -206,7 +206,7 @@ APIManager <- R6::R6Class(
     set_claude_credentials = function(api_key, model = NULL, max_tokens = NULL, timeout = NULL) {
       if (!identical(self$claude_api_key, api_key)) self$claude_tested <- NA
       self$claude_api_key <- api_key
-      if (!is.null(model)) self$claude_model <- model
+      if (!is.null(model)) self$claude_model <- live_claude_model(model)
       if (!is.null(max_tokens)) self$claude_max_tokens <- max_tokens
       if (!is.null(timeout)) self$claude_timeout <- timeout
     },

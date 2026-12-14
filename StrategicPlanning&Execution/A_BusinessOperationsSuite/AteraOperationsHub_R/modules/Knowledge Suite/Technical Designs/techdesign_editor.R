@@ -72,7 +72,7 @@ techdesign_editor_ui <- function(id) {
           fluidRow(
             column(4, actionButton(ns("save_version"), "Save as New Version", icon = icon("save"), class = "btn-success btn-lg", style = "width:100%;")),
             column(4, actionButton(ns("save_copy"), "Save as Copy", icon = icon("copy"), class = "btn-info btn-lg", style = "width:100%;")),
-            column(4, downloadButton(ns("download"), "Download Text", class = "btn-warning btn-lg", style = "width:100%;"))
+            column(4, text_save_ui(ns("save_text"), "Save text"))
           ),
           br(),
           td_actions_ui(ns))
@@ -265,9 +265,10 @@ techdesign_editor_server <- function(id, api_manager) {
     observeEvent(input$save_version, do_save(FALSE))
     observeEvent(input$save_copy, do_save(TRUE))
 
-    output$download <- downloadHandler(
-      filename = function() paste0(td_slug(input$m_type %||% "design"), "_", format(Sys.Date(), "%Y%m%d"), ".txt"),
-      content = function(file) writeLines(if (isTRUE(rv$loaded)) snapshot_text() else "", file))
+    text_save_server("save_text", tab_id = id, spec = function() {
+      .t <- paste(if (isTRUE(rv$loaded)) snapshot_text() else "", collapse = "\n")
+      list(title = "Design", text = .t, folders = save_text_folders(.t))
+    }, drive = "bns")
 
     td_actions_server(input, session, api_manager, function() {
       if (!isTRUE(rv$loaded)) return(NULL)

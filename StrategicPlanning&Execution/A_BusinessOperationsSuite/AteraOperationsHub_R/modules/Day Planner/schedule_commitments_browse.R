@@ -16,7 +16,7 @@ schedule_commitments_browse_ui <- function(id) {
       box(title = "Browse Monthly Commitments", status = "primary", solidHeader = TRUE, width = 12,
           fluidRow(
             column(3, actionButton(ns("refresh"), "Refresh Data", class = "btn-primary", icon = icon("sync"))),
-            column(3, downloadButton(ns("download"), "Download CSV", class = "btn-info")),
+            column(3, text_save_ui(ns("save_download"), "Save")),
             column(6, br())
           ),
           br(), htmlOutput(ns("status")), br(),
@@ -73,10 +73,7 @@ schedule_commitments_browse_server <- function(id, api_manager) {
     observeEvent(list(api_manager$state_trigger_schedule(), api_manager$tab_open("schedule_commitments_browse")),
                  { if (api_manager$tab_open("schedule_commitments_browse") && api_manager$bq_authenticated) load_commitments() }, ignoreInit = TRUE)   # on first open + on refresh triggers
 
-    output$download <- downloadHandler(
-      filename = function() paste0("monthly_commitments_", format(Sys.Date(), "%Y%m%d"), ".csv"),
-      content = function(file) if (nrow(browse_data()) > 0) write.csv(browse_data(), file, row.names = FALSE)
-    )
+    text_save_server("save_download", tab_id = id, spec = function() list(title = "Monthly commitments", data = browse_data()), drive = "hub")
 
     observeEvent(input$btn_update_status, {
       sel <- input$table_rows_selected

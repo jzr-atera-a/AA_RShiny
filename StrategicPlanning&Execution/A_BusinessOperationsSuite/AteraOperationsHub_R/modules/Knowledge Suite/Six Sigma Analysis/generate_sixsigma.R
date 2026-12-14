@@ -53,7 +53,7 @@ generate_sixsigma_ui <- function(id) {
                                  class = "btn-info btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("parse_and_upload"), "Parse & Upload Direct", icon = icon("cloud-upload-alt"),
                                  class = "btn-success btn-lg", style = "width: 100%;")),
-          column(3, downloadButton(ns("download"), "Download Text", class = "btn-warning", style = "width: 100%;"))
+          column(3, text_save_ui(ns("save_text"), "Save text"))
         )
       )
     ),
@@ -322,10 +322,10 @@ generate_sixsigma_server <- function(id, api_manager) {
       })
     })
 
-    output$download <- downloadHandler(
-      filename = function() paste0("sixsigma_", format(Sys.Date(), "%Y%m%d"), ".txt"),
-      content = function(file) writeLines(input$diagram_text_edit %||% "", file)
-    )
+    text_save_server("save_text", tab_id = id, spec = function() {
+      .t <- paste(input$diagram_text_edit %||% "", collapse = "\n")
+      list(title = "Six Sigma diagram (generated)", text = .t, folders = save_text_folders(.t))
+    }, drive = "bns")
 
     output$status <- renderUI({ tags$div() })
     output$preview_table <- DT::renderDataTable({})

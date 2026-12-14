@@ -49,7 +49,7 @@ raw_browse_ui <- function(id, cfg) {
         cfg$note,
         fluidRow(
           column(3, actionButton(ns("refresh"), "Refresh Data", class = "btn-primary", icon = icon("sync"))),
-          column(3, downloadButton(ns("download"), "Download CSV", class = "btn-info")),
+          column(3, text_save_ui(ns("save_download"), "Save")),
           column(6, numericInput(ns("max_rows"), "Max Rows to Display:", value = cfg$max_rows[1], min = 10, max = cfg$max_rows[2], step = 10))
         ),
         br(), htmlOutput(ns("status")), br(),
@@ -77,7 +77,7 @@ raw_browse_server <- function(id, api_manager, cfg) {
       })
     })
 
-    output$download <- csv_download(cfg$file_prefix, browse_data)
+    text_save_server("save_download", tab_id = id, spec = function() list(title = cfg$title %||% "Browse", data = browse_data()), drive = "bns")
     output$status <- renderUI(tags$div())
     output$table <- DT::renderDataTable({})
   })
@@ -94,7 +94,7 @@ catalog_browse_ui <- function(id, cfg) {
       box(title = cfg$catalog_title, status = "primary", solidHeader = TRUE, width = 12,
           fluidRow(
             column(3, actionButton(ns("refresh"), "Refresh Data", class = "btn-primary", icon = icon("sync"))),
-            column(3, downloadButton(ns("download_catalog"), "Download Catalog CSV", class = "btn-info")),
+            column(3, text_save_ui(ns("save_download_catalog"), "Save")),
             column(6, p(sprintf("Copy a %s below and paste it into the Visualizations tab to render it.", cfg$id_noun)))
           ),
           br(), htmlOutput(ns("status")), br(),
@@ -105,7 +105,7 @@ catalog_browse_ui <- function(id, cfg) {
           fluidRow(
             column(4, textInput(ns(cfg$filter_input), sprintf("Filter by %s (optional):", cfg$id_noun))),
             column(4, numericInput(ns("max_rows"), "Max Rows to Display:", value = 500, min = 10, max = 5000, step = 10)),
-            column(4, downloadButton(ns("download_components"), cfg$rows_download, class = "btn-info", style = "margin-top: 25px;"))
+            column(4, text_save_ui(ns("save_download_components"), "Save"))
           ),
           DT::dataTableOutput(ns("component_table")))
     )
@@ -146,8 +146,8 @@ catalog_browse_server <- function(id, api_manager, cfg) {
     observeEvent(input$refresh, load_data())
     observeEvent(input[[cfg$filter_input]], load_data(), ignoreInit = TRUE)
 
-    output$download_catalog <- csv_download(cfg$file_catalog, catalog_data)
-    output$download_components <- csv_download(cfg$file_rows, component_data)
+    text_save_server("save_download_catalog", tab_id = id, spec = function() list(title = "Catalog", data = catalog_data()), drive = "bns")
+    text_save_server("save_download_components", tab_id = id, spec = function() list(title = "Rows", data = component_data()), drive = "bns")
     output$status <- renderUI(tags$div())
     output$catalog_table <- DT::renderDataTable({})
     output$component_table <- DT::renderDataTable({})

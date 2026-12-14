@@ -37,6 +37,7 @@ bulk_analysis_ui <- function(id) {
     fluidRow(
       box(title = "Analysis Results", status = "success", solidHeader = TRUE, width = 12,
           textAreaInput(ns("results"), NULL, height = "400px", placeholder = "Results will appear here..."),
+          text_save_ui(ns("save_text"), "Save as (Word, Markdown, Text)"),
           fluidRow(
             column(8, textInput(ns("savePath"), "Save directory:", placeholder = "Select directory...")),
             column(2, br(), shinyDirButton(ns("browseSaveDir"), "Browse...", "Select Directory")),
@@ -48,6 +49,7 @@ bulk_analysis_ui <- function(id) {
 
 bulk_analysis_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    text_save_server("save_text", tab_id = id, spec = function() list(title = "Text analysis", text = input$results %||% ""))
     volumes <- get_volume_roots()
     shinyDirChoose(input, "browseDir", roots = volumes, session = session)
     shinyDirChoose(input, "browseSaveDir", roots = volumes, session = session)

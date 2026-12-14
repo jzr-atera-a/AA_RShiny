@@ -3,7 +3,8 @@
 One app that joins the **Business Operations Suite** (funding, applications, Gantt delivery, canvases, contacts, outreach,
 Slack, website analytics, day planner, events, travel, health, media) and **BooksNetworksStrategySixS 1.5.0** (Library,
 book summaries, comparison tables, mind maps, knowledge graphs, Sankey flows, strategic analysis, Six Sigma, technical
-designs). 185 tabs, arranged in **9 main groups** plus a **Start Here** page. Run it like the suite: open `app.R` and
+designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.1**, same as the
+Android app). Run it like the suite: open `app.R` and
 press Run App (same packages; keys from `C:/111_SecA/_q_api`).
 
 ## Finding your way
@@ -20,6 +21,8 @@ press Run App (same packages; keys from `C:/111_SecA/_q_api`).
 | Main group | Sections (tabs) | Came from |
 |---|---|---|
 | Start Here | the map of the app | new |
+| Start Here > Today | costs, alerts, Library items due, website, connections, scheduled tasks, recent tabs | Android app 1.3.0 |
+| Cloud & Data | Cloud Overview (Overview, Resources) - Costs & Savings - Security & APIs - Ask Your Data - Automation | Android app 1.3.0 |
 | API Settings | AI & Mail Keys (Claude, Claude - Knowledge Tools, OpenAI, Titan) - Google Data & Drive (BigQuery - Business, BigQuery - Knowledge, Google Drive, Drive - Knowledge Saves) - Website Analytics (Google Analytics, Analytics Charts Drive) - Debug Console | both apps' connection tabs |
 | Funding & Projects | Funding: Find & Add, Funding: Review - Application: Sections, Application: Diagrams - Delivery: Gantt Tasks, Delivery: Contacts & Email, Delivery: Settings | Funding Programmes, Project Application, Gantt to Tickets |
 | Strategy & Analysis | Business Model Canvas, Disciplined Ent. Canvas, Disciplined Ent. Roadmap - Strategic Analysis (9 tabs) - Six Sigma (8 tabs) | Strategy Canvases + BNS Strategic Analysis, Six Sigma |
@@ -29,6 +32,108 @@ press Run App (same packages; keys from `C:/111_SecA/_q_api`).
 | Plans & Calendar | Plan the Day, Day Preparation, Commitments, Day Review - Find & Save Events, Calendar & Invites, Events Review, Travel Planning | Day Planner + Events Scheduling |
 | Health Tracker | unchanged | |
 | Media Processing | unchanged | |
+
+## Parity with the Android app (Dec 2026)
+
+Everything the Android app (Atera Hub, Flutter) has is now in this app too:
+
+- **AV Development** (new main group, 8 tabs, `modules/AV Development/` + `R/utils_av.R`)
+  - Route Planning: **BigQuery Setup** (EV charge-point table, default `atera-2.EVs_Infrastructure.Charge_Points_UK_EVs`,
+    latitude/longitude columns found by name and changeable), **Road Network** (real OpenStreetMap road counts around a place),
+    **Route Optimizer** (OSRM road route or straight line, charging stops chosen from real charge points within 5 km of the
+    road, estimated positions otherwise), **Route Map** (Leaflet map with the "Save map" bar: HTML, PDF, PNG, JPG, CSV).
+  - Simulation Testing: **Omniverse Connection** (server check, scenarios per traffic / weather, USD export), **Scenario
+    Manager** (demo set, load / save JSON, USD), **Route Preview** (quality scoring chart, incident estimate, deployment
+    recommendation), **Advanced Visualization** (3D / heatmap / bird's eye / first-person trajectory, performance metrics,
+    WebXR / Unity / Unreal / glTF exports). Charts have the "Save" bar.
+  - Scenarios are kept in `<home>/AteraHub/av_scenarios.json`, same JSON as the Android app (files move between the two).
+  - Needs internet for OpenStreetMap, OSRM, the map tiles and the Plotly / Leaflet / A-Frame libraries.
+- **API Settings > Keys Folder**: choose the keys folder (saved in `<home>/AteraHub/keys_folder.txt`; `LAT_CRED_DIR` still
+  wins) and **Reload keys** for both suites.
+- **API Settings > Debug Console > Session Logs**: one `.txt` file per run in `<home>/AteraHub/Session Logs` (or
+  `ATERA_LOG_DIR`) with every console line plus messages, warnings and errors (stderr is mirrored to the console every 2 s;
+  `ATERA_LOG_STDERR=0` turns that off). Slider 2-20 files (default 8), older ones deleted; view, download one or all (zip).
+- **API Settings > Google Data & Drive > Database Stats & Backup** (`modules/API Settings/bq_backup.R` + `R/utils_bq_backup.R`,
+  also in the Android app): statistics of `business_strategy`, `Wonderfulp_March` and `EVs_Infrastructure` (plus any other
+  dataset typed in) from ONE `__TABLES__` catalogue query per dataset (no data scanned, a few seconds), and a backup zip for a
+  local PostgreSQL / MySQL with check boxes for: CSV + load scripts (`psql -f postgres_load.sql`, `mysql --local-infile=1 <
+  mysql_load.sql`), MySQL dump, PostgreSQL dump. Rows are read with the free tabledata API. Tested by loading into
+  PostgreSQL 16 and MariaDB 10.11.
+- **Full screen**: the expand button in the top bar, or the up-arrow left of a page's tabs, hides the top bar, the menu, the
+  section text and the tabs; the thin bar at the top or Esc brings them back. (Pinch zoom is the browser's own.)
+- **Retired Claude models**: model ids Anthropic has retired (claude-sonnet-4-5 on 2026-11-30, and older 3.x / 4.x ids) are
+  moved to the current model of the same family (`claude-sonnet-5-5`, `claude-opus-5-5`, `claude-haiku-5-5`) wherever a
+  model is set (`live_claude_model()` in R/api_manager.R). The Knowledge Tools model list now offers the 5.5 models.
+
+Not ported because they only make sense on a phone: home-screen widget, share-into-app, notification reminders, Android
+file indexing. Dark mode, text size and read aloud were already on every page (www/bns/js/app_ux.js).
+
+## Parity with the Android app 1.3.0 - 1.4.1 (Dec 2026)
+
+Version **1.4.1** (`APP_VERSION` in `R/app_extras.R`). Everything the Android app added in 1.3.0, 1.4.0 and 1.4.1 is here,
+except the App Lock (it uses the phone's own screen lock).
+
+**Saving (1.4.0 / 1.4.1)** - one standard Save bar on every tab that shows something.
+- Visual formats: HTML, PDF, PowerPoint, PNG, JPG, GIF, TIFF, SVG (+ CSV / Excel of the data). PDF page size A4 (default),
+  Letter, A3 or A5; long content continues on the next pages, cut at a blank row (`R/utils_save_formats.R`).
+- Text, list and table formats: Word, Markdown, Text, and for tables CSV, Excel and an HTML table.
+- Visuals are saved **whole**: the page is copied off-screen with every scrolled / clipped part opened up, zoomed graphs
+  refitted, then photographed with html2canvas (`www/js/bos_save.js`). A wide comparison table keeps all its columns and rows.
+- **Save to folder**: the folder is chosen once (`<home>/AteraHub/save_folder.txt`, "Change folder" on any bar); files go in
+  `Group / Section / <item folders or Tab>`. Item folders follow the data: Book Summaries -> Genre / Topic / Book, the other
+  Knowledge suites -> Category / Domain / Topic / Title. Also **Save to Google Drive** and **Download (zip)**.
+- The connection lights at the bottom of the menu collapse / open from their header ("Connections and tables").
+
+**Cloud & Data (1.3.0)** - new main group (`modules/Cloud & Data/`, `R/utils_gcp.R`), with the BigQuery service-account key
+(scope cloud-platform). Read only, except "Switch off" an API. Settings and the last summary: `<home>/AteraHub/cloud.json`.
+- Overview: summary tiles, access check per Google API with "Switch the API on" links, one-time setup (roles, APIs, billing export).
+- Resources (Cloud Asset Inventory), Costs (Cloud Billing export table in BigQuery, found by itself; month so far, forecast,
+  last month, budget, last 30 days, by month / service / project / item), Savings (Recommender, global + every region / zone
+  that holds a resource), Security (public access, owners, service-account keys older than N days), APIs (enabled; switch off).
+- Ask Your Data: Claude writes ONE read-only SELECT from the real table columns; it is refused if it is not a single
+  SELECT / WITH or contains a writing word; a dry run checks the bytes against your limit before it runs.
+- Automation: daily BigQuery backup (zip to `<home>/AteraHub/Backups`, keep N, optional Drive upload), daily cloud check
+  (notice when the forecast is over budget or a new security finding appears), weekly summary email (Titan). They run while
+  the app is open in a browser (checked every minute); a task that was due while it was closed runs soon after the next start.
+
+**Also from 1.3.0**
+- Start Here > **Today**; **Search** (magnifier in the top bar, by tab name or purpose); **What's new** note once per version.
+- API Settings > Keys Folder > **Audit**: every change the app writes to BigQuery (from any suite: data-changing statements
+  and table uploads are logged with `[Audit]` through a trace on bigrquery) and every API switched off, from the kept session logs.
+- **Offline answers**: a BigQuery read of the business tabs that fails on a network error shows the last saved answer of
+  that same read (`<home>/AteraHub/.cache/bigquery`, newest 400).
+- Debug Console > Session Logs: **Diagnostics (zip)** = the 3 newest logs + app details (no keys).
+
+**What was tested here (Linux, Chromium, no real Google keys)**
+- The Google Cloud layer against a local test server that answers like the Google APIs (resources with paging, IAM
+  searches, keys, services, switch-off, Recommender incl. 403 / 404, BigQuery queries with job polling and paging, the
+  "API switched off" link): all tabs filled, costs and forecast right, the scheduled cloud check raised the budget and
+  security alerts, Audit listed the switched-off API. Ask Your Data with a stand-in Claude; the read-only check refused
+  `;`-chained statements and DELETE.
+- In the running app: What's new, Search, recent tabs, Today, Automation "Run now", Diagnostics zip, the Today text save
+  (folder + zip), the Resources and Costs report saves (HTML, PDF, PNG, PowerPoint, CSV), and a Knowledge bar on a 9-column
+  x 41-row table inside a 600 x 300 scrolling box: the PNG and PDF hold the whole table, in
+  `Knowledge & Library / Book Summaries / <Genre> / <Topic> / <Book>`.
+- Not tested here: real Google Cloud and Billing data, the real bigrquery package (the audit trace and offline answers were
+  checked only in parts), Drive uploads, sending the weekly email, Windows.
+
+**Knowledge tables fix + Tables Check (13 Dec 2026)**
+- Knowledge tabs (Book Summaries, Comparison Tables ...) no longer depend on one trigger to load their table: if the tab
+  on screen needs a table that is not loaded, the app asks again every 4 s (and resets a load that got no answer in
+  60 s); a tab without its own table entry uses its section's table.
+- API Settings > Debug Console > **Tables Check**: keys folder and the files in it, both BigQuery connections, every
+  Knowledge table (full name, loaded, state, message), "Load every Knowledge table now", "Test-read every table (COUNT)",
+  the trace of every table decision (also in the session log as `[Tables]` lines), and the BigQuery lines of the log.
+- The page itself now reports the section and tab on screen (`bns_visible`); the Knowledge tabs start and their table
+  loads from that, so they no longer depend only on the sidebar input. Every step is traced (`[Tables]` lines).
+- Save folder: set once in API Settings > Keys Folder > **Save folder (all Save bars)** (type it or Browse), or with
+  "Change folder" on any bar; until then the default `<Documents>/AteraHub/Saved` is used at once (no prompt). Files go
+  in `<save folder>/<Group>/<Section>/<item folders, e.g. Genre/Topic/Book, or the tab>/`, as in the Android app.
+- Saved pictures / PDFs are sharp again: the capture keeps scale 2.5 up to 32,000 px a side (was 16,000, which made
+  long pages ~80 dpi); metric boxes and other text inside inline-block boxes are drawn (html2canvas quirk); MathJax's
+  hidden assistive copy of a formula is no longer drawn over it; styles scoped to the page (`.bns-scope ...`) apply.
+- Keys folder on Windows: `C:/111_SecA/_q_api` (unless another folder is saved in API Settings > Keys Folder).
+- Tested here with the real bigrquery 1.5.1 against a stand-in BigQuery server; not on Windows.
 
 ## How BooksNetworksStrategySixS is joined (R/suite_bns.R)
 

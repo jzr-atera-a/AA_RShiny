@@ -9,7 +9,7 @@ funding_browse_ui <- function(id) {
       box(title = "Browse Planned Programmes", status = "primary", solidHeader = TRUE, width = 12,
           fluidRow(
             column(2, actionButton(ns("refresh"), "Refresh Data", class = "btn-primary", icon = icon("sync"))),
-            column(2, downloadButton(ns("download"), "Download CSV", class = "btn-info")),
+            column(2, text_save_ui(ns("save_download"), "Save")),
             column(2, downloadButton(ns("download_calendar"), "📅 Calendar", class = "btn-success"),
                       actionButton(ns("to_collab"), "To CollaborationPlanning folder", icon = icon("share-square"), class = "btn-warning btn-xs",
                                    style = "margin-top:4px;", title = "One CSV per country and category, in its Country/Category/Topic folders")),
@@ -78,10 +78,7 @@ funding_browse_server <- function(id, api_manager) {
                  tags$details(tags$summary("Files"), tags$pre(paste(res, collapse = "\n")))))
     })
 
-    output$download <- downloadHandler(
-      filename = function() paste0("funding_programmes_", format(Sys.Date(), "%Y%m%d"), ".csv"),
-      content = function(file) if (!is.null(browse_data())) write.csv(browse_data(), file, row.names = FALSE)
-    )
+    text_save_server("save_download", tab_id = id, spec = function() list(title = "Funding programmes", data = browse_data()), drive = "hub")
 
     # deadlines (+ application-open dates) with reminders, in each programme's saved time zone (R/utils_ics.R)
     output$download_calendar <- downloadHandler(

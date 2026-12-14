@@ -99,7 +99,7 @@ de_roadmap_view_server <- function(id, api_manager) {
     diagram_save_server("save_canvas", "de_roadmap_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
       cols <- if (is.null(r)) character(0) else names(r)[grepl("^step_", names(r))]
-      list(title = if (is.null(r)) "DE Roadmap (template)" else paste("DE Roadmap", t), subtitle = t, bg = "#006b66",
+      list(title = if (is.null(r)) "DE Roadmap (template)" else paste("DE Roadmap", t), subtitle = t, folders = if (nzchar(t %||% "")) t, bg = "#006b66",
            data = data.frame(step = 1:24, title = ROADMAP_STEP_TITLES[1:24],
                              content = vapply(1:24, function(n) if (n <= length(cols)) diagram_plain(as.character(r[[cols[n]]][1])) else "", ""), stringsAsFactors = FALSE))
     })

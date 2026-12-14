@@ -91,7 +91,7 @@ generate_table_ui <- function(id) {
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
           column(3,
-                 downloadButton(ns("download"), "Download Text", class = "btn-warning", style = "width: 100%;")
+                 text_save_ui(ns("save_text"), "Save text")
           )
         )
       )
@@ -346,15 +346,10 @@ generate_table_server <- function(id, api_manager) {
       })
     })
 
-    output$download <- downloadHandler(
-      filename = function() {
-        title_part <- if (nchar(trimws(input$table_title)) > 0) input$table_title else "comparison_table"
-        paste0(gsub("[^A-Za-z0-9]+", "_", title_part), "_", format(Sys.Date(), "%Y%m%d"), ".txt")
-      },
-      content = function(file) {
-        writeLines(table_data(), file)
-      }
-    )
+    text_save_server("save_text", tab_id = id, spec = function() {
+      .t <- paste(table_data(), collapse = "\n")
+      list(title = "Comparison table (generated)", text = .t, folders = save_text_folders(.t))
+    }, drive = "bns")
 
     output$generated_table_text <- renderText({ "" })
     output$status <- renderUI({ tags$div() })

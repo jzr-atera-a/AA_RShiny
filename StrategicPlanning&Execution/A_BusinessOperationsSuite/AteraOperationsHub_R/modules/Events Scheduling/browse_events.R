@@ -18,7 +18,7 @@ browse_events_ui <- function(id) {
 
         fluidRow(
           column(2, actionButton(ns("refresh"), "Refresh Data",   class = "btn-primary", icon = icon("sync"))),
-          column(2, downloadButton(ns("download"), "Download CSV", class = "btn-info")),
+          column(2, text_save_ui(ns("save_download"), "Save")),
           column(2, downloadButton(ns("download_calendar"), "📅 Calendar", class = "btn-success")),
           column(2, selectInput(ns("filter_city"),     "Filter by City:",     choices = c("All" = ""))),
           column(2, selectInput(ns("filter_category"), "Filter by Category:", choices = c("All" = "")))
@@ -133,19 +133,7 @@ browse_events_server <- function(id, api_manager) {
     observeEvent(input$filter_city,     { apply_filters() }, ignoreInit = TRUE)
     observeEvent(input$filter_category, { apply_filters() }, ignoreInit = TRUE)
 
-    output$download <- downloadHandler(
-      filename = function() paste0("events_", format(Sys.Date(), "%Y%m%d"), ".csv"),
-      content  = function(file) {
-        d <- if (!is.null(filter_data())) filter_data() else all_data()
-        if (!is.null(d)) {
-          cat("📥 [browse_events] Downloading CSV:", nrow(d), "rows →", file, "\n")
-          write.csv(d, file, row.names = FALSE)
-          cat("✅ [browse_events] CSV written\n")
-        } else {
-          cat("⚠️  [browse_events] No data to download\n")
-        }
-      }
-    )
+    text_save_server("save_download", tab_id = id, spec = function() list(title = "Events", data = if (!is.null(filter_data())) filter_data() else all_data()), drive = "hub")
 
     output$download_calendar <- downloadHandler(
       filename = function() paste0("events_", format(Sys.Date(), "%Y%m%d"), ".ics"),

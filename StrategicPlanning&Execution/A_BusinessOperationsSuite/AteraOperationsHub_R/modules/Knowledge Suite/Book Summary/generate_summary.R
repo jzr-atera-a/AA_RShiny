@@ -68,7 +68,7 @@ generate_summary_ui <- function(id) {
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
           column(3,
-                 downloadButton(ns("download"), "Download Text", class = "btn-warning", style = "width: 100%;")
+                 text_save_ui(ns("save_text"), "Save text")
           )
         )
       )
@@ -371,14 +371,10 @@ generate_summary_server <- function(id, api_manager) {
     })
 
     # Download summary
-    output$download <- downloadHandler(
-      filename = function() {
-        paste0(gsub(" ", "_", input$book_title), "_summary_", format(Sys.Date(), "%Y%m%d"), ".txt")
-      },
-      content = function(file) {
-        writeLines(summary_data(), file)
-      }
-    )
+    text_save_server("save_text", tab_id = id, spec = function() {
+      .t <- paste(summary_data(), collapse = "\n")
+      list(title = "Book summary", text = .t, folders = save_text_folders(.t))
+    }, drive = "bns")
 
     # Default outputs
     output$summary_text <- renderText({ "" })

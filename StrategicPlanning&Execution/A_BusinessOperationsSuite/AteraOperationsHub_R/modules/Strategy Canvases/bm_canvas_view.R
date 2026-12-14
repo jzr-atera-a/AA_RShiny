@@ -76,7 +76,7 @@ bm_canvas_view_server <- function(id, api_manager) {
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
     diagram_save_server("save_canvas", "bm_canvas_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
-      list(title = if (is.null(r)) "Business Model Canvas (template)" else paste("Business Model Canvas", t), subtitle = t, bg = "#006b66",
+      list(title = if (is.null(r)) "Business Model Canvas (template)" else paste("Business Model Canvas", t), subtitle = t, folders = if (nzchar(t %||% "")) t, bg = "#006b66",
            data = data.frame(box = BM_CANVAS_LABELS, content = vapply(BM_CANVAS_FIELDS, function(f) diagram_plain(if (is.null(r)) bm_canvas_default_html[[f]] else as.character(r[[f]][1])), ""),
                              stringsAsFactors = FALSE))
     })

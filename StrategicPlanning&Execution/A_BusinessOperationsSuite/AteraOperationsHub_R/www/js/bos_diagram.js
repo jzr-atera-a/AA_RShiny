@@ -1,4 +1,4 @@
-// www/js/bos_diagram.js - takes a PNG of a diagram in the browser for R/utils_diagram_export.R.
+// www/js/bos_diagram.js - takes a PNG of a diagram in the browser for R/utils_diagram_export.R (whole visuals: www/js/bos_save.js).
 //   plotly : Plotly.toImage on the chart (exact, at 2x)
 //   html   : an <svg> on its own is rasterised directly; anything else (canvases, Mermaid, HTML in an iframe)
 //            is drawn with html2canvas (loaded from the CDN the first time it is needed)
@@ -55,6 +55,8 @@
   function htmlPng(el, m) {
     var bg = m.bg || '#ffffff';
     var frame = el.querySelector('iframe');
+    // everything that is not inside an iframe: the WHOLE visual (www/js/bos_save.js), not only the part on the screen
+    if (!frame && window.bosWholePng && el.id) return window.bosWholePng(el.id);
     var svgs = el.querySelectorAll('svg');
     if (!frame && svgs.length === 1 && !svgs[0].querySelector('foreignObject')) return svgPng(svgs[0], bg);
     return loadScript(H2C).then(function () {

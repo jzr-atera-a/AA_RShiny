@@ -69,7 +69,7 @@ table_viewer_ui <- function(id) {
         width = 12,
         collapsible = TRUE,
 
-        downloadButton(ns("download_wide_csv"), "Download as Wide CSV", class = "btn-warning"),
+        text_save_ui(ns("save_download_wide_csv"), "Save"),
         br(), br(),
         export_controls_ui(ns, ns("export_target"), "comparison_table"),
 
@@ -405,18 +405,7 @@ table_viewer_server <- function(id, api_manager) {
       })
     })
 
-    output$download_wide_csv <- downloadHandler(
-      filename = function() {
-        paste0("comparison_table_", format(Sys.Date(), "%Y%m%d"), ".csv")
-      },
-      content = function(file) {
-        if (!is.null(wide_data())) {
-          write.csv(wide_data(), file, row.names = FALSE)
-        } else {
-          write.csv(data.frame(Message = "No table loaded yet"), file, row.names = FALSE)
-        }
-      }
-    )
+    text_save_server("save_download_wide_csv", tab_id = id, spec = function() list(title = "Comparison table", data = wide_data(), folders = gd_save_path(wide_data(), "")), drive = "bns")
 
     # Default outputs
     output$status <- renderUI({ tags$div() })

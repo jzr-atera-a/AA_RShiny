@@ -11,12 +11,13 @@ receipt_data_view_ui <- function(id) {
         actionButton(ns("refresh_data"), "Refresh Data", icon = icon("refresh"), class = "btn-info"),
         downloadButton(ns("download_excel"), "Download Excel", class = "btn-success"),
         hr(),
-        DT::dataTableOutput(ns("all_data_table")))
+        DT::dataTableOutput(ns("all_data_table")), text_save_ui(ns("save_table"), "Save table"))
   )
 }
 
 receipt_data_view_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    text_save_server("save_table", tab_id = id, spec = function() list(title = "Receipts", data = rv$all_data))
 
     rv <- reactiveValues(all_data = NULL)
 

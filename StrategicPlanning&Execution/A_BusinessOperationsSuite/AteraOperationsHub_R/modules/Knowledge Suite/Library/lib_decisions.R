@@ -20,7 +20,7 @@ lib_decisions_ui <- function(id) {
         tags$span(style = "display:inline-block;width:12px"),
         tags$span(style = "display:inline-block;width:340px;vertical-align:middle", selectInput(ns("wheel"), NULL, choices = c("Start from a saved Questions Wheel ..." = ""), width = "100%")),
         actionButton(ns("from_wheel"), "Use this wheel", icon = icon("dharmachakra")),
-        downloadButton(ns("md"), "Download the journal (.md)")))),
+        text_save_ui(ns("save_md"), "Save")))),
     fluidRow(
       box(title = "Decision", status = "success", solidHeader = TRUE, width = 7,
         textInput(ns("title"), "Short title:", width = "100%"),
@@ -124,7 +124,6 @@ lib_decisions_server <- function(id, api_manager) {
       })
       if (!is.null(txt)) { pm(txt); showNotification("Pre-mortem ready. Save the decision to keep it.", type = "message") }
     })
-    output$md <- downloadHandler(filename = function() paste0("decision_journal_", lib_today(), ".md"),
-                                 content = function(file) writeLines(lib_decisions_md(all()), file, useBytes = TRUE))
+    text_save_server("save_md", tab_id = id, spec = function() list(title = "Decision journal", text = lib_decisions_md(all())), drive = "bns")
   })
 }

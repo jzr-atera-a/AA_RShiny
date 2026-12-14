@@ -18,7 +18,7 @@ books_source_check_ui <- function(id) {
              column(4, br(), actionButton(ns("go"), "Check sources", icon = icon("check-double"), class = "btn-primary", style = "width:100%"))),
     uiOutput(ns("stats")),
     DT::DTOutput(ns("table")),
-    downloadButton(ns("csv"), "Download the check (.csv)"))))
+    text_save_ui(ns("save_csv"), "Save"))))
 }
 
 books_source_check_server <- function(id, api_manager) {
@@ -48,7 +48,6 @@ books_source_check_server <- function(id, api_manager) {
                          Open = sc_a(d$Link), Problem = d$Error, Summary_text = substr(d$Claim, 1, 300), stringsAsFactors = FALSE)
       DT::datatable(show, rownames = FALSE, filter = "top", escape = setdiff(names(show), c("Passage", "Open")), options = list(pageLength = 10, scrollX = TRUE))
     })
-    output$csv <- downloadHandler(filename = function() paste0(lib_slug(input$book), "_source_check.csv"),
-                                  content = function(file) utils::write.csv(res() %||% data.frame(), file, row.names = FALSE, fileEncoding = "UTF-8"))
+    text_save_server("save_csv", tab_id = id, spec = function() list(title = paste(input$book %||% "Book", "- source check"), data = res(), folders = { d <- res(); if (is.data.frame(d) && nrow(d) && all(c("genre", "topic") %in% names(d))) c(d$genre[1], d$topic[1], input$book) else input$book }), drive = "bns")
   })
 }

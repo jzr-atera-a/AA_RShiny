@@ -107,14 +107,25 @@ gd_slug <- function(x, max = 48) {
   if (!nzchar(x)) "diagram" else x
 }
 
-gd_placement <- function(group, section, tab, tab_id, diagram, at = Sys.time())
-  list(group = group, section = section %|g|% "", tab = tab, tab_id = tab_id, diagram = diagram, at = at)
+# path: the saved item's own folders (its data hierarchy, e.g. Genre / Topic / Book); used instead of the tab when given
+gd_placement <- function(group, section, tab, tab_id, diagram, at = Sys.time(), path = character(0))
+  list(group = group, section = section %|g|% "", tab = tab, tab_id = tab_id, diagram = diagram, at = at, path = path)
+
+gd_item_folders <- function(p) {
+  x <- vapply(as.character(p$path %||% character(0)), function(v) trimws(v), "")
+  x <- x[nzchar(x)]
+  if (length(x)) vapply(x, gd_safe_name, "", USE.NAMES = FALSE) else gd_safe_name(p$tab)
+}
+
+# The folders on this computer: <Group>/<Section>/<the item's own folders, or the tab> (the time is in the file name).
+gd_local_folders <- function(p)
+  c(gd_safe_name(p$group), if (nzchar(trimws(p$section)) && trimws(p$section) != trimws(p$group)) gd_safe_name(p$section), gd_item_folders(p))
 
 gd_folders <- function(p, s, fmt) {
   c(if (nzchar(trimws(s$app_folder))) gd_safe_name(s$app_folder),
     gd_safe_name(p$group),
     if (nzchar(trimws(p$section)) && trimws(p$section) != trimws(p$group)) gd_safe_name(p$section),
-    gd_safe_name(p$tab),
+    gd_item_folders(p),
     if (isTRUE(s$by_date)) format(p$at, "%Y"),
     if (isTRUE(s$by_date)) format(p$at, "%Y-%m"),
     if (isTRUE(s$by_format)) tolower(fmt))
@@ -133,7 +144,10 @@ gd_properties <- function(p, fmt) {
 
 GD_MIMES <- c(html = "text/html", htm = "text/html", pdf = "application/pdf", png = "image/png", jpg = "image/jpeg",
               jpeg = "image/jpeg", gif = "image/gif", tif = "image/tiff", tiff = "image/tiff", svg = "image/svg+xml",
-              csv = "text/csv", json = "application/json", txt = "text/plain", mmd = "text/plain", webp = "image/webp")
+              csv = "text/csv", json = "application/json", txt = "text/plain", mmd = "text/plain", webp = "image/webp", md = "text/markdown",
+              zip = "application/zip", pptx = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+              docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 gd_mime <- function(ext) unname(GD_MIMES[tolower(ext)] %|g|% "application/octet-stream") %|g|% "application/octet-stream"
 
 gd_csv_line <- function(cells) {

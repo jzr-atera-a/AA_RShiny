@@ -24,8 +24,17 @@
 
 cred_dir_default <- "C:/111_SecA/_q_api"
 
+# The folder chosen in API Settings > Keys Folder is saved here (one line) and wins over the default.
+cred_dir_file <- function() file.path(path.expand("~"), "AteraHub", "keys_folder.txt")
+cred_dir_saved <- function() {
+  f <- cred_dir_file()
+  d <- if (file.exists(f)) trimws(tryCatch(readLines(f, n = 1, warn = FALSE), error = function(e) "")) else ""
+  if (length(d) && nzchar(d[1])) d[1] else ""
+}
 cred_dir <- function() {
   d <- Sys.getenv("LAT_CRED_DIR", "")
+  if (nzchar(d)) return(d)
+  d <- cred_dir_saved()
   if (nzchar(d)) d else if (.Platform$OS.type == "windows") cred_dir_default else ""
 }
 

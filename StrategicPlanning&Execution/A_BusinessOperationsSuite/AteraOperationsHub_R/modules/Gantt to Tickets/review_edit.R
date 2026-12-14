@@ -7,7 +7,7 @@ review_edit_ui <- function(id) {
   tagList(
     fluidRow(
       box(title = "Task List - Edit as Needed", status = "primary", solidHeader = TRUE, width = 12,
-          DT::dataTableOutput(ns("editable_table")), br(),
+          DT::dataTableOutput(ns("editable_table")), text_save_ui(ns("save_table"), "Save task list"), br(),
           actionButton(ns("refresh_table"), "Refresh Table", icon = icon("refresh")))
     ),
     fluidRow(
@@ -47,6 +47,7 @@ gantt_rows_for_bq <- function(d, submission_result = "N/A", time_zone = NULL) {
 
 review_edit_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    text_save_server("save_table", tab_id = id, spec = function() list(title = "Project tasks", data = api_manager$gantt_data))
 
     observe({
       api_manager$state_trigger_gantt()

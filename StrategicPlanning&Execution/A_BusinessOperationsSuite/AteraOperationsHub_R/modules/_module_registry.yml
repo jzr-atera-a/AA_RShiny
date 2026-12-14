@@ -38,20 +38,27 @@ groups:
     icon: "home"
     blurb: "What is in the app and where to find it."
     expanded: false
-    modules: [app_home]
+    modules: [app_home, today]
     sections:
       - id: app_home
         label: "Start Here"
         icon: "home"
-        modules: [app_home]
+        modules: [app_home, today]
+        tab_labels: {app_home: "Start Here", today: "Today"}
 
   - id: api_settings
     label: "API Settings"
     icon: "key"
     blurb: "Keys and connections for every part of the app. Keys load by themselves from the keys folder."
     expanded: true
-    modules: [claude_config, claude_api_config, openai_api, titan_auth, bq_config, bigquery_auth, gdrive_config, google_drive_config, settings, drive_settings, debug_console]
+    modules: [keys_folder, app_audit, bq_backup, claude_config, claude_api_config, openai_api, titan_auth, bq_config, bigquery_auth, gdrive_config, google_drive_config, settings, drive_settings, debug_console, tables_check, session_logs]
     sections:
+      - id: sec_api_keys
+        label: "Keys Folder"
+        icon: "folder-open"
+        blurb: "Where the app finds your keys at start-up, where its session log files go, and the record of every change the app writes."
+        modules: [keys_folder, app_audit]
+        tab_labels: {keys_folder: "Keys Folder", app_audit: "Audit"}
       - id: sec_api_ai
         label: "AI & Mail Keys"
         icon: "robot"
@@ -62,18 +69,56 @@ groups:
         label: "Google Data & Drive"
         icon: "database"
         blurb: "BigQuery datasets (business_strategy for the business tabs, Wonderfulp_March for the knowledge tools) and where diagrams are saved on Google Drive."
-        modules: [bq_config, bigquery_auth, gdrive_config, google_drive_config]
-        tab_labels: {bq_config: "BigQuery - Business", bigquery_auth: "BigQuery - Knowledge", gdrive_config: "Google Drive", google_drive_config: "Drive - Knowledge Saves"}
+        modules: [bq_config, bigquery_auth, gdrive_config, google_drive_config, bq_backup]
+        tab_labels: {bq_config: "BigQuery - Business", bigquery_auth: "BigQuery - Knowledge", gdrive_config: "Google Drive", google_drive_config: "Drive - Knowledge Saves", bq_backup: "Database Stats & Backup"}
       - id: sec_api_web
         label: "Website Analytics"
         icon: "chart-line"
         blurb: "The GA4 key and property for the Website pages, and where their charts are saved."
         modules: [settings, drive_settings]
         tab_labels: {settings: "Google Analytics", drive_settings: "Analytics Charts Drive"}
-      - id: debug_console
+      - id: sec_api_debug
         label: "Debug Console"
         icon: "terminal"
-        modules: [debug_console]
+        blurb: "What the app is doing: the live console log, and one saved .txt file per run of the app."
+        modules: [debug_console, tables_check, session_logs]
+        tab_labels: {debug_console: "Live Console", tables_check: "Tables Check", session_logs: "Session Logs"}
+
+  - id: cloud_data
+    label: "Cloud & Data"
+    icon: "cloud"
+    blurb: "The whole Google Cloud project in one place (resources, costs, savings, security, APIs), questions to your data, and scheduled tasks."
+    expanded: false
+    modules: [cloud_overview, cloud_resources, cloud_costs, cloud_savings, cloud_security, cloud_apis, ask_data, automation]
+    sections:
+      - id: sec_cloud_overview
+        label: "Cloud Overview"
+        icon: "cloud"
+        blurb: "Everything in the project, summarised; and every resource, by type, place and label."
+        modules: [cloud_overview, cloud_resources]
+        tab_labels: {cloud_overview: "Overview", cloud_resources: "Resources"}
+      - id: sec_cloud_costs
+        label: "Costs & Savings"
+        icon: "sterling-sign"
+        blurb: "What Google Cloud costs (from the billing export), the month forecast against your budget, and Google's saving recommendations."
+        modules: [cloud_costs, cloud_savings]
+        tab_labels: {cloud_costs: "Costs", cloud_savings: "Savings"}
+      - id: sec_cloud_security
+        label: "Security & APIs"
+        icon: "shield-halved"
+        blurb: "Public access, project owners, old service-account keys, and every API switched on."
+        modules: [cloud_security, cloud_apis]
+        tab_labels: {cloud_security: "Security", cloud_apis: "APIs"}
+      - id: sec_cloud_ask
+        label: "Ask Your Data"
+        icon: "comments"
+        blurb: "Questions in plain English, answered from BigQuery by a read-only query with a cost limit."
+        modules: [ask_data]
+      - id: sec_cloud_auto
+        label: "Automation"
+        icon: "clock"
+        blurb: "Daily backup, daily cloud check with alerts, weekly summary email: they run by themselves while the app is open."
+        modules: [automation]
 
   - id: funding_projects
     label: "Funding & Projects"
@@ -471,6 +516,26 @@ groups:
         modules: [receipt_settings, receipt_pdf_converter, receipt_to_pdf_converter, receipt_upload, receipt_data_view, receipt_categorize]
         tab_labels: {receipt_settings: "Settings", receipt_pdf_converter: "PDF to JPG", receipt_to_pdf_converter: "Convert to PDF", receipt_upload: "Upload Receipts", receipt_data_view: "View Processed Data", receipt_categorize: "Categorize"}
 
+  - id: av_development
+    label: "AV Development"
+    icon: "car"
+    blurb: "Autonomous-vehicle route planning with charging stops, and simulation testing (scenarios, quality scoring, trajectories, Omniverse and VR exports)."
+    expanded: false
+    modules: [av_bigquery, av_road_network, av_route_optimizer, av_route_map, av_omniverse, av_scenarios, av_route_preview, av_advanced]
+    sections:
+      - id: sec_av_route
+        label: "Route Planning"
+        icon: "route"
+        blurb: "EV charge points from BigQuery, the real road network, the route with its charging stops, and the map."
+        modules: [av_bigquery, av_road_network, av_route_optimizer, av_route_map]
+        tab_labels: {av_bigquery: "BigQuery Setup", av_road_network: "Road Network", av_route_optimizer: "Route Optimizer", av_route_map: "Route Map"}
+      - id: sec_av_sim
+        label: "Simulation Testing"
+        icon: "vr-cardboard"
+        blurb: "Scenarios under traffic and weather, AV readiness scoring, modelled trajectories, and Omniverse / VR export files."
+        modules: [av_omniverse, av_scenarios, av_route_preview, av_advanced]
+        tab_labels: {av_omniverse: "Omniverse Connection", av_scenarios: "Scenario Manager", av_route_preview: "Route Preview", av_advanced: "Advanced Visualization"}
+
 modules:
   claude_config:
     enabled: true
@@ -506,6 +571,20 @@ modules:
     icon: "terminal"
     folder: "API Settings"
     file: "debug_console"
+
+  keys_folder:
+    enabled: true
+    label: "Keys Folder"
+    icon: "folder-open"
+    folder: "API Settings"
+    file: "keys_folder"
+
+  session_logs:
+    enabled: true
+    label: "Session Logs"
+    icon: "history"
+    folder: "API Settings"
+    file: "session_logs"
 
   openai_api:
     enabled: true
@@ -1312,6 +1391,83 @@ modules:
     folder: "Home"
     file: "app_home"
 
+  today:
+    enabled: true
+    label: "Today"
+    icon: "calendar-day"
+    folder: "Home"
+    file: "today"
+
+  tables_check:
+    enabled: true
+    label: "Tables Check"
+    icon: "table-list"
+    folder: "API Settings"
+    file: "tables_check"
+
+  app_audit:
+    enabled: true
+    label: "Audit"
+    icon: "clipboard-check"
+    folder: "API Settings"
+    file: "app_audit"
+
+  cloud_overview:
+    enabled: true
+    label: "Overview"
+    icon: "gauge"
+    folder: "Cloud & Data"
+    file: "cloud_overview"
+
+  cloud_resources:
+    enabled: true
+    label: "Resources"
+    icon: "boxes-stacked"
+    folder: "Cloud & Data"
+    file: "cloud_resources"
+
+  cloud_costs:
+    enabled: true
+    label: "Costs"
+    icon: "sterling-sign"
+    folder: "Cloud & Data"
+    file: "cloud_costs"
+
+  cloud_savings:
+    enabled: true
+    label: "Savings"
+    icon: "piggy-bank"
+    folder: "Cloud & Data"
+    file: "cloud_savings"
+
+  cloud_security:
+    enabled: true
+    label: "Security"
+    icon: "shield-halved"
+    folder: "Cloud & Data"
+    file: "cloud_security"
+
+  cloud_apis:
+    enabled: true
+    label: "APIs"
+    icon: "plug"
+    folder: "Cloud & Data"
+    file: "cloud_apis"
+
+  ask_data:
+    enabled: true
+    label: "Ask Your Data"
+    icon: "comments"
+    folder: "Cloud & Data"
+    file: "ask_data"
+
+  automation:
+    enabled: true
+    label: "Scheduled Tasks"
+    icon: "clock"
+    folder: "Cloud & Data"
+    file: "automation"
+
   # ---- BooksNetworksStrategySixS (`suite: bns`: loaded unchanged with its own helpers, R/suite_bns.R)
   add_entry:
     enabled: true
@@ -1937,3 +2093,65 @@ modules:
     folder: "Knowledge Suite/Mind Map"
     file: "visualize_mindmap"
 
+  av_bigquery:
+    enabled: true
+    label: "BigQuery Setup"
+    icon: "database"
+    folder: "AV Development"
+    file: "av_bigquery"
+
+  av_road_network:
+    enabled: true
+    label: "Road Network"
+    icon: "map"
+    folder: "AV Development"
+    file: "av_road_network"
+
+  av_route_optimizer:
+    enabled: true
+    label: "Route Optimizer"
+    icon: "calculator"
+    folder: "AV Development"
+    file: "av_route_optimizer"
+
+  av_route_map:
+    enabled: true
+    label: "Route Map"
+    icon: "location-dot"
+    folder: "AV Development"
+    file: "av_route_map"
+
+  av_omniverse:
+    enabled: true
+    label: "Omniverse Connection"
+    icon: "network-wired"
+    folder: "AV Development"
+    file: "av_omniverse"
+
+  av_scenarios:
+    enabled: true
+    label: "Scenario Manager"
+    icon: "list-check"
+    folder: "AV Development"
+    file: "av_scenarios"
+
+  av_route_preview:
+    enabled: true
+    label: "Route Preview"
+    icon: "chart-line"
+    folder: "AV Development"
+    file: "av_route_preview"
+
+  av_advanced:
+    enabled: true
+    label: "Advanced Visualization"
+    icon: "cube"
+    folder: "AV Development"
+    file: "av_advanced"
+
+  bq_backup:
+    enabled: true
+    label: "Database Stats & Backup"
+    icon: "database"
+    folder: "API Settings"
+    file: "bq_backup"

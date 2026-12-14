@@ -6150,24 +6150,10 @@ parse_sixsigma_recommendations <- function(text, num_recommendations)
 # plain HTML <select>, not selectInput(), since its value is only ever
 # read by client-side JS and never needs to be a reactive Shiny input.
 export_controls_ui <- function(ns, target_id, default_filename = "diagram") {
-  format_select_id <- ns("export_format")
-  tags$div(class = "export-controls-bar",
-    tags$label("Save visualization as:", `for` = format_select_id, class = "export-controls-label"),
-    tags$select(id = format_select_id, class = "form-control export-format-select",
-      tags$option(value = "pdf", "PDF"),
-      tags$option(value = "pptx", "PowerPoint (PPTX)"),
-      tags$option(value = "html", "HTML"),
-      tags$option(value = "png", "PNG Image"),
-      tags$option(value = "jpeg", "JPEG Image"),
-      tags$option(value = "gif", "GIF Image")
-    ),
-    tags$button(
-      type = "button", class = "btn btn-success export-download-btn",
-      onclick = sprintf("window.exportVisualization('%s', '%s', '%s')", target_id, format_select_id, default_filename),
-      tags$i(class = "fa fa-download"), " Download"
-    ),
-    gd_save_button("diagram", target_id, format_select_id, default_filename)
-  )
+  # The hub's standard Save bar (R/utils_std_save.R + www/js/bos_save.js): the WHOLE visual (not only the part on the
+  # screen) as HTML, PDF (A4 / Letter / A3 / A5, several pages when needed), PowerPoint, PNG, JPG, GIF, TIFF, SVG;
+  # Save to folder (Group / Section / Category / Domain / Topic / Title), Google Drive, or a zip download.
+  std_bar_ui(target_id)
 }
 
 # Wraps already-rendered content (a tagList/HTML from render_diagram(),
@@ -6184,7 +6170,8 @@ export_controls_ui <- function(ns, target_id, default_filename = "diagram") {
 export_capture_wrapper <- function(ns, content, export_title, meta = NULL) {
   do.call(tags$div, c(list(
     id = ns("export_target"), class = "export-capture-target",
-    `data-export-title` = export_title %||% "diagram"),
+    `data-export-title` = export_title %||% "diagram",
+    `data-save-path` = paste(gsub("|", "/", gd_save_path(meta, export_title %||% ""), fixed = TRUE), collapse = "|")),
     gd_target_attrs(ns, meta),
     list(content)
   ))

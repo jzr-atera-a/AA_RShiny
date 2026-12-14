@@ -32,6 +32,7 @@ transcription_ui <- function(id) {
     fluidRow(
       box(title = "Transcription Results", status = "success", solidHeader = TRUE, width = 12,
           textAreaInput(ns("results"), NULL, height = "400px", placeholder = "Results will appear here..."),
+          text_save_ui(ns("save_text"), "Save as (Word, Markdown, Text)"),
           fluidRow(
             column(8, textInput(ns("savePath"), "Save directory:", placeholder = "Select directory...")),
             column(2, br(), shinyDirButton(ns("browseDir"), "Browse...", "Select Directory")),
@@ -43,6 +44,7 @@ transcription_ui <- function(id) {
 
 transcription_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    text_save_server("save_text", tab_id = id, spec = function() list(title = "Transcription", text = input$results %||% ""))
     volumes <- get_volume_roots()
     shinyDirChoose(input, "browseDir", roots = volumes, session = session)
 

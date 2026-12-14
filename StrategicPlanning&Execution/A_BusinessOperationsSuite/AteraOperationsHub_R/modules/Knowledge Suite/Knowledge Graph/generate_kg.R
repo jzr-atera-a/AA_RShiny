@@ -96,7 +96,7 @@ generate_kg_ui <- function(id) {
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
           column(4,
-                 downloadButton(ns("download"), "Download Text", class = "btn-warning", style = "width: 100%;")
+                 text_save_ui(ns("save_text"), "Save text")
           )
         )
       )
@@ -400,13 +400,10 @@ generate_kg_server <- function(id, api_manager) {
       })
     })
 
-    output$download <- downloadHandler(
-      filename = function() {
-        title_part <- if (nchar(trimws(input$graph_title)) > 0) input$graph_title else "knowledge_graph"
-        paste0(gsub("[^A-Za-z0-9]+", "_", title_part), "_", format(Sys.Date(), "%Y%m%d"), ".txt")
-      },
-      content = function(file) { writeLines(input$generated_text_edit %||% "", file) }
-    )
+    text_save_server("save_text", tab_id = id, spec = function() {
+      .t <- paste(input$generated_text_edit %||% "", collapse = "\n")
+      list(title = "Knowledge graph (generated)", text = .t, folders = save_text_folders(.t))
+    }, drive = "bns")
 
     output$status <- renderUI({ tags$div() })
     output$preview_html <- renderUI({ tags$div(class = "status-info", "Generate a knowledge graph above to see a preview here.") })

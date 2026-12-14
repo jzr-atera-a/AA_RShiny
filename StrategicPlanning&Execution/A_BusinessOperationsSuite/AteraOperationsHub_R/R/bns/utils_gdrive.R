@@ -366,7 +366,10 @@ gd_readme_text <- function() paste(c(
 # ---- save one exported file ------------------------------------------------------------------------------
 GD_MIME <- c(html = "text/html", pdf = "application/pdf", png = "image/png", jpg = "image/jpeg", jpeg = "image/jpeg", gif = "image/gif",
              pptx = "application/vnd.openxmlformats-officedocument.presentationml.presentation", zip = "application/zip",
-             svg = "image/svg+xml", csv = "text/csv", txt = "text/plain", json = "application/json")
+             svg = "image/svg+xml", csv = "text/csv", txt = "text/plain", json = "application/json",
+             tiff = "image/tiff", md = "text/markdown", mmd = "text/plain",
+             docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+             xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 # meta: group, tab, category, domain, topic, title, source_id, file_name (original name with extension)
 gd_save_export <- function(bytes, meta, saved_by = "") {
@@ -476,6 +479,21 @@ gd_meta_of <- function(x) {
 }
 
 # data-* attributes added to every export target (read by www/js/gdrive_export.js)
+# The saved item's own folders (Save to folder): books Genre / Topic / Book; the other suites Category / Domain / Topic /
+# Title (empty parts skipped). Empty when the data has no such labels (the tab name is used then).
+gd_save_path <- function(meta, title = "") {
+  first <- function(v) { v <- trimws(as.character(v %||% "")); v <- v[!is.na(v) & nzchar(v) & !toupper(v) %in% c("N/A", "NA")]; if (length(v)) v[1] else "" }
+  if (is.data.frame(meta) && nrow(meta) && "book_name" %in% names(meta)) {
+    x <- c(first(meta$genre), first(meta$topic), first(meta$book_name)); return(x[nzchar(x)])
+  }
+  m <- gd_meta_of(meta)
+  x <- c(m$category %||% "", m$domain %||% "", m$topic %||% ""); x <- trimws(x[nzchar(trimws(x))])
+  x <- x[c(TRUE, x[-1] != x[-length(x)])]
+  if (!length(x)) return(character(0))
+  if (nzchar(trimws(title)) && x[length(x)] != trimws(title)) x <- c(x, trimws(title))
+  x
+}
+
 gd_target_attrs <- function(ns, meta = NULL) {
   tab_id <- sub("-.*$", "", ns(""))
   ctx <- gd_tab_context(tab_id)

@@ -110,8 +110,7 @@ scan_events_ui <- function(id) {
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
           column(3,
-                 downloadButton(ns("download"), "Download Text",
-                                class = "btn-warning", style = "width: 100%;")
+                 text_save_ui(ns("save_text"), "Save text")
           )
         )
       )
@@ -317,13 +316,10 @@ scan_events_server <- function(id, api_manager) {
       })
     })
 
-    output$download <- downloadHandler(
-      filename = function() {
-        city_part <- if (nchar(trimws(input$city %||% "")) > 0) gsub(" ", "_", trimws(input$city)) else "global"
-        paste0("events_", city_part, "_", format(Sys.Date(), "%Y%m%d"), ".txt")
-      },
-      content = function(file) { writeLines(input$scan_text_edit %||% "", file) }
-    )
+    text_save_server("save_text", tab_id = id, spec = function() {
+      .t <- paste(input$scan_text_edit %||% "", collapse = "\n")
+      list(title = "Events found", text = .t, folders = save_text_folders(.t))
+    }, drive = "hub")
 
     output$status <- renderUI({ tags$div() })
     output$preview_table <- DT::renderDataTable({})

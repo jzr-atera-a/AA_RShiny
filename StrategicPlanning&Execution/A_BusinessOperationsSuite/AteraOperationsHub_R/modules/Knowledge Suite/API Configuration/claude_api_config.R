@@ -37,11 +37,11 @@ claude_api_config_ui <- function(id) {
                  selectInput(ns("model"),
                              "Model:",
                              choices = c(
-                               "Editing Tool Sonnet 4.6 (Recommended)" = "claude-sonnet-4-6",
-                               "Editing Tool Opus 4.8 (Most Capable)" = "claude-opus-4-8",
-                               "Editing Tool Haiku 4.5 (Fastest)" = "claude-haiku-4-5-20251001"
+                               "Editing Tool Sonnet 5.5 (Recommended)" = "claude-sonnet-5-5",
+                               "Editing Tool Opus 5.5 (Most Capable)" = "claude-opus-5-5",
+                               "Editing Tool Haiku 5.5 (Fastest)" = "claude-haiku-5-5"
                              ),
-                             selected = "claude-sonnet-4-6"),
+                             selected = "claude-sonnet-5-5"),
 
                  numericInput(ns("max_tokens"),
                               "Max Tokens:",

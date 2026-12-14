@@ -73,7 +73,7 @@ de_canvas_view_server <- function(id, api_manager) {
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
     diagram_save_server("save_canvas", "de_canvas_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
-      list(title = if (is.null(r)) "DE Canvas (template)" else paste("DE Canvas", t), subtitle = t, bg = "#006b66",
+      list(title = if (is.null(r)) "DE Canvas (template)" else paste("DE Canvas", t), subtitle = t, folders = if (nzchar(t %||% "")) t, bg = "#006b66",
            data = data.frame(no = vapply(DE_BOX_META, `[[`, 0, "num"), box = vapply(DE_BOX_META, `[[`, "", "title"), question = vapply(DE_BOX_META, `[[`, "", "subtitle"),
                              content = vapply(DE_BOX_META, function(m) diagram_plain(if (is.null(r)) m$default else as.character(r[[m$field]][1])), ""), stringsAsFactors = FALSE))
     })

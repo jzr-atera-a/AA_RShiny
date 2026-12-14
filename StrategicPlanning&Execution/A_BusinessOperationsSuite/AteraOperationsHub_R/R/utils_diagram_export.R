@@ -1,6 +1,6 @@
 # R/utils_diagram_export.R
-# "Save diagram" bar for every tab that shows a diagram: tick formats, then "Save to Google Drive" or
-# "Download (zip)". The picture is taken in the browser (www/js/bos_diagram.js) and turned into the other
+# "Save diagram" bar for every tab that shows a diagram (now the standard Save bar of R/utils_std_save.R): tick formats,
+# then "Save to folder", "Save to Google Drive" or "Download (zip)". The picture is taken in the browser (www/js/bos_diagram.js) and turned into the other
 # formats here with magick. Drive placement: <app folder>/<Group>/<Section>/<Tab>/<YYYY>/<YYYY-MM>/... (R/utils_gdrive.R)
 #
 # Use in a module:
@@ -28,13 +28,19 @@ diagram_export_head <- function() tagList(
     .bos-ds-ok { color: #00796b; } .bos-ds-err { color: #c0392b; } .bos-ds-busy { color: #b9770e; }
   ")))
 
+# The standard Save bar (R/utils_std_save.R): every picture format, PowerPoint, PDF page size, the data as CSV / Excel,
+# and Save to folder / Google Drive / Download (zip). `formats` only says whether the tab has data ("csv") and source code.
 diagram_save_ui <- function(id, formats = c("html", DIAGRAM_IMAGE_FORMATS), title = "Save diagram") {
   ns <- NS(id)
-  defaults <- tryCatch(gd_load_settings()$default_formats, error = function(e) c("html", "pdf", "png"))
-  selected <- intersect(c(defaults, "csv", "source"), formats)
+  offered <- c("html", STD_PICTURE_FORMATS, if ("csv" %in% formats) c("csv", "xlsx"), if ("source" %in% formats) "source")
+  defaults <- tryCatch(gd_load_settings()$default_formats, error = function(e) c("html", "pdf", "png")) %|g|% c("html", "pdf", "png")
+  selected <- intersect(c(defaults, "csv", "source"), offered)
   tags$div(class = "bos-diagram-save",
     tags$span(class = "bos-ds-title", icon("save"), " ", title),
-    checkboxGroupInput(ns("formats"), NULL, choices = setNames(formats, DIAGRAM_FORMATS[formats]), selected = selected, inline = TRUE),
+    checkboxGroupInput(ns("formats"), NULL, choices = setNames(offered, STD_VISUAL_FORMATS[offered]), selected = selected, inline = TRUE),
+    selectInput(ns("page"), "PDF page size", choices = names(SAVE_PDF_PAGES), selected = "A4", width = "140px"),
+    std_folder_line(),
+    actionButton(ns("to_folder"), "Save to folder", icon = icon("floppy-disk"), class = "btn-success"),
     actionButton(ns("to_drive"), "Save to Google Drive", icon = icon("google-drive"), class = "btn-primary"),
     actionButton(ns("to_zip"), "Download (zip)", icon = icon("download"), class = "btn-info"),
     tags$div(style = "display:none", downloadButton(ns("dl"), "download")),
@@ -42,7 +48,7 @@ diagram_save_ui <- function(id, formats = c("html", DIAGRAM_IMAGE_FORMATS), titl
 }
 
 # Group / Section / Tab names of a module, from the registry (they become the folder names).
-diagram_placement <- function(tab_id, diagram, at = Sys.time()) {
+diagram_placement <- function(tab_id, diagram, at = Sys.time(), path = character(0)) {
   reg <- if (exists("loader")) loader$registry else NULL
   group <- "Other"; section <- ""; tab <- tab_id
   if (!is.null(reg)) for (g in reg$groups) if (tab_id %in% unlist(g$modules)) {
@@ -53,7 +59,7 @@ diagram_placement <- function(tab_id, diagram, at = Sys.time()) {
       tab <- sc$tab_labels[[tab_id]] %|g|% tab
     }
   }
-  gd_placement(group, section, tab, tab_id, diagram, at)
+  gd_placement(group, section, tab, tab_id, diagram, at, path)
 }
 
 # Drive client for this browser session (rebuilt when the settings file changes).
@@ -167,79 +173,47 @@ diagram_available <- function(spec) {
 
 # also: optional function(files) run after a successful "Save to Google Drive"; returns a note line (or NULL).
 #       Funding Programmes uses it to put the same files in CollaborationPlanning's Country/Category/Topic folders.
+# spec() may also give `folders` (the item's own folders, e.g. the canvas title) and `text`.
 diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), spec, also = NULL) {
   kind <- match.arg(kind)
   moduleServer(id, function(input, output, session) {
     pending <- reactiveVal(NULL)   # list(action, nonce, formats, spec)
     zip_file <- reactiveVal(NULL)
-    status <- function(cls, ...) output$status <- renderUI(tags$div(class = paste("bos-ds-status", cls), paste0(...)))
+    status <- function(cls, txt, link = "") output$status <- renderUI(tagList(tags$div(class = paste("bos-ds-status", cls), txt),
+      if (nzchar(link %||% "")) tags$div(class = "bos-ds-link", tags$a(href = link, target = "_blank", icon("external-link-alt"), " Open in Drive"))))
 
     start <- function(action) {
       sp <- tryCatch(spec(), error = function(e) list(ready = FALSE, why = conditionMessage(e)))
       if (isFALSE(sp$ready)) return(status("bos-ds-err", sp$why %|g|% "Nothing to save yet."))
-      fm <- intersect(input$formats %|g|% character(0), diagram_available(sp))
+      fm <- intersect(input$formats %|g|% character(0), std_available(sp))
       if (!length(fm)) return(status("bos-ds-err", "Choose at least one format."))
-      if (action == "drive" && !gd_configured(gd_load_settings(), tryCatch(cred_local()$json_path, error = function(e) NA)))
-        return(status("bos-ds-err", "Google Drive is not set up yet: open API Settings > Google Drive, sign in and choose the folder."))
-      need_png <- any(fm %in% DIAGRAM_IMAGE_FORMATS) || ("html" %in% fm && is.null(sp$html) && is.null(sp$plot))
-      job <- list(action = action, nonce = paste0(as.numeric(Sys.time()), sample.int(1e6, 1)), formats = fm, spec = sp)
+      need_png <- any(fm %in% STD_PICTURE_FORMATS) || ("html" %in% fm && is.null(sp$html) && is.null(sp$plot))
+      job <- list(action = action, nonce = paste0(as.numeric(Sys.time()), sample.int(1e6, 1)), formats = fm, spec = sp, page = input$page %|g|% "A4")
       if (need_png) {
         pending(job)
-        status("bos-ds-busy", "Taking the picture of the diagram...")
+        status("bos-ds-busy", "Taking the picture of the whole diagram...")
         session$sendCustomMessage("bos-capture", list(target = target, kind = kind, input = session$ns("captured"), nonce = job$nonce, bg = sp$bg %|g|% "#ffffff"))
       } else finish(job, NULL)
     }
 
     finish <- function(job, png) {
-      files <- tryCatch(diagram_build_files(job$spec, job$formats, png), error = function(e) e)
-      if (inherits(files, "error")) return(status("bos-ds-err", "The files could not be made: ", conditionMessage(files)))
-      where <- diagram_placement(tab_id, job$spec$title)
-      if (job$action == "zip") {
-        dir <- tempfile("diagram_"); dir.create(dir)
-        s <- gd_load_settings()
-        for (f in files) {
-          sub <- do.call(file.path, as.list(c(dir, gd_folders(where, s, f$ext))))
-          dir.create(sub, recursive = TRUE, showWarnings = FALSE)
-          writeBin(f$bytes, file.path(sub, gd_file_name(where, f$ext)))
-        }
-        z <- file.path(tempdir(), paste0(gd_slug(tab_id, 32), "_", gd_slug(job$spec$title), "_", format(where$at, "%Y%m%d_%H%M%S"), ".zip"))
-        zip::zipr(z, list.files(dir, full.names = TRUE), recurse = TRUE)
-        zip_file(z)
-        status("bos-ds-ok", sprintf("✓ %d file(s) ready - the download starts now.", length(files)))
-        session$sendCustomMessage("bos-download", list(id = session$ns("dl")))
-        return()
-      }
-      res <- tryCatch({
-        g <- gd_session_client(session)
-        up <- lapply(files, function(f) g$save(where, f$ext, f$bytes))
-        note <- ""
-        if (isTRUE(g$settings$manifest)) note <- tryCatch({
-          g$append_manifest(Map(function(f, u) gd_manifest_row(where, f$format, u, g$settings$device_note), files, up)); paste0("\n", GD_MANIFEST, " updated.")
-        }, error = function(e) paste0("\n⚠ Files uploaded, but ", GD_MANIFEST, " was not updated: ", conditionMessage(e)))
-        if (is.function(also)) note <- paste0(note, tryCatch({ x <- also(files); if (length(x)) paste0("\n", x) else "" },
-                                                            error = function(e) paste0("\n⚠ Not copied to CollaborationPlanning's folder: ", conditionMessage(e))))
-        list(up = up, note = note)
-      }, error = function(e) e)
-      if (inherits(res, "error")) return(status("bos-ds-err", "Not uploaded: ", conditionMessage(res)))
-      ul <- gd_session_uploads(session)
-      ul(rbind(ul(), data.frame(time = format(Sys.time(), "%H:%M:%S"), tab = where$tab, file = vapply(res$up, `[[`, "", "name"),
-                                  folder = vapply(res$up, `[[`, "", "path"), link = vapply(res$up, `[[`, "", "link"), stringsAsFactors = FALSE)))
-      for (u in res$up) cat(sprintf("[Drive] uploaded %s/%s (%s)\n", u$path, u$name, u$id))
-      first <- res$up[[1]]
-      output$status <- renderUI(tagList(
-        tags$div(class = "bos-ds-status bos-ds-ok",
-          sprintf("✓ Uploaded %d file(s) to Google Drive\nFolder: %s\n%s%s", length(res$up), first$path,
-                  paste0("• ", vapply(res$up, `[[`, "", "name"), collapse = "\n"), res$note)),
-        if (nzchar(first$link)) tags$div(class = "bos-ds-link", tags$a(href = first$link, target = "_blank", icon("external-link-alt"), " Open in Drive"))))
+      b <- tryCatch(std_build_files(job$spec, job$formats, png, job$page), error = function(e) e)
+      if (inherits(b, "error")) return(status("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
+      where <- diagram_placement(tab_id, job$spec$title, path = job$spec$folders %||% character(0))
+      r <- std_deliver(session, b$files, where, job$action, drive_kind = "hub", also = also)
+      if (isTRUE(r$choose)) session$sendCustomMessage("bos-choose-folder", list())
+      if (!is.null(r$zip)) { zip_file(r$zip); session$sendCustomMessage("bos-download", list(id = session$ns("dl"))) }
+      status(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$link)
     }
 
+    observeEvent(input$to_folder, start("folder"))
     observeEvent(input$to_drive, start("drive"))
     observeEvent(input$to_zip, start("zip"))
     observeEvent(input$captured, {
       job <- pending(); m <- input$captured
       if (is.null(job) || !identical(m$nonce, job$nonce)) return()
       pending(NULL)
-      if (!is.null(m$error)) return(status("bos-ds-err", "The picture could not be taken: ", m$error))
+      if (!is.null(m$error)) return(status("bos-ds-err", paste("The picture could not be taken:", m$error)))
       status("bos-ds-busy", if (job$action == "drive") "Uploading to Google Drive..." else "Preparing the files...")
       finish(job, diagram_png_raw(m$png))
     })

@@ -134,7 +134,7 @@ techdesign_module_ui <- function(id, group) {
           column(3, actionButton(ns("generate"), "Generate Design", icon = icon("magic"), class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("preview"), "Re-Parse & Draw", icon = icon("sync"), class = "btn-info btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("save"), "Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width: 100%;")),
-          column(3, downloadButton(ns("download"), "Download Text", class = "btn-warning btn-lg", style = "width: 100%;"))
+          column(3, text_save_ui(ns("save_text"), "Save text"))
         ),
         br(),
         fluidRow(column(3, actionButton(ns("to_bulk"), "Send to Bulk Import", icon = icon("share-square"), class = "btn-default", style = "width: 100%;")))
@@ -369,10 +369,10 @@ techdesign_module_server <- function(id, api_manager, group) {
       })
     })
 
-    output$download <- downloadHandler(
-      filename = function() paste0(td_slug(chosen_type() %||% "design"), "_", format(Sys.Date(), "%Y%m%d"), ".txt"),
-      content = function(file) writeLines(input$gen_text %||% "", file)
-    )
+    text_save_server("save_text", tab_id = id, spec = function() {
+      .t <- paste(input$gen_text %||% "", collapse = "\n")
+      list(title = "Technical design", text = .t, folders = save_text_folders(.t))
+    }, drive = "bns")
 
     # ---------------- Saved designs list ----------------
     saved_list <- reactive({

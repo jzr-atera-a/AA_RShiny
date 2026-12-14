@@ -34,7 +34,8 @@ debug_console_ui <- function(id) {
         ),
 
         uiOutput(ns("logMeta")),
-        uiOutput(ns("logBox"))
+        uiOutput(ns("logBox")),
+        text_save_ui(ns("save_log"), "Save the log")
       )
     )
   )
@@ -48,6 +49,7 @@ debug_console_ui <- function(id) {
 
 debug_console_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    text_save_server("save_log", tab_id = id, spec = function() list(title = "Debug console log", text = paste0("```\n", paste(get_debug_log_lines(), collapse = "\n"), "\n```")))
 
     displayed_text <- reactiveVal("")
     last_updated   <- reactiveVal(NULL)

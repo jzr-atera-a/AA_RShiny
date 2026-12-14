@@ -49,6 +49,10 @@ BNS_FOLDER_BQ <- c("Book Summary" = "books", "Flex Table" = "flex", "Mind Map" =
 BNS_EAGER <- c("bigquery_auth", "claude_api_config", "google_drive_config")   # its connection tabs start at once
 BNS_MODULES <- character(0)
 BNS_TAB_BQ <- list()
+# Safety net: the table group of each Knowledge section, used when a tab is not found in BNS_TAB_BQ.
+BNS_SEC_BQ <- list(sec_bns_strategy = "diagram", sec_bns_sixsigma = "sixsigma", sec_bns_library = "techdesign", sec_bns_books = "books",
+                   sec_bns_flex = "flex", sec_bns_mindmap = "mindmap", sec_bns_kg = "kg", sec_bns_sankey = "sankey",
+                   sec_td_arch = "techdesign", sec_td_algo = "techdesign", sec_td_social = "techdesign", sec_td_manage = "techdesign", sec_td_studio = "techdesign")
 
 bns_source_module <- function(path, mod_id, meta) {
   sys.source(path, envir = BNS_ENV, keep.source = FALSE)
@@ -83,6 +87,18 @@ bns_head <- function() {
     cdn("https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"),   # one jsPDF for the whole hub (loaded last)
     cdn("https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"),
     cdn("bns/js/app_boot.js"), cdn("bns/js/gdrive_export.js"), cdn("bns/js/diagram_export.js"),
+    shiny::tags$script(shiny::HTML("
+      /* Reports the section and inner tab actually on screen (input bns_visible), independent of the sidebar input. */
+      (function(){ var last='';
+        function report(){ if (!window.Shiny || !Shiny.setInputValue) return;
+          var sec=document.querySelector('.tab-content > .tab-pane.active[id^=\\'shiny-tab-\\']') || document.querySelector('.tab-pane.active[id^=\\'shiny-tab-\\']');
+          if (!sec) return; var sid=sec.id.replace('shiny-tab-','');
+          var inner=sec.querySelector('.tab-pane.active[data-value]'); var leaf=inner ? inner.getAttribute('data-value') : '';
+          var k=sid+'|'+leaf; if (k===last) return; last=k;
+          Shiny.setInputValue('bns_visible', {sec: sid, leaf: leaf, n: Date.now()}, {priority: 'event'}); }
+        $(document).on('shiny:connected', function(){ setTimeout(report, 500); setInterval(report, 1500); });
+        $(document).on('shown.bs.tab click', function(){ setTimeout(report, 150); });
+      })();")),
     cdn("bns/js/question_wheel.js"), cdn("bns/js/infographic_export.js"), cdn("bns/js/app_ux.js"),
     shiny::tags$script(shiny::HTML("
       if (typeof MathJax !== 'undefined') {
@@ -146,20 +162,70 @@ bns_wire <- function(input, output, session, layout) {
   set_state <- function(g, status, msg = "", what = "checking tables ...") {
     cur <- shiny::isolate(checks()); cur[[g]] <- list(status = status, msg = msg, label = E$APP_BQ_LABELS[[g]], what = what); checks(cur)
   }
-  request <- function(groups) {
-    if (!length(groups) || !isTRUE(shiny::isolate(api$bq_connected))) return()
+  # Trace of every table decision (API Settings > Debug Console > Tables Check, and the session log with [Tables]).
+  b$events <- character(0); b$events_tick <- shiny::reactiveVal(0); b$sent_at <- list()
+  diag <- function(...) {
+    txt <- sprintf(...)
+    if (identical(txt, b$last_diag)) return(invisible())   # the retry loop repeats itself: log a change only
+    b$last_diag <- txt
+    m <- paste0(format(Sys.time(), "%H:%M:%S"), " ", txt)
+    b$events <- utils::tail(c(b$events, m), 300); cat("[Tables]", m, "\n")
+    b$events_tick(shiny::isolate(b$events_tick()) + 1)
+  }
+  b$diag <- diag; b$checks <- checks; b$last_diag <- ""
+  request <- function(groups, why = "tab opened") {
+    if (!length(groups)) return()
+    if (!isTRUE(shiny::isolate(api$bq_connected))) { diag("%s: %s needed, but the Knowledge BigQuery connection is not ready yet (will retry)", why, paste(groups, collapse = ", ")); return() }
     cur <- shiny::isolate(checks())
     busy <- names(cur)[vapply(cur, function(x) identical(x$status, "checking"), TRUE)]
     need <- setdiff(groups, c(shiny::isolate(api$bq_groups_loaded), busy))
     if (!length(need)) return()
-    for (g in need) set_state(g, "checking")
+    for (g in need) { set_state(g, "checking"); b$sent_at[[g]] <- Sys.time() }
+    diag("%s: loading %s (asked the browser to start)", why, paste(need, collapse = ", "))
     session$sendCustomMessage("bq_go", list(groups = as.list(need)))
   }
+  # the table groups a section / tab needs: the tab's own, else the section's
+  groups_for <- function(sec, leaf) {
+    g <- if (!is.null(leaf)) BNS_TAB_BQ[[leaf]] else NULL
+    if (!length(g) && !is.null(leaf) && grepl(BNS_ENV$APP_BQ_STATIC, leaf)) return(character(0))   # About / Guide tabs
+    if (!length(g)) g <- BNS_SEC_BQ[[sec]]
+    unlist(g)
+  }
+  b$groups_for <- groups_for
+
+  # Robust map: a section's Knowledge tabs are the modules whose server exists in BNS_ENV (does not depend on BNS_MODULES).
+  for (g in layout$groups) for (s in g$sections) {
+    m <- unlist(s$modules)[vapply(unlist(s$modules), function(x) exists(paste0(x, "_server"), envir = E, inherits = FALSE), TRUE)]
+    if (length(m) && is.null(sec_mods[[s$id]])) sec_mods[[s$id]] <- m
+  }
+  b$sec_mods <- sec_mods
+  diag("Knowledge sections known: %d (%s); Knowledge tabs with a table entry: %d", length(sec_mods), paste(names(sec_mods), collapse = ", "), length(BNS_TAB_BQ))
+
+  # What the page reports as on screen (bns_visible, from the browser): build that section's tabs and load its table.
+  open_visible <- function(sec, leaf, why) {
+    mods <- sec_mods[[sec]]
+    if (is.null(mods)) return(FALSE)
+    nb <- setdiff(mods, b$built)
+    for (m in mods) b$build(m)
+    if (length(nb)) diag("%s: started %d Knowledge tab(s) of %s: %s", why, length(nb), sec, paste(nb, collapse = ", "))
+    if (!nzchar(leaf %||% "") || !(leaf %in% mods)) leaf <- mods[[1]]
+    request(groups_for(sec, leaf), sprintf("%s %s > %s", why, sec, leaf))
+    TRUE
+  }
+  shiny::observeEvent(input$bns_visible, {
+    v <- input$bns_visible; b$visible <- v
+    diag("on screen (browser): %s > %s%s", v$sec %||% "?", v$leaf %||% "?", if (is.null(sec_mods[[v$sec %||% ""]])) " (not a Knowledge section)" else "")
+    if (!open_visible(v$sec %||% "", v$leaf %||% "", "on screen:")) b$last_screen <- v$sec
+  })
+  shiny::observeEvent(api$bq_conn_tick(), {
+    v <- b$visible; if (!is.null(v)) open_visible(v$sec %||% "", v$leaf %||% "", "connection ready, on screen:")
+  }, ignoreInit = TRUE)
 
   # A section of this app opened: build its tabs' servers (once), then load the table of the tab on screen (once).
   inner_inputs <- function() lapply(names(sec_mods), function(s) input[[paste0("tabs_", s)]])
   shiny::observeEvent(c(list(input$sidebar_menu, api$bq_conn_tick()), inner_inputs()), {
     sec <- input$sidebar_menu
+    diag("sidebar input: %s (%s)", sec %||% "NULL", if (!is.null(sec) && !is.null(sec_mods[[sec]])) paste(length(sec_mods[[sec]]), "Knowledge tabs") else "not a Knowledge section")
     if (is.null(sec)) return()
     mods <- sec_mods[[sec]]
     if (is.null(mods)) {                         # a one-tab section keeps the module id as its tab name
@@ -167,10 +233,37 @@ bns_wire <- function(input, output, session, layout) {
     }
     for (m in mods) b$build(m)
     leaf <- if (length(mods) > 1) (input[[paste0("tabs_", sec)]] %||% mods[[1]]) else mods[[1]]
-    request(BNS_TAB_BQ[[leaf]])
+    g <- groups_for(sec, leaf)
+    if (is.null(BNS_TAB_BQ[[leaf]]) && length(g)) diag("tab %s (%s) has no table entry; using its section's table: %s", leaf, sec, paste(g, collapse = ", "))
+    request(g, sprintf("opened %s > %s", sec, leaf))
   }, ignoreNULL = FALSE)
 
+  # Safety net: every 4 s, if the Knowledge tab on screen needs a table that is not loaded (and not being loaded),
+  # ask again; a load that has been "checking" for 60 s without an answer is reset and asked again.
+  shiny::observe({
+    shiny::invalidateLater(4000)
+    shiny::isolate({
+      v <- b$visible
+      sec <- v$sec %||% input$sidebar_menu
+      if (is.null(sec) || (is.null(sec_mods[[sec]]) && !(sec %in% BNS_MODULES))) return()
+      mods <- sec_mods[[sec]] %||% sec
+      for (m in mods) b$build(m)
+      leaf <- v$leaf %||% ""
+      if (!(leaf %in% mods)) leaf <- if (length(mods) > 1) (input[[paste0("tabs_", sec)]] %||% mods[[1]]) else mods[[1]]
+      g <- setdiff(groups_for(sec, leaf), api$bq_groups_loaded)
+      if (!length(g)) return()
+      cur <- checks()
+      for (x in g) if (identical(cur[[x]]$status, "checking") && !is.null(b$sent_at[[x]]) &&
+                      difftime(Sys.time(), b$sent_at[[x]], units = "secs") > 60) {
+        diag("%s: no answer for 60 s after asking the browser (bq_go -> bq_go_run); resetting and asking again", x)
+        set_state(x, "error", "no answer from the page; retrying")
+      }
+      request(g, sprintf("retry for %s > %s", sec, leaf))
+    })
+  })
+
   shiny::observeEvent(input$bq_go_run, {
+    if (length(unlist(input$bq_go_run$groups))) diag("browser answered: loading %s now", paste(unlist(input$bq_go_run$groups), collapse = ", "))
     for (g in unlist(input$bq_go_run$groups)) {
       lab <- E$APP_BQ_LABELS[[g]]; id <- paste0("bq_open_", g)
       if (g %in% api$bq_groups_loaded) { set_state(g, "ready", sprintf("%s: ready", lab)); next }
@@ -178,10 +271,13 @@ bns_wire <- function(input, output, session, layout) {
       res <- tryCatch(api$bq_open_group(g), error = function(e) e)
       if (inherits(res, "error")) {
         cat("[BigQuery]", lab, "failed to load:", conditionMessage(res), "\n")
+        diag("%s (%s) FAILED: %s", lab, g, conditionMessage(res))
         set_state(g, "error", substr(conditionMessage(res), 1, 150))
         shiny::showNotification(sprintf("%s could not be loaded from BigQuery: %s", lab, conditionMessage(res)), id = id, duration = NULL, type = "error")
       } else {
         txt <- sprintf("%s ready%s (%.1f s)", lab, if (is.na(res$rows)) "" else sprintf(": %d %s", res$rows, E$APP_BQ_NOUNS[[g]]), res$seconds)
+        diag("%s (%s) loaded: %s rows in the list, table %s%s", lab, g, if (is.na(res$rows)) "?" else res$rows, api[[paste0("bq_full_table_", g)]] %||% "?",
+             if (isTRUE(res$rows == 0) || is.na(res$rows)) " - EMPTY or unreadable list: see the [bq_query] lines in Tables Check" else "")
         set_state(g, "ready", txt)
         shiny::showNotification(paste0(txt, "."), id = id, duration = 5, type = "message")
       }

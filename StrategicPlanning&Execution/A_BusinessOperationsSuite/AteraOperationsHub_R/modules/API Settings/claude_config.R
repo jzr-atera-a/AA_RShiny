@@ -20,7 +20,7 @@ claude_config_ui <- function(id) {
         br(),
 
         passwordInput(ns("api_key"), "Anthropic API Key:", placeholder = "sk-ant-...", width = "100%"),
-        textInput(ns("claude_model"), "Claude Model:", value = "claude-sonnet-4-5", width = "50%"),
+        textInput(ns("claude_model"), "Claude Model:", value = "claude-sonnet-5-5", width = "50%"),
         p(tags$small("See docs.anthropic.com/en/docs/about-claude/models for current model names.")),
 
         br(),

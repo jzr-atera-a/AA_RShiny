@@ -169,7 +169,7 @@ suite_browse_ui <- function(id, cfg) {
       box(title = cfg$title, status = "primary", solidHeader = TRUE, width = 12,
           fluidRow(
             column(2, actionButton(ns("refresh"), "Refresh Data", class = "btn-primary", icon = icon("sync"))),
-            column(2, downloadButton(ns("download"), "Download CSV", class = "btn-info")),
+            column(2, text_save_ui(ns("save_download"), "Save")),
             column(2, downloadButton(ns("download_calendar"), "\U0001F4C5 Calendar", class = "btn-success")),
             column(6, numericInput(ns("max_rows"), "Max Rows to Display:", value = 200, min = 10, max = 2000, step = 10))
           ),
@@ -200,10 +200,7 @@ suite_browse_server <- function(id, api_manager, cfg) {
       })
     })
 
-    output$download <- downloadHandler(
-      filename = function() paste0(cfg$csv_prefix, format(Sys.Date(), "%Y%m%d"), ".csv"),
-      content = function(file) if (!is.null(browse_data())) write.csv(browse_data(), file, row.names = FALSE)
-    )
+    text_save_server("save_download", tab_id = id, spec = function() list(title = cfg$csv_prefix %||% "Browse", data = browse_data()), drive = "hub")
 
     output$download_calendar <- downloadHandler(
       filename = function() paste0(cfg$ics_prefix, format(Sys.Date(), "%Y%m%d"), ".ics"),

@@ -33,6 +33,7 @@ summary_ui <- function(id) {
     fluidRow(
       box(title = "Generated Summary", status = "success", solidHeader = TRUE, width = 12,
           textAreaInput(ns("summary"), NULL, height = "500px", placeholder = "Summary will appear here..."),
+          text_save_ui(ns("save_text"), "Save as (Word, Markdown, Text)"),
           fluidRow(
             column(8, textInput(ns("savePath"), "Save directory:", placeholder = "Select directory...")),
             column(2, br(), shinyDirButton(ns("browseDir"), "Browse...", "Select Directory")),
@@ -44,6 +45,7 @@ summary_ui <- function(id) {
 
 summary_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    text_save_server("save_text", tab_id = id, spec = function() list(title = "Summary", text = input$summary %||% ""))
     volumes <- get_volume_roots()
     shinyDirChoose(input, "browseDir", roots = volumes, session = session)
 

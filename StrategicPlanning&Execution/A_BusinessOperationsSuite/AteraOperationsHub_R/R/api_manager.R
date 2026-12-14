@@ -204,12 +204,25 @@ get_top_colors <- function(file_path, n = 5) {
 # APIManager
 # ---------------------------------------------------------------------------
 
+# Model ids Anthropic has retired (for example claude-sonnet-4-5, retired 2026-11-30) are moved to the current model of
+# the same family, so a model saved in a setting, a config file or an environment variable keeps working.
+live_claude_model <- function(m) {
+  v <- trimws(as.character(m %||% ""))
+  if (!length(v) || !nzchar(v[1])) return("claude-sonnet-5-5")
+  v <- v[1]
+  if (grepl("^claude-([0-9]|(sonnet|opus|haiku)-[1-4]([^0-9]|$))", v)) {
+    return(if (grepl("opus", v)) "claude-opus-5-5" else if (grepl("haiku", v)) "claude-haiku-5-5" else "claude-sonnet-5-5")
+  }
+  v
+}
+
+
 APIManager <- R6::R6Class("APIManager",
   public = list(
 
     # ---- Claude -------------------------------------------------------
     claude_api_key = NULL,
-    claude_model = "claude-sonnet-4-5",
+    claude_model = "claude-sonnet-5-5",
     claude_authenticated = FALSE,
     claude_tested = NA,            # NA = key not tested yet, TRUE/FALSE = result of the last live test (sidebar light)
 
@@ -378,7 +391,7 @@ APIManager <- R6::R6Class("APIManager",
 
     save_claude_config = function(api_key, model) {
       self$claude_api_key <- trimws(api_key)
-      self$claude_model <- trimws(model)
+      self$claude_model <- live_claude_model(model)
       self$claude_authenticated <- nchar(self$claude_api_key) > 0
       self$claude_tested <- NA
       invisible(self$claude_authenticated)
@@ -584,8 +597,14 @@ APIManager <- R6::R6Class("APIManager",
         as.data.frame(bigrquery::bq_table_download(job))
       }, error = function(e) {
         cat(sprintf("❌ [BigQuery] Query failed (%s): %s\n", short, conditionMessage(e)))
+        # offline answers (R/utils_gcp.R): on a network failure, the last answer of this same read, if there is one
+        if (exists("bq_is_network_error") && bq_is_network_error(e)) {
+          cached <- bq_cache_get(self$bq_project_id, query)
+          if (!is.null(cached)) { cat(sprintf("[BigQuery] OFFLINE: showing the answer saved %s (%d rows)\n", attr(cached, "cached_at"), nrow(cached))); return(cached) }
+        }
         stop(e)
       })
+      if (is.null(attr(res, "cached_at")) && exists("bq_cache_put")) bq_cache_put(self$bq_project_id, query, res)
       cat(sprintf("[BigQuery] %d row(s) in %.1fs <- %s\n", nrow(res), as.numeric(difftime(Sys.time(), t0, units = "secs")), short))
       res
     },

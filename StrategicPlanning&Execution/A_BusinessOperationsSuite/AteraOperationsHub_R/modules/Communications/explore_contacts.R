@@ -23,7 +23,7 @@ explore_contacts_ui <- function(id) {
     fluidRow(
       box(title = "Contacts Table", status = "primary", solidHeader = TRUE, width = 12,
           p("Click on a row to select it. Double-click a cell to edit inline."),
-          DTOutput(ns("contacts_table")), br(), uiOutput(ns("table_status_ui")))
+          DTOutput(ns("contacts_table")), br(), uiOutput(ns("table_status_ui")), text_save_ui(ns("save_table"), "Save table"))
     ),
     fluidRow(
       box(title = "Actions for Selected Contact", status = "success", solidHeader = TRUE, width = 12,
@@ -40,6 +40,7 @@ explore_contacts_ui <- function(id) {
 
 explore_contacts_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    text_save_server("save_table", tab_id = id, spec = function() list(title = "Contacts", data = contacts_data()))
 
     display_cols <- c("contact_id", "full_name", "industry", "company", "job_title", "location",
                        "country", "email", "university", "user_notes", "last_interaction_date")

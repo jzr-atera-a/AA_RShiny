@@ -16,7 +16,7 @@ schedule_browse_ui <- function(id) {
       box(title = "Browse Planned Schedules", status = "primary", solidHeader = TRUE, width = 12,
           fluidRow(
             column(3, actionButton(ns("refresh"), "Refresh Data", class = "btn-primary", icon = icon("sync"))),
-            column(3, downloadButton(ns("download"), "Download CSV", class = "btn-info")),
+            column(3, text_save_ui(ns("save_download"), "Save")),
             column(6, numericInput(ns("max_rows"), "Max Rows to Display:", value = 200, min = 10, max = 2000, step = 10))
           ),
           br(), htmlOutput(ns("status")), br(),
@@ -57,10 +57,7 @@ schedule_browse_server <- function(id, api_manager) {
       })
     })
 
-    output$download <- downloadHandler(
-      filename = function() paste0("day_scheduler_", format(Sys.Date(), "%Y%m%d"), ".csv"),
-      content = function(file) if (!is.null(browse_data())) write.csv(browse_data(), file, row.names = FALSE)
-    )
+    text_save_server("save_download", tab_id = id, spec = function() list(title = "Day schedule", data = browse_data()), drive = "hub")
 
     output$status <- renderUI({ tags$div() })
     output$table <- DT::renderDataTable({})

@@ -50,7 +50,7 @@ slack_channels_ui <- function(id) {
                                    class = "btn-primary", style = "width: 100%;")),
             column(3, actionButton(ns("load_older"), "Load older messages", icon = icon("history"),
                                    class = "btn-default", style = "width: 100%;")),
-            column(3, downloadButton(ns("download_csv"), "Download CSV", class = "btn-success", style = "width: 100%;"))
+            column(3, text_save_ui(ns("save_csv"), "Save messages"))
           ),
           htmlOutput(ns("messages_status")),
           DT::DTOutput(ns("messages_tbl"))
@@ -273,18 +273,12 @@ slack_channels_server <- function(id, api_manager) {
                     options = list(pageLength = 15, scrollX = TRUE, dom = "ftip", order = list()))
     })
 
-    output$download_csv <- downloadHandler(
-      filename = function() {
-        ch <- selected_channel()
-        paste0("slack_", if (is.null(ch)) "channel" else ch$name, "_", format(Sys.Date(), "%Y%m%d"), ".csv")
-      },
-      content = function(file) {
-        d <- msgs_df()
-        out <- data.frame(Time = d$time, Zone = rep(tz(), nrow(d)), Author = d$author, Message = d$text,
-                          Replies = d$replies, Reactions = d$reactions, stringsAsFactors = FALSE)
-        utils::write.csv(out, file, row.names = FALSE, fileEncoding = "UTF-8")
-      }
-    )
+    text_save_server("save_csv", tab_id = id, spec = function() {
+      d <- msgs_df(); ch <- selected_channel()
+      list(title = paste("Slack", if (is.null(ch)) "channel" else ch$name),
+           data = if (is.null(d) || !nrow(d)) NULL else data.frame(Time = d$time, Zone = rep(tz(), nrow(d)), Author = d$author, Message = d$text,
+                                                                     Replies = d$replies, Reactions = d$reactions, stringsAsFactors = FALSE))
+    })
 
     # ---- thread -----------------------------------------------------------
     observeEvent(input$messages_tbl_rows_selected, {
