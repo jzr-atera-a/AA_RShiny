@@ -27,6 +27,19 @@ local({
                          paste(sprintf('"%s"', miss), collapse = ", "), "))", call. = FALSE)
 })
 
+# ── Version (bump on every delivery; shown in the sidebar with What's new) ──
+APP_VERSION <- "9.0.1"
+WHATS_NEW <- c(
+  "9.0.1: fixed the start-up error \"input string 1 is invalid UTF-8\" on Windows (text printed by Python in the Windows code page).",
+  "Same features as the Android app (DSA Academy 1.0.0).",
+  "Google Drive: sign in with a free Google account through gd_cred.txt in the keys folder (same file as the phone).",
+  "Keys are read from the keys folder and never copied: the Drive key is a file name there, a key picked for this session only, or the BigQuery key.",
+  "Changes not yet written to BigQuery, and the last data seen, survive a restart (data/offline_cache.rds).",
+  "Fonts are bundled: the app looks the same offline.",
+  "Interview: Run examples always uses the code that is in the editor right now.")
+whats_new_box <- function() tags$div(class = "whats-new",
+  tags$details(tags$summary(sprintf("DSA Academy %s · What's new", APP_VERSION)), tags$ul(lapply(WHATS_NEW, tags$li))))
+
 # ── Small utilities ──────────────────────────────────────────────────────────
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
 

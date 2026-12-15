@@ -63,6 +63,12 @@ gd_load_settings <- function(path = gd_config_path()) {
               else if (is.logical(s[[k]])) isTRUE(as.logical(v))
               else as.character(v %|g|% "")
   }
+  # gd_cred.txt in the keys folder wins (a free Google account needs the Google-account sign-in).
+  g <- if (exists("gd_cred_read", mode = "function")) gd_cred_read() else NULL
+  if (length(g)) {
+    s$auth_mode <- "oauth"
+    for (k in intersect(names(g), names(s))) if (nzchar(g[[k]])) s[[k]] <- g[[k]]
+  }
   s
 }
 
@@ -111,13 +117,16 @@ gd_slug <- function(x, max = 48) {
 gd_placement <- function(group, section, tab, tab_id, diagram, at = Sys.time(), path = character(0))
   list(group = group, section = section %|g|% "", tab = tab, tab_id = tab_id, diagram = diagram, at = at, path = path)
 
+# The item's own folders: its drop-down choices, one folder per level (e.g. Business Area / Project / Business Focus).
+# The tab's name ("View Canvas", "Visualise"...) is NEVER a folder (owner, 14 Dec 2026): with no item folders the file
+# goes in the Group / Section folder.
 gd_item_folders <- function(p) {
   x <- vapply(as.character(p$path %||% character(0)), function(v) trimws(v), "")
   x <- x[nzchar(x)]
-  if (length(x)) vapply(x, gd_safe_name, "", USE.NAMES = FALSE) else gd_safe_name(p$tab)
+  if (length(x)) vapply(x, gd_safe_name, "", USE.NAMES = FALSE) else character(0)
 }
 
-# The folders on this computer: <Group>/<Section>/<the item's own folders, or the tab> (the time is in the file name).
+# The folders on this computer: <Group>/<Section>/<the item's own folders> (the time is in the file name).
 gd_local_folders <- function(p)
   c(gd_safe_name(p$group), if (nzchar(trimws(p$section)) && trimws(p$section) != trimws(p$group)) gd_safe_name(p$section), gd_item_folders(p))
 
@@ -129,6 +138,13 @@ gd_folders <- function(p, s, fmt) {
     if (isTRUE(s$by_date)) format(p$at, "%Y"),
     if (isTRUE(s$by_date)) format(p$at, "%Y-%m"),
     if (isTRUE(s$by_format)) tolower(fmt))
+}
+
+# "name (1).ext", "name (2).ext"...: the first name for which taken(name) is FALSE
+gd_free_name <- function(name, taken) {
+  ext <- tools::file_ext(name); base <- if (nzchar(ext)) substr(name, 1, nchar(name) - nchar(ext) - 1) else name
+  n <- 1L
+  repeat { cand <- if (nzchar(ext)) sprintf("%s (%d).%s", base, n, ext) else sprintf("%s (%d)", base, n); if (!isTRUE(taken(cand))) return(cand); n <- n + 1L }
 }
 
 gd_file_name <- function(p, fmt)
@@ -356,6 +372,14 @@ GDrive <- R6::R6Class("GDrive",
                        what = sprintf("Creating folder \"%s\"", name))
         f <- self$json(r)
         cat(sprintf("[Drive] folder created: %s (%s)\n", name, f$id))
+        # an older folder of the same name (made from the phone, the tablet or another run) turned up meanwhile: use the
+        # oldest and remove the new empty one, so Drive never holds two (Drive for desktop would show "name (1)")
+        old <- tryCatch(self$find(parent, name, folder = TRUE), error = function(e) NULL)
+        if (!is.null(old) && !identical(old$id, f$id)) {
+          tryCatch(self$delete(f$id), error = function(e) NULL)
+          cat(sprintf("[Drive] folder %s already existed - the new duplicate was removed\n", name))
+          f <- old
+        }
       }
       private$folders[[key]] <- f$id
       f$id
@@ -413,6 +437,22 @@ GDrive <- R6::R6Class("GDrive",
       out
     },
 
+    # The app's own files on Drive (not folders), newest first (Send Email / LinkedIn Post "from Google Drive")
+    recent_files = function(limit = 200) {
+      f <- self$query("mimeType != 'application/vnd.google-apps.folder' and trashed = false", fields = "files(id,name,mimeType,size,webViewLink,modifiedTime)")
+      if (!length(f)) return(data.frame(id = character(0), name = character(0), size = numeric(0), stringsAsFactors = FALSE))
+      d <- data.frame(id = vapply(f, function(x) x$id, ""), name = vapply(f, function(x) x$name %|g|% "", ""),
+                      size = vapply(f, function(x) as.numeric(x$size %|g|% 0), 0), modified = vapply(f, function(x) x$modifiedTime %|g|% "", ""), stringsAsFactors = FALSE)
+      head(d[order(d$modified, decreasing = TRUE), , drop = FALSE], limit)
+    },
+    # Lets one person (by e-mail) open a file, without making it public; returns the file's link.
+    share_with = function(id, email) {
+      self$call("POST", paste0(gd_api(), "/files/", id, "/permissions"), query = list(sendNotificationEmail = "false", supportsAllDrives = "true"),
+                headers = c("Content-Type" = "application/json; charset=UTF-8"),
+                body = jsonlite::toJSON(list(role = "reader", type = "user", emailAddress = email), auto_unbox = TRUE), what = paste("Sharing a file with", email))
+      self$file_info(id, fields = "webViewLink")$webViewLink %|g|% paste0("https://drive.google.com/file/d/", id, "/view")
+    },
+
     # Files (and folders) directly inside a folder
     children = function(parent, folders_only = FALSE) {
       esc <- function(x) gsub("'", "\\\\'", gsub("\\\\", "\\\\\\\\", x))
@@ -448,13 +488,27 @@ GDrive <- R6::R6Class("GDrive",
     },
 
     # Uploads one file into its place in the tree (retries once with fresh folder ids if a folder was deleted on Drive).
-    save = function(p, fmt, bytes, mime = gd_mime(fmt)) {
+    # overwrite: a file of the same name in that folder gets the new content (same file, same link); FALSE: the new file
+    # is "name (1).ext" (the first free number). Folders are always reused, never doubled.
+    save = function(p, fmt, bytes, mime = gd_mime(fmt), overwrite = TRUE) {
       root <- private$root_id %|g|% self$resolve_root()
       parts <- gd_folders(p, self$settings, fmt)
       self$app_folder()
-      name <- gd_file_name(p, fmt)
-      attempt <- function() self$upload(self$ensure_path(root, parts), name, bytes, mime, properties = gd_properties(p, fmt),
-                                        description = sprintf("%s > %s > %s: %s", p$group, p$section, p$tab, p$diagram), path = paste(parts, collapse = "/"))
+      name0 <- gd_file_name(p, fmt)
+      attempt <- function() {
+        folder <- self$ensure_path(root, parts)
+        name <- name0
+        same <- self$find(folder, name)
+        if (!is.null(same)) {
+          if (isTRUE(overwrite)) {
+            self$replace_content(same$id, bytes, mime)
+            return(list(id = same$id, name = same$name %|g|% name, link = same$webViewLink %|g|% "", size = length(bytes), mime = mime, path = paste(parts, collapse = "/")))
+          }
+          name <- gd_free_name(name0, function(n) !is.null(self$find(folder, n)))
+        }
+        self$upload(folder, name, bytes, mime, properties = gd_properties(p, fmt),
+                    description = sprintf("%s > %s > %s: %s", p$group, p$section, p$tab, p$diagram), path = paste(parts, collapse = "/"))
+      }
       tryCatch(attempt(), gdrive_error = function(e) {
         if (!identical(e$status, 404L) && !identical(as.integer(e$status), 404L)) stop(e)
         self$forget_folders()

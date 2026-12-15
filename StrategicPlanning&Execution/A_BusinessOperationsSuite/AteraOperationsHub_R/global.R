@@ -127,10 +127,13 @@ source("R/utils_tables.R")            # on-demand table loading per tab group + 
 source("R/utils_gdrive.R")            # Google Drive REST client + folder scheme (API Settings > Google Drive)
 source("R/utils_collab_sync.R")        # exchange with CollaborationPlanning through its Drive folder (Funding > Collaboration Sync)
 source("R/utils_save_formats.R")      # the Save bars' files: paged PDF (A4/Letter/A3/A5), PowerPoint, Word, Excel, Markdown, Text, CSV
+source("R/utils_table_rich.R")         # tables saved as real tables (PDF / PowerPoint / Excel) in their on-screen colours
 source("R/utils_diagram_export.R")    # "Save diagram" bar (the standard Save bar for the hub's own diagrams)
 source("R/utils_std_save.R")          # standard Save bars: whole-visual pictures, folder / Google Drive / zip, text and table saves
 source("R/utils_bq_backup.R")         # API Settings > Database Stats & Backup: BigQuery statistics + backups for PostgreSQL / MySQL
 source("R/utils_gcp.R")               # Cloud & Data: Google Cloud REST (resources, costs, savings, security, APIs), Ask Your Data, offline answers, audit
+source("R/utils_upload_gate.R")       # Parse & Preview before every BigQuery upload (rows exactly as stored, issues; upload only after a preview)
+source("R/utils_linkedin.R")          # LinkedIn company page posts (Communications > LinkedIn Post); sign-in in linkedin_cred.txt
 source("R/app_extras.R")              # version + What's new, Search over every tab, recent tabs, the Today summary
 source("R/utils_av.R")                # AV Development: routes, charge points, scenarios, trajectory model, map + VR/USD exports
 

@@ -12,9 +12,9 @@ de_canvas_generate_ui <- function(id) {
           h4("AI-Powered Disciplined Entrepreneurship Canvas Generation"),
           p("Provide your business details and let Claude generate a comprehensive Disciplined Entrepreneurship Canvas."),
           fluidRow(
-            column(3, textInput(ns("de_business_area"), "Business Area (max 32 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
-            column(3, textInput(ns("de_project"), "Project (max 32 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
-            column(3, textInput(ns("de_business_focus"), "Business Focus (max 32 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
+            column(3, textInput(ns("de_business_area"), "Business Area (max 80 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
+            column(3, textInput(ns("de_project"), "Project (max 80 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
+            column(3, textInput(ns("de_business_focus"), "Business Focus (max 80 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
             column(3, br(), actionButton(ns("generate_de_canvas"), "Generate with Claude", class = "btn btn-warning btn-lg", icon = icon("magic"), width = "100%"))
           ),
           fluidRow(column(12, textAreaInput(ns("de_business_description"), "Business Idea Description:", height = "150px", width = "100%",
@@ -131,9 +131,9 @@ de_canvas_generate_server <- function(id, api_manager) {
         }
 
         result <- c(
-          list(business_area = substr(trimws(input$de_business_area), 1, 32),
-               project = substr(trimws(input$de_project), 1, 32),
-               business_focus = substr(trimws(input$de_business_focus), 1, 32)),
+          list(business_area = substr(trimws(input$de_business_area), 1, 80),
+               project = substr(trimws(input$de_project), 1, 80),
+               business_focus = substr(trimws(input$de_business_focus), 1, 80)),
           lapply(values_list, trimws)
         )
         parsed_de_canvas(result)

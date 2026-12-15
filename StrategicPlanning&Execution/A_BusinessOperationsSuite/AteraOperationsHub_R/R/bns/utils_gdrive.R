@@ -156,6 +156,17 @@ gd_autoload <- function(api_manager = NULL, dir = app_cred_dir(), test = TRUE) {
     ok <- tryCatch({ gd_load_file(kf, paste("key folder", dir)); TRUE }, error = function(e) { cat("[Google Drive]", kf, "could not be used:", conditionMessage(e), "\n"); FALSE })
     tried <- c(tried, kf)
   }
+  gc <- if (nzchar(dir)) file.path(dir, "gd_cred.txt") else ""
+  if (!ok && nzchar(gc) && file.exists(gc) && exists("gd_cred_read", mode = "function")) {
+    g <- gd_cred_read(dir)
+    if (nzchar(g$client_id %||% "") && nzchar(g$client_secret %||% "")) {
+      ok <- tryCatch({ gd_configure("oauth", client_id = g$client_id, client_secret = g$client_secret, refresh_token = g$refresh_token %||% "",
+                                    root_id = g$root_folder %||% "", oauth_scope = GD_SCOPE_FILE, source = paste("key folder", dir, "(gd_cred.txt)")); TRUE },
+                     error = function(e) { cat("[Google Drive]", gc, "could not be used:", conditionMessage(e), "\n"); FALSE })
+      if (ok) cat("[Google Drive] sign-in loaded from", gc, if (nzchar(g$refresh_token %||% "")) "" else "- no refresh token yet: use Sign in with Google", "\n")
+    } else cat("[Google Drive]", gc, "has no client_id / client_secret yet\n")
+    tried <- c(tried, gc)
+  }
   if (!ok && file.exists(gd_private_path())) {
     ok <- tryCatch({ gd_load_file(gd_private_path(), "saved settings on this computer"); TRUE }, error = function(e) { cat("[Google Drive] saved settings could not be used:", conditionMessage(e), "\n"); FALSE })
   }
@@ -283,7 +294,16 @@ gd_folder <- function(parent, name) {
   hit <- get0(key, envir = .gd$folders, inherits = FALSE)
   if (!is.null(hit)) return(hit)
   f <- gd_find_child(parent, name, folder = TRUE)
-  if (is.null(f)) f <- gd_create_folder(parent, name)
+  if (is.null(f)) {
+    f <- gd_create_folder(parent, name)
+    # never two folders of one name (14 Dec 2026): an older one made meanwhile (phone, tablet) wins, the new empty one goes
+    old <- tryCatch(gd_find_child(parent, name, folder = TRUE), error = function(e) NULL)
+    if (!is.null(old) && !identical(old$id, f$id)) {
+      tryCatch(gd_call("DELETE", paste0(GD_API, "/files/", f$id), query = GD_ALL, parse = FALSE), error = function(e) NULL)
+      cat("[Google Drive] folder", name, "already existed - the new duplicate was removed\n")
+      f <- old
+    }
+  }
   assign(key, f$id, envir = .gd$folders)
   f$id
 }
@@ -471,6 +491,11 @@ gd_meta_of <- function(x) {
     if (!nzchar(cat_lab) && (!is.null(m$row_title) || !is.null(m$col_title))) cat_lab <- "Market Matrix"
     typ <- pick(m$design_type)
     if (nzchar(grp) && nzchar(typ) && exists("TD_CATALOG")) typ <- TD_CATALOG[[grp]][[typ]]$label %||% typ
+    # a technical design: Group / Genre / Topic (the Design Library's drop-downs; older designs: "(not set)" / their type)
+    if (nzchar(grp) && "genre" %in% names(m)) {
+      g <- pick(m$genre); t <- pick(m$topic)
+      return(list(category = cat_lab, domain = if (nzchar(g)) g else "(not set)", topic = if (nzchar(t)) t else typ, source_id = pick(c(m$design_id, m$id))))
+    }
     return(list(category = cat_lab, domain = pick(c(typ, m$topic, m$format)), topic = pick(m$variant),
                 source_id = pick(c(m$design_id, m$id))))
   }
@@ -480,7 +505,8 @@ gd_meta_of <- function(x) {
 
 # data-* attributes added to every export target (read by www/js/gdrive_export.js)
 # The saved item's own folders (Save to folder): books Genre / Topic / Book; the other suites Category / Domain / Topic /
-# Title (empty parts skipped). Empty when the data has no such labels (the tab name is used then).
+# Title (empty parts skipped). Empty when the data has no such labels (the file then goes in the Group / Section
+# folder - the tab's name is never a folder).
 gd_save_path <- function(meta, title = "") {
   first <- function(v) { v <- trimws(as.character(v %||% "")); v <- v[!is.na(v) & nzchar(v) & !toupper(v) %in% c("N/A", "NA")]; if (length(v)) v[1] else "" }
   if (is.data.frame(meta) && nrow(meta) && "book_name" %in% names(meta)) {

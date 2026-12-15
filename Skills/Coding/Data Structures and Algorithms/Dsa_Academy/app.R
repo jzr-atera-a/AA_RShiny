@@ -104,7 +104,7 @@ ui <- dashboardPage(
   dashboardSidebar(width = 240,
     do.call(sidebarMenu, c(list(id = "sidebar_menu",
       menuItem("Overview", tabName = "overview", icon = icon("house"), selected = TRUE)), sidebar_groups)),
-    bq_status_box()),
+    bq_status_box(), whats_new_box()),
   dashboardBody(
     tags$head(
       tags$link(rel = "stylesheet", href = "css/global.css"),

@@ -105,7 +105,7 @@ scan_events_ui <- function(id) {
                               class = "btn-info btn-lg", style = "width: 100%;")
           ),
           column(3,
-                 actionButton(ns("parse_and_upload"), "Parse & Upload Direct",
+                 actionButton(ns("parse_and_upload"), "Parse & Preview, then Upload",
                               icon = icon("cloud-upload-alt"),
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
@@ -291,7 +291,7 @@ scan_events_server <- function(id, api_manager) {
       }
     })
 
-    observeEvent(input$parse_and_upload, {
+    bq_gate_observe(input, output, session, "parse_and_upload", source = function() input$scan_text_edit, suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
 
       current_text <- input$scan_text_edit

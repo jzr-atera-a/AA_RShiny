@@ -33,13 +33,19 @@ drive_export_ui <- function(ns, title = "Save Diagrams to Google Drive", formats
 }
 
 # Shows the target folder, or that Drive is not connected yet. Refreshes every few seconds so a new connection shows up.
-drive_export_server <- function(input, output, session, api, group, tab, specs, subject = function() "general") {
+# folders: the drop-down choices of the tab (one folder per level). The tab's name is never a folder, nor an invented
+# "general" / "all-..." / "current-trip" (owner, 14 Dec 2026); a date chosen in the tab is kept.
+drive_export_server <- function(input, output, session, api, group, tab, specs, subject = function() "general", folders = NULL) {
+  save_parts <- function() {
+    f <- if (is.function(folders)) folders() else { x <- subject() %||% ""; if (x %in% c("general", "current-trip") || grepl("^all-", x)) character(0) else x }
+    f <- as.character(f); f <- f[!is.na(f) & nzchar(trimws(f))]
+    c(group, vapply(f, gdrive_safe_name, "", USE.NAMES = FALSE))
+  }
   output$drive_where <- renderUI({
     invalidateLater(4000, session)
     if (isTRUE(api$gdrive_authenticated)) {
       tags$div(class = "status-info", style = "margin-top: 6px;", tags$i(class = "fa fa-folder-open"),
-               sprintf(" Saves to “%s / %s / %s / %s”", api$gdrive_root_name %||% "root", group, tab,
-                       gdrive_safe_name(subject() %||% "general")))
+               sprintf(" Saves to “%s / %s”", api$gdrive_root_name %||% "root", paste(save_parts(), collapse = " / ")))
     } else {
       tags$div(class = "status-warning", style = "margin-top: 6px;", tags$i(class = "fa fa-exclamation-triangle"),
                " Google Drive is not connected. Set it up in API Settings > Google Drive.")
@@ -58,9 +64,9 @@ drive_export_server <- function(input, output, session, api, group, tab, specs, 
     items <- items[!vapply(items, is.null, logical(1))]
     if (!length(items)) { showNotification("Load the view first, then save it.", type = "warning"); return() }
 
-    parts <- c(group, tab, gdrive_safe_name(subject() %||% "general"))
+    parts <- save_parts()
     res <- withProgress(message = "Saving to Google Drive", value = 0, {
-      drive_save_diagrams(api, parts, items, formats,
+      drive_save_diagrams(api, parts, items, formats, overwrite = !identical(session$input$bos_overwrite, FALSE),
                           on_progress = function(k, n, f) incProgress(1 / n, detail = f))
     })
     ok <- vapply(res, function(r) isTRUE(r$ok), logical(1))
@@ -72,7 +78,7 @@ drive_export_server <- function(input, output, session, api, group, tab, specs, 
 
 # Renders every diagram in every requested format and saves each one under the folder path.
 # Returns a list with one entry per file: ok, file, folder, link, action, msg.
-drive_save_diagrams <- function(api, folder_parts, items, formats, on_progress = NULL) {
+drive_save_diagrams <- function(api, folder_parts, items, formats, on_progress = NULL, overwrite = TRUE) {
   key <- gdrive_key_for(api)
   if (is.null(key)) stop("No Google Drive key is available.", call. = FALSE)
   total <- length(items) * length(formats)
@@ -87,7 +93,7 @@ drive_save_diagrams <- function(api, folder_parts, items, formats, on_progress =
       dg_render(items[[nm]], fmt, tmp)
       save_once <- function() {
         if (is.null(folder_id)) folder_id <<- gdrive_folder_path(key, api$gdrive_root_id, folder_parts)
-        gdrive_save_file(key, folder_id, fname, tmp, DG_MIME[[fmt]])
+        gdrive_save_file(key, folder_id, fname, tmp, DG_MIME[[fmt]], overwrite = overwrite)
       }
       up <- tryCatch(save_once(), error = function(e) {
         # a folder deleted in Drive since it was cached: forget the cache and try once more

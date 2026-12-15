@@ -5036,76 +5036,10 @@ render_sixsigma_svg <- function(components_df, diagram_type) {
 
     svg <- sprintf('<svg viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg">%s</svg>', W, H, paste(svg_parts, collapse = ""))
 
-  } else { # ctq_tree, voice_of_customer, current_reality_tree - generic 3-level tree renderer
-    nodes <- components_df[components_df$component_type == "tree_node", , drop = FALSE]
-    level1 <- nodes[nodes$grid_row == 1, , drop = FALSE]
-    level2 <- nodes[nodes$grid_row == 2, , drop = FALSE]
-    level2 <- level2[order(level2$sequence_order), , drop = FALSE]
-    level3 <- nodes[nodes$grid_row == 3, , drop = FALSE]
-    level3 <- level3[order(level3$sequence_order), , drop = FALSE]
-
-    W <- 960
-    row_h <- 130
-    H <- row_h * 3 + 60
-    box_w <- 170; box_h <- 60
-
-    node_x <- function(index, count, width) {
-      slot_w <- width / count
-      slot_w * (index - 0.5)
-    }
-
-    svg_parts <- character(0)
-    positions <- list()  # component_ref -> list(x, y)
-
-    if (nrow(level1) > 0) {
-      x <- W / 2
-      y <- 30
-      positions[[level1$component_ref[1]]] <- list(x = x, y = y + box_h / 2)
-      svg_parts <- c(svg_parts, sprintf(
-        '<rect x="%.1f" y="%.1f" width="%d" height="%d" rx="8" fill="var(--ss-effect-color, #C0392B)" />
-         <foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-weight:bold;font-size:13px;padding:6px;">%s</div></foreignObject>',
-        x - box_w / 2, y, box_w, box_h, x - box_w / 2, y, box_w, box_h, htmltools::htmlEscape(level1$label_text[1] %||% "")
-      ))
-    }
-
-    if (nrow(level2) > 0) {
-      y <- row_h + 30
-      n2 <- nrow(level2)
-      for (i in seq_len(n2)) {
-        x <- node_x(i, n2, W)
-        positions[[level2$component_ref[i]]] <- list(x = x, y = y + box_h / 2)
-        parent_pos <- positions[[level2$parent_ref[i]]]
-        if (!is.null(parent_pos)) {
-          svg_parts <- c(svg_parts, sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#999" stroke-width="2" />',
-                                            parent_pos$x, parent_pos$y, x, y))
-        }
-        svg_parts <- c(svg_parts, sprintf(
-          '<rect x="%.1f" y="%.1f" width="%d" height="%d" rx="8" fill="var(--ss-ctq-color, #2C8C99)" />
-           <foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-weight:bold;font-size:12px;padding:5px;">%s</div></foreignObject>',
-          x - box_w / 2, y, box_w, box_h, x - box_w / 2, y, box_w, box_h, htmltools::htmlEscape(level2$label_text[i] %||% "")
-        ))
-      }
-    }
-
-    if (nrow(level3) > 0) {
-      y <- row_h * 2 + 30
-      n3 <- nrow(level3)
-      for (i in seq_len(n3)) {
-        x <- node_x(i, n3, W)
-        parent_pos <- positions[[level3$parent_ref[i]]]
-        if (!is.null(parent_pos)) {
-          svg_parts <- c(svg_parts, sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#ccc" stroke-width="1.5" />',
-                                            parent_pos$x, parent_pos$y, x, y))
-        }
-        svg_parts <- c(svg_parts, sprintf(
-          '<rect x="%.1f" y="%.1f" width="%d" height="%d" rx="6" fill="var(--ss-metric-color, #4CAF50)" />
-           <foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-size:11px;padding:5px;">%s</div></foreignObject>',
-          x - box_w / 2, y, box_w, box_h, x - box_w / 2, y, box_w, box_h, htmltools::htmlEscape(level3$label_text[i] %||% "")
-        ))
-      }
-    }
-
-    svg <- sprintf('<svg viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg">%s</svg>', W, H, paste(svg_parts, collapse = ""))
+  } else { # ctq_tree, voice_of_customer, current_reality_tree: a real left-to-right tree (ss_tree_svg, 14 Dec 2026)
+    t <- ss_tree_svg(components_df[components_df$component_type == "tree_node", , drop = FALSE])
+    svg <- sprintf('<div style="overflow-x:auto"><svg viewBox="0 0 %.0f %.0f" xmlns="http://www.w3.org/2000/svg" style="max-height:none;width:100%%;min-width:%.0fpx;max-width:%.0fpx;display:block;margin:0 auto">%s</svg></div>',
+                   t$w, t$h, min(t$w, 720), t$w, t$svg)
   }
 
   tagList(
@@ -5377,12 +5311,20 @@ generate_sankey_prompt <- function(category, domain, topic, title_hint, num_colu
     'Exactly ', num_columns, ' columns, numbered 1 (leftmost) to ', num_columns, ' (rightmost).\n',
     'Column 1 must contain EXACTLY ', num_initial_rows, ' nodes - these are the starting streams the whole ',
     'diagram flows from.\n',
+    'Keep it readable: at most ', max(6, as.numeric(num_initial_rows)), ' nodes in any column and about ',
+    max(30, as.numeric(num_initial_rows) * 2 + as.numeric(num_columns) * 3), ' nodes in total. Each node is ONE thing (one group, one ',
+    'stage, one destination) - never a list of several items in one node.\n',
     'Columns 2 through ', num_columns, ' may each contain a DIFFERENT number of nodes than the column before ',
     'them, however many are needed as flows genuinely merge (several sources into one target) or split (one ',
     'source into several targets) on their way across the diagram - do not force every column to have the same ',
     'node count.\n\n',
 
     '=== LINKS (mandatory) ===\n',
+    'A Sankey WITHOUT LINKS IS INVALID: the links are the diagram. Every node must take part in at least one link.\n',
+    'Every link needs a real quantity in [value_numeric]. If the topic is a history, lineage, genealogy, family tree or split (for ',
+    'example churches, denominations, languages, empires, companies), still use a real measurable quantity that flows along the ',
+    'branches - e.g. adherents or members in millions, speakers, countries, revenue - state it in [unit_label], and never leave ',
+    '[value_numeric] empty or zero.\n',
     'Every link goes from a node in an EARLIER column to a node in a LATER column - a link\'s target column ',
     'number must always be strictly greater than its source column number. Links are allowed to SKIP AHEAD ',
     'past intermediate columns (e.g. a column-1 node linking directly to a column-4 node, bypassing columns 2 ',
@@ -5411,8 +5353,10 @@ generate_sankey_prompt <- function(category, domain, topic, title_hint, num_colu
     '[', num_columns, ']\n[', num_initial_rows, ']\n[', category, ']\n[', domain, ']\n[', topic, ']\n', title_line, '\n\n',
 
     '2. Leave exactly ONE blank line after the metadata block. Then output one block per row (a node OR a ',
-    'link), separated by a single blank line from the next block. Do not skip a field - write "N/A" if genuinely ',
-    'not applicable.\n\n',
+    'link), separated by a single blank line from the next block. ORDER THE BLOCKS COLUMN BY COLUMN: first the node ',
+    'blocks of column 1, then the link blocks LEAVING column 1, then the node blocks of column 2, then the link blocks ',
+    'leaving column 2, and so on to the last column (whose nodes have no outgoing links). Never leave all the links to ',
+    'the end. Do not skip a field - write "N/A" if genuinely not applicable.\n\n',
 
     'CRITICAL: within [items_packed], separate multiple items with the EXACT literal token "', sep, '". ',
     'NEVER use "', sep, '" anywhere else.\n\n',
@@ -5621,6 +5565,52 @@ sankey_unpack_items <- function(items_packed) {
 # extent and every link's curve width purely from the supplied
 # value_numeric figures - the actual "hard math" of a Sankey layout is
 # never done by Claude or by R.
+# The checks run after Generate and Bulk Import and before any upload: errors block the upload (same as the phone app).
+check_sankey_rows <- function(df) {
+  errors <- character(0); warnings <- character(0)
+  if (is.null(df) || !NROW(df)) return(list(errors = "The text has no rows.", warnings = character(0), unlinked = character(0)))
+  kind <- as.character(df$row_kind)
+  nodes <- df[kind == "node", , drop = FALSE]; links <- df[kind == "link", , drop = FALSE]
+  other <- unique(kind[!kind %in% c("node", "link")])
+  if (length(other)) errors <- c(errors, sprintf("Unknown [row_kind] value(s): %s - only node and link are allowed.", paste(other, collapse = ", ")))
+  if (!NROW(nodes)) errors <- c(errors, "The text has no nodes.")
+  if (!NROW(links)) errors <- c(errors, sprintf("The text has %d node(s) but NO links - a Sankey without links cannot be drawn. Use 'Ask the Editing Tool to add the missing links', or regenerate.", NROW(nodes)))
+  refs <- as.character(nodes$component_ref)
+  dup <- unique(refs[duplicated(refs)])
+  if (length(dup)) errors <- c(errors, paste("Duplicate [component_ref] among nodes:", paste(dup, collapse = ", ")))
+  col <- setNames(suppressWarnings(as.integer(nodes$column_index)), refs)
+  if (NROW(links)) {
+    a <- as.character(links$source_ref); b <- as.character(links$target_ref)
+    unknown <- !(a %in% refs) | !(b %in% refs)
+    if (any(unknown)) errors <- c(errors, sprintf("%d link(s) point to a node that does not exist: %s", sum(unknown), paste(head(paste(a, "->", b)[unknown], 12), collapse = ", ")))
+    ok <- !unknown
+    back <- ok & (col[b] <= col[a])
+    if (any(back, na.rm = TRUE)) errors <- c(errors, sprintf("%d link(s) do not go to a later column: %s", sum(back, na.rm = TRUE), paste(head(paste(a, "->", b)[which(back)], 12), collapse = ", ")))
+    v <- suppressWarnings(as.numeric(links$value_numeric))
+    nov <- ok & (is.na(v) | v <= 0)
+    if (any(nov)) errors <- c(errors, sprintf("%d link(s) have no positive [value_numeric]: %s", sum(nov), paste(head(paste(a, "->", b)[nov], 12), collapse = ", ")))
+    linked <- unique(c(a[ok], b[ok]))
+    unl <- refs[!refs %in% linked]
+  } else unl <- character(0)
+  if (length(unl)) {
+    lab <- setNames(as.character(nodes$label_text), refs)
+    errors <- c(errors, sprintf("%d node(s) have no link at all: %s", length(unl), paste(head(sprintf("%s (%s)", unl, lab[unl]), 15), collapse = ", ")))
+  }
+  n0 <- suppressWarnings(as.integer(df$num_initial_rows[1]))
+  c1 <- sum(suppressWarnings(as.integer(nodes$column_index)) == 1, na.rm = TRUE)
+  if (!is.na(n0) && c1 != n0) warnings <- c(warnings, sprintf("Column 1 has %d node(s); the header asks for %d.", c1, n0))
+  list(errors = errors, warnings = warnings, unlinked = unl)
+}
+
+sankey_repair_prompt <- function(text, chk) paste0(
+  "Below is a Sankey diagram in a bracket-tag text format. It has these problems:\n", paste0("- ", chk$errors, collapse = "\n"), "\n\n",
+  "Return the COMPLETE corrected text in exactly the same format: the same 6 metadata lines first, then every node block, then link blocks. ",
+  "Keep every node (you may drop a node only if it cannot be connected sensibly). Add the missing links so that every node in column 1 has at least ",
+  "one outgoing link, every node in the last column has at least one incoming link, and every node in between has at least one incoming and one ",
+  "outgoing link. Every link goes to a STRICTLY later column, refers only to existing [component_ref] values and has a plain positive ",
+  "[value_numeric] with a [unit_label]. Write the blocks column by column: the nodes of column 1, then the links leaving column 1, then the nodes ",
+  "of column 2, then the links leaving column 2, and so on. No markdown, no commentary.\n\n", text)
+
 render_sankey <- function(components_df) {
   cat(sprintf("🎨 [Sankey Graph][DEBUG] Rendering with %d row(s) (%d nodes, %d links)\n",
               nrow(components_df),
@@ -5639,6 +5629,22 @@ render_sankey <- function(components_df) {
   if (nrow(node_rows) == 0) {
     return(tags$div(class = "status-error", "This Sankey diagram has no node rows to render."))
   }
+  # No links: nothing can be drawn (every node would have zero height and the labels would stack on one line).
+  if (nrow(link_rows) == 0) {
+    return(tags$div(class = "status-error", tags$b(title_text), sprintf(": this Sankey has %d node(s) but no links, so there are no flows to draw. ", nrow(node_rows)),
+                    "Regenerate it, or fix it in Bulk Import ('Ask the Editing Tool to add the missing links') and upload it again.", tags$br(), tags$br(),
+                    "Nodes: ", paste(sprintf("%s %s", node_rows$component_ref, node_rows$label_text), collapse = " \u00b7 ")))
+  }
+  linked_refs <- unique(c(as.character(link_rows$source_ref), as.character(link_rows$target_ref)))
+  node_refs <- as.character(node_rows$component_ref)
+  loose <- node_rows[!node_refs %in% linked_refs, , drop = FALSE]
+  bad_links <- link_rows[!(as.character(link_rows$source_ref) %in% node_refs) | !(as.character(link_rows$target_ref) %in% node_refs), , drop = FALSE]
+  node_rows <- node_rows[node_refs %in% linked_refs, , drop = FALSE]
+  link_rows <- link_rows[(as.character(link_rows$source_ref) %in% node_refs) & (as.character(link_rows$target_ref) %in% node_refs), , drop = FALSE]
+  if (nrow(node_rows) == 0 || nrow(link_rows) == 0) return(tags$div(class = "status-error", "No link of this Sankey points to an existing node, so nothing can be drawn."))
+  sankey_notes <- tagList(
+    if (nrow(loose)) tags$div(class = "status-warning", style = "margin:6px 0", sprintf("%d node(s) have no link and are not drawn: %s", nrow(loose), paste(loose$component_ref, loose$label_text, collapse = ", "))),
+    if (nrow(bad_links)) tags$div(class = "status-warning", style = "margin:6px 0", sprintf("%d link(s) point to a node that does not exist and are not drawn: %s", nrow(bad_links), paste(bad_links$source_ref, "->", bad_links$target_ref, collapse = ", "))))
 
   color_map <- c(
     accent_blue = "#2C8C99", accent_orange = "#E08E45", accent_green = "#4CAF50",
@@ -5681,6 +5687,7 @@ render_sankey <- function(components_df) {
 
   widget_id <- paste0("sankey_", as.integer(Sys.time()), "_", sample(1000:9999, 1))
 
+  # labels never overlap (14 Dec 2026, same script as the phone app): see the comment at the top of the script
   js <- r"---(
 (function() {
   var nodesData = __NODES_JSON__;
@@ -5697,38 +5704,73 @@ render_sankey <- function(components_df) {
     return;
   }
 
-  var nodeCountInWidestColumn = 1;
-  var perColumn = {};
-  nodesData.forEach(function(n) {
-    perColumn[n.column] = (perColumn[n.column] || 0) + 1;
-    nodeCountInWidestColumn = Math.max(nodeCountInWidestColumn, perColumn[n.column]);
-  });
-
-  var margin = { top: 50, right: 200, bottom: 20, left: 200 };
-  var width = Math.max(container.clientWidth || 1000, numColumns * 220);
-  var height = Math.max(560, nodeCountInWidestColumn * 68);
+  // ---- Layout rules (no label may touch another label or a node of another column):
+  //  * every label sits to the RIGHT of its own node, inside the gap before the next column (the last column's labels
+  //    get their own space on the right), wrapped to that gap's width (at most 3 lines, the full name in the tooltip);
+  //  * the drawing is made tall enough for the busiest column's labels;
+  //  * after the layout, labels of a column that would touch are pushed apart, with a thin leader line to their node;
+  //  * labels have a halo in the page colour so they stay readable over the flows.
+  var FONT = 12, LH = 14.5, NODE_W = 18, GAP = 4;
+  var cols = Math.max(1, numColumns);
+  nodesData.forEach(function(n) { n.column = Math.min(Math.max(0, n.column | 0), cols - 1); });
+  var width = Math.max(container.clientWidth || 1000, cols * 230);
+  var colStep = (width - 8) / cols;                 // distance between columns
+  var labelMax = Math.max(80, colStep - NODE_W - 22); // room for a label in the gap
+  var margin = { top: 48, left: 12, right: labelMax + 14, bottom: 16 };
   var innerWidth = width - margin.left - margin.right;
-  var innerHeight = height - margin.top - margin.bottom;
 
   var svg = d3.select(container).append("svg")
-      .attr("width", width)
-      .attr("height", height)
-      .attr("viewBox", [0, 0, width, height])
       .style("font-family", "inherit")
       .style("max-width", "100%")
       .style("height", "auto");
 
-  svg.call(d3.zoom().scaleExtent([0.5, 3]).on("zoom", function(event) {
-    g.attr("transform", event.transform);
-  }));
+  // measure and wrap the labels before the layout
+  var meas = svg.append("text").style("font-size", FONT + "px").style("font-weight", "600").attr("visibility", "hidden");
+  function textW(t) { meas.text(t); return meas.node().getComputedTextLength(); }
+  function wrap(name) {
+    var words = String(name == null ? "" : name).split(/\s+/).filter(Boolean), lines = [], cur = "";
+    words.forEach(function(w) {
+      var tryLine = cur ? cur + " " + w : w;
+      if (!cur || textW(tryLine) <= labelMax) { cur = tryLine; } else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    lines = lines.map(function(l) {           // one very long word: cut it
+      if (textW(l) <= labelMax) return l;
+      while (l.length > 2 && textW(l + "…") > labelMax) l = l.slice(0, -1);
+      return l + "…";
+    });
+    if (lines.length > 3) {
+      var last = lines.slice(2).join(" ");
+      while (last.length > 2 && textW(last + "…") > labelMax) last = last.slice(0, -1);
+      lines = [lines[0], lines[1], last + "…"];
+    }
+    var w = 0; lines.forEach(function(l) { w = Math.max(w, textW(l)); });
+    return { lines: lines.length ? lines : [""], w: w, h: Math.max(1, lines.length) * LH };
+  }
+  var need = {}, count = {};
+  nodesData.forEach(function(n) {
+    n._lab = wrap(n.name);
+    need[n.column] = (need[n.column] || 0) + n._lab.h + GAP;
+    count[n.column] = (count[n.column] || 0) + 1;
+  });
+  meas.remove();
+  var busiest = 0, widest = 1;
+  Object.keys(need).forEach(function(c) { busiest = Math.max(busiest, need[c]); widest = Math.max(widest, count[c]); });
+  var innerHeight = Math.max(500, widest * 46, Math.ceil(busiest * 1.2));
+  var height = innerHeight + margin.top + margin.bottom;
+
+  svg.attr("width", width).attr("height", height).attr("viewBox", [0, 0, width, height]);
 
   var g = svg.append("g").attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+  svg.call(d3.zoom().scaleExtent([0.5, 3]).on("zoom", function(event) {
+    g.attr("transform", "translate(" + (margin.left + event.transform.x) + "," + (margin.top + event.transform.y) + ") scale(" + event.transform.k + ")");
+  }));
 
   var sankeyGen = d3.sankey()
       .nodeId(function(d) { return d.id; })
       .nodeAlign(function(d) { return d.column; })
-      .nodeWidth(22)
-      .nodePadding(22)
+      .nodeWidth(NODE_W)
+      .nodePadding(Math.max(10, Math.min(26, innerHeight / Math.max(1, widest) * 0.3)))
       .extent([[0, 0], [innerWidth, innerHeight]]);
 
   var graph;
@@ -5746,8 +5788,7 @@ render_sankey <- function(components_df) {
       .attr("class", "sankey-tooltip")
       .style("opacity", 0);
 
-  // ---- Links: gradient-filled flowing paths, thickness computed by
-  //     d3-sankey itself from each link's raw value - never the Editing Tool/R math
+  // ---- Links: gradient-filled flowing paths, thickness computed by d3-sankey from each link's raw value
   var defs = svg.append("defs");
   graph.links.forEach(function(l, i) {
     var gradId = "__CONTAINER_ID__-grad-" + i;
@@ -5761,7 +5802,7 @@ render_sankey <- function(components_df) {
   });
 
   var linkGroup = g.append("g").attr("fill", "none");
-  var linkPaths = linkGroup.selectAll("path")
+  linkGroup.selectAll("path")
     .data(graph.links)
     .join("path")
       .attr("d", d3.sankeyLinkHorizontal())
@@ -5772,7 +5813,7 @@ render_sankey <- function(components_df) {
       .on("mouseover", function(event, d) {
         d3.select(this).attr("stroke-opacity", 0.75);
         tooltip.style("opacity", 1).html(
-          "<strong>" + d.source.name + " \u2192 " + d.target.name + "</strong><br/>" +
+          "<strong>" + d.source.name + " → " + d.target.name + "</strong><br/>" +
           d.value.toLocaleString() + (d.unit ? (" " + d.unit) : "")
         );
       })
@@ -5784,9 +5825,23 @@ render_sankey <- function(components_df) {
         tooltip.style("opacity", 0);
       });
 
-  // ---- Nodes: rounded rects, colored per node ----
+  // ---- Nodes ----
   var nodeGroup = g.append("g");
-  var nodeSel = nodeGroup.selectAll("rect")
+  function nodeTip(event, d) {
+    var totalIn = d3.sum(d.targetLinks, function(l) { return l.value; });
+    var totalOut = d3.sum(d.sourceLinks, function(l) { return l.value; });
+    var unit = (d.targetLinks[0] && d.targetLinks[0].unit) || (d.sourceLinks[0] && d.sourceLinks[0].unit) || "";
+    var flowLine = "";
+    if (totalIn > 0) flowLine += "In: " + totalIn.toLocaleString() + " " + unit + "<br/>";
+    if (totalOut > 0) flowLine += "Out: " + totalOut.toLocaleString() + " " + unit;
+    tooltip.style("opacity", 1).html(
+      "<strong>" + d.name + "</strong>" +
+      (d.sub_text ? ("<br/><span style='opacity:0.85'>" + d.sub_text + "</span>") : "") +
+      "<br/>" + flowLine +
+      (d.items ? ("<br/><span style='opacity:0.75;font-size:0.9em'>" + d.items + "</span>") : "")
+    );
+  }
+  nodeGroup.selectAll("rect")
     .data(graph.nodes)
     .join("rect")
       .attr("x", function(d) { return d.x0; })
@@ -5798,47 +5853,72 @@ render_sankey <- function(components_df) {
       .attr("stroke", "#fff")
       .attr("stroke-width", 1)
       .style("cursor", "pointer")
-      .on("mouseover", function(event, d) {
-        var totalIn = d3.sum(d.targetLinks, function(l) { return l.value; });
-        var totalOut = d3.sum(d.sourceLinks, function(l) { return l.value; });
-        var unit = (d.targetLinks[0] && d.targetLinks[0].unit) || (d.sourceLinks[0] && d.sourceLinks[0].unit) || "";
-        var flowLine = "";
-        if (totalIn > 0) flowLine += "In: " + totalIn.toLocaleString() + " " + unit + "<br/>";
-        if (totalOut > 0) flowLine += "Out: " + totalOut.toLocaleString() + " " + unit;
-        tooltip.style("opacity", 1).html(
-          "<strong>" + d.name + "</strong>" +
-          (d.sub_text ? ("<br/><span style='opacity:0.85'>" + d.sub_text + "</span>") : "") +
-          "<br/>" + flowLine +
-          (d.items ? ("<br/><span style='opacity:0.75;font-size:0.9em'>" + d.items + "</span>") : "")
-        );
-      })
+      .on("mouseover", nodeTip)
       .on("mousemove", function(event) {
         tooltip.style("left", (event.offsetX + 16) + "px").style("top", (event.offsetY + 8) + "px");
       })
       .on("mouseout", function() { tooltip.style("opacity", 0); });
 
-  // ---- Node labels: placed left of node if it's in the right half of
-  //     the diagram (else its text would run off the edge), right
-  //     otherwise - the standard Sankey labeling convention.
-  nodeGroup.selectAll("text")
-    .data(graph.nodes)
-    .join("text")
-      .attr("x", function(d) { return d.x0 < innerWidth / 2 ? d.x1 + 8 : d.x0 - 8; })
-      .attr("y", function(d) { return (d.y0 + d.y1) / 2; })
-      .attr("dy", "0.35em")
-      .attr("text-anchor", function(d) { return d.x0 < innerWidth / 2 ? "start" : "end"; })
-      .style("font-size", "12px")
-      .style("font-weight", "600")
-      .style("fill", "#2c3e50")
-      .style("pointer-events", "none")
-      .text(function(d) { return d.name; });
+  // ---- Labels: place, then push apart within each column ----
+  var byCol = {};
+  graph.nodes.forEach(function(d) {
+    var L = d._lab || wrap(d.name);
+    d._ly = (d.y0 + d.y1) / 2 - L.h / 2;       // wanted top: centred on the node
+    d._lh = L.h;
+    (byCol[d.column] = byCol[d.column] || []).push(d);
+  });
+  Object.keys(byCol).forEach(function(c) {
+    var list = byCol[c].sort(function(a, b) { return a._ly - b._ly; }), i;
+    for (i = 0; i < list.length; i++) {        // downwards: no overlap with the one above
+      list[i]._ly = Math.max(list[i]._ly, -margin.top + 30);
+      if (i > 0) list[i]._ly = Math.max(list[i]._ly, list[i - 1]._ly + list[i - 1]._lh + GAP);
+    }
+    var bottom = innerHeight + margin.bottom - 4;
+    for (i = list.length - 1; i >= 0; i--) {   // upwards: back inside the drawing
+      var lim = i === list.length - 1 ? bottom : list[i + 1]._ly - GAP;
+      if (list[i]._ly + list[i]._lh > lim) list[i]._ly = lim - list[i]._lh;
+    }
+  });
+
+  var labelGroup = g.append("g").attr("class", "sankey-labels").style("pointer-events", "none");
+  graph.nodes.forEach(function(d) {
+    var L = d._lab || wrap(d.name), cy = (d.y0 + d.y1) / 2, mid = d._ly + d._lh / 2;
+    var x = d.x1 + 8;
+    if (Math.abs(mid - cy) > 3) {               // moved away from its node: a thin leader line
+      labelGroup.append("path")
+        .attr("d", "M" + d.x1 + "," + cy + " L" + (x - 2) + "," + mid)
+        .attr("fill", "none").attr("stroke", "#7f8c8d").attr("stroke-width", 0.8).attr("stroke-opacity", 0.8);
+    }
+    var t = labelGroup.append("text")
+      .attr("x", x).attr("y", d._ly)
+      .attr("data-halo", "1")
+      .style("font-size", FONT + "px").style("font-weight", "600").style("fill", "#2c3e50")
+      .style("paint-order", "stroke").style("stroke", "#ffffff").style("stroke-width", "3.5px").style("stroke-linejoin", "round");
+    L.lines.forEach(function(line, k) {
+      t.append("tspan").attr("x", x).attr("dy", k === 0 ? "1em" : LH + "px").text(line);
+    });
+    t.append("title").text(d.name);
+  });
 
   // ---- Title ----
   svg.append("text")
-      .attr("x", width / 2).attr("y", 26)
+      .attr("x", width / 2).attr("y", 28)
       .attr("text-anchor", "middle")
       .style("font-size", "16px").style("font-weight", "bold").style("fill", "#2c3e50")
       .text("__TITLE_TEXT__");
+
+  // ---- Self-check: label boxes that touch each other or another column's nodes (0 = clean) ----
+  container.__sankeyOverlaps = function() {
+    var boxes = [], n = 0;
+    labelGroup.selectAll("text").each(function() { boxes.push(this.getBBox()); });
+    var rects = graph.nodes.map(function(d) { return { x: d.x0, y: d.y0, width: d.x1 - d.x0, height: d.y1 - d.y0 }; });
+    function hit(a, b) { return a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5; }
+    for (var i = 0; i < boxes.length; i++) {
+      for (var j = i + 1; j < boxes.length; j++) if (hit(boxes[i], boxes[j])) n++;
+      for (var k = 0; k < rects.length; k++) if (hit(boxes[i], rects[k])) n++;
+    }
+    return n;
+  };
 })();
 )---"
 
@@ -5850,6 +5930,7 @@ render_sankey <- function(components_df) {
 
   tagList(
     tags$div(class = "chapter-title", tags$i(class = "fa fa-water"), " ", title_text),
+    sankey_notes,
     tags$div(id = widget_id, class = "sankey-widget-container",
              style = "width: 100%; overflow-x: auto; border: 1px solid #e6ecec; border-radius: 8px; background: #fff;"),
     tags$script(HTML(js))
@@ -6321,4 +6402,99 @@ build_claude_attachments <- function(files, sort_by_name = TRUE) {
     blocks[[length(blocks) + 1]] <- blk
   }
   list(blocks = blocks, notes = notes, n = n)
+}
+
+
+# ------------------------------------------------------------ tree diagrams (CTQ tree, Voice of the Customer, Current Reality Tree)
+# Same layout as the phone app (lib/bns/core/sixsigma.dart ssTreeSvg): level 1 on the left, then its children; each
+# node sits in the middle of its own children (links never cross); every box is as tall as its wrapped text (never
+# cut); right-angle links are drawn behind the boxes; any depth (grid_row = level).
+ss_wrap <- function(text, chars) {
+  words <- strsplit(trimws(as.character(text %||% "")), "\\s+")[[1]]
+  words <- words[nzchar(words)]
+  out <- character(0); cur <- ""
+  for (w in words) {
+    while (nchar(w) > chars) { if (nzchar(cur)) { out <- c(out, cur); cur <- "" }; out <- c(out, substr(w, 1, chars)); w <- substr(w, chars + 1, nchar(w)) }
+    if (!nzchar(cur)) cur <- w else if (nchar(cur) + 1 + nchar(w) <= chars) cur <- paste(cur, w) else { out <- c(out, cur); cur <- w }
+  }
+  if (nzchar(cur)) out <- c(out, cur)
+  if (!length(out)) "" else out
+}
+
+ss_tree_svg <- function(rows) {
+  if (!nrow(rows)) return(list(svg = '<text x="10" y="24" font-size="14">This tree has no nodes.</text>', w = 400, h = 40))
+  g <- function(col, i) { v <- if (col %in% names(rows)) rows[[col]][i] else NA; if (is.null(v) || length(v) == 0 || is.na(v)) "" else as.character(v) }
+  n <- nrow(rows)
+  ref <- vapply(seq_len(n), function(i) { r <- g("component_ref", i); if (nzchar(r) && r != "N/A") r else paste0("n", i) }, "")
+  lab <- vapply(seq_len(n), function(i) g("label_text", i), "")
+  sub <- vapply(seq_len(n), function(i) { x <- g("sub_text", i); if (x == "N/A") "" else x }, "")
+  lev <- vapply(seq_len(n), function(i) { x <- suppressWarnings(as.integer(g("grid_row", i))); if (is.na(x)) 1L else x }, 1L)
+  ord <- vapply(seq_len(n), function(i) { x <- suppressWarnings(as.numeric(g("sequence_order", i))); (if (is.na(x)) i else x) + i / 10000 }, 1)
+  par <- vapply(seq_len(n), function(i) { x <- g("parent_ref", i); if (x == "N/A") "" else x }, "")
+  idx <- setNames(seq_len(n), ref)
+  kids <- replicate(n, integer(0), simplify = FALSE)
+  roots <- integer(0)
+  for (i in seq_len(n)) {
+    p <- if (nzchar(par[i]) && par[i] %in% names(idx)) idx[[par[i]]] else NA
+    if (!is.na(p) && p != i && lev[p] < lev[i]) kids[[p]] <- c(kids[[p]], i) else roots <- c(roots, i)
+  }
+  top <- roots[lev[roots] == min(lev)]
+  if (length(top)) for (i in roots[lev[roots] != min(lev)]) { kids[[top[1]]] <- c(kids[[top[1]]], i); roots <- setdiff(roots, i) }
+  for (i in seq_len(n)) kids[[i]] <- kids[[i]][order(ord[kids[[i]]])]
+  roots <- roots[order(ord[roots])]
+  depth <- integer(n)
+  dep <- function(i, d) { depth[i] <<- d; for (k in kids[[i]]) dep(k, d + 1L) }
+  for (r in roots) dep(r, 0L)
+  cols <- max(depth) + 1L
+  padX <- 10; padY <- 8; gapY <- 12; gapX <- 56; topY <- 14; left <- 8
+  colW <- function(d) if (d == 0) 210 else if (d == cols - 1) 260 else 220
+  fs <- function(d) if (d == 0) 13.5 else if (d == cols - 1) 11.5 else 12.5
+  bw <- bh <- bx <- by <- numeric(n); lines <- sublines <- vector("list", n)
+  for (i in seq_len(n)) {
+    d <- depth[i]; bw[i] <- colW(d)
+    chars <- max(8, floor((bw[i] - 2 * padX) / (fs(d) * (if (d == cols - 1) 0.53 else 0.57))))
+    lines[[i]] <- ss_wrap(lab[i], chars)
+    sublines[[i]] <- if (nzchar(sub[i])) ss_wrap(sub[i], floor(chars * 1.12)) else character(0)
+    bh[i] <- 2 * padY + length(lines[[i]]) * fs(d) * 1.3 + (if (length(sublines[[i]])) 4 + length(sublines[[i]]) * (fs(d) - 1.5) * 1.3 else 0)
+  }
+  xOf <- function(d) left + sum(vapply(seq_len(d), function(k) colW(k - 1) + gapX, 1))
+  nextFree <- rep(topY, cols)
+  shift <- function(i, dy) { by[i] <<- by[i] + dy; for (k in kids[[i]]) shift(k, dy) }
+  bump <- function(i) { d <- depth[i] + 1; nextFree[d] <<- max(nextFree[d], by[i] + bh[i] + gapY); for (k in kids[[i]]) bump(k) }
+  place <- function(i) {
+    d <- depth[i]; bx[i] <<- xOf(d)
+    if (!length(kids[[i]])) {
+      cy <- nextFree[d + 1] + bh[i] / 2
+    } else {
+      cs <- vapply(kids[[i]], place, 1)
+      cy <- (cs[1] + cs[length(cs)]) / 2
+      minCy <- nextFree[d + 1] + bh[i] / 2
+      if (cy < minCy) { for (k in kids[[i]]) shift(k, minCy - cy); for (k in kids[[i]]) bump(k); cy <- minCy }
+    }
+    by[i] <<- cy - bh[i] / 2
+    nextFree[d + 1] <<- max(nextFree[d + 1], by[i] + bh[i] + gapY)
+    cy
+  }
+  for (r in roots) place(r)
+  fills <- c("var(--ss-effect-color, #C0392B)", "var(--ss-ctq-color, #2C8C99)", "var(--ss-metric-color, #3E8E41)", "#5D6D7E")
+  esc <- htmltools::htmlEscape
+  links <- character(0); boxes <- character(0)
+  for (i in seq_len(n)) {
+    d <- depth[i]
+    for (k in kids[[i]]) {
+      x1 <- bx[i] + bw[i]; y1 <- by[i] + bh[i] / 2; x2 <- bx[k]; y2 <- by[k] + bh[k] / 2; mx <- x1 + gapX / 2
+      links <- c(links, sprintf('<path d="M%.1f,%.1f H%.1f V%.1f H%.1f" fill="none" stroke="#90A4AE" stroke-width="%s" />', x1, y1, mx, y2, x2, if (d == 0) "2" else "1.5"))
+    }
+    fill <- fills[min(d + 1, length(fills))]
+    last <- d == cols - 1
+    labh <- paste(esc(lines[[i]]), collapse = "<br>")
+    subh <- if (length(sublines[[i]])) sprintf('<div style="font-weight:400;font-size:%.1fpx;opacity:.92;margin-top:4px">%s</div>', fs(d) - 1.5, paste(esc(sublines[[i]]), collapse = "<br>")) else ""
+    tip <- if (nzchar(sub[i])) paste0(lab[i], " - ", sub[i]) else lab[i]
+    boxes <- c(boxes, sprintf(paste0('<g class="ss-tree-node"><title>%s</title><rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%d" fill="%s" />',
+      '<foreignObject x="%.1f" y="%.1f" width="%.0f" height="%.0f"><div xmlns="http://www.w3.org/1999/xhtml" style="box-sizing:border-box;height:100%%;padding:%.0fpx %.0fpx;display:flex;flex-direction:column;justify-content:center;text-align:%s;color:#fff;font-size:%.1fpx;line-height:1.3;font-weight:%d;overflow:hidden;">%s%s</div></foreignObject></g>'),
+      esc(tip), bx[i], by[i], bw[i], bh[i], if (d == 0) 9L else 7L, fill,
+      bx[i], by[i], bw[i], ceiling(bh[i]) + 2, padY, padX, if (last) "left" else "center", fs(d), if (last) 500L else 700L, labh, subh))
+  }
+  list(svg = paste0('<g class="ss-tree-links">', paste(links, collapse = ""), '</g><g class="ss-tree-boxes">', paste(boxes, collapse = ""), '</g>'),
+       w = max(bx + bw) + left, h = max(by + bh) + topY)
 }

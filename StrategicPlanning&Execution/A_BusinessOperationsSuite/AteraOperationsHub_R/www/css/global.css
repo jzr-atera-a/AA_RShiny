@@ -420,8 +420,8 @@ textarea.form-control {
    identity (distinct vivid colors per block), independent of the app chrome.
    ========================================================================= */
 .canvas-section {
-  border: 2px solid; border-radius: 10px; padding: 10px; margin: 5px;
-  min-height: 200px; position: relative; overflow: hidden;
+  border: 2px solid; border-radius: 10px; padding: 10px; margin: 0;
+  min-height: 200px; position: relative; overflow: visible;   /* text is never cut: the box grows (14 Dec 2026) */
 }
 .section-title { font-weight: bold; font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; color: inherit !important; }
 .section-icon { margin-right: 6px; font-size: 18px; }
@@ -443,22 +443,34 @@ textarea.form-control {
 .cost-structure { background: linear-gradient(135deg, #636E72, #2D3436); border-color: #636E72; color: white; }
 .revenue-streams { background: linear-gradient(135deg, #00B894, #55A3FF); border-color: #00B894; color: white; }
 
-.canvas-grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: 1fr 1fr 1fr; gap: 10px; height: 700px; margin: 20px 0; }
-.partners { grid-column: 1 / 2; grid-row: 1 / 3; }
-.activities { grid-column: 2 / 3; grid-row: 1; }
-.resources { grid-column: 2 / 3; grid-row: 2; }
-.value-prop { grid-column: 3 / 4; grid-row: 1 / 3; }
-.relationships { grid-column: 4 / 5; grid-row: 1; }
-.channels-grid { grid-column: 4 / 5; grid-row: 2; }
-.segments { grid-column: 5 / 7; grid-row: 1 / 3; }
-.costs { grid-column: 1 / 4; grid-row: 3; }
-.revenue { grid-column: 4 / 7; grid-row: 3; }
+/* the official Business Model Canvas layout (Strategyzer): five equal columns on top (Key Activities over Key
+   Resources, Customer Relationships over Channels), Cost Structure and Revenue Streams half each below. Drawn at a
+   fixed width like a landscape page; a narrow screen scrolls sideways (turn the device). */
+.canvas-sheet { overflow-x: auto; }
+.canvas-grid { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: minmax(250px, auto) minmax(250px, auto) minmax(170px, auto); gap: 10px; margin: 20px 0; min-width: 1100px; }
+.partners { grid-column: 1 / 3; grid-row: 1 / 3; }
+.activities { grid-column: 3 / 5; grid-row: 1; }
+.resources { grid-column: 3 / 5; grid-row: 2; }
+.value-prop { grid-column: 5 / 7; grid-row: 1 / 3; }
+.relationships { grid-column: 7 / 9; grid-row: 1; }
+.channels-grid { grid-column: 7 / 9; grid-row: 2; }
+.segments { grid-column: 9 / 11; grid-row: 1 / 3; }
+.costs { grid-column: 1 / 6; grid-row: 3; }
+.revenue { grid-column: 6 / 11; grid-row: 3; }
+.canvas-tilt { display: none; margin: 6px 0; font-size: 12.5px; color: #002C3C; background: #fff; border-radius: 8px; padding: 6px 10px; }
+@media (max-width: 900px) and (orientation: portrait) { .canvas-tilt { display: block; } }
 
 .selection-controls-box { background: rgba(255, 255, 255, 0.98) !important; border-radius: 12px !important; padding: 20px; margin-bottom: 20px; box-shadow: 0 8px 25px rgba(0, 44, 60, 0.2) !important; }
 .selection-controls-box label, .selection-controls-box h3 { color: #002C3C !important; }
 
-.de-canvas-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: 1fr 1fr; gap: 15px; margin: 20px 0; height: 80vh; }
-.de-box { border: 3px solid; border-radius: 15px; padding: 20px 15px; position: relative; overflow-y: auto; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; }
+.de-canvas-grid { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: minmax(260px, auto) minmax(260px, auto); gap: 24px; margin: 20px 0; min-width: 1100px; }
+.de-box { border: 3px solid; border-radius: 15px; padding: 20px 15px; position: relative; overflow: visible; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; }
+/* the reading order of the official canvas: 1 v 2 > 3 ^ 4 > 5 v 6 > 7 ^ 8 > 9 v 10 */
+.de-arrow { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #002C3C; font-size: 13px; font-weight: bold;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.35); z-index: 20; }
+.de-arrow.down { left: calc(50% - 11px); bottom: -24px; }
+.de-arrow.up { left: calc(50% - 11px); top: -24px; }
+.de-arrow.right { top: calc(50% - 11px); right: -24px; }
 .de-box-number { position: absolute; top: 15px; left: 15px; width: 40px; height: 40px; border-radius: 50%; background: white; color: #002C3C; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); z-index: 10; }
 .de-box-title { font-weight: bold; font-size: 17px; margin-top: 55px; margin-bottom: 12px; color: white; line-height: 1.3; }
 .de-box-subtitle { font-size: 14px; font-style: italic; margin-bottom: 15px; color: rgba(255, 255, 255, 0.95); line-height: 1.4; }
@@ -567,3 +579,31 @@ body.hub-full .content { padding-top: 30px; }
 body.hub-full #hub_full_bar { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 2000; height: 26px; line-height: 26px;
   padding: 0 12px; background: #e6f2f1; color: #002C3C; font-size: 12.5px; cursor: pointer; border-bottom: 1px solid #b2e0db;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Disciplined Entrepreneurship Roadmap as in the book (14 Dec 2026): the 24-step snake, coloured by the six questions */
+.rm-sheet { height: auto !important; position: relative; min-width: 1150px; padding: 28px 30px !important; background: rgba(255,255,255,.97); border-radius: 12px; }
+.rm-row { display: flex; align-items: stretch; gap: 0; }
+.rm-row > .de-roadmap-box { flex: 1 1 0; min-width: 0; min-height: 150px; justify-content: flex-start; overflow: visible; padding: 12px 10px 10px; }
+.rm-row .de-roadmap-title { margin-top: 40px; }
+.rm-row .de-roadmap-description { text-align: left; }
+.rm-arrow { flex: 0 0 22px; display: flex; align-items: center; justify-content: center; color: #6b7280; font-weight: bold; font-size: 16px; }
+.rm-down { display: flex; height: 26px; }
+.rm-down.right { justify-content: flex-end; padding-right: calc((100% - 110px) / 12 - 11px); }
+.rm-down.left { justify-content: flex-start; padding-left: calc((100% - 110px) / 12 - 11px); }
+.rm-loops { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.rm-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-bottom: 34px; font-size: 12.5px; font-weight: 600; color: #1f2937; }
+.rm-legend-item { display: flex; align-items: center; gap: 6px; }
+.rm-dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.rm-g1 { background: #2FA3BE; border-color: #2FA3BE; color: #fff; }
+.rm-g2 { background: #C0304E; border-color: #C0304E; color: #fff; }
+.rm-g3 { background: #77736B; border-color: #77736B; color: #fff; }
+.rm-g4 { background: #6F7D1F; border-color: #6F7D1F; color: #fff; }
+.rm-g5 { background: #B5641F; border-color: #B5641F; color: #fff; }
+.rm-g6 { background: #7E4A9E; border-color: #7E4A9E; color: #fff; }
+.rm-row .de-roadmap-number { background: #fff; color: #1f2937; }
+
+/* visual boxes (www/js/bos_visualbox.js): the narrow-box button and the 90 % mode with a scroll strip on the left */
+.bos-vbox-btn { position: absolute; top: 4px; right: 4px; z-index: 30; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #c9d3d6;
+  background: rgba(255,255,255,.9); color: #008A82; font-size: 15px; line-height: 1; padding: 0; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+body.bos-narrow .bos-vbox { margin-left: 10% !important; width: 90% !important; max-width: 90% !important; box-sizing: border-box; }
+body.bos-narrow .bos-vbox::before { content: "\2195"; position: absolute; left: -7%; top: 12px; color: #9aa7ab; font-size: 18px; }

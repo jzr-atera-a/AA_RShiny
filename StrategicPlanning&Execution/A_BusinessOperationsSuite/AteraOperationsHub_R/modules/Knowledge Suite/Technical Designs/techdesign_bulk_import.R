@@ -18,7 +18,8 @@ techdesign_bulk_import_ui <- function(id) {
           div(class = "alert alert-info",
               "Paste one or many designs in the Technical Designs text format. Separate several designs with a line of ", tags$code("====="),
               " (or simply start the next design with its own header lines). Add a ", tags$code("design_id:"), " header line to give a design a stable id: ",
-              "designs whose id already exists are skipped unless you tick 'add as new version'."),
+              "designs whose id already exists are skipped unless you tick 'add as new version'. Add ", tags$code("genre:"), " and ", tags$code("topic:"),
+              " header lines (after design_type:) to file each design for the Design Library's Genre / Topic / Title lists; without them it is listed under (not set)."),
           fluidRow(
             column(4, actionButton(ns("load_seeds"), "Load Starter Library (12 designs)", icon = icon("book"), class = "btn-info", style = "width:100%;")),
             column(4, fileInput(ns("file"), NULL, accept = c(".txt", ".md"), buttonLabel = "Upload .txt file", placeholder = "or choose a text file")),
@@ -27,7 +28,7 @@ techdesign_bulk_import_ui <- function(id) {
           textAreaInput(ns("text"), NULL, rows = 14, width = "100%", placeholder = "Paste design text here..."),
           fluidRow(
             column(3, actionButton(ns("parse"), "Parse & Validate", icon = icon("search"), class = "btn-primary btn-lg", style = "width:100%;")),
-            column(3, actionButton(ns("upload"), "Upload to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width:100%;")),
+            column(3, actionButton(ns("upload"), "Preview & Upload to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width:100%;")),
             column(6, checkboxInput(ns("as_version"), "If a design_id already exists, add as a new version instead of skipping", value = FALSE))
           ),
           htmlOutput(ns("status"))
@@ -94,18 +95,18 @@ techdesign_bulk_import_server <- function(id, api_manager) {
       out <- parsed()
       if (is.null(out)) return(NULL)
       df <- do.call(rbind, lapply(out, function(x) {
-        if (is.null(x$d)) return(data.frame(`#` = x$idx, design_id = "", group = "", type = "", title = "", components = NA, connections = NA,
+        if (is.null(x$d)) return(data.frame(`#` = x$idx, design_id = "", group = "", genre = "", topic = "", type = "", title = "", components = NA, connections = NA,
                                             status = paste("ERROR:", x$error), check.names = FALSE, stringsAsFactors = FALSE))
         d <- x$d
         st <- if (isTRUE(x$exists)) (if (isTRUE(input$as_version)) "exists - will add new version" else "exists - will be skipped") else "new"
         if (length(d$warnings) > 0) st <- paste0(st, "; ", length(d$warnings), " warning(s): ", paste(utils::head(d$warnings, 2), collapse = " / "))
-        data.frame(`#` = x$idx, design_id = x$design_id %||% "(auto)", group = d$meta$design_group, type = d$meta$design_type, title = d$meta$title,
+        data.frame(`#` = x$idx, design_id = x$design_id %||% "(auto)", group = d$meta$design_group, genre = if (nzchar(td_na(d$meta$genre))) d$meta$genre else "(not set)", topic = if (nzchar(td_na(d$meta$topic))) d$meta$topic else "(not set)", type = d$meta$design_type, title = d$meta$title,
                    components = nrow(d$components), connections = nrow(d$connections), status = st, check.names = FALSE, stringsAsFactors = FALSE)
       }))
       DT::datatable(df, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE, dom = "tp"))
     })
 
-    observeEvent(input$upload, {
+    bq_gate_observe(input, output, session, "upload", source = function() paste(input$text, isTRUE(input$as_version)), suite = "techdesign", cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       out <- do_parse(); if (is.null(out)) return()
       ex <- existing_ids()

@@ -23,6 +23,28 @@ PRACTICE_DF <- data.frame(
   stringsAsFactors = FALSE)
 PRACTICE_DF$companies <- ifelse(PRACTICE_DF$meta & PRACTICE_DF$google, "Meta · Google", ifelse(PRACTICE_DF$meta, "Meta", "Google"))
 
+# ── Text coming back from Python ─────────────────────────────────────────────
+# On Windows, Python can print in the Windows code page (warnings, "Python was not found", localised error
+# messages). R reads that as UTF-8 and string functions then stop with "input string is invalid UTF-8".
+# Ask Python for UTF-8, and clean whatever comes back anyway: Windows code-page text is converted, anything
+# else unreadable is dropped.
+if (!nzchar(Sys.getenv("PYTHONIOENCODING"))) Sys.setenv(PYTHONIOENCODING = "utf-8")
+if (!nzchar(Sys.getenv("PYTHONUTF8"))) Sys.setenv(PYTHONUTF8 = "1")
+fix_utf8 <- function(x) {
+  if (!length(x)) return(character(0))
+  st <- attr(x, "status"); x <- as.character(x)
+  bad <- !is.na(x) & !validUTF8(x)
+  if (any(bad)) {
+    y <- iconv(x[bad], if (.Platform$OS.type == "windows") "CP1252" else "latin1", "UTF-8", sub = "")
+    y[is.na(y)] <- iconv(x[bad][is.na(y)], "UTF-8", "UTF-8", sub = "")
+    y[is.na(y)] <- ""
+    x[bad] <- y
+  }
+  Encoding(x) <- "UTF-8"
+  if (!is.null(st)) attr(x, "status") <- st
+  x
+}
+
 # ── Python detection ─────────────────────────────────────────────────────────
 # Set the environment variable DSA_PYTHON to force a specific interpreter.
 .python <- new.env()
@@ -40,8 +62,9 @@ python_info <- function() {
   for (c in cands) {
     out <- tryCatch(suppressWarnings(system2(c$cmd, c(c$pre, "-c", shQuote("import sys; print('%d.%d.%d' % sys.version_info[:3])")),
                                              stdout = TRUE, stderr = TRUE, timeout = 10)), error = function(e) NULL)
-    v <- if (length(out)) trimws(out[length(out)]) else ""
-    if (grepl("^3\\.([89]|1[0-9])\\.", v)) { info <- list(ok = TRUE, cmd = c$cmd, pre = c$pre, version = v); break }
+    out <- fix_utf8(out)
+    v <- tryCatch(if (length(out)) trimws(out[length(out)]) else "", error = function(e) "")
+    if (isTRUE(grepl("^3\\.([89]|1[0-9])\\.", v))) { info <- list(ok = TRUE, cmd = c$cmd, pre = c$pre, version = v); break }
   }
   .python$info <- info
   info
@@ -72,6 +95,7 @@ run_solution <- function(pid, code, mode = c("run", "submit"), custom = "") {
   out <- tryCatch(suppressWarnings(system2(info$cmd, c(info$pre, shQuote(file.path(PRACTICE_DIR, "runner.py")), shQuote(job)),
                                            stdout = TRUE, stderr = TRUE, timeout = limit)),
                   error = function(e) structure(conditionMessage(e), status = 1))
+  out <- fix_utf8(out)
   wall <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   done <- grep("^@@DONE ", out, value = TRUE)
   if (length(done)) {
@@ -255,6 +279,7 @@ run_project <- function(mode, project_id = NULL, files = NULL, tests = NULL, cod
   out <- tryCatch(suppressWarnings(system2(info$cmd, c(info$pre, shQuote(file.path(PRACTICE_DIR, "project_runner.py")), shQuote(job)),
                                            stdout = TRUE, stderr = TRUE, timeout = limit)),
                   error = function(e) structure(conditionMessage(e), status = 1))
+  out <- fix_utf8(out)
   done <- grep("^@@DONE ", out, value = TRUE)
   if (!length(done)) return(list(status = "setup_error", msg = paste(tail(out, 15), collapse = "\n")))
   res <- jsonlite::fromJSON(sub("^@@DONE ", "", done[length(done)]), simplifyVector = FALSE)

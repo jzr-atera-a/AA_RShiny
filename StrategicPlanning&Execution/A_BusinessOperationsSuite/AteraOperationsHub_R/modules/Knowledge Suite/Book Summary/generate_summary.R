@@ -64,7 +64,7 @@ generate_summary_ui <- function(id) {
                               class = "btn-info btn-lg", style = "width: 100%;")
           ),
           column(3,
-                 actionButton(ns("parse_and_upload"), "Parse & Upload Direct", icon = icon("cloud-upload-alt"),
+                 actionButton(ns("parse_and_upload"), "Parse & Preview, then Upload", icon = icon("cloud-upload-alt"),
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
           column(3,
@@ -222,7 +222,8 @@ generate_summary_server <- function(id, api_manager) {
 
         cat("✓ [generate_summary] call_claude() returned", nchar(summary_text), "characters\n")
 
-        was_truncated <- identical(attr(summary_text, "claude_stop_reason"), "max_tokens")
+        was_truncated <- claude_incomplete(summary_text)
+        gen_res <- summary_text
 
         # Force-overwrite the entire metadata header with the exact known
         # values, guaranteeing no mismatch regardless of however Claude
@@ -241,6 +242,8 @@ generate_summary_server <- function(id, api_manager) {
         summary_data(summary_text)
 
         output$summary_text <- renderText({ summary_text })
+        gen_track_set(session, api_manager, gen_res, prompt, summary_text, get_text = function() isolate(summary_data()),
+                      set_text = function(t) { summary_data(t); output$summary_text <- renderText({ t }) }, attachments = if (is.null(att)) NULL else att$blocks)
 
         truncation_warning <- if (was_truncated) {
           tagList(
@@ -327,7 +330,7 @@ generate_summary_server <- function(id, api_manager) {
     })
 
     # Parse and upload direct
-    observeEvent(input$parse_and_upload, {
+    bq_gate_observe(input, output, session, "parse_and_upload", source = function() summary_data(), suite = "books", cut_text = function() gen_cut_text(session), handler = function() {
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")

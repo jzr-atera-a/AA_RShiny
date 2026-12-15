@@ -1,7 +1,7 @@
 # R/utils_techdesign_parse.R
 # Parser / serializer / JSON conversion for Technical Designs.
 
-TD_HEADER_KEYS <- c("design_id", "design_group", "design_type", "title", "variant", "summary",
+TD_HEADER_KEYS <- c("design_id", "design_group", "design_type", "genre", "topic", "title", "variant", "summary",
                     "when_to_use", "when_not_to_use", "complexity", "tags")
 TD_BLOCK_KEYS <- list(
   component  = c("id", "label", "lane", "kind", "description", "technologies", "attributes", "methods"),
@@ -134,6 +134,7 @@ parse_techdesign_text <- function(text) {
   meta <- list(
     design_id = td_clean(header$design_id),
     design_group = group, design_type = design_type,
+    genre = td_clean(header$genre), topic = td_clean(header$topic),
     title = td_clean(header$title), variant = td_clean(header$variant),
     summary = td_clean(header$summary), when_to_use = td_clean(header$when_to_use),
     when_not_to_use = td_clean(header$when_not_to_use),
@@ -146,6 +147,21 @@ parse_techdesign_text <- function(text) {
        tradeoffs = trade, references = refs, warnings = warnings)
 }
 
+# ---- Genre / Topic (14 Dec 2026): designs are filed Group > Genre > Topic > Title ----
+td_na <- function(x) { x <- trimws(as.character(x %||% "")); if (!length(x) || is.na(x[1]) || toupper(x[1]) == "N/A") "" else x[1] }
+# the drop-down values of saved rows: a design saved before genre / topic existed is "(not set)" / its design type
+td_genre_of <- function(df) { g <- if ("genre" %in% names(df)) as.character(df$genre) else rep("", nrow(df)); g[is.na(g) | !nzchar(trimws(g)) | toupper(g) == "N/A"] <- "(not set)"; g }
+td_topic_of <- function(df) {
+  t <- if ("topic" %in% names(df)) as.character(df$topic) else rep("", nrow(df))
+  ty <- gsub("_", " ", as.character(df$design_type %||% rep("", nrow(df)))); ty <- paste0(toupper(substr(ty, 1, 1)), substr(ty, 2, nchar(ty))); ty[!nzchar(ty)] <- "(not set)"
+  bad <- is.na(t) | !nzchar(trimws(t)) | toupper(t) == "N/A"; t[bad] <- ty[bad]; t
+}
+td_title_label <- function(df) {
+  v <- as.character(df$variant %||% ""); v[is.na(v)] <- ""
+  d <- tryCatch(format(as.POSIXct(df$created_at), "%Y-%m-%d %H:%M"), error = function(e) as.character(df$created_at))
+  paste0(df$title, ifelse(nzchar(v), paste0(" - ", v), ""), "  [", d, "]")
+}
+
 # ---- Serialize back to the editable text format -----------------------
 techdesign_to_text <- function(d) {
   m <- d$meta
@@ -153,6 +169,7 @@ techdesign_to_text <- function(d) {
   out <- c(
     if (nchar(m$design_id %||% "") > 0) paste0("design_id: ", m$design_id),
     paste0("design_group: ", m$design_group), paste0("design_type: ", m$design_type),
+    paste0("genre: ", one(m$genre)), paste0("topic: ", one(m$topic)),
     paste0("title: ", one(m$title)), paste0("variant: ", one(m$variant)),
     paste0("summary: ", one(m$summary)), paste0("when_to_use: ", one(m$when_to_use)),
     paste0("when_not_to_use: ", one(m$when_not_to_use)), paste0("complexity: ", one(m$complexity)),
@@ -197,6 +214,7 @@ techdesign_to_row <- function(d, design_id, design_name, change_type = "create",
   m <- d$meta
   data.frame(
     design_id = design_id, design_group = m$design_group, design_type = m$design_type,
+    genre = td_na(m$genre), topic = td_na(m$topic),
     name = design_name, variant = m$variant, title = m$title, summary = m$summary,
     when_to_use = m$when_to_use, when_not_to_use = m$when_not_to_use,
     complexity_level = m$complexity, tags = m$tags, diagram_kind = m$diagram_kind,
@@ -212,7 +230,8 @@ techdesign_to_row <- function(d, design_id, design_name, change_type = "create",
 techdesign_from_row <- function(row) {
   g <- function(cn) { v <- row[[cn]][1]; if (is.null(v) || is.na(v)) "" else as.character(v) }
   list(
-    meta = list(design_id = g("design_id"), design_group = g("design_group"), design_type = g("design_type"), title = g("title"),
+    meta = list(design_id = g("design_id"), design_group = g("design_group"), design_type = g("design_type"),
+                genre = if ("genre" %in% names(row)) g("genre") else "", topic = if ("topic" %in% names(row)) g("topic") else "", title = g("title"),
                 variant = g("variant"), summary = g("summary"), when_to_use = g("when_to_use"),
                 when_not_to_use = g("when_not_to_use"), complexity = g("complexity_level"),
                 tags = g("tags"),

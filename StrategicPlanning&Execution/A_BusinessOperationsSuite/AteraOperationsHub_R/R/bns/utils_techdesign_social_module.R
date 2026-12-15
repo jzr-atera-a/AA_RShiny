@@ -16,10 +16,12 @@ social_tab_ui <- function(id, aud) {
       hr(),
       textAreaInput(ns("context"), "Optional: your specific situation (the Editing Tool tailors the boxes to it):", rows = 3, width = "100%",
                     placeholder = "e.g., Seed round pitch to a climate fund that has backed two battery start-ups; my BATNA is a smaller angel round."),
+      p(style = "color:#7f8c8d;font-size:12px;margin-bottom:0", sprintf('File it under (optional - empty = "%s" / the algorithm\'s name):', SOC_AUDIENCES[[aud]])),
+      td_genre_topic_ui(ns),
       fluidRow(
         column(4, actionButton(ns("tailor"), "Tailor with the Editing Tool", icon = icon("magic"), class = "btn-primary", style = "width:100%;")),
         column(4, actionButton(ns("reset"), "Back to the built-in design", icon = icon("undo"), class = "btn-default", style = "width:100%;")),
-        column(4, actionButton(ns("save"), "Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success", style = "width:100%;"))
+        column(4, actionButton(ns("save"), "Preview & Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success", style = "width:100%;"))
       ),
       br(), htmlOutput(ns("status"))
     )),
@@ -31,6 +33,7 @@ social_tab_ui <- function(id, aud) {
 
 social_tab_server <- function(id, api_manager, aud) {
   moduleServer(id, function(input, output, session) {
+    gt <- td_genre_topic_server(input, session, reactive({ api_manager$state_trigger_techdesign(); if (!isTRUE(api_manager$bq_authenticated)) data.frame() else api_manager$bq_get_techdesign_list("social_dynamics") }))
     tailored <- reactiveVal(NULL)   # parsed design returned by the Editing Tool, or NULL
     saved_once <- reactiveVal(character(0))
     set_status <- function(cls, ico, msg) output$status <- renderUI(tags$div(class = cls, tags$i(class = ico), " ", msg))
@@ -71,10 +74,12 @@ social_tab_server <- function(id, api_manager, aud) {
       }, error = function(e) { set_status("status-error", "fa fa-times-circle", paste("Failed:", app_err_text(e))); showNotification(paste("Error:", app_err_text(e)), type = "error", duration = 12) })
     })
 
-    observeEvent(input$save, {
+    bq_gate_observe(input, output, session, "save", source = function() paste(input$algo, input$aud, input$context), suite = NULL, cut_text = NULL, handler = function() {
       if (!isTRUE(api_manager$bq_authenticated)) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       tryCatch({
         d <- design(); s <- spec()
+        d$meta$genre <- if (nzchar(gt$genre())) gt$genre() else SOC_AUDIENCES[[aud]]
+        d$meta$topic <- if (nzchar(gt$topic())) gt$topic() else s$label
         did <- paste0("social-", s$id, "-", tolower(aud))
         first <- !(did %in% saved_once())
         row <- techdesign_to_row(d, did, s$label, change_type = if (first) "create" else "update")

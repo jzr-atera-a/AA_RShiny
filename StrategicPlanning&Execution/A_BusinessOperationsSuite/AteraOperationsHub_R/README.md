@@ -3,8 +3,8 @@
 One app that joins the **Business Operations Suite** (funding, applications, Gantt delivery, canvases, contacts, outreach,
 Slack, website analytics, day planner, events, travel, health, media) and **BooksNetworksStrategySixS 1.5.0** (Library,
 book summaries, comparison tables, mind maps, knowledge graphs, Sankey flows, strategic analysis, Six Sigma, technical
-designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.1**, same as the
-Android app). Run it like the suite: open `app.R` and
+designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.7**, same as the
+Android app 1.4.12). Run it like the suite: open `app.R` and
 press Run App (same packages; keys from `C:/111_SecA/_q_api`).
 
 ## Finding your way
@@ -116,6 +116,128 @@ except the App Lock (it uses the phone's own screen lock).
   `Knowledge & Library / Book Summaries / <Genre> / <Topic> / <Book>`.
 - Not tested here: real Google Cloud and Billing data, the real bigrquery package (the audit trace and offline answers were
   checked only in parts), Drive uploads, sending the weekly email, Windows.
+
+**1.4.7 - saved HTML of tables keeps its look (15 Dec 2026)**
+- Owner, 15 Dec 04:35: the HTML of a Table Viewer table was plain (no header colour, no banding) while the PNG was
+  right. Cause: the Knowledge pages' CSS is scoped (`.bns-scope table.flex-comparison-table ...`). `bosWholePng`
+  nests its copy in wrappers with the visual's ancestor classes; `bosSnapshot` (the HTML page) did not, so none of
+  those rules applied. (1.4.5's note said the HTML kept its styles - wrong: only the PNG did.) Other diagrams were fine
+  because their colours are on the SVG shapes themselves.
+- Fix (www/js/bos_save.js): `inAncestors` - the saved page nests the copy in the same wrappers; `pageVars` - CSS
+  variables the page keeps on `<html>` / `<body>` / ancestors (the Table Viewer's column-width slider,
+  `--flex-col-width`) are written to `:root` of the saved page; a copy holding a table is `max-content` wide so its
+  card spans the whole table.
+- **Tested here:** the owner's table inside `.bns-scope` with the app's `www/bns/bns.css`, saved with `bosSnapshot`,
+  the file reopened on its own in headless Chromium: gradient header, banding, bold first column, slider width kept,
+  card as wide as the table, no date line. **Not tested here:** the whole app running on Windows.
+
+**1.4.6 - tables saved as real tables; footer name choice (15 Dec 2026, same as Android 1.4.12)**
+- Owner, 15 Dec: "the PDF of a table looks so simple compared to the HTML and PNG". Cause: every PDF / PowerPoint was a
+  picture of the whole visual shrunk to fit ONE page - a 10-column table filled the middle of an A4 page at ~5 pt, with
+  wide blank margins and no selectable text. (The HTML of that file also showed no colours and a date line: it was made
+  by 1.4.1; 1.4.5 already keeps the styles and has no date line.)
+- Now `www/js/bos_save.js` `bosTablesOf` sends every table cell by cell (text, fill, text colour, bold, header, alignment,
+  merged cells kept in line, the caption above the table) with the save job, and `R/utils_table_rich.R` rebuilds it:
+  `rt_pdf` (vector PDF via cairo_pdf: column widths from the content, text wrapped in its cell, 10 pt down to 7 pt,
+  header rows on every page, rows never split, landscape over 4 columns, too-wide tables split into column parts with
+  the first column repeated, title + caption, footer + "Page i of n"); `rt_pptx` (native PowerPoint tables, 16:9,
+  paginated, header repeated, footer picture + slide numbers); `rt_xlsx` (fills, text colours, bold, wrap, widths,
+  frozen header); `rt_csv`. `std_build_files` uses them whenever the job holds a table; pictures and HTML are unchanged.
+- `rt_xlsx_tidy`: openxlsx listed drawing parts it never wrote (Excel would offer to "repair" the file); every Excel
+  file of the Save bars is now tidied.
+- Visual Save bar: "CSV data" and "Excel" appear only while the visual holds a table (as on the phone).
+- Look bar: "Name shown" - Jose-F. Zubizarreta (default) or Joseph F. Zubizarreta; picking one also ticks Name.
+- **Tested here:** the cells taken by `bosTablesOf` in headless Chromium from the owner's own saved table (Health -
+  Matresa, 10 columns x 10 rows); `std_build_files` with that table and the real footer drawn by `bosFooterPng`
+  (logo + "Joseph F. Zubizarreta"): PDF A4 2 pages (also Letter / A3 / A5, a 24-column table -> column parts, a
+  120-row table -> 24 pages), checked by rendering the pages and pdftotext; PowerPoint opened with python-pptx and
+  rendered with LibreOffice; Excel opened with openpyxl (colours, bold, frozen header); the look bar's name choice
+  in Chromium. **Not tested here:** PowerPoint / Excel on Windows, the whole app running (only these parts).
+
+**1.4.5 - folders = drop-downs, no duplicate folders, overwrite tick box (14 Dec 2026, same as Android 1.4.10 / 1.4.11)**
+- Save folders: `gd_item_folders` no longer falls back to the TAB name; a file without item folders goes in
+  <Group>/<Section>. Canvases pass Business Area / Project / Business Focus as three levels (they were one folder named
+  "Area / Project / Focus"); Technical Designs Group / Genre / Topic (`gd_meta_of`, older designs "(not set)" / type);
+  Funding Visualisations Category / Country / City-Region; the older Drive exporter (R/dpet/utils_drive_export.R: Events,
+  Day Planner, Diet, Exercise, Travel) drops the tab name and invented "general" / "all-cities" / "current-trip"
+  folders (Events: Country / City / Category / Subcategory; the others keep the chosen date). Knowledge suites already
+  used their Category / Domain / Topic / Title.
+- No duplicate Drive folders: after making a folder, all three Drive clients (R/utils_gdrive.R, R/bns/utils_gdrive.R,
+  R/dpet/utils_gdrive.R) look again and, if an older folder of that name exists, use it and delete the new empty one.
+- Overwrite tick box in the Look bar (`bos_overwrite` session input, kept per browser, default on): Save to folder,
+  Save to Google Drive and the older Drive exporter overwrite a file of the same name, or save "name (1).ext"
+  (`gd_free_name`).
+- Tested here: the folder rule (template -> Group / Section; loaded canvas -> Group / Section / Area / Project / Focus),
+  `gd_free_name`, all R files parse, the app starts and opens Business Model Canvas, Funding Visualisations and Events
+  with the tick box on. **Not tested here:** real Google Drive (duplicate check, overwrite), Windows.
+
+**1.4.4 - same round as the Android app 1.4.9 (14 Dec 2026)**
+- The "Atera Operations Hub - <date>" line is gone from saved HTML (R/utils_save_formats.R, R/utils_diagram_export.R,
+  www/js/bos_save.js). The old table exports in R/utils_export.R (funding / day planner) still say "Exported <date>".
+- Quality (Look bar): Standard (default: 1.5 x, at most 30 M pixels) or High (2.5 x, 120 M, as before), kept per browser.
+- Sankey: the phone app's label-safe script in render_sankey (R/bns/utils_common.R).
+- Trees: ss_tree_svg (R/bns/utils_common.R), same layout as the phone app; checked in Chromium: 0 overlapping boxes,
+  0 boxes with cut text for a 15-node CTQ tree at 1300 and 800 px.
+- Technical Designs: `genre` / `topic` columns (added by the app's own ADD COLUMN IF NOT EXISTS); the list query is
+  `SELECT * EXCEPT (big JSON columns)`. td_chain_ui / td_chain_server (Genre > Topic > Title), td_genre_topic_ui
+  (pick or type, needed to save), td_picker_ui (Editor, Compare: Group, Saved or Starter, Genre / Topic / Title);
+  Social Dynamics: optional (default audience / algorithm); Bulk Import shows genre / topic. Checked with testServer
+  and a parse / row / text round trip.
+- Canvases: bq_get_canvas_taxonomy(kind =) (one UNION query of the three tables), so each View lists its own kind
+  (before, all three listed the Business Model Canvas table); names up to 80 characters (were 32). Business Model
+  Canvas: Strategyzer layout (10-column grid, KP / KA+KR / VP / CR+CH / CS, Cost and Revenue half each), boxes grow
+  (no cut text). DE Canvas: 2 x 5 with the reading-order arrows, boxes grow. Roadmap: the 24-step snake, six question
+  colours and legend, dashed go-back arrows (bosRoadmapLoops in www/js/bos_save.js). All three: palette bar recolours
+  each box in its own colour (palette.js `x-cat`, same file as the phone app), saved on ONE PDF page / slide
+  (`one_page`), tip to turn a phone sideways.
+- Visual boxes (www/js/bos_visualbox.js): three-finger page scroll on touch screens and the 90 % narrow button (kept
+  per browser); the button is not in saved pictures.
+- Tested here in the running app (stand-in BigQuery): the three canvas Views (layouts, palettes Okabe-Ito / IBM Carbon /
+  Tableau, roadmap arrows), Technical Designs Library / Editor / Compare load with the new drop-downs (no saved designs
+  in the stand-in), narrow button (box at 90 %), one-page PDF (a picture that made 3 pages makes 1). **Not tested here:**
+  saving from the browser (html2canvas comes from a CDN this workspace cannot reach), the Genre / Topic lists with real
+  saved designs in the app (tested with testServer), touch gestures, Windows.
+
+**1.4.3 - colour palettes, page footer, email from Titan / SMTP with Drive links, LinkedIn Post (14 Dec 2026)**
+- **Look bar** (`std_look_ui`, `R/utils_std_save.R`; `www/js/palette.js`, same file as the phone app) above every Save bar of
+  the Knowledge, Technical Design, Six Sigma / Strategic and report tabs: 8 palettes - Atera (current look, default),
+  Okabe-Ito, Paul Tol Bright, Paul Tol Muted (serif), ColorBrewer Dark2, ColorBrewer Set2, IBM Carbon (dark), Tableau 10.
+  The visual is recoloured on the screen at once (boxes, borders, links / lines, wrapping boxes, background, text colour
+  and font); text is moved to WCAG AA contrast against what is behind it. The choice is remembered (browser) and the saved
+  files use the same colours. Hub diagrams (Diagram Generator, canvases) get the footer only, not the recolouring.
+- **Footer** on every saved page: Atera Analytics logo (`www/brand_logo_atera.png`), "Jose-F. Zubizarreta" in Dancing
+  Script (`www/fonts/`, OFL - `FONT_LICENSE_DancingScript.txt`), "Page i of n" - each a tick box. The footer strip is drawn
+  in the browser (canvas) and added to PDF (`save_paged_pdf(footer=)`), PowerPoint, pictures and HTML.
+- **Send Email**: Send with SMTP Settings or the Titan mailbox; "Add saved files" (save folder and drives), "Add files from
+  Google Drive", 20 MB limit; over it, "send big files as Google Drive links": uploaded to `Email attachments/<date>`, shared
+  (reader) with each To / CC address, links added to the message.
+- **LinkedIn Post** (Communications > Outreach; `modules/Communications/linkedin_post.R`, `R/utils_linkedin.R`): company
+  page sign-in from `linkedin_cred.txt` (see `linkedin_cred_EXAMPLE.txt`), Write with Claude (topic + tone), text with a
+  3,000-character counter, pictures (1-20) or one PDF / PowerPoint / Word document from the save folder, Google Drive or the
+  PC, a LinkedIn-style preview, Publish (with confirmation; renews the token on 401 when a refresh token is given).
+  LinkedIn Posts / Images / Documents API, `LinkedIn-Version` YYYYMM, Rest.li 2.0.0; #hashtags stay clickable.
+- Tested here: the palettes in headless Chromium with the app's CSS (all 7 recolouring palettes: no text below AA); in the
+  running app the Look bar on Book Summaries (IBM Carbon applied live, logo + name + page numbers preview), the LinkedIn
+  Post and Send Email tabs open with no errors; `std_build_files` writes a 15-page PDF with the page colour and footer, a
+  PNG with the footer below, HTML with the footer; the LinkedIn client against a stand-in server (image and document
+  uploads, gallery and document posts, headers, escaping).
+  **Not tested here:** the real LinkedIn API, sending through Titan / SMTP, Drive sharing, Windows.
+
+**1.4.2 - no length limit, Parse & Preview, Sankey checks, gd_cred.txt (13 Dec 2026)**
+- Claude answers: `call_claude` (Knowledge, `R/bns/utils_api.R`) asks for 64,000 output tokens (lowered once if the model
+  refuses), continues an answer stopped by `max_tokens` or a dropped connection up to 3 times and joins the parts;
+  `claude_incomplete(x)` tells a still unfinished answer; a dialog offers **Continue generation** (`gen_track_set`,
+  `R/utils_upload_gate.R`). The hub and DPET clients continue too. Stored text caps removed (Infographic facts).
+- **Parse & Preview** (`R/utils_upload_gate.R`): every upload button (Knowledge, Funding, Day Planner, Events, Diet,
+  Exercise) first runs its own upload code with `options(bos.bq_dry_run)`; the bigrquery traces (`R/utils_gcp.R`, now in
+  the namespace AND the attached package) collect the first table upload / data-changing statement and stop there. A
+  dialog shows the rows exactly as stored and every problem; errors block, warnings need "Upload anyway"; Upload runs
+  from the dialog, only for the same text. Wrong-format text is recognised and the right tab named.
+- Sankey: prompt, `check_sankey_rows`, repair button, renderer message (same as the phone app).
+- Google Drive: `gd_cred.txt` in the keys folder (see `gd_cred_EXAMPLE.txt`), read by both Drive settings; "Sign in with
+  Google" writes the refresh token back.
+- Tested here: the continuation against a stand-in streaming server; Sankey Bulk Import preview (no links -> error,
+  good text -> rows table, Comparison-table text -> wrong-tab error) with the real bigrquery and a stand-in BigQuery.
 
 **Knowledge tables fix + Tables Check (13 Dec 2026)**
 - Knowledge tabs (Book Summaries, Comparison Tables ...) no longer depend on one trigger to load their table: if the tab

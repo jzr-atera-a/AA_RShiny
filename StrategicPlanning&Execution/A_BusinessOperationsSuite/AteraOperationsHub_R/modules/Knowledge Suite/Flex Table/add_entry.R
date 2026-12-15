@@ -41,7 +41,7 @@ add_entry_ui <- function(id) {
         textInput(ns("notes"), "Notes (optional):", placeholder = "One-sentence note about this row as a whole"),
 
         br(),
-        actionButton(ns("submit"), "Submit Entry", class = "btn-success btn-lg",
+        actionButton(ns("submit"), "Preview & Submit Entry", class = "btn-success btn-lg",
                     icon = icon("save"), style = "width: 100%;"),
         br(), br(),
         htmlOutput(ns("status"))
@@ -92,7 +92,7 @@ add_entry_server <- function(id, api_manager) {
       list(headers = headers, values = values)
     }
 
-    observeEvent(input$submit, {
+    bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("table_title", "row_dimension_label", "column_dimension_label", "row_index", "columns_text", "notes"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")

@@ -34,7 +34,7 @@ diet_add_single_ui <- function(id) {
         textAreaInput(ns("observations"), "Observations:", rows = 4, placeholder = "Tips, substitutions, or day-level insights..."),
 
         br(),
-        actionButton(ns("submit"), "Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
+        actionButton(ns("submit"), "Preview & Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
         br(), br(),
         htmlOutput(ns("status"))
       )
@@ -48,7 +48,7 @@ diet_add_single_server <- function(id, api_manager) {
 
     diet_type_react <- setup_diet_type_cascade(input, output, session, api_manager)
 
-    observeEvent(input$submit, {
+    bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("log_date", "dietary_restrictions", "row_type", "meal_name", "meal_details", "meal_time", "calories_macros", "observations"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
 
       dt <- diet_type_react()

@@ -382,7 +382,7 @@ business_consulting_server <- function(id, api_manager) {
         t0 <- Sys.time()
         response_text <- api_manager$call_claude(prompt = prompt, max_tokens = max_tok)
         elapsed <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
-        was_truncated <- identical(attr(response_text, "claude_stop_reason"), "max_tokens")
+        was_truncated <- claude_incomplete(response_text)
 
         cat(sprintf("🧠 [Business Consulting][DEBUG] Case generated in %ss (%d chars, truncated=%s)\n", elapsed, nchar(response_text), was_truncated))
 

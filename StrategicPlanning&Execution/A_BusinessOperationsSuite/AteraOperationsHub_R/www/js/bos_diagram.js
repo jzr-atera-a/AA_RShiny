@@ -76,8 +76,12 @@
       var el = document.getElementById(m.target);
       var job = !el ? Promise.reject(new Error('the diagram is not on the page - open its tab first'))
                     : (m.kind === 'plotly' ? plotlyPng(el, m) : htmlPng(el, m));
+      var brand = window.bosLookValues ? window.bosLookValues() : null;
+      // the hub's own diagrams keep their colours (only the footer applies); the canvases follow the palette bar
+      if (brand && !m.paletted) { brand.palette = 'atera'; brand.bg = '#FFFFFF'; brand.fg = '#555E6B'; }
       job.then(function (png) {
-        Shiny.setInputValue(m.input, { nonce: m.nonce, png: png }, { priority: 'event' });
+        return (window.bosFooterPng && brand ? window.bosFooterPng({ logo: brand.logo, name: brand.name, nameText: brand.nameText, bg: brand.bg || '#FFFFFF', fg: brand.fg || '#555E6B' }) : Promise.resolve(''))
+          .then(function (footer) { Shiny.setInputValue(m.input, { nonce: m.nonce, png: png, brand: brand, footer: footer }, { priority: 'event' }); });
       }).catch(function (e) {
         Shiny.setInputValue(m.input, { nonce: m.nonce, error: String((e && e.message) || e) }, { priority: 'event' });
       });

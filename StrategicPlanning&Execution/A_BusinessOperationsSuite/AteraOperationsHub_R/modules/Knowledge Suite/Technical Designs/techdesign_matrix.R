@@ -43,7 +43,7 @@ techdesign_matrix_ui <- function(id) {
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Matrix", icon = icon("magic"), class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("preview"), "Re-Parse & Draw", icon = icon("sync"), class = "btn-info btn-lg", style = "width: 100%;")),
-          column(3, actionButton(ns("save"), "Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width: 100%;")),
+          column(3, actionButton(ns("save"), "Preview & Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("rename"), "Name Branches Again", icon = icon("tags"), class = "btn-default btn-lg", style = "width: 100%;"))
         ),
         br(),
@@ -180,7 +180,7 @@ techdesign_matrix_server <- function(id, api_manager) {
     })
 
     # ---- Save
-    observeEvent(input$save, {
+    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to save - generate a matrix first.", type = "warning"); return() }
       tryCatch({

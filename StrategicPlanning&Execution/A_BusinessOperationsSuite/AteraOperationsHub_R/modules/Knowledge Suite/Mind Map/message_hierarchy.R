@@ -62,7 +62,7 @@ message_hierarchy_ui <- function(id) {
         fluidRow(
           column(4, actionButton(ns("generate"), "Generate Message Hierarchy", icon = icon("magic"),
                                  class = "btn-primary btn-lg", style = "width: 100%;")),
-          column(4, actionButton(ns("parse_and_upload"), "Parse & Upload Direct", icon = icon("cloud-upload-alt"),
+          column(4, actionButton(ns("parse_and_upload"), "Parse & Preview, then Upload", icon = icon("cloud-upload-alt"),
                                  class = "btn-success btn-lg", style = "width: 100%;")),
           column(4, text_save_ui(ns("save_text"), "Save text"))
         )
@@ -202,8 +202,9 @@ message_hierarchy_server <- function(id, api_manager) {
           prompt = prompt, max_tokens = max_tokens,
           progress_callback = function(msg) progress_msg(msg)
         )
-        truncated <- identical(attr(response_text, "claude_stop_reason"), "max_tokens")
+        truncated <- claude_incomplete(response_text)
         updateTextAreaInput(session, "generated_text_edit", value = response_text)
+        gen_track_set(session, api_manager, response_text, prompt, response_text, get_text = function() isolate(input$generated_text_edit), set_text = function(t) updateTextAreaInput(session, "generated_text_edit", value = t))
         output$preview_html <- renderUI({
           render_mindmap_preview(response_text, max_root_children = n_points,
                                  max_children_per_node = max(ev, 1))
@@ -239,7 +240,7 @@ message_hierarchy_server <- function(id, api_manager) {
       })
     })
 
-    observeEvent(input$parse_and_upload, {
+    bq_gate_observe(input, output, session, "parse_and_upload", source = function() input$generated_text_edit, suite = "mindmap", cut_text = function() gen_cut_text(session), handler = function() {
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")
         return()

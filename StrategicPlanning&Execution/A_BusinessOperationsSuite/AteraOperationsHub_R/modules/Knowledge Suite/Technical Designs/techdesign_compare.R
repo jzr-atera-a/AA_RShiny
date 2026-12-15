@@ -19,9 +19,8 @@ techdesign_compare_ui <- function(id) {
               "Pick any two designs (starter library or saved). The app draws them side by side and computes a comparison table. ",
               "Optionally ask the Editing Tool for a deeper written comparison."),
           fluidRow(
-            column(5, selectInput(ns("a"), "Design A:", choices = c("Loading..." = ""))),
-            column(5, selectInput(ns("b"), "Design B:", choices = c("Loading..." = ""))),
-            column(2, br(), actionButton(ns("reload"), "Reload lists", icon = icon("sync"), class = "btn-default"))
+            column(6, td_picker_ui(ns, "pa", "Design A")),
+            column(6, td_picker_ui(ns, "pb", "Design B"))
           ),
           fluidRow(
             column(4, actionButton(ns("compare"), "Compare", icon = icon("columns"), class = "btn-primary btn-lg", style = "width:100%;")),
@@ -47,19 +46,13 @@ techdesign_compare_server <- function(id, api_manager) {
     pair <- reactiveVal(NULL)       # list(a, b)
     claude_cmp <- reactiveVal(NULL) # list(table, verdict)
 
-    refresh_choices <- function() {
-      ch <- td_design_choices(api_manager)
-      if (length(ch) == 0) ch <- c("(no designs available)" = "")
-      a <- isolate(input$a); b <- isolate(input$b)
-      updateSelectInput(session, "a", choices = ch, selected = if (!is.null(a) && a %in% ch) a else ch[1])
-      updateSelectInput(session, "b", choices = ch, selected = if (!is.null(b) && b %in% ch) b else ch[min(2, length(ch))])
-    }
-    observe({ api_manager$state_trigger_techdesign(); input$reload; refresh_choices() })
+    key_a <- td_picker_server(input, session, api_manager, "pa")
+    key_b <- td_picker_server(input, session, api_manager, "pb")
 
     set_status <- function(cls, msg) output$status <- renderUI(tags$div(class = cls, msg))
 
     observeEvent(input$compare, {
-      a <- td_load_design(api_manager, input$a); b <- td_load_design(api_manager, input$b)
+      a <- td_load_design(api_manager, key_a()); b <- td_load_design(api_manager, key_b())
       if (is.null(a) || is.null(b)) { showNotification("Select two designs that can be loaded.", type = "warning"); return() }
       claude_cmp(NULL); pair(list(a = a, b = b))
       set_status("status-success", sprintf("Comparing '%s' with '%s'.", a$meta$title, b$meta$title))

@@ -49,40 +49,53 @@ std_pdf_select <- function(id, class = "") tags$span(class = "bos-std-pagewrap",
 # spec: title, subtitle, html (ready page), plot (plotly), data (data.frame), text (Markdown / plain), source = c(ext, text),
 #       vector_svg, bg, folders (the item's own folders), text_only (TRUE = text / table bar)
 # Returns list(files = list(list(format, ext, bytes)), notes = character()).
-std_build_files <- function(spec, formats, png = NULL, page = "A4") {
+# brand: list(logo, name, pages, bg, fg, footer = raw PNG of the logo / name strip) - the footer of every saved page.
+std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL) {
   out <- list(); notes <- character(0)
   tmp <- tempfile("std"); dir.create(tmp); on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   png_file <- NULL; img <- NULL
   if (!is.null(png)) {
-    img <- magick::image_flatten(magick::image_background(magick::image_read(png), spec$bg %|g|% "white"))
+    img <- magick::image_flatten(magick::image_background(magick::image_read(png), spec$bg %|g|% brand$bg %|g|% "white"))
     png_file <- file.path(tmp, "pic.png"); magick::image_write(img, png_file, format = "png")
-    png <- readBin(png_file, "raw", file.size(png_file))
   }
+  footer_file <- NULL
+  if (length(brand$footer) && !is.null(img)) {
+    footer_file <- file.path(tmp, "footer.png"); writeBin(brand$footer, footer_file)
+  }
+  pdf_footer <- if (!is.null(brand)) list(file = footer_file, pages = !identical(brand$pages, FALSE), bg = brand$bg, fg = brand$fg) else NULL
+  if (!is.null(img)) {
+    pic <- if (!is.null(footer_file)) magick::image_append(c(img, magick::image_scale(magick::image_read(footer_file), as.character(magick::image_info(img)$width))), stack = TRUE) else img
+    pic_file <- file.path(tmp, "picf.png"); magick::image_write(pic, pic_file, format = "png")
+    png <- readBin(pic_file, "raw", file.size(pic_file))
+  } else pic <- NULL
   enc <- function(x) charToRaw(enc2utf8(x))
   rd <- function(f) readBin(f, "raw", file.size(f))
   title <- spec$title %|g|% "Visualisation"; sub <- spec$subtitle %|g|% ""; text <- spec$text %|g|% ""; data <- spec$data
   order <- unique(c(names(STD_VISUAL_FORMATS), names(STD_TEXT_FORMATS)))
   for (f in intersect(order, formats)) {
     bytes <- switch(f,
-      html = enc(if (isTRUE(spec$text_only)) save_table_html(title, sub, text, data)
+      html = enc(std_brand_html(if (isTRUE(spec$text_only)) save_table_html(title, sub, text, data)
                  else if (!is.null(spec$html) && nzchar(spec$html)) spec$html
                  else if (!is.null(spec$plot)) plotly_page_html(spec$plot, title)
-                 else diagram_image_page(title, sub, png, data)),
-      pdf = { o <- file.path(tmp, "o.pdf"); n <- save_paged_pdf(png_file, o, page, title)
+                 else diagram_image_page(title, sub, png, data), brand)),
+      pdf = if (length(spec$tables)) {   # tables: rebuilt as real tables (R/utils_table_rich.R), not a shrunk picture
+              o <- file.path(tmp, "o.pdf"); n <- rt_pdf(spec$tables, o, page, title, footer = pdf_footer)
+              notes <- c(notes, sprintf("PDF: %s, %d page%s - the table as text in its own colours (header repeated on every page).", page, n, if (n == 1) "" else "s")); rd(o)
+            } else { o <- file.path(tmp, "o.pdf"); n <- save_paged_pdf(png_file, o, page, title, footer = pdf_footer, one_page = isTRUE(spec$one_page))
               notes <- c(notes, sprintf("PDF: %s, %d page%s (%d x %d px picture of the whole content).", page, n, if (n == 1) "" else "s",
                                         magick::image_info(img)$width, magick::image_info(img)$height)); rd(o) },
-      pptx = { o <- file.path(tmp, "o.pptx"); save_paged_pptx(png_file, o, title); rd(o) },
+      pptx = if (length(spec$tables)) { o <- file.path(tmp, "o.pptx"); rt_pptx(spec$tables, o, title, footer = pdf_footer); rd(o) } else { o <- file.path(tmp, "o.pptx"); save_paged_pptx(png_file, o, title, footer = pdf_footer, one_page = isTRUE(spec$one_page)); rd(o) },
       png = png,
-      jpg = magick::image_write(img, format = "jpeg", quality = 92),
-      gif = magick::image_write(img, format = "gif"),
-      tiff = magick::image_write(img, format = "tiff", compression = "LZW"),
+      jpg = magick::image_write(pic, format = "jpeg", quality = 92),
+      gif = magick::image_write(pic, format = "gif"),
+      tiff = magick::image_write(pic, format = "tiff", compression = "LZW"),
       svg = enc(if (!is.null(spec$vector_svg)) spec$vector_svg else {
-        i <- magick::image_info(img)
+        i <- magick::image_info(pic)
         sprintf('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%d" height="%d" viewBox="0 0 %d %d"><image width="%d" height="%d" xlink:href="data:image/png;base64,%s"/></svg>',
                 i$width, i$height, i$width, i$height, i$width, i$height, openssl::base64_encode(png))
       }),
-      csv = { x <- save_tables_csv(text, data); if (is.null(x)) { notes <- c(notes, "CSV: there is no table in this content."); NULL } else enc(x) },
-      xlsx = { o <- file.path(tmp, "o.xlsx"); if (save_tables_xlsx(o, title, text, data)) rd(o) else { notes <- c(notes, "Excel: there is no table in this content."); NULL } },
+      csv = if (length(spec$tables)) enc(rt_csv(spec$tables)) else { x <- save_tables_csv(text, data); if (is.null(x)) { notes <- c(notes, "CSV: there is no table in this content."); NULL } else enc(x) },
+      xlsx = if (length(spec$tables)) { o <- file.path(tmp, "o.xlsx"); rt_xlsx(spec$tables, o, title); rd(o) } else { o <- file.path(tmp, "o.xlsx"); if (save_tables_xlsx(o, title, text, data)) { rt_xlsx_tidy(o); rd(o) } else { notes <- c(notes, "Excel: there is no table in this content."); NULL } },
       docx = { o <- file.path(tmp, "o.docx"); save_docx(o, title, sub, text, data); rd(o) },
       md = enc(save_markdown(title, sub, text, data)),
       txt = enc(save_plain_text(title, sub, text, data)),
@@ -92,6 +105,24 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4") {
     out[[length(out) + 1]] <- list(format = ext, ext = ext, bytes = bytes)
   }
   list(files = out, notes = notes)
+}
+
+# The footer (logo / name in its script font) at the end of a saved HTML page.
+std_brand_logo_file <- function() {
+  k <- tryCatch(file.path(cred_dir(), "logo_atera.png"), error = function(e) "")
+  if (nzchar(k) && file.exists(k)) k else "www/brand_logo_atera.png"
+}
+std_brand_html <- function(html, brand) {
+  if (is.null(brand) || (!isTRUE(brand$logo) && !isTRUE(brand$name)) || !nzchar(html %|g|% "")) return(html)
+  b64 <- function(f) if (file.exists(f)) openssl::base64_encode(readBin(f, "raw", file.size(f))) else ""
+  f <- paste0('<footer class="xbrand" style="display:flex;align-items:center;gap:18px;margin:28px 12px 8px;padding-top:10px;border-top:1px solid rgba(0,0,0,.15);color:',
+              brand$fg %|g|% "#555E6B", '">',
+              if (isTRUE(brand$logo)) paste0('<img alt="Atera Analytics" style="height:56px;width:auto" src="data:image/png;base64,', b64(std_brand_logo_file()), '">') else "",
+              if (isTRUE(brand$name)) paste0('<style>@font-face{font-family:"DancingScriptX";src:url(data:font/ttf;base64,', b64("www/fonts/DancingScript.ttf"),
+                                             ') format("truetype");}</style><span style="font-family:DancingScriptX,cursive;font-style:italic;font-weight:600;font-size:26px">',
+                                             htmltools::htmlEscape(brand$nameText %|g|% "Jose-F. Zubizarreta"), '</span>') else "", '</footer>')
+  i <- regexpr("</body>", html, fixed = TRUE)
+  if (i > 0) paste0(substr(html, 1, i - 1), f, substr(html, i, nchar(html))) else paste0(html, f)
 }
 
 # Formats a spec can give.
@@ -118,7 +149,13 @@ std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_met
     dir <- do.call(file.path, as.list(c(root, gd_local_folders(where))))
     ok <- dir.create(dir, recursive = TRUE, showWarnings = FALSE) || dir.exists(dir)
     if (!ok) return(list(ok = FALSE, text = paste("The folder could not be made:", dir)))
-    paths <- vapply(files, function(f) { p <- file.path(dir, gd_file_name(where, f$ext)); writeBin(f$bytes, p); p }, "")
+    # a file of the same name: overwritten (the Look bar's tick box, on by default) or saved as "name (1).ext"
+    over <- !identical(session$input$bos_overwrite, FALSE)
+    paths <- vapply(files, function(f) {
+      p <- file.path(dir, gd_file_name(where, f$ext))
+      if (!over && file.exists(p)) p <- file.path(dir, gd_free_name(basename(p), function(n) file.exists(file.path(dir, n))))
+      writeBin(f$bytes, p); p
+    }, "")
     for (p in paths) cat(sprintf("[Save] %s (%d bytes)\n", p, file.size(p)))
     return(list(ok = TRUE, text = sprintf("✓ Saved %d file(s) in\n%s\n%s", length(paths), dir, paste0("• ", basename(paths), collapse = "\n"))))
   }
@@ -149,7 +186,7 @@ std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_met
     return(list(ok = FALSE, text = "Google Drive is not set up yet: open API Settings > Google Drive, sign in and choose the folder."))
   res <- tryCatch({
     g <- gd_session_client(session)
-    up <- lapply(files, function(f) g$save(where, f$ext, f$bytes))
+    up <- lapply(files, function(f) g$save(where, f$ext, f$bytes, overwrite = !identical(session$input$bos_overwrite, FALSE)))
     note <- ""
     if (isTRUE(g$settings$manifest)) note <- tryCatch({
       g$append_manifest(Map(function(f, u) gd_manifest_row(where, f$format, u, g$settings$device_note), files, up)); paste0("\n", GD_MANIFEST, " updated.")
@@ -215,13 +252,54 @@ text_save_server <- function(id, tab_id, spec, drive = "hub") {
 
 # ------------------------------------------------------------------ the Knowledge pages' bar (browser side: bos_save.js)
 
+# The look bar above a Save bar: colour palette (shown on the visual at once, www/js/palette.js) and the footer of
+# every saved page (Atera Analytics logo, the name, page numbers) with a preview.
+STD_PALETTES <- c(atera = "Atera teal (current)", okabe = "Okabe-Ito (colour-blind safe)", tolbright = "Paul Tol Bright",
+                  tolmuted = "Paul Tol Muted (report, serif)", dark2 = "ColorBrewer Dark2", set2 = "ColorBrewer Set2 (soft)",
+                  carbon = "IBM Carbon (dark)", tableau = "Tableau 10")
+STD_NAME_TEXTS <- c("Jose-F. Zubizarreta", "Joseph F. Zubizarreta")   # the footer name: first is the default
+
+std_look_ui <- function(target_id, palette = TRUE) {
+  look <- paste0(target_id, "_look")
+  ch <- sprintf("bosLookChange('%s','%s')", look, target_id)
+  tags$div(id = look, class = "bos-look-bar",
+    tags$span(class = "bos-ds-title", icon("palette"), " Look of the visual and of the saved files"),
+    if (palette) tags$div(style = "margin:4px 0",
+      tags$label("Colour palette (shown on the visual at once): ", style = "font-weight:normal"),
+      tags$select(class = "form-control input-sm bos-look-palette", style = "display:inline-block;width:auto;height:30px", onchange = ch,
+                  lapply(names(STD_PALETTES), function(k) tags$option(value = k, STD_PALETTES[[k]]))),
+      tags$div(class = "bos-look-source", style = "font-size:12px;color:#5b6475")),
+    tags$div("Footer of every page: ",
+      tags$label(class = "checkbox-inline", tags$input(type = "checkbox", class = "bos-look-flag", value = "logo", onchange = ch), "Atera Analytics logo"),
+      tags$label(class = "checkbox-inline", tags$input(type = "checkbox", class = "bos-look-flag", value = "name", onchange = ch), "Name"),
+      tags$label(class = "checkbox-inline", tags$input(type = "checkbox", class = "bos-look-flag", value = "pages", onchange = ch), "Page numbers")),
+    # which way the name is written (15 Dec 2026): "Jose-F. Zubizarreta" (default) or "Joseph F. Zubizarreta"
+    tags$div(style = "padding-left:20px", "Name shown: ",
+      lapply(STD_NAME_TEXTS, function(nm) tags$label(class = "radio-inline",
+        tags$input(type = "radio", name = paste0(look, "_nm"), class = "bos-look-nametext", value = nm, checked = if (nm == STD_NAME_TEXTS[1]) NA, onchange = ch),
+        tags$span(style = "font-family:DancingScriptX,cursive;font-style:italic;font-size:17px", nm)))),
+    tags$div(tags$label(class = "checkbox-inline", style = "padding-left:20px",
+      tags$input(type = "checkbox", class = "bos-look-overwrite", checked = NA, onchange = ch), "Overwrite a file of the same name"),
+      tags$span(style = "font-size:12px;color:#5b6475", " (off: the new file is saved as \"name (1)\"; folders are never doubled)")),
+    tags$div("Quality of saved pictures: ",
+      tags$label(class = "radio-inline", tags$input(type = "radio", name = paste0(look, "_q"), class = "bos-look-quality", value = "standard", checked = NA, onchange = ch), "Standard (quick)"),
+      tags$label(class = "radio-inline", tags$input(type = "radio", name = paste0(look, "_q"), class = "bos-look-quality", value = "high", onchange = ch), "High (large prints, slower)")),
+    tags$div(class = "bos-look-preview", style = "display:none;align-items:center;margin-top:6px;padding:6px 10px;border-top:1px solid rgba(0,0,0,.2)"),
+    tags$script(HTML(sprintf("setTimeout(function(){ if (window.bosLookRestore) bosLookRestore('%s','%s'); }, 0);", look, target_id))))
+}
+
 std_bar_ui <- function(target_id, title = "Save visualisation") {
+  tagList(std_look_ui(target_id), std_bar_ui0(target_id, title))
+}
+
+std_bar_ui0 <- function(target_id, title = "Save visualisation") {
   bar <- paste0(target_id, "_stdbar")
-  fm <- c("html", STD_PICTURE_FORMATS)
+  fm <- c("html", STD_PICTURE_FORMATS, "csv", "xlsx")   # CSV data / Excel: the visual's tables (as on the phone)
   defaults <- tryCatch(intersect(gd_load_settings()$default_formats, fm), error = function(e) character(0)) %|g|% c("html", "pdf", "png")
   tags$div(id = bar, class = "bos-diagram-save bos-std-bar",
     tags$span(class = "bos-ds-title", icon("save"), " ", title),
-    tags$div(lapply(fm, function(f) tags$label(class = "checkbox-inline",
+    tags$div(lapply(fm, function(f) tags$label(class = paste("checkbox-inline", if (f %in% c("csv", "xlsx")) "bos-std-tablefmt"),
+      style = if (f %in% c("csv", "xlsx")) "display:none",   # shown only while the visual holds a table (www/js/bos_save.js)
       tags$input(type = "checkbox", class = "bos-std-fmt", value = f, checked = if (f %in% defaults) "checked"), STD_VISUAL_FORMATS[[f]]))),
     std_pdf_select(paste0(bar, "_page")),
     std_folder_line(),
@@ -235,12 +313,15 @@ std_bar_ui <- function(target_id, title = "Save visualisation") {
 # ------------------------------------------------------------------ page pieces + session wiring
 
 std_save_head <- function() tagList(
+  tags$script(src = "js/palette.js"),
   tags$script(src = "js/bos_save.js"),
+  tags$script(src = "js/bos_visualbox.js"),   # three-finger page scroll and the narrow-box button
   tags$style(HTML("
     .bos-std-folder { font-size: 12.5px; color: #5b6475; margin: 4px 0 6px; }
     .bos-std-pagewrap { font-size: 12.5px; margin-right: 10px; }
     .bos-std-status { margin-top: 6px; white-space: pre-wrap; font-size: 12.5px; }
-    .bos-std-bar .checkbox-inline { margin: 0 10px 4px 0; padding-left: 18px; }
+    .bos-std-bar .checkbox-inline, .bos-look-bar .checkbox-inline { margin: 0 10px 4px 0; padding-left: 18px; }
+    .bos-look-bar { margin-top: 8px; padding: 8px 10px; border: 1px solid #d9e2e6; border-radius: 6px; background: rgba(0,138,130,.05); }
   ")))
 
 std_save_body <- function() tags$div(style = "position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden;",
@@ -269,8 +350,13 @@ std_save_wire <- function(input, output, session) {
     say <- function(cls, txt) session$sendCustomMessage("bos-std-status", list(bar = j$bar, cls = cls, text = txt))
     png <- if (nzchar(j$png %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$png)) else NULL
     folders <- strsplit(j$path %||% "", "|", fixed = TRUE)[[1]]
-    spec <- list(title = j$title %|g|% "Visualisation", html = j$html %||% "", text = j$md %||% "", bg = "#ffffff")
-    b <- tryCatch(std_build_files(spec, unlist(j$formats), png, j$page %|g|% "A4"), error = function(e) e)
+    br <- j$brand %||% list()
+    brand <- list(logo = isTRUE(br$logo), name = isTRUE(br$name), pages = !identical(br$pages, FALSE), bg = br$bg %|g|% "#FFFFFF", fg = br$fg %|g|% "#555E6B",
+                  nameText = br$nameText %|g|% "Jose-F. Zubizarreta",
+                  footer = if (nzchar(j$footer %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$footer)) else NULL)
+    spec <- list(title = j$title %|g|% "Visualisation", html = j$html %||% "", text = j$md %||% "", bg = brand$bg,
+                 tables = tryCatch(rt_parse(j$tables %||% ""), error = function(e) NULL))   # tables cell by cell (rich PDF / PowerPoint / Excel)
+    b <- tryCatch(std_build_files(spec, unlist(j$formats), png, j$page %|g|% "A4", brand = brand), error = function(e) e)
     if (inherits(b, "error")) return(say("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
     where <- diagram_placement(j$module %|g|% "knowledge", spec$title, path = folders[nzchar(trimws(folders))])
     meta <- j$meta %||% list(); meta$title <- spec$title

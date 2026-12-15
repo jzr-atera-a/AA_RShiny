@@ -30,7 +30,7 @@ bulk_import_ui <- function(id) {
         fluidRow(
           column(4, actionButton(ns("parse"), "Parse Text", class = "btn-primary btn-lg",
                                  icon = icon("cogs"), style = "width: 100%;")),
-          column(4, actionButton(ns("upload"), "Upload to BigQuery", class = "btn-success btn-lg",
+          column(4, actionButton(ns("upload"), "Preview & Upload to BigQuery", class = "btn-success btn-lg",
                                  icon = icon("cloud-upload-alt"), style = "width: 100%;")),
           column(4, actionButton(ns("clear"), "Clear", class = "btn-danger btn-lg",
                                  icon = icon("trash"), style = "width: 100%;"))
@@ -122,7 +122,7 @@ bulk_import_server <- function(id, api_manager) {
       })
     })
 
-    observeEvent(input$upload, {
+    bq_gate_observe(input, output, session, "upload", source = function() input$summary_upload_text, suite = "flex", cut_text = NULL, handler = function() {
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")

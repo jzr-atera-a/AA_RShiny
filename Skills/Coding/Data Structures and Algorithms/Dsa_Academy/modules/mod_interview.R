@@ -137,7 +137,8 @@ interview_server <- function(id, progress = NULL, bus) {
                 ace_editor(ns(paste0("ed_", pids[i])), p$starter, height = "400px", group = grp, plain = cfg$plain, autocomplete = !cfg$plain),
                 if (cfg$run) tags$div(class = "ws-actions",
                   tags$span(class = "ws-spacer"),
-                  actionButton(ns(paste0("run_", pids[i])), "▶ Run examples", class = "btn btn-dsa-outline btn-sm")),
+                  tags$button(type = "button", class = "btn btn-dsa-outline btn-sm",     # sends the editor's current code with the click
+                  onclick = sprintf("DSA.action('%s','%s','run')", ns(paste0("ed_", pids[i])), ns(paste0("run_", pids[i]))), "▶ Run examples")),
                 if (cfg$run) uiOutput(ns(paste0("runres_", pids[i]))),
                 textAreaInput(ns(paste0("notes_", pids[i])), "Notes — clarifying questions, approach, complexity:", "", width = "100%", height = "110px", resize = "vertical")))
             ))
@@ -194,7 +195,7 @@ interview_server <- function(id, progress = NULL, bus) {
         assign(pid, TRUE, envir = registered)
         observeEvent(input[[paste0("fubtn_", pid)]], { f <- iv$followup; f[[pid]] <- TRUE; iv$followup <- f }, ignoreInit = TRUE)
         observeEvent(input[[paste0("run_", pid)]], {
-          code <- input[[paste0("ed_", pid, "_code")]]$code %||% PRACTICE[[pid]]$starter
+          code <- input[[paste0("run_", pid)]]$code %||% input[[paste0("ed_", pid, "_code")]]$code %||% PRACTICE[[pid]]$starter
           res <- run_solution(pid, code, "run")
           r <- iv$run_res; r[[pid]] <- res; iv$run_res <- r
         }, ignoreInit = TRUE)

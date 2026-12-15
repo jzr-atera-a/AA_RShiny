@@ -12,9 +12,9 @@ de_roadmap_generate_ui <- function(id) {
           h4("AI-Powered Disciplined Entrepreneurship Roadmap Generation"),
           p("Provide your business details and let Claude generate all 24 steps of the Disciplined Entrepreneurship Roadmap."),
           fluidRow(
-            column(3, textInput(ns("roadmap_business_area"), "Business Area (max 32 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
-            column(3, textInput(ns("roadmap_project"), "Project (max 32 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
-            column(3, textInput(ns("roadmap_business_focus"), "Business Focus (max 32 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
+            column(3, textInput(ns("roadmap_business_area"), "Business Area (max 80 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
+            column(3, textInput(ns("roadmap_project"), "Project (max 80 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
+            column(3, textInput(ns("roadmap_business_focus"), "Business Focus (max 80 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
             column(3, br(), actionButton(ns("generate_roadmap"), "Generate with Claude", class = "btn btn-warning btn-lg", icon = icon("magic"), width = "100%"))
           ),
           fluidRow(column(12, textAreaInput(ns("roadmap_business_description"), "Business Idea Description:", height = "150px", width = "100%",
@@ -128,9 +128,9 @@ de_roadmap_generate_server <- function(id, api_manager) {
         }
 
         result <- c(
-          list(business_area = substr(trimws(input$roadmap_business_area), 1, 32),
-               project = substr(trimws(input$roadmap_project), 1, 32),
-               business_focus = substr(trimws(input$roadmap_business_focus), 1, 32)),
+          list(business_area = substr(trimws(input$roadmap_business_area), 1, 80),
+               project = substr(trimws(input$roadmap_project), 1, 80),
+               business_focus = substr(trimws(input$roadmap_business_focus), 1, 80)),
           lapply(step_values, trimws)
         )
         parsed_roadmap(result)

@@ -22,6 +22,7 @@ APIManager <- R6::R6Class(
     claude_model = "claude-sonnet-5-5",
     claude_max_tokens = 16000,
     claude_timeout = 300,
+    claude_model_max = NULL,   # the largest max_tokens the model accepted (set once if it refuses CLAUDE_ANSWER_TOKENS)
     claude_authenticated = FALSE,
     claude_tested = NA,   # NA = key loaded but never used; TRUE = a call worked; FALSE = a call was refused (401/403)
 
@@ -297,20 +298,51 @@ APIManager <- R6::R6Class(
     },
 
     # wrapper: records whether the key actually worked (drives the amber / green / red light in the sidebar)
-    call_claude = function(prompt, max_tokens = NULL, progress_callback = NULL, attachments = NULL, tools = NULL) {
-      res <- tryCatch(self$call_claude_raw(prompt, max_tokens, progress_callback, attachments, tools), error = function(e) {
-        if (grepl("401|403|authentication|invalid x-api-key|permission", conditionMessage(e), ignore.case = TRUE)) self$claude_tested <- FALSE
-        stop(e)
-      })
+    # The answer is never limited by the app: every call asks for CLAUDE_ANSWER_TOKENS output tokens (streamed, so only
+    # what Claude writes is used). An answer stopped by the length limit, or by a connection that dropped after text
+    # arrived, is continued automatically (up to CLAUDE_AUTO_CONTINUE times) and the parts are joined. The result's
+    # attribute "claude_stop_reason" is "end_turn" when the answer is complete; claude_incomplete(x) tells the rest.
+    # `partial`: carry on from this text (the "Continue generation" button).
+    call_claude = function(prompt, max_tokens = NULL, progress_callback = NULL, attachments = NULL, tools = NULL, partial = "") {
+      user_content <- if (length(attachments) > 0) c(attachments, list(list(type = "text", text = prompt))) else prompt
+      text <- partial %||% ""
+      last <- NULL; continued <- 0L
+      rounds <- if (nzchar(text)) CLAUDE_AUTO_CONTINUE else CLAUDE_AUTO_CONTINUE + 1L
+      for (round in seq_len(rounds)) {
+        more <- nzchar(text)
+        msgs <- list(list(role = "user", content = user_content))
+        if (more) {
+          continued <- continued + 1L
+          if (!is.null(progress_callback)) progress_callback(sprintf("The answer was cut off at %d characters - asking the Editing Tool to continue (part %d)...", nchar(text), continued + 1L))
+          msgs <- c(msgs, list(list(role = "assistant", content = sub("\\s+$", "", text)), list(role = "user", content = claude_continue_prompt(text))))
+        }
+        res <- tryCatch(self$call_claude_raw(prompt, max_tokens, progress_callback, attachments, if (more) NULL else tools, messages = msgs, partial_ok = TRUE),
+          error = function(e) {
+            if (grepl("401|403|authentication|invalid x-api-key|permission", conditionMessage(e), ignore.case = TRUE)) self$claude_tested <- FALSE
+            stop(e)
+          })
+        text <- if (more) claude_join_continuation(text, as.character(res)) else as.character(res)
+        last <- res
+        sr <- attr(res, "claude_stop_reason") %||% "unknown"
+        self$log_debug(sprintf("ANSWER | part %d | stop_reason=%s | part_chars=%d | total_chars=%d", round, sr, nchar(as.character(res)), nchar(text)), tag = "call_claude")
+        if (sr %in% c("end_turn", "stop_sequence", "refusal", "tool_use")) break
+      }
       self$claude_tested <- TRUE
-      res
+      out <- text
+      for (a in setdiff(names(attributes(last)), "class")) attr(out, a) <- attr(last, a)
+      attr(out, "claude_continued") <- continued
+      self$log_debug(sprintf("RESULT | %s | chars=%d | stop_reason=%s | continued=%d",
+                             if (claude_incomplete(out)) sprintf("INCOMPLETE - still cut off after %d automatic continuation(s)", continued) else "COMPLETE",
+                             nchar(out), attr(out, "claude_stop_reason") %||% "unknown", continued), tag = "call_claude")
+      if (!is.null(progress_callback)) progress_callback(if (claude_incomplete(out)) "The answer is still unfinished." else "Complete!")
+      out
     },
 
-    call_claude_raw = function(prompt, max_tokens = NULL, progress_callback = NULL, attachments = NULL, tools = NULL) {
+    call_claude_raw = function(prompt, max_tokens = NULL, progress_callback = NULL, attachments = NULL, tools = NULL, messages = NULL, partial_ok = FALSE) {
       if (!self$claude_authenticated) stop("Not authenticated to Editing Tool API. Please save credentials first.")
       if (is.null(self$claude_api_key) || nchar(self$claude_api_key) == 0) stop("Editing Tool API key is empty. Please configure credentials.")
 
-      tokens <- max_tokens %||% self$claude_max_tokens
+      tokens <- min(self$claude_model_max %||% CLAUDE_ANSWER_TOKENS, max(max_tokens %||% 0, self$claude_max_tokens %||% 0, CLAUDE_ANSWER_TOKENS))
       if (!is.null(progress_callback)) progress_callback("Connecting to Editing Tool API...")
 
       call_id <- paste(sample(c(letters, LETTERS, 0:9), 8, replace = TRUE), collapse = "")
@@ -333,7 +365,7 @@ APIManager <- R6::R6Class(
 
       body <- list(
         model = self$claude_model, max_tokens = tokens, stream = TRUE,
-        messages = list(list(role = "user", content = user_content))
+        messages = if (is.null(messages)) list(list(role = "user", content = user_content)) else messages
       )
       # Optional server tools (e.g. claude_web_search_tool()). The search runs on
       # Anthropic's side; we only receive the final text plus search metadata.
@@ -428,6 +460,14 @@ APIManager <- R6::R6Class(
           } else if (is.character(error_content)) paste0("API Error (", status, "): ", error_content)
           else paste0("API Error: HTTP ", status)
 
+          if (status == 400 && tokens > 8000 && grepl("max_tokens", raw_buffer, ignore.case = TRUE)) {
+            # the model allows fewer output tokens: use its own maximum (named in the error) or half, and ask again
+            m <- regmatches(raw_buffer, regexpr("(maximum|max|up to|<=)\\D{0,40}?[0-9]{4,6}", raw_buffer, ignore.case = TRUE, perl = TRUE))
+            allowed <- if (length(m)) as.integer(sub(".*?([0-9]{4,6})$", "\\1", m, perl = TRUE)) else NA_integer_
+            self$claude_model_max <- if (!is.na(allowed) && allowed < tokens) allowed else tokens %/% 2L
+            self$log_debug(sprintf("[%s] The model refused max_tokens=%d; asking again with %d", call_id, tokens, self$claude_model_max), tag = "call_claude")
+            stop(structure(class = c("claude_retry_tokens", "error", "condition"), list(message = "retry with fewer tokens", call = NULL)))
+          }
           if (status == 401) error_msg <- "Authentication failed: Invalid API key. Please check your credentials."
           else if (status == 429) error_msg <- "Rate limit exceeded: Too many requests. Please wait and try again."
           else if (status == 500) error_msg <- "Editing Tool API server error: Please try again in a few moments."
@@ -439,6 +479,7 @@ APIManager <- R6::R6Class(
         if (!is.null(stream_error_msg)) stop(paste0("Streaming error from Editing Tool API: ", stream_error_msg))
 
         final_usage <- st$usage; final_stop_reason <- st$stop_reason
+        if (is.null(st$stop_reason)) { st$stop_reason <- "connection_lost"; final_stop_reason <- "connection_lost" }
         response_text <- claude_stream_text(st)
         if (nchar(response_text) == 0) {
           self$log_debug(sprintf("[%s] Stream completed but produced no text", call_id), tag = "call_claude")
@@ -461,6 +502,12 @@ APIManager <- R6::R6Class(
         return(claude_stream_attrs(response_text, st))
 
       }, error = function(e) {
+        if (inherits(e, "claude_retry_tokens")) return(self$call_claude_raw(prompt, self$claude_model_max, progress_callback, attachments, tools, messages = messages, partial_ok = partial_ok))
+        if (isTRUE(partial_ok) && chunk_count > 0 && nchar(claude_stream_text(st)) > 0 && !grepl("^(API Error|Authentication|Rate limit|Editing Tool API (server|is overloaded)|Streaming error)", app_err_text(e))) {
+          self$log_debug(sprintf("[%s] Connection lost after %d characters (%s) - the text so far is kept and will be continued.", call_id, nchar(claude_stream_text(st)), app_err_text(e)), tag = "call_claude")
+          st$stop_reason <- "connection_lost"
+          return(claude_stream_attrs(claude_stream_text(st), st))
+        }
         elapsed <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
         error_msg <- app_err_text(e)
 
@@ -761,7 +808,7 @@ APIManager <- R6::R6Class(
         techdesign_create <- sprintf("
           CREATE TABLE IF NOT EXISTS `%s` (
             id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
-            design_id STRING, design_group STRING, design_type STRING,
+            design_id STRING, design_group STRING, design_type STRING, genre STRING, topic STRING,
             name STRING, variant STRING, title STRING, summary STRING,
             when_to_use STRING, when_not_to_use STRING,
             complexity_level STRING, tags STRING, diagram_kind STRING,
@@ -1280,8 +1327,8 @@ APIManager <- R6::R6Class(
       # ONE query for every group (cached until the next save); each tab then filters its own group in R
       all <- private$cached_list("techdesign", "techdesign_list_cache", function() data.frame(), cache_failures = FALSE, function() self$bq_query(sprintf("
             SELECT * FROM (
-              SELECT design_id, design_group, design_type, name, variant, title, summary,
-                     complexity_level, tags, diagram_kind, change_type, created_at, id
+              SELECT * EXCEPT (components_json, connections_json, flow_steps_json, tradeoffs_json, references_json,
+                               extras_json, when_to_use, when_not_to_use)
               FROM `%s`
               QUALIFY ROW_NUMBER() OVER (PARTITION BY design_id ORDER BY id DESC) = 1
             ) WHERE change_type != 'delete'

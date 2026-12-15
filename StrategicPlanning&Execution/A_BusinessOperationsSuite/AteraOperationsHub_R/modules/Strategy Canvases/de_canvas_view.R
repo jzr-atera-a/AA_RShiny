@@ -2,7 +2,7 @@
 # Subtab: Disciplined Ent. Canvas (view)
 
 DE_BOX_META <- list(
-  list(num = 1, field = "raison_detre", title = "Raison d'Être", subtitle = "Why do you in business?",
+  list(num = 1, field = "raison_detre", title = "Raison d'Être", subtitle = "Why are you in business?",
        default = "Mission, Passion, Values, Initial Assets, Initial Idea"),
   list(num = 2, field = "initial_market", title = "Initial Market", subtitle = "Who is your customer?",
        default = "Beachhead, End User Profile, TAM, Persona, First 10 Customers"),
@@ -28,8 +28,11 @@ de_canvas_view_ui <- function(id) {
   ns <- NS(id)
 
   box_div <- function(meta) {
-    div(class = paste0("de-box de-box", meta$num),
+    # the reading-order arrows of the official canvas (1 v 2 > 3 ^ 4 > 5 v 6 > 7 ^ 8 > 9 v 10)
+    arrow <- switch(as.character(meta$num), "1" = "down", "5" = "down", "9" = "down", "3" = "up", "7" = "up", "2" = "right", "4" = "right", "6" = "right", "8" = "right", "")
+    div(class = paste0("de-box x-cat de-box", meta$num), `data-cat` = meta$num - 1,
         div(class = "de-box-number", as.character(meta$num)),
+        if (nzchar(arrow)) div(class = paste("de-arrow x-cat-keep", arrow), c(down = "\u2193", up = "\u2191", right = "\u2192")[[arrow]]),
         div(class = "de-box-title", meta$title),
         div(class = "de-box-subtitle", meta$subtitle),
         htmlOutput(ns(paste0("box", meta$num, "_content"))))
@@ -49,10 +52,11 @@ de_canvas_view_ui <- function(id) {
     ),
     fluidRow(
       column(12,
-             tags$div(id = ns("canvas_area"),
+             tags$div(class = "canvas-tilt", icon("rotate"), " Tip: turn the phone or tablet sideways (landscape) to see the whole canvas; upright, scroll sideways."),
+             tags$div(id = ns("canvas_area"), class = "canvas-sheet",
              h2("The Disciplined Entrepreneurship Canvas", style = "text-align: center; color: white; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);"),
              div(class = "de-canvas-grid", lapply(DE_BOX_META, box_div))),
-             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv")))
+             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
   )
 }
@@ -73,12 +77,13 @@ de_canvas_view_server <- function(id, api_manager) {
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
     diagram_save_server("save_canvas", "de_canvas_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
-      list(title = if (is.null(r)) "DE Canvas (template)" else paste("DE Canvas", t), subtitle = t, folders = if (nzchar(t %||% "")) t, bg = "#006b66",
+      list(title = if (is.null(r)) "DE Canvas (template)" else paste("DE Canvas", t), subtitle = t, folders = if (is.null(r)) character(0) else attr(r, "parts"),   # Business Area / Project / Business Focus: three folder levels
+           bg = "#006b66", one_page = TRUE, paletted = TRUE,
            data = data.frame(no = vapply(DE_BOX_META, `[[`, 0, "num"), box = vapply(DE_BOX_META, `[[`, "", "title"), question = vapply(DE_BOX_META, `[[`, "", "subtitle"),
                              content = vapply(DE_BOX_META, function(m) diagram_plain(if (is.null(r)) m$default else as.character(r[[m$field]][1])), ""), stringsAsFactors = FALSE))
     })
 
-    setup_canvas_selection_cascade(input, output, session, api_manager)
+    setup_canvas_selection_cascade(input, output, session, api_manager, kind = "de")
 
     observeEvent(input$load_btn, {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate first (API Settings > BigQuery Config)", type = "error"); return() }
@@ -97,7 +102,7 @@ de_canvas_view_server <- function(id, api_manager) {
               output[[paste0("box", m$num, "_content")]] <- renderUI(de_box_html_field(result[[m$field]][1]))
             })
           }
-          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); loaded(r)
+          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); attr(r, "parts") <- c(input$business_area, input$project, input$business_focus); loaded(r)
           showNotification("✓ DE Canvas loaded successfully!", type = "message")
         } else {
           showNotification("No DE Canvas found for this selection.", type = "warning")

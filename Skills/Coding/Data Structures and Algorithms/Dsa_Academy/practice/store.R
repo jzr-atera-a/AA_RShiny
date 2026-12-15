@@ -158,6 +158,38 @@ row_match <- function(df, where) {
 queue_add <- function(item) {
   .bq$queue[[length(.bq$queue) + 1]] <- item
   bq_schedule_flush(if (item$table %in% c("time_log", "drafts")) 60 else 5)
+  offline_save_soon()
+}
+
+# ── Offline copy (same as the Android app) ───────────────────────────────────
+# The tables in memory and the changes not yet written are copied to data/offline_cache.rds a few seconds after
+# every change. When R is restarted without a connection, the app shows the last data and keeps the pending
+# changes; they are written to BigQuery as soon as it connects. BigQuery stays the master copy.
+OFFLINE_FILE <- file.path(DATA_DIR, "offline_cache.rds")
+offline_key <- function() paste(.bq$project, .bq$dataset, .bq$prefix, sep = "|")
+offline_save <- function() {
+  .bq$offline_pending <- FALSE
+  tryCatch({
+    tmp <- paste0(OFFLINE_FILE, ".tmp")
+    saveRDS(list(version = 1, where = offline_key(), saved = Sys.time(), queue = .bq$queue, tables = .mem$tables, loaded = isTRUE(.bq$loaded)), tmp)
+    file.rename(tmp, OFFLINE_FILE)
+  }, error = function(e) bq_note("could not write the offline copy: ", conditionMessage(e)))
+  invisible()
+}
+offline_save_soon <- function(delay = 2) {
+  if (isTRUE(.bq$offline_pending)) return(invisible())
+  .bq$offline_pending <- TRUE
+  if (requireNamespace("later", quietly = TRUE)) later::later(offline_save, delay) else offline_save()
+  invisible()
+}
+offline_restore <- function() {
+  if (!file.exists(OFFLINE_FILE)) return(invisible(FALSE))
+  x <- tryCatch(readRDS(OFFLINE_FILE), error = function(e) NULL)
+  if (is.null(x) || !identical(x$where, offline_key())) return(invisible(FALSE))
+  .bq$queue <- c(x$queue, .bq$queue)
+  for (t in names(x$tables)) if (t %in% names(BQ_SCHEMA) && is.null(.mem$tables[[t]])) .mem$tables[[t]] <- bq_coerce(t, x$tables[[t]])
+  bq_note(sprintf("offline copy from %s restored: %d pending change(s)", format(x$saved, "%Y-%m-%d %H:%M"), length(x$queue)))
+  invisible(TRUE)
 }
 
 mem_insert <- function(t, row) {
@@ -183,7 +215,7 @@ mem_upsert <- function(t, row) {
 mem_update <- function(t, where, set) {
   df <- mem_tbl(t); m <- row_match(df, where)
   for (k in names(set)) if (any(m)) df[[k]][m] <- if (BQ_SCHEMA[[t]][[k]] == "STRING") as.character(set[[k]] %||% NA) else suppressWarnings(as.numeric(set[[k]] %||% NA))
-  mem_put(t, df)
+  mem_put(t, df); offline_save_soon()
   # a row still waiting in the queue is simply updated there
   pend <- FALSE
   for (i in seq_along(.bq$queue)) {
@@ -265,6 +297,7 @@ bq_flush <- function(reason = "") {
     }
     break
   }
+  if (sent) offline_save_soon()
   if (sent) { .bq$last_sync <- Sys.time(); .bq$last_error <- ""; bq_note(sprintf("synced %d change(s) in %.1f s%s", sent, as.numeric(difftime(Sys.time(), t0, units = "secs")), if (nzchar(reason)) paste0(" (", reason, ")") else "")) }
   invisible(!length(.bq$queue))
 }
@@ -336,6 +369,7 @@ bq_load_all <- function(throttle = FALSE) {
       .mem$tables[[t]] <- loaded
     }
     .bq$loaded <- TRUE
+    offline_save_soon()
     bq_note(sprintf("loaded %d row(s) from %d tables in %.1f s", nrow(d), length(BQ_SCHEMA), as.numeric(difftime(Sys.time(), t0, units = "secs"))))
     TRUE
   }, error = function(e) { .bq$last_error <- conditionMessage(e); bq_note("load failed: ", conditionMessage(e)); FALSE })
@@ -395,7 +429,9 @@ bq_disconnect <- function() {
 # Where a key can be found without asking (same order as the Business Operations Suite)
 bq_cred_dir <- function() {
   d <- Sys.getenv("LAT_CRED_DIR", "")
-  if (nzchar(d)) d else if (.Platform$OS.type == "windows") "C:/111_SecA/_q_api" else ""
+  if (nzchar(d)) return(d)
+  if (.Platform$OS.type == "windows") for (c in c("C:/111_SecA/_q_api", "C:/111_SecA")) if (dir.exists(c)) return(c)
+  if (.Platform$OS.type == "windows") "C:/111_SecA/_q_api" else ""
 }
 bq_find_key <- function() {
   d <- bq_cred_dir()
@@ -603,3 +639,6 @@ db_story_save <- function(st, id = NULL) {
   id
 }
 db_story_delete <- function(id) mem_delete("star_stories", list(id = id))
+
+# Pick up the offline copy left by the last run (pending changes and the last data seen).
+if (!isTRUE(getOption("dsa.no_offline_restore"))) offline_restore()

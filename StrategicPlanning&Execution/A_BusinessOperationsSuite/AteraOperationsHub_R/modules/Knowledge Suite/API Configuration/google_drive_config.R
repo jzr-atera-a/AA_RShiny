@@ -272,8 +272,10 @@ google_drive_config_server <- function(id, api_manager) {
                        oauth_scope = GD_SCOPE_FILE))
           gd_test() }, error = function(e) e)
         bump()
-        if (inherits(res, "error")) show_result("status-error", icon("times-circle"), " Signed in, but: ", conditionMessage(res))
-        else show_result("status-success", icon("check-circle"), " Signed in with Google. ", res, " Click 'Save Settings on this Computer' to keep the sign-in.")
+        gc <- tryCatch(paste(" Written to", gd_cred_write(list(client_id = d$client_id, client_secret = d$client_secret, refresh_token = r$token$refresh_token), dir = app_cred_dir()), "."),
+                       error = function(e) paste(" (Not written to gd_cred.txt:", conditionMessage(e), ")"))
+        if (inherits(res, "error")) show_result("status-error", icon("times-circle"), " Signed in, but: ", conditionMessage(res), gc)
+        else show_result("status-success", icon("check-circle"), " Signed in with Google. ", res, gc)
       } else show_result("status-error", icon("times-circle"), " Sign-in not completed: ", r$msg %||% "")
     })
 

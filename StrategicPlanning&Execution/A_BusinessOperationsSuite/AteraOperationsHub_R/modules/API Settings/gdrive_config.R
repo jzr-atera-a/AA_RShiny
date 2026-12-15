@@ -23,10 +23,11 @@ gdrive_config_ui <- function(id) {
             passwordInput(ns("refresh_token"), "Refresh token", value = s$refresh_token, width = "100%")),
           tags$details(tags$summary("How to get a Client ID"),
             tags$ol(
-              tags$li("Google Cloud Console > APIs & Services > Library: enable 'Google Drive API'."),
-              tags$li("OAuth consent screen: fill it in; while it is in 'Testing', add your Google account under Test users."),
+              tags$li("console.cloud.google.com with your (free) Google account: create a project; no billing is needed."),
+              tags$li("APIs & Services > Library: enable 'Google Drive API'."),
+              tags$li("OAuth consent screen: User type External, app name and your e-mail; add yourself under Test users; then 'Publish app' (In production) - in 'Testing' Google ends the sign-in after 7 days."),
               tags$li("Credentials > Create credentials > OAuth client ID > type 'TVs and Limited Input devices'."),
-              tags$li("Copy the Client ID and secret here, press 'Sign in with Google' and enter the code shown on google.com/device.")),
+              tags$li("Put the Client ID and secret in gd_cred.txt in the keys folder (client_id=..., client_secret=...), restart the app (or paste them here), press 'Sign in with Google' and enter the code shown on google.com/device. The refresh token is written back into gd_cred.txt.")),
             tags$p(class = "help-block", "This sign-in only lets the app manage the files and folders it creates (scope drive.file), so leave 'Root folder' empty ",
                    "(the app folder is made in My Drive) or use a folder the app made. To write into an existing folder, paste a refresh token with the full ",
                    "drive scope, or use a service account with a Shared Drive."))),
@@ -37,7 +38,8 @@ gdrive_config_ui <- function(id) {
           tags$p(class = "help-block", "A service account has no Drive storage of its own. Put the root folder inside a Shared Drive and add the service account ",
                  "(its client_email) to that Shared Drive as Content manager - or use domain-wide delegation with 'Act as user'. ",
                  "Enable the Google Drive API in the key's Cloud project.")),
-        uiOutput(ns("account_status"))),
+        uiOutput(ns("account_status")),
+        uiOutput(ns("gd_cred_box"))),
       box(title = "Where Files Go", status = "info", solidHeader = TRUE, width = 6,
         textInput(ns("root_folder"), "Root folder (id or link)", value = s$root_folder, placeholder = "empty = My Drive", width = "100%"),
         textInput(ns("app_folder"), "App folder name", value = s$app_folder, width = "100%"),
@@ -144,6 +146,26 @@ gdrive_config_server <- function(id, api_manager) {
                else "Service account set.", sprintf("  Settings file: %s", gd_config_path()))
     })
 
+    output$gd_cred_box <- renderUI({
+      tick()
+      p <- gd_cred_path(); g <- gd_cred_read()
+      st <- function(k) if (!nzchar(g[[k]] %||% "")) "empty" else if (k == "client_id") g[[k]] else "set"
+      tags$div(style = "margin-top:10px;padding:10px;border:1px solid #cfe3e1;border-radius:8px",
+        tags$b("gd_cred.txt (keys folder)"),
+        tags$div(class = "help-block", if (!nzchar(p)) "No keys folder set (API Settings > Keys Folder)."
+                 else if (is.null(g)) sprintf("%s not found - the sign-in above is used. Press the button to create it.", p)
+                 else sprintf("%s: client_id %s, client_secret %s, refresh_token %s. These values win over the settings above at start-up.",
+                              p, st("client_id"), st("client_secret"), st("refresh_token"))),
+        actionButton(ns("gd_cred_write"), if (is.null(g)) "Create gd_cred.txt" else "Write current sign-in to gd_cred.txt", icon = icon("key")))
+    })
+    observeEvent(input$gd_cred_write, {
+      s <- current()
+      r <- tryCatch(gd_cred_write(list(client_id = s$client_id, client_secret = s$client_secret, refresh_token = s$refresh_token, account_email = s$account_email %||% "")),
+                    error = function(e) e)
+      tick(tick() + 1)
+      if (inherits(r, "error")) status("bos-ds-err", conditionMessage(r)) else status("bos-ds-ok", "✓ Written: ", r)
+    })
+
     observeEvent(input$save, { p <- save_now(); status("bos-ds-ok", "✓ Settings saved to ", p) })
 
     # ---- device sign-in: show the code, then poll every few seconds without blocking the app
@@ -174,7 +196,9 @@ gdrive_config_server <- function(id, api_manager) {
         s <- isolate(current()); s$refresh_token <- r$refresh_token; s$account_email <- r$email
         updateTextInput(session, "refresh_token", value = r$refresh_token)
         p <- save_now(s); device(NULL)
-        status("bos-ds-ok", sprintf("✓ Signed in%s. Settings saved to %s. Press 'Test connection' to check the folder.", if (nzchar(r$email)) paste0(" as ", r$email) else "", p))
+        gc <- tryCatch(gd_cred_write(list(client_id = s$client_id, client_secret = s$client_secret, refresh_token = r$refresh_token, account_email = r$email %||% "")),
+                       error = function(e) paste("not written to gd_cred.txt:", conditionMessage(e)))
+        status("bos-ds-ok", sprintf("✓ Signed in%s. Settings saved to %s and %s. Press 'Test connection' to check the folder.", if (nzchar(r$email)) paste0(" as ", r$email) else "", p, gc))
       }
     })
     observeEvent(input$sign_out, {

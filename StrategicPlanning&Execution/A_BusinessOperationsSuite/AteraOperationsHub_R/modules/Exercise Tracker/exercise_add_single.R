@@ -39,7 +39,7 @@ exercise_add_single_ui <- function(id) {
         textAreaInput(ns("observations"), "Observations:", rows = 4, placeholder = "Form cues, RPE, how it felt, recommendations..."),
 
         br(),
-        actionButton(ns("submit"), "Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
+        actionButton(ns("submit"), "Preview & Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
         br(), br(),
         htmlOutput(ns("status"))
       )
@@ -54,7 +54,7 @@ exercise_add_single_server <- function(id, api_manager) {
     session_type_react <- setup_session_type_cascade(input, output, session, api_manager)
     exercise_cat_react <- setup_exercise_category_cascade(input, output, session, api_manager)
 
-    observeEvent(input$submit, {
+    bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("workout_date", "session_notes", "row_type", "exercise_details", "metric_primary", "metric_secondary", "calories_burned", "observations"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
 
       st <- session_type_react()

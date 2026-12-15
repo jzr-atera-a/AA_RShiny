@@ -87,7 +87,7 @@ generate_table_ui <- function(id) {
                               class = "btn-info btn-lg", style = "width: 100%;")
           ),
           column(3,
-                 actionButton(ns("parse_and_upload"), "Parse & Upload Direct", icon = icon("cloud-upload-alt"),
+                 actionButton(ns("parse_and_upload"), "Parse & Preview, then Upload", icon = icon("cloud-upload-alt"),
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
           column(3,
@@ -245,6 +245,8 @@ generate_table_server <- function(id, api_manager) {
 
         table_data(table_text)
         output$generated_table_text <- renderText({ table_text })
+        gen_track_set(session, api_manager, table_text, prompt, table_text, get_text = function() isolate(table_data()),
+                      set_text = function(t) { table_data(t); output$generated_table_text <- renderText({ t }) })
 
         # Live preview
         output$preview_html <- renderUI({
@@ -304,7 +306,7 @@ generate_table_server <- function(id, api_manager) {
     })
 
     # Parse and upload direct
-    observeEvent(input$parse_and_upload, {
+    bq_gate_observe(input, output, session, "parse_and_upload", source = function() table_data(), suite = "flex", cut_text = function() gen_cut_text(session), handler = function() {
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")

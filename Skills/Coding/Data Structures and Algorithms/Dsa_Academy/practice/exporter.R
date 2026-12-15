@@ -22,7 +22,7 @@ EXPORT_TOKENS <- c(app = "app folder name", group = "sidebar group (e.g. Linear 
 EXPORT_DEFAULTS <- list(
   export_backend = "local", export_formats = "png,pdf,html", gif_delay = "900", gif_max = "60", manifest = "1",
   path_template = EXPORT_TEMPLATE_DEFAULT, app_folder = "DSA-Academy", local_root = "",
-  drive_auth = "service", drive_key_path = "", drive_oauth_email = "", drive_oauth_client = "",
+  drive_auth = "service", drive_key_path = "",
   drive_root_id = "", drive_root_name = "DSA-Academy-Exports", drive_shared_drive = "")
 
 export_settings <- function() {
@@ -31,7 +31,6 @@ export_settings <- function() {
   for (k in names(env)) if (!nzchar(s[[k]]) && nzchar(Sys.getenv(env[[k]]))) s[[k]] <- Sys.getenv(env[[k]])
   if (!nzchar(s$local_root)) s$local_root <- file.path(DATA_DIR, "exports")
   s$local_root <- path.expand(s$local_root)
-  s$drive_token_cache <- file.path(DATA_DIR, ".gargle")
   s
 }
 
@@ -104,23 +103,108 @@ drive_available <- function() !is.null(.drv$mock) || requireNamespace("googledri
 G <- function(name) if (!is.null(.drv$mock[[name]])) .drv$mock[[name]] else getExportedValue("googledrive", name)
 quiet <- function() if (is.null(.drv$mock)) options(googledrive_quiet = TRUE)
 
+# ── Keys for Google Drive (read from the keys folder, never copied) ─────────
+# The Drive service-account key is, in this order: a key picked for this session only (not stored), a file named in
+# the settings (a bare name = a file in the keys folder, C:/111_SecA/_q_api; or a full path), or the BigQuery key.
+drive_resolve_key <- function(s) {
+  if (!is.null(.drv$session_key) && file.exists(.drv$session_key)) return(.drv$session_key)
+  p <- s$drive_key_path %||% ""
+  if (nzchar(p)) {
+    if (!grepl("[/\\\\]", p) && nzchar(bq_cred_dir())) p <- file.path(bq_cred_dir(), p)
+    if (file.exists(p)) return(p)
+    stop("Key file not found: ", p)
+  }
+  if (nzchar(.bq$key_path %||% "") && file.exists(.bq$key_path)) return(.bq$key_path)      # same service account as BigQuery
+  k <- bq_find_key(); if (!is.null(k)) return(k$path)
+  stop("No service-account key: put one in the keys folder (C:/111_SecA/_q_api), name it in APIs › Google Drive, or pick one for this session.")
+}
+
+# ── gd_cred.txt: Google sign-in for a free Google account (same file and flow as the Android app) ──
+# OAuth client of type "TVs and Limited Input devices", device flow, scope drive.file. The app writes the refresh token
+# back into gd_cred.txt; it is kept nowhere else.
+GD_SCOPE <- "https://www.googleapis.com/auth/drive.file"
+gd_endpoints <- function() list(device = getOption("dsa.gd_device_url", "https://oauth2.googleapis.com/device/code"),
+                                token = getOption("dsa.gd_token_url", "https://oauth2.googleapis.com/token"))
+GD_CRED_TEMPLATE <- c("# One value per line: name=value. Lines starting with # are ignored.",
+  "# client_id / client_secret: Google Cloud > APIs & Services > Credentials > OAuth client ID",
+  "#   of type \"TVs and Limited Input devices\".",
+  "# refresh_token: leave empty - the app fills it after \"Sign in with Google\".",
+  "client_id=", "client_secret=", "refresh_token=",
+  "# Optional: account_email=   root_folder=<folder id or link>   app_folder=DSA-Academy")
+gd_cred_path <- function(existing = TRUE) {
+  d <- bq_cred_dir()
+  cands <- unique(c(if (nzchar(d)) file.path(d, "gd_cred.txt"), if (.Platform$OS.type == "windows") c("C:/111_SecA/_q_api/gd_cred.txt", "C:/111_SecA/gd_cred.txt")))
+  hit <- cands[file.exists(cands)]
+  if (length(hit)) hit[1] else if (existing) NULL else cands[1]
+}
+gd_cred_read <- function() {
+  f <- gd_cred_path(); if (is.null(f)) return(list())
+  l <- trimws(readLines(f, warn = FALSE, encoding = "UTF-8"))
+  l <- l[nzchar(l) & !startsWith(l, "#") & grepl("=", l, fixed = TRUE)]
+  setNames(as.list(trimws(sub("^[^=]*=", "", l))), trimws(sub("=.*$", "", l)))
+}
+gd_cred_set <- function(name, value) {
+  f <- gd_cred_path(); if (is.null(f)) stop("gd_cred.txt was not found in the keys folder")
+  l <- readLines(f, warn = FALSE, encoding = "UTF-8")
+  i <- which(!startsWith(trimws(l), "#") & startsWith(trimws(l), paste0(name, "=")))
+  if (length(i)) l[i] <- paste0(name, "=", value) else l <- c(l, paste0(name, "=", value))
+  writeLines(l, f, useBytes = TRUE)
+}
+gd_cred_template <- function() {
+  f <- gd_cred_path(); if (!is.null(f)) return(f)
+  f <- gd_cred_path(existing = FALSE)
+  if (is.null(f) || !nzchar(f)) stop("No keys folder: set LAT_CRED_DIR or create C:/111_SecA/_q_api")
+  dir.create(dirname(f), showWarnings = FALSE, recursive = TRUE)
+  writeLines(GD_CRED_TEMPLATE, f); f
+}
+gd_cred_status <- function() {
+  c <- gd_cred_read(); f <- gd_cred_path()
+  list(exists = !is.null(f), path = f %||% "", has_client = nzchar(c$client_id %||% "") && nzchar(c$client_secret %||% ""),
+       has_refresh = nzchar(c$refresh_token %||% ""), email = c$account_email %||% "")
+}
+gd_post <- function(url, body) {
+  r <- httr::POST(url, body = body, encode = "form", httr::timeout(60))
+  list(status = httr::status_code(r), json = tryCatch(jsonlite::fromJSON(httr::content(r, as = "text", encoding = "UTF-8")), error = function(e) list()))
+}
+gd_device_start <- function() {
+  c <- gd_cred_read()
+  if (!nzchar(c$client_id %||% "")) stop("gd_cred.txt has no client_id (keys folder ", bq_cred_dir(), ").")
+  r <- gd_post(gd_endpoints()$device, list(client_id = c$client_id, scope = GD_SCOPE))
+  if (r$status != 200) stop(sprintf("Google refused the sign-in request (HTTP %d): %s", r$status, r$json$error_description %||% r$json$error %||% ""))
+  r$json
+}
+gd_device_poll <- function(device_code) {
+  c <- gd_cred_read()
+  r <- gd_post(gd_endpoints()$token, list(client_id = c$client_id %||% "", client_secret = c$client_secret %||% "", device_code = device_code,
+                                          grant_type = "urn:ietf:params:oauth:grant-type:device_code"))
+  if (r$status == 200 && !is.null(r$json$access_token)) {
+    if (!is.null(r$json$refresh_token)) gd_cred_set("refresh_token", r$json$refresh_token)
+    return("ok")
+  }
+  switch(r$json$error %||% "error", authorization_pending = "pending", slow_down = "slow_down", access_denied = "denied", expired_token = "expired", r$json$error %||% "error")
+}
+# An httr token built from gd_cred.txt (refreshes itself with the refresh token); handed to googledrive.
+gd_token <- function() {
+  c <- gd_cred_read()
+  if (!nzchar(c$refresh_token %||% "")) stop("Not signed in to Google yet — APIs › Google Drive › Sign in with Google.")
+  app <- httr::oauth_app("dsa-academy", key = c$client_id, secret = c$client_secret)
+  ep <- httr::oauth_endpoint(authorize = "https://accounts.google.com/o/oauth2/v2/auth", access = gd_endpoints()$token)
+  tok <- httr::Token2.0$new(app = app, endpoint = ep, credentials = list(access_token = "", refresh_token = c$refresh_token),
+    params = list(scope = GD_SCOPE, user_params = NULL, type = NULL, use_oob = FALSE, as_header = TRUE, use_basic_auth = FALSE, config_init = list(), client_credentials = FALSE),
+    cache_path = FALSE)
+  tok$refresh()
+  if (is.null(tok$credentials$access_token) || !nzchar(tok$credentials$access_token %||% ""))
+    stop("Google sign-in expired or was revoked. Sign in again in APIs › Google Drive.")
+  tok
+}
+
 drive_connect <- function(s, force = FALSE) {
   if (!drive_available()) stop("The googledrive package is not installed: install.packages(\"googledrive\")")
-  sig <- paste(s$drive_auth, s$drive_key_path, .bq$key_path %||% "", s$drive_oauth_email, s$drive_oauth_client, sep = "|")
+  sig <- paste(s$drive_auth, s$drive_key_path, .bq$key_path %||% "", .drv$session_key %||% "", gd_cred_read()$refresh_token %||% "", sep = "|")
   if (!force && isTRUE(.drv$ok) && identical(.drv$sig, sig)) return(invisible(TRUE))
   .drv$ok <- FALSE
-  if (nzchar(s$drive_oauth_client)) {
-    if (!file.exists(s$drive_oauth_client)) stop("OAuth client file not found: ", s$drive_oauth_client)
-    G("drive_auth_configure")(path = s$drive_oauth_client)
-  }
-  if (identical(s$drive_auth, "service")) {
-    if (!nzchar(s$drive_key_path) && nzchar(.bq$key_path %||% "") && file.exists(.bq$key_path)) s$drive_key_path <- .bq$key_path   # same service account as BigQuery
-    if (!nzchar(s$drive_key_path) || !file.exists(s$drive_key_path)) stop("Service-account key file not found. Upload it in APIs › Google Drive, or connect BigQuery with a key file to reuse that key.")
-    G("drive_auth")(path = s$drive_key_path)
-  } else {
-    dir.create(s$drive_token_cache, showWarnings = FALSE, recursive = TRUE)
-    G("drive_auth")(email = if (nzchar(s$drive_oauth_email)) s$drive_oauth_email else TRUE, cache = s$drive_token_cache)
-  }
+  if (identical(s$drive_auth, "service")) G("drive_auth")(path = drive_resolve_key(s))
+  else G("drive_auth")(token = gd_token())
   who <- tryCatch(G("drive_user")(), error = function(e) NULL)
   .drv$who <- who$emailAddress %||% "(unknown account)"
   .drv$ok <- TRUE; .drv$sig <- sig
@@ -319,7 +403,7 @@ export_server <- function(input, output, session, topic_info, bus) {
     p <- build_export_path(meta, "png", s$path_template, app = clean_folder(s$app_folder))
     root <- switch(dest, drive = paste0("Google Drive › ", if (nzchar(s$drive_root_id)) paste0("folder ", s$drive_root_id) else s$drive_root_name),
                    local = s$local_root, download = "Your browser's download folder")
-    warn <- if (dest == "drive" && !isTRUE(.drv$ok) && !nzchar(s$drive_key_path) && s$drive_auth == "service")
+    warn <- if (dest == "drive" && !isTRUE(.drv$ok) && if (s$drive_auth == "service") is.null(tryCatch(drive_resolve_key(s), error = function(e) NULL)) else !gd_cred_status()$has_refresh)
       callout("Google Drive is not configured yet — open <b>APIs › Google Drive</b> first.", "warn")
     tagList(tags$div(class = "code-title", "Destination"),
             tags$pre(class = "exp-path", if (dest == "download") paste0(root, "\n", p$file) else paste0(root, "/\n", p$rel)),

@@ -625,6 +625,7 @@ tdm_run_pipeline <- function(api, topic, n_rows = 14, n_cols = 8, tree_mode = "c
     prompt <- generate_matrix_cells_prompt(d, idx, research, max_uses)
     tools <- if (research) list(claude_web_search_tool(max_uses)) else NULL
     resp <- tryCatch(api$call_claude(prompt, max_tokens = 8000, tools = tools), error = function(e) e)
+    if (!inherits(resp, "error") && claude_incomplete(resp)) resp <- simpleError(claude_incomplete_note(resp))
     parsed <- if (inherits(resp, "error")) NULL else tryCatch(tdm_extract_json(resp), error = function(e) NULL)
     if (is.null(parsed) && research) {
       progress(sprintf("   retrying %s without the search tool (cells will be marked as judgment) ...", d$cols$label[idx[1]]))

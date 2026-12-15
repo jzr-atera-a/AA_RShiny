@@ -40,34 +40,44 @@ save_page_bands <- function(img, band) {
   out
 }
 
-.save_layout <- function(w, h, pw, ph, margin, single_factor) {
-  cw <- pw - 2 * margin; ch <- ph - 2 * margin
+.save_layout <- function(w, h, pw, ph, margin, single_factor, reserve = 0) {
+  cw <- pw - 2 * margin; ch <- ph - 2 * margin - reserve
   width_fit <- cw / w
   if (h * width_fit <= ch * single_factor) list(single = TRUE, scale = min(cw / w, ch / h), band = h)
   else list(single = FALSE, scale = width_fit, band = floor(ch / width_fit))
 }
 
 # The whole picture (PNG file) on PDF pages of `page`. Returns the number of pages.
-save_paged_pdf <- function(png_file, out_file, page = "A4", title = "") {
+# footer: list(file = PNG of the logo / name strip or NULL, pages = TRUE/FALSE, bg = page colour, fg = text colour)
+save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer = NULL, one_page = FALSE) {
   img <- magick::image_read(png_file)
   info <- magick::image_info(img); w <- info$width; h <- info$height
   sz <- SAVE_PDF_PAGES[[page]] %||% SAVE_PDF_PAGES$A4
   landscape <- w > h
   pw <- if (landscape) sz[2] else sz[1]; ph <- if (landscape) sz[1] else sz[2]
   m <- 28 / 72
-  lay <- .save_layout(w, h, pw, ph, m, 1.2)
+  fimg <- if (!is.null(footer$file)) magick::image_read(footer$file) else NULL
+  cw <- pw - 2 * m
+  fh <- if (!is.null(fimg)) { fi <- magick::image_info(fimg); max(cw * fi$height / fi$width, 14 / 72) } else if (isTRUE(footer$pages)) 14 / 72 else 0
+  reserve <- if (fh > 0) fh + 6 / 72 else 0
+  lay <- .save_layout(w, h, pw, ph, m, if (isTRUE(one_page)) Inf else 1.2, reserve)   # one_page: shrunk onto one page (canvases)
   bands <- if (lay$single) list(c(0L, h)) else save_page_bands(img, lay$band)
   grDevices::pdf(out_file, width = pw, height = ph, title = title %|s|% "Atera Operations Hub", onefile = TRUE, useDingbats = FALSE)
   on.exit(grDevices::dev.off(), add = TRUE)
-  for (b in bands) {
+  for (bi in seq_along(bands)) {
+    b <- bands[[bi]]
     graphics::par(mar = c(0, 0, 0, 0), oma = c(0, 0, 0, 0))
     graphics::plot.new()
     graphics::plot.window(xlim = c(0, pw), ylim = c(0, ph), xaxs = "i", yaxs = "i")
     crop <- magick::image_crop(img, sprintf("%dx%d+0+%d", w, b[2] - b[1], b[1]))
     bw <- w * lay$scale; bh <- (b[2] - b[1]) * lay$scale
     x0 <- (pw - bw) / 2
-    top <- if (lay$single) (ph + bh) / 2 else ph - m
+    if (!is.null(footer$bg) && !toupper(footer$bg) %in% c("#FFFFFF", "WHITE")) graphics::rect(0, 0, pw, ph, col = footer$bg, border = NA)
+    top <- if (lay$single) (ph + reserve + bh) / 2 else ph - m
     graphics::rasterImage(as.raster(crop), x0, top - bh, x0 + bw, top, interpolate = TRUE)
+    if (!is.null(fimg)) graphics::rasterImage(as.raster(fimg), m, m * 0.6, m + cw, m * 0.6 + fh, interpolate = TRUE)
+    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 4 / 72, sprintf("Page %d of %d", match(list(b), bands), length(bands)),
+                                             adj = c(1, 0), cex = 0.75, col = footer$fg %||% "#555E6B")
   }
   length(bands)
 }
@@ -109,12 +119,17 @@ save_paged_pdf <- function(png_file, out_file, page = "A4", title = "") {
 
 # The picture on 16:9 slides. Up to half again taller than a slide: one slide, shrunk to fit. Taller: full slide
 # width, continued on the next slides (each slide crops its band of the same embedded picture). Returns the slides.
-save_paged_pptx <- function(png_file, out_file, title = "") {
+save_paged_pptx <- function(png_file, out_file, title = "", footer = NULL, one_page = FALSE) {
   img <- magick::image_read(png_file); info <- magick::image_info(img); w <- info$width; h <- info$height
   sw <- 12192000; sh <- 6858000; m <- 228600
-  cw <- sw - 2 * m; ch <- sh - 2 * m
+  cw <- sw - 2 * m
+  ff <- footer$file
+  fh <- if (!is.null(ff)) { fi <- magick::image_info(magick::image_read(ff)); max(round(cw * fi$height / fi$width), 228600) } else if (isTRUE(footer$pages)) 228600 else 0
+  ch <- sh - 2 * m - (if (fh > 0) fh + 45720 else 0)
+  hex <- function(c) toupper(sub("^#", "", c %||% "FFFFFF"))
+  bgx <- if (!is.null(footer$bg) && hex(footer$bg) != "FFFFFF") sprintf('<p:bg><p:bgPr><a:solidFill><a:srgbClr val="%s"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>', hex(footer$bg)) else ""
   width_fit <- cw / w
-  single <- h * width_fit <= ch * 1.5
+  single <- isTRUE(one_page) || h * width_fit <= ch * 1.5
   scale <- if (single) min(cw / w, ch / h) else width_fit
   bands <- if (single) list(c(0L, h)) else save_page_bands(img, floor(ch / scale))
   files <- list()
@@ -126,16 +141,24 @@ save_paged_pptx <- function(png_file, out_file, title = "") {
     x <- round((sw - cx) / 2); y <- if (single) round((sh - cy) / 2) else m
     crop <- if (single) "" else sprintf('<a:srcRect t="%d" b="%d"/>', round(y0 / h * 100000), round((h - y1) / h * 100000))
     name <- if (n == 1) title else sprintf("%s (%d of %d)", title, i, n)
-    files[[sprintf("ppt/slides/slide%d.xml", i)]] <- paste0(.XML_HEAD, '<p:sld xmlns:a="', .NS_A, '" xmlns:r="', .NS_R, '" xmlns:p="', .NS_P, '"><p:cSld><p:spTree>',
+    fpic <- if (!is.null(ff)) paste0('<p:pic><p:nvPicPr><p:cNvPr id="3" name="Footer" descr="Footer"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>',
+      '<p:blipFill><a:blip r:embed="rId3"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>',
+      '<p:spPr><a:xfrm><a:off x="', m, '" y="', sh - m - fh, '"/><a:ext cx="', cw, '" cy="', fh, '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>') else ""
+    fnum <- if (isTRUE(footer$pages)) paste0('<p:sp><p:nvSpPr><p:cNvPr id="4" name="Slide number"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>',
+      '<p:spPr><a:xfrm><a:off x="', sw - m - 1828800, '" y="', sh - m - 228600, '"/><a:ext cx="1828800" cy="228600"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>',
+      '<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="b"/><a:lstStyle/><a:p><a:pPr algn="r"/><a:r><a:rPr lang="en-GB" sz="1000"><a:solidFill><a:srgbClr val="',
+      hex(footer$fg %||% "#555E6B"), '"/></a:solidFill></a:rPr><a:t>', i, ' / ', n, '</a:t></a:r></a:p></p:txBody></p:sp>') else ""
+    files[[sprintf("ppt/slides/slide%d.xml", i)]] <- paste0(.XML_HEAD, '<p:sld xmlns:a="', .NS_A, '" xmlns:r="', .NS_R, '" xmlns:p="', .NS_P, '"><p:cSld>', bgx, '<p:spTree>',
       '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>',
       '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>',
       '<p:pic><p:nvPicPr><p:cNvPr id="2" name="Picture 1" descr="', .x(name), '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>',
       '<p:blipFill><a:blip r:embed="rId2"/>', crop, '<a:stretch><a:fillRect/></a:stretch></p:blipFill>',
       '<p:spPr><a:xfrm><a:off x="', x, '" y="', y, '"/><a:ext cx="', cx, '" cy="', cy, '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>',
-      '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>')
+      fpic, fnum, '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>')
     files[[sprintf("ppt/slides/_rels/slide%d.xml.rels", i)]] <- paste0(.XML_HEAD, '<Relationships xmlns="', .REL_NS, '">',
       '<Relationship Id="rId1" Type="', .NS_R, '/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>',
-      '<Relationship Id="rId2" Type="', .NS_R, '/image" Target="../media/image1.png"/></Relationships>')
+      '<Relationship Id="rId2" Type="', .NS_R, '/image" Target="../media/image1.png"/>',
+      if (!is.null(ff)) paste0('<Relationship Id="rId3" Type="', .NS_R, '/image" Target="../media/footer.png"/>') else "", '</Relationships>')
     overrides <- c(overrides, sprintf('<Override PartName="/ppt/slides/slide%d.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>', i))
     pres_rels <- c(pres_rels, sprintf('<Relationship Id="rId%d" Type="%s/slide" Target="slides/slide%d.xml"/>', i + 1, .NS_R, i))
     sld_ids <- c(sld_ids, sprintf('<p:sldId id="%d" r:id="rId%d"/>', 255 + i, i + 1))
@@ -179,6 +202,7 @@ save_paged_pptx <- function(png_file, out_file, title = "") {
       '<Relationship Id="rId1" Type="', .NS_R, '/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>'),
     "ppt/theme/theme1.xml" = .save_template("theme1.xml"),
     "ppt/media/image1.png" = readBin(png_file, "raw", n = file.info(png_file)$size))
+  if (!is.null(ff)) all[["ppt/media/footer.png"]] <- readBin(ff, "raw", n = file.info(ff)$size)
   .save_office_zip(c(all, files), out_file)
   n
 }
@@ -316,7 +340,7 @@ save_table_html <- function(title, subtitle = "", text = "", data = NULL, create
   }
   if (in_list) b <- c(b, "</ul>")
   d <- .df_rows(data); if (!is.null(d)) b <- c(b, tbl(d$header, d$rows))
-  paste0(paste(c(b, '<footer>Atera Operations Hub - ', .h(created), '</footer></body></html>'), collapse = ""))
+  paste0(paste(c(b, '</body></html>'), collapse = ""))   # no "Atera Operations Hub - <date>" line (owner, 14 Dec 2026)
 }
 
 .csv_cell <- function(x) ifelse(grepl('[",\n\r]', x), paste0('"', gsub('"', '""', x, fixed = TRUE), '"'), x)

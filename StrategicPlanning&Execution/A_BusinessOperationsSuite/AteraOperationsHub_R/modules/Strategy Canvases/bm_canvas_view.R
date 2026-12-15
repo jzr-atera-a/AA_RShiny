@@ -18,29 +18,30 @@ bm_canvas_view_ui <- function(id) {
     ),
     fluidRow(
       column(12,
-             tags$div(id = ns("canvas_area"),
+             tags$div(class = "canvas-tilt", icon("rotate"), " Tip: turn the phone or tablet sideways (landscape) to see the whole canvas; upright, scroll sideways."),
+             tags$div(id = ns("canvas_area"), class = "canvas-sheet",
              h2("Business Model Canvas", style = "text-align: center; color: white; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);"),
              div(class = "canvas-grid",
-                 div(class = "canvas-section key-partners partners",
+                 div(`data-cat` = 0, class = "canvas-section x-cat key-partners partners",
                      div(class = "section-title", span(class = "section-icon", "🤝"), "Key Partners"), htmlOutput(ns("f_key_partners"))),
-                 div(class = "canvas-section key-activities activities",
+                 div(`data-cat` = 1, class = "canvas-section x-cat key-activities activities",
                      div(class = "section-title", span(class = "section-icon", "⚡"), "Key Activities"), htmlOutput(ns("f_key_activities"))),
-                 div(class = "canvas-section key-resources resources",
+                 div(`data-cat` = 2, class = "canvas-section x-cat key-resources resources",
                      div(class = "section-title", span(class = "section-icon", "🏗️"), "Key Resources"), htmlOutput(ns("f_key_resources"))),
-                 div(class = "canvas-section value-propositions value-prop",
+                 div(`data-cat` = 3, class = "canvas-section x-cat value-propositions value-prop",
                      div(class = "section-title", span(class = "section-icon", "🎁"), "Value Propositions"), htmlOutput(ns("f_value_propositions"))),
-                 div(class = "canvas-section customer-relationships relationships",
+                 div(`data-cat` = 4, class = "canvas-section x-cat customer-relationships relationships",
                      div(class = "section-title", span(class = "section-icon", "💝"), "Customer Relationships"), htmlOutput(ns("f_customer_relationships"))),
-                 div(class = "canvas-section channels channels-grid",
+                 div(`data-cat` = 5, class = "canvas-section x-cat channels channels-grid",
                      div(class = "section-title", span(class = "section-icon", "📢"), "Channels"), htmlOutput(ns("f_channels"))),
-                 div(class = "canvas-section customer-segments segments",
+                 div(`data-cat` = 6, class = "canvas-section x-cat customer-segments segments",
                      div(class = "section-title", span(class = "section-icon", "👥"), "Customer Segments"), htmlOutput(ns("f_customer_segments"))),
-                 div(class = "canvas-section cost-structure costs",
+                 div(`data-cat` = 7, class = "canvas-section x-cat cost-structure costs",
                      div(class = "section-title", span(class = "section-icon", "💰"), "Cost Structure"), htmlOutput(ns("f_cost_structure"))),
-                 div(class = "canvas-section revenue-streams revenue",
+                 div(`data-cat` = 8, class = "canvas-section x-cat revenue-streams revenue",
                      div(class = "section-title", span(class = "section-icon", "💵"), "Revenue Streams"), htmlOutput(ns("f_revenue_streams")))
              )),
-             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv")))
+             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
   )
 }
@@ -76,12 +77,13 @@ bm_canvas_view_server <- function(id, api_manager) {
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
     diagram_save_server("save_canvas", "bm_canvas_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
-      list(title = if (is.null(r)) "Business Model Canvas (template)" else paste("Business Model Canvas", t), subtitle = t, folders = if (nzchar(t %||% "")) t, bg = "#006b66",
+      list(title = if (is.null(r)) "Business Model Canvas (template)" else paste("Business Model Canvas", t), subtitle = t, folders = if (is.null(r)) character(0) else attr(r, "parts"),   # Business Area / Project / Business Focus: three folder levels
+           bg = "#006b66", one_page = TRUE, paletted = TRUE,
            data = data.frame(box = BM_CANVAS_LABELS, content = vapply(BM_CANVAS_FIELDS, function(f) diagram_plain(if (is.null(r)) bm_canvas_default_html[[f]] else as.character(r[[f]][1])), ""),
                              stringsAsFactors = FALSE))
     })
 
-    setup_canvas_selection_cascade(input, output, session, api_manager)
+    setup_canvas_selection_cascade(input, output, session, api_manager, kind = "bm")
 
     observeEvent(input$load_btn, {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate first (API Settings > BigQuery Config)", type = "error"); return() }
@@ -101,7 +103,7 @@ bm_canvas_view_server <- function(id, api_manager) {
               output[[paste0("f_", f)]] <- renderUI(canvas_html_field(result[[f]][1], extra))
             })
           }
-          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); loaded(r)
+          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); attr(r, "parts") <- c(input$business_area, input$project, input$business_focus); loaded(r)
           showNotification("✓ Canvas loaded successfully!", type = "message")
         } else {
           showNotification("No canvas found for this selection. Showing default template.", type = "warning")

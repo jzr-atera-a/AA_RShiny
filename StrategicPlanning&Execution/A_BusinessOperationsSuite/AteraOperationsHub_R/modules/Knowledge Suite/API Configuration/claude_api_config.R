@@ -44,11 +44,12 @@ claude_api_config_ui <- function(id) {
                              selected = "claude-sonnet-5-5"),
 
                  numericInput(ns("max_tokens"),
-                              "Max Tokens:",
-                              value = 16000,
+                              "Max Tokens (lower values are raised - no length limit):",
+                              value = 64000,
                               min = 1000,
-                              max = 32000,
+                              max = 128000,
                               step = 1000),
+                 tags$p(class = "help-block", "Answers are not limited by the app: every generation may use at least 64,000 output tokens, and an answer that is still cut off is continued automatically (up to 3 times) and joined."),
 
                  numericInput(ns("timeout"),
                               "Request Timeout (seconds):",

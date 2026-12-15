@@ -79,3 +79,44 @@ claude_stream_attrs <- function(text, st) {
   attr(text, "claude_citations") <- data.frame(url = st$cite_urls, title = st$cite_titles, cited_text = st$cite_text, stringsAsFactors = FALSE)
   text
 }
+
+
+# ---- answers without a length limit ------------------------------------------------------------------------------
+# Every generation asks for this many output tokens (streamed: only what Claude writes is used); a cut-off answer is
+# continued automatically this many times and the parts are joined (call_claude in utils_api.R).
+CLAUDE_ANSWER_TOKENS <- 64000L
+CLAUDE_AUTO_CONTINUE <- 3L
+
+# TRUE when the answer is still unfinished (stopped by the length limit or a dropped connection).
+claude_incomplete <- function(x) {
+  sr <- attr(x, "claude_stop_reason") %||% "unknown"
+  !(sr %in% c("end_turn", "stop_sequence", "refusal", "tool_use"))
+}
+
+claude_continue_prompt <- function(partial) {
+  tail <- if (nchar(partial) > 400) substr(partial, nchar(partial) - 399, nchar(partial)) else partial
+  paste0("Your previous answer was cut off before it was finished. Continue it exactly from the point where it stopped - the very ",
+         "next character - in the same format. Do not repeat anything already written, do not restart, and add no introduction or comment. ",
+         "The answer so far ends with:\n<<<\n", tail, "\n>>>")
+}
+
+# Joins a continuation to the text before it, dropping a repeated overlap (Claude sometimes re-writes the last line).
+claude_join_continuation <- function(before, more) {
+  if (!nzchar(more)) return(before)
+  max_k <- min(600L, nchar(before), nchar(more))
+  if (max_k >= 12L) for (k in max_k:12L) {
+    if (substr(before, nchar(before) - k + 1L, nchar(before)) == substr(more, 1L, k)) return(paste0(before, substr(more, k + 1L, nchar(more))))
+  }
+  nl <- regexpr("\n[^\n]*$", before)
+  last_line <- if (nl > 0) substr(before, nl + 1L, nchar(before)) else before
+  m2 <- sub("^\\s+", "", more)
+  if (nchar(trimws(last_line)) >= 8L && startsWith(m2, trimws(last_line))) return(paste0(if (nl > 0) substr(before, 1L, nl) else "", m2))
+  paste0(before, more)
+}
+
+# The red line shown under a generation that is still cut off (NULL when complete).
+claude_incomplete_note <- function(x) {
+  if (!claude_incomplete(x)) return(NULL)
+  sprintf("The answer is still unfinished (%d characters, stopped by: %s) after %d automatic continuation(s). Press 'Continue generation', or regenerate. Upload to BigQuery is blocked while the text is incomplete.",
+          nchar(x), attr(x, "claude_stop_reason") %||% "unknown", as.integer(attr(x, "claude_continued") %||% 0L))
+}

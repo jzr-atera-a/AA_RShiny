@@ -106,7 +106,7 @@ lib_io_server <- function(id, api_manager) {
     }
     observeEvent(input$preview_btn, {
       x <- tryCatch(build(), error = function(e) { showNotification(app_err_text(e), type = "warning"); NULL }); if (is.null(x)) return()
-      output$preview_out <- renderText(if (!is.null(x$text)) substr(x$text, 1, 6000) else paste(utils::capture.output(utils::head(x$csv, 8)), collapse = "\n"))
+      output$preview_out <- renderText(if (!is.null(x$text)) (if (nchar(x$text) > 6000) paste0(substr(x$text, 1, 6000), sprintf('\n\n... (preview shows the first 6,000 of %d characters; the whole text is used)', nchar(x$text))) else x$text) else paste(utils::capture.output(utils::head(x$csv, 8)), collapse = "\n"))
     })
     output$dl <- downloadHandler(
       filename = function() { x <- tryCatch(build(), error = function(e) list(name = "export")); paste0(x$name, ".", input$fmt) },

@@ -16,11 +16,12 @@ techdesign_library_ui <- function(id) {
     fluidRow(
       box(title = "Design Library", status = "primary", solidHeader = TRUE, width = 12,
           fluidRow(
-            column(3, selectInput(ns("group"), "Group:", choices = c("All groups" = "", setNames(TD_GROUPS, unlist(TD_GROUP_LABELS[TD_GROUPS]))))),
-            column(5, textInput(ns("search"), "Search title / tags / type:", placeholder = "e.g., streaming")),
-            column(4, br(), actionButton(ns("refresh"), "Refresh", icon = icon("sync"), class = "btn-default"))
+            column(4, selectInput(ns("group"), "Group:", choices = setNames(TD_GROUPS, unlist(TD_GROUP_LABELS[TD_GROUPS])))),
+            column(5, textInput(ns("search"), "Search (optional, narrows the lists):", placeholder = "e.g., streaming")),
+            column(3, br(), actionButton(ns("refresh"), "Refresh", icon = icon("sync"), class = "btn-default"))
           ),
-          DT::dataTableOutput(ns("list")),
+          td_chain_ui(ns, "lib"),
+          uiOutput(ns("picked")),
           br(),
           fluidRow(
             column(3, actionButton(ns("show"), "Show Diagram", icon = icon("eye"), class = "btn-primary", style = "width:100%;")),
@@ -72,7 +73,7 @@ techdesign_library_server <- function(id, api_manager) {
     filtered <- reactive({
       df <- lib()
       if (nrow(df) == 0) return(df)
-      if (nzchar(input$group %||% "")) df <- df[df$design_group == input$group, , drop = FALSE]
+      df <- df[df$design_group == (input$group %||% TD_GROUPS[1]), , drop = FALSE]
       q <- tolower(trimws(input$search %||% ""))
       if (nzchar(q) && nrow(df) > 0) {
         hay <- tolower(paste(df$title, df$tags, df$design_type, df$variant, df$summary))
@@ -81,20 +82,18 @@ techdesign_library_server <- function(id, api_manager) {
       df
     })
 
-    output$list <- DT::renderDataTable({
-      df <- filtered()
-      if (nrow(df) == 0) return(DT::datatable(data.frame(Message = if (api_manager$bq_authenticated) "No saved designs match." else "Authenticate with BigQuery to see saved designs."),
-                                              rownames = FALSE, options = list(dom = "t")))
-      show <- data.frame(Title = df$title, Variant = df$variant, Group = unlist(TD_GROUP_LABELS[df$design_group]), Type = df$design_type,
-                         Complexity = df$complexity_level, Tags = df$tags, Saved = format(df$created_at, "%Y-%m-%d %H:%M"), stringsAsFactors = FALSE)
-      DT::datatable(show, rownames = FALSE, selection = "single", options = list(pageLength = 10, scrollX = TRUE))
+    chosen <- td_chain_server(input, session, filtered, "lib")
+    output$picked <- renderUI({
+      did <- chosen(); df <- filtered()
+      if (!nrow(df)) return(tags$div(class = "status-info", style = "padding:6px", if (api_manager$bq_authenticated) "No saved designs in this group (or none match the search)." else "Authenticate with BigQuery to see saved designs."))
+      r <- df[df$design_id == did, , drop = FALSE]; if (!nrow(r)) return(NULL)
+      tags$p(style = "color:#7f8c8d;font-size:12px", paste(c(TD_GROUP_LABELS[[r$design_group[1]]], r$design_type[1], r$complexity_level[1], r$tags[1])[nzchar(c(TD_GROUP_LABELS[[r$design_group[1]]] %||% "", r$design_type[1] %||% "", r$complexity_level[1] %||% "", r$tags[1] %||% ""))], collapse = " \u00b7 "))
     })
 
     selected_id <- function() {
-      i <- input$list_rows_selected
-      df <- filtered()
-      if (is.null(i) || nrow(df) == 0) { showNotification("Select a design in the list first.", type = "warning"); return(NULL) }
-      df$design_id[i]
+      did <- chosen()
+      if (!nzchar(did)) { showNotification("Choose the Genre, Topic and Title of a design first.", type = "warning"); return(NULL) }
+      did
     }
 
     draw <- function(d) {
@@ -119,10 +118,9 @@ techdesign_library_server <- function(id, api_manager) {
       current_id(did); draw(techdesign_from_row(row)); load_versions(did)
       set_status("status-success", sprintf("Showing '%s' (design_id: %s).", row$title[1], did))
     })
-    observeEvent(input$list_rows_selected, {
-      did <- selected_id(); if (is.null(did)) return()
-      load_versions(did)
-    }, ignoreNULL = TRUE)
+    observeEvent(chosen(), {
+      did <- chosen(); if (nzchar(did)) load_versions(did)
+    }, ignoreInit = TRUE)
 
     td_actions_server(input, session, api_manager, function() current_design())
 

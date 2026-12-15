@@ -30,12 +30,13 @@ diagram_export_head <- function() tagList(
 
 # The standard Save bar (R/utils_std_save.R): every picture format, PowerPoint, PDF page size, the data as CSV / Excel,
 # and Save to folder / Google Drive / Download (zip). `formats` only says whether the tab has data ("csv") and source code.
-diagram_save_ui <- function(id, formats = c("html", DIAGRAM_IMAGE_FORMATS), title = "Save diagram") {
+# palette_target: the id of a visual the palette bar may re-colour (the canvases); NULL = footer only
+diagram_save_ui <- function(id, formats = c("html", DIAGRAM_IMAGE_FORMATS), title = "Save diagram", palette_target = NULL) {
   ns <- NS(id)
   offered <- c("html", STD_PICTURE_FORMATS, if ("csv" %in% formats) c("csv", "xlsx"), if ("source" %in% formats) "source")
   defaults <- tryCatch(gd_load_settings()$default_formats, error = function(e) c("html", "pdf", "png")) %|g|% c("html", "pdf", "png")
   selected <- intersect(c(defaults, "csv", "source"), offered)
-  tags$div(class = "bos-diagram-save",
+  tagList(if (is.null(palette_target)) std_look_ui(ns("look"), palette = FALSE) else std_look_ui(palette_target, palette = TRUE), tags$div(class = "bos-diagram-save",
     tags$span(class = "bos-ds-title", icon("save"), " ", title),
     checkboxGroupInput(ns("formats"), NULL, choices = setNames(offered, STD_VISUAL_FORMATS[offered]), selected = selected, inline = TRUE),
     selectInput(ns("page"), "PDF page size", choices = names(SAVE_PDF_PAGES), selected = "A4", width = "140px"),
@@ -44,7 +45,7 @@ diagram_save_ui <- function(id, formats = c("html", DIAGRAM_IMAGE_FORMATS), titl
     actionButton(ns("to_drive"), "Save to Google Drive", icon = icon("google-drive"), class = "btn-primary"),
     actionButton(ns("to_zip"), "Download (zip)", icon = icon("download"), class = "btn-info"),
     tags$div(style = "display:none", downloadButton(ns("dl"), "download")),
-    uiOutput(ns("status")))
+    uiOutput(ns("status"))))
 }
 
 # Group / Section / Tab names of a module, from the registry (they become the folder names).
@@ -112,7 +113,7 @@ diagram_image_page <- function(title, subtitle, png, data = NULL) {
          'th,td{border:1px solid #dde2ea;padding:5px 9px;text-align:left;vertical-align:top}th{background:#f2f4f8}footer{margin-top:20px;color:#8a93a5;font-size:12px}</style></head><body>',
          '<h1>', htmltools::htmlEscape(title), '</h1>', if (nzchar(subtitle %|g|% "")) paste0('<p>', htmltools::htmlEscape(subtitle), '</p>') else "",
          '<img alt="', htmltools::htmlEscape(title), '" src="data:image/png;base64,', openssl::base64_encode(png), '">', tbl,
-         '<footer>Atera Operations Hub - ', format(Sys.time(), "%Y-%m-%d %H:%M:%S"), '</footer></body></html>')
+         '</body></html>')   # no "Atera Operations Hub - <date>" line (owner, 14 Dec 2026): only the chosen footer
 }
 
 diagram_pdf <- function(img) {
@@ -192,12 +193,12 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
       if (need_png) {
         pending(job)
         status("bos-ds-busy", "Taking the picture of the whole diagram...")
-        session$sendCustomMessage("bos-capture", list(target = target, kind = kind, input = session$ns("captured"), nonce = job$nonce, bg = sp$bg %|g|% "#ffffff"))
+        session$sendCustomMessage("bos-capture", list(target = target, kind = kind, input = session$ns("captured"), nonce = job$nonce, bg = sp$bg %|g|% "#ffffff", paletted = isTRUE(sp$paletted)))
       } else finish(job, NULL)
     }
 
-    finish <- function(job, png) {
-      b <- tryCatch(std_build_files(job$spec, job$formats, png, job$page), error = function(e) e)
+    finish <- function(job, png, brand = NULL) {
+      b <- tryCatch(std_build_files(job$spec, job$formats, png, job$page, brand = brand), error = function(e) e)
       if (inherits(b, "error")) return(status("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
       where <- diagram_placement(tab_id, job$spec$title, path = job$spec$folders %||% character(0))
       r <- std_deliver(session, b$files, where, job$action, drive_kind = "hub", also = also)
@@ -215,7 +216,11 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
       pending(NULL)
       if (!is.null(m$error)) return(status("bos-ds-err", paste("The picture could not be taken:", m$error)))
       status("bos-ds-busy", if (job$action == "drive") "Uploading to Google Drive..." else "Preparing the files...")
-      finish(job, diagram_png_raw(m$png))
+      br <- m$brand %||% list()
+      brand <- if (length(br)) list(logo = isTRUE(br$logo), name = isTRUE(br$name), pages = !identical(br$pages, FALSE), bg = "#FFFFFF", fg = "#555E6B",
+                                     nameText = br$nameText %|g|% "Jose-F. Zubizarreta",
+                                     footer = if (nzchar(m$footer %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", m$footer)) else NULL) else NULL
+      finish(job, diagram_png_raw(m$png), brand)
     })
     output$dl <- downloadHandler(
       filename = function() basename(zip_file() %|g|% "diagram.zip"),

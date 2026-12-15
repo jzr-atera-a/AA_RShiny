@@ -51,7 +51,7 @@ generate_sixsigma_ui <- function(id) {
                                  class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("copy_to_bulk"), "Copy to Bulk Import", icon = icon("arrow-right"),
                                  class = "btn-info btn-lg", style = "width: 100%;")),
-          column(3, actionButton(ns("parse_and_upload"), "Parse & Upload Direct", icon = icon("cloud-upload-alt"),
+          column(3, actionButton(ns("parse_and_upload"), "Parse & Preview, then Upload", icon = icon("cloud-upload-alt"),
                                  class = "btn-success btn-lg", style = "width: 100%;")),
           column(3, text_save_ui(ns("save_text"), "Save text"))
         )
@@ -229,7 +229,7 @@ generate_sixsigma_server <- function(id, api_manager) {
           progress_callback = function(msg) { progress_msg(msg) }
         )
         elapsed <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
-        was_truncated <- identical(attr(response_text, "claude_stop_reason"), "max_tokens")
+        was_truncated <- claude_incomplete(response_text)
 
         diagram_text <- overwrite_sixsigma_header(
           response_text, diagram_type, diagram_group, cdt$category, cdt$domain, cdt$topic,
@@ -249,6 +249,7 @@ generate_sixsigma_server <- function(id, api_manager) {
         cat("--------------------------------------------------------\n")
 
         updateTextAreaInput(session, "diagram_text_edit", value = diagram_text)
+        gen_track_set(session, api_manager, response_text, prompt, diagram_text, get_text = function() isolate(input$diagram_text_edit), set_text = function(t) updateTextAreaInput(session, "diagram_text_edit", value = t))
         shinyjs::hide("loading_spinner")
 
         run_parse_preview(diagram_text, quiet = TRUE)
@@ -292,7 +293,7 @@ generate_sixsigma_server <- function(id, api_manager) {
       }
     })
 
-    observeEvent(input$parse_and_upload, {
+    bq_gate_observe(input, output, session, "parse_and_upload", source = function() input$diagram_text_edit, suite = "sixsigma", cut_text = function() gen_cut_text(session), handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
 
       current_text <- input$diagram_text_edit

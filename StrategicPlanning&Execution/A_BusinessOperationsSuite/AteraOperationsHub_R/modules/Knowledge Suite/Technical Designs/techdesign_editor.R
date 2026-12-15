@@ -26,17 +26,21 @@ techdesign_editor_ui <- function(id) {
           div(class = "alert alert-info",
               "Load a design, edit it in the tables (double-click a cell), and watch the diagram redraw live. Use 'Modify with The Editing Tool' for bigger changes. ",
               "Save as a NEW VERSION of the same design or as a separate COPY."),
+          td_picker_ui(ns, "src", "Load a design:"),
           fluidRow(
-            column(5, selectInput(ns("source"), "Load a design:", choices = c("Loading..." = ""))),
-            column(2, br(), actionButton(ns("load"), "Load", icon = icon("folder-open"), class = "btn-primary", style = "width:100%;")),
-            column(3, selectInput(ns("blank_group"), "Or start blank in:", choices = setNames(TD_GROUPS, unlist(TD_GROUP_LABELS[TD_GROUPS])))),
-            column(2, br(), actionButton(ns("blank"), "New blank", icon = icon("file"), class = "btn-default", style = "width:100%;"))
+            column(4, br(), actionButton(ns("load"), "Load", icon = icon("folder-open"), class = "btn-primary", style = "width:100%;")),
+            column(5, selectInput(ns("blank_group"), "Or start blank in:", choices = setNames(TD_GROUPS, unlist(TD_GROUP_LABELS[TD_GROUPS])))),
+            column(3, br(), actionButton(ns("blank"), "New blank", icon = icon("file"), class = "btn-default", style = "width:100%;"))
           ),
           htmlOutput(ns("status"))
       )
     ),
     fluidRow(
       box(title = "Metadata", status = "info", solidHeader = TRUE, width = 12, collapsible = TRUE,
+          fluidRow(
+            column(6, textInput(ns("m_genre"), "Genre:", placeholder = "e.g., Healthcare AI")),
+            column(6, textInput(ns("m_topic"), "Topic:", placeholder = "e.g., Maternal mental health"))
+          ),
           fluidRow(
             column(4, textInput(ns("m_title"), "Title:")),
             column(4, textInput(ns("m_variant"), "Variant:")),
@@ -91,19 +95,15 @@ techdesign_editor_server <- function(id, api_manager) {
                          ver_components = 0, ver_connections = 0, ver_steps = 0, ver_tradeoffs = 0, ver_references = 0)
     set_status <- function(cls, msg) output$status <- renderUI(tags$div(class = cls, msg))
 
-    # ---------- source list ----------
-    observe({
-      api_manager$state_trigger_techdesign()
-      ch <- td_design_choices(api_manager)
-      if (length(ch) == 0) ch <- c("(no designs available)" = "")
-      cur <- isolate(input$source)
-      updateSelectInput(session, "source", choices = ch, selected = if (!is.null(cur) && cur %in% ch) cur else ch[1])
-    })
+    # ---------- source: Group > Genre > Topic > Title (or a starter design) ----------
+    src_key <- td_picker_server(input, session, api_manager, "src")
 
     # ---------- state load / snapshot ----------
     set_state <- function(d, edit_id = NULL) {
       rv$group <- d$meta$design_group; rv$kind <- d$meta$diagram_kind; rv$edit_id <- edit_id; rv$loaded <- TRUE
       for (k in keys) { rv[[k]] <- as.data.frame(d[[k]], stringsAsFactors = FALSE); rv[[paste0("ver_", k)]] <- rv[[paste0("ver_", k)]] + 1 }
+      updateTextInput(session, "m_genre", value = td_na(d$meta$genre))
+      updateTextInput(session, "m_topic", value = td_na(d$meta$topic))
       updateTextInput(session, "m_title", value = d$meta$title)
       updateTextInput(session, "m_variant", value = d$meta$variant)
       updateSelectInput(session, "m_complexity", selected = if (d$meta$complexity %in% c("Low", "Medium", "High")) d$meta$complexity else "Medium")
@@ -116,6 +116,7 @@ techdesign_editor_server <- function(id, api_manager) {
 
     snapshot_text <- function() {
       meta <- list(design_id = "", design_group = rv$group, design_type = td_slug(input$m_type %||% "custom"),
+                   genre = trimws(input$m_genre %||% ""), topic = trimws(input$m_topic %||% ""),
                    title = input$m_title %||% "", variant = input$m_variant %||% "", summary = input$m_summary %||% "",
                    when_to_use = input$m_when %||% "", when_not_to_use = input$m_when_not %||% "",
                    complexity = input$m_complexity %||% "Medium", tags = input$m_tags %||% "", diagram_kind = rv$kind)
@@ -133,7 +134,7 @@ techdesign_editor_server <- function(id, api_manager) {
     current_d <- debounce(current, 700)
 
     observeEvent(input$load, {
-      key <- input$source %||% ""
+      key <- src_key()
       d <- td_load_design(api_manager, key)
       if (is.null(d)) { showNotification("Could not load that design.", type = "error"); return() }
       eid <- if (startsWith(key, "db:")) sub("^db:", "", key) else NULL

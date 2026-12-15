@@ -13,9 +13,9 @@ bm_canvas_generate_ui <- function(id) {
           p("Provide your business details and let Claude generate a comprehensive Business Model Canvas ",
             "based on Alexander Osterwalder's framework."),
           fluidRow(
-            column(3, textInput(ns("business_area"), "Business Area (max 32 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
-            column(3, textInput(ns("project"), "Project (max 32 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
-            column(3, textInput(ns("business_focus"), "Business Focus (max 32 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
+            column(3, textInput(ns("business_area"), "Business Area (max 80 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
+            column(3, textInput(ns("project"), "Project (max 80 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
+            column(3, textInput(ns("business_focus"), "Business Focus (max 80 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
             column(3, br(), actionButton(ns("generate_bm_canvas"), "Generate with Claude", class = "btn btn-warning btn-lg", icon = icon("magic"), width = "100%"))
           ),
           fluidRow(column(12, textAreaInput(ns("business_description"), "Business Idea Description:", height = "150px", width = "100%",
@@ -134,9 +134,9 @@ bm_canvas_generate_server <- function(id, api_manager) {
         }
 
         result <- c(
-          list(business_area = substr(trimws(input$business_area), 1, 32),
-               project = substr(trimws(input$project), 1, 32),
-               business_focus = substr(trimws(input$business_focus), 1, 32)),
+          list(business_area = substr(trimws(input$business_area), 1, 80),
+               project = substr(trimws(input$project), 1, 80),
+               business_focus = substr(trimws(input$business_focus), 1, 80)),
           lapply(values_list, trimws)
         )
         parsed_canvas(result)

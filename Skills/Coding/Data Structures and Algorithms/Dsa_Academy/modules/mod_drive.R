@@ -6,7 +6,7 @@ drive_ui <- function(id) {
   tagList(
     topic_hero("☁️", "Google Drive",
       "Every diagram in the app has a ⤓ Save button. Exports land here in a predictable folder hierarchy, with a manifest that other Shiny apps can read.",
-      c("Service account or Google sign-in", "Shared drives", "Hierarchical folders created automatically", "manifest.csv / manifest.json", "Folder sync alternative")),
+      c("Service account or Google sign-in (gd_cred.txt)", "Shared drives", "Hierarchical folders created automatically", "manifest.csv / manifest.json", "Folder sync alternative")),
     uiOutput(ns("status")),
     fluidRow(
       box(title = "1 · Default destination and formats", status = "primary", solidHeader = TRUE, width = 6,
@@ -29,16 +29,19 @@ drive_ui <- function(id) {
     fluidRow(
       box(title = "3 · Google Drive API", status = "primary", solidHeader = TRUE, width = 7,
         radioButtons(ns("auth"), "Authenticate with", inline = TRUE,
-          c("Service account key (recommended for sharing with other apps)" = "service", "My Google account (OAuth sign-in)" = "oauth")),
+          c("Service account key (recommended for sharing with other apps)" = "service", "My Google account (gd_cred.txt sign-in)" = "oauth")),
         conditionalPanel(sprintf("input['%s'] == 'service'", ns("auth")),
-          fileInput(ns("key_upload"), "Upload the service-account JSON key", accept = ".json"),
-          textInput(ns("key_path"), "…or path to the key file", "", width = "100%"),
-          uiOutput(ns("sa_email"))),
+          textInput(ns("key_path"), "Key file name in the keys folder (or a full path) — empty = the BigQuery key", "", width = "100%"),
+          fileInput(ns("key_upload"), "…or pick a key for this session only (not stored)", accept = ".json"),
+          uiOutput(ns("sa_email")),
+          hint("Keys are read from the keys folder and never copied into the app's data folder.")),
         conditionalPanel(sprintf("input['%s'] == 'oauth'", ns("auth")),
-          textInput(ns("oauth_email"), "Google account email (optional, picks a cached token)", ""),
-          fileInput(ns("client_upload"), "Optional: your own OAuth client JSON (Desktop app type)", accept = ".json"),
-          textInput(ns("client_path"), "…or path to the OAuth client file", "", width = "100%"),
-          hint("Sign-in opens a browser window on the machine running R, so start the app from an interactive R session (RStudio or the R console). The token is cached in <code>data/.gargle/</code>.")),
+          uiOutput(ns("gd_status")),
+          tags$div(class = "stepper-btns",
+            actionButton(ns("gd_signin"), "Sign in with Google", class = "btn btn-dsa"),
+            actionButton(ns("gd_template"), "Create gd_cred.txt template", class = "btn btn-dsa-outline"),
+            actionButton(ns("gd_reread"), "Read gd_cred.txt again", class = "btn btn-dsa-outline")),
+          uiOutput(ns("gd_flow"))),
         tags$hr(),
         fluidRow(
           column(6, textInput(ns("root_id"), "Root folder ID (preferred)", "", placeholder = "e.g. 1AbC…xyz from the folder URL")),
@@ -54,13 +57,14 @@ drive_ui <- function(id) {
         tags$div(class = "code-title", "Service account (works unattended; best for several apps)"),
         tags$ol(class = "fu-list",
           tags$li("In Google Cloud Console create a project and enable the Google Drive API."),
-          tags$li("IAM & Admin › Service accounts › create one, then Keys › Add key › JSON. Upload that file above."),
+          tags$li(HTML("IAM & Admin › Service accounts › create one, then Keys › Add key › JSON. Put it in the keys folder (<code>C:/111_SecA/_q_api</code>) and type its file name above.")),
           tags$li(HTML("Service accounts have <b>no storage quota of their own</b>: put the root folder in a <b>shared drive</b> and add the service-account email as a Content manager, then enter the folder ID and the shared drive ID.")),
           tags$li("Give your other Shiny apps the same key (read access) to read the files.")),
         tags$div(class = "code-title", "Your Google account"),
         tags$ol(class = "fu-list",
-          tags$li("Choose OAuth, press Connect & test, and approve access in the browser window."),
-          tags$li("For heavier use, create your own OAuth client (Desktop app) in Cloud Console and upload its JSON — the shared default client is rate-limited.")),
+          tags$li(HTML("Cloud Console › APIs & Services › Credentials › Create OAuth client ID of type <b>TVs and Limited Input devices</b>; enable the Google Drive API.")),
+          tags$li(HTML("Press <b>Create gd_cred.txt template</b>, put <code>client_id</code> and <code>client_secret</code> in the file in the keys folder, then <b>Read gd_cred.txt again</b>.")),
+          tags$li(HTML("Press <b>Sign in with Google</b>, open the link on any device and type the code. The app writes the refresh token into <code>gd_cred.txt</code> (scope <code>drive.file</code>). The same file works in the Android app."))),
         tags$div(class = "code-title", "No API at all"),
         tags$p(class = "hint", HTML("Install <b>Google Drive for desktop</b>, choose <b>Folder</b> as the destination, and point it at a folder inside the synced drive, e.g. <code>G:/My Drive/DSA</code> on Windows or <code>~/Library/CloudStorage/GoogleDrive-you@gmail.com/My Drive/DSA</code> on macOS. Drive syncs the files for you.")))
     ),
@@ -111,7 +115,7 @@ drive_server <- function(id, progress = NULL, bus) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     rv <- reactiveValues(tick = 0, drive_msg = NULL, local_msg = NULL)
-    secrets <- file.path(DATA_DIR, "secrets")
+    rv$gd <- NULL
 
     # load current settings into the form
     isolate({
@@ -122,8 +126,7 @@ drive_server <- function(id, progress = NULL, bus) {
       updateCheckboxInput(session, "manifest", value = s$manifest == "1")
       updateTextInput(session, "app_folder", value = s$app_folder); updateTextInput(session, "template", value = s$path_template)
       updateRadioButtons(session, "auth", selected = s$drive_auth)
-      updateTextInput(session, "key_path", value = s$drive_key_path); updateTextInput(session, "oauth_email", value = s$drive_oauth_email)
-      updateTextInput(session, "client_path", value = s$drive_oauth_client)
+      updateTextInput(session, "key_path", value = s$drive_key_path)
       updateTextInput(session, "root_id", value = s$drive_root_id); updateTextInput(session, "root_name", value = s$drive_root_name)
       updateTextInput(session, "shared", value = s$drive_shared_drive); updateTextInput(session, "local_root", value = s$local_root)
     })
@@ -159,34 +162,64 @@ drive_server <- function(id, progress = NULL, bus) {
     })
     observeEvent(input$reset_tpl, updateTextInput(session, "template", value = EXPORT_TEMPLATE_DEFAULT))
 
-    # secrets uploads
-    store_secret <- function(f, name) {
-      dir.create(secrets, showWarnings = FALSE, recursive = TRUE)
-      dest <- file.path(secrets, name)
-      file.copy(f$datapath, dest, overwrite = TRUE)
-      try(Sys.chmod(dest, "600"), silent = TRUE)
-      normalizePath(dest)
-    }
+    # Drive key: a name in the keys folder, a full path, or a file picked for this session only (never copied)
     observeEvent(input$key_upload, {
       f <- input$key_upload
       j <- tryCatch(jsonlite::fromJSON(f$datapath), error = function(e) NULL)
       if (is.null(j) || !identical(j$type, "service_account")) { showNotification("That file is not a service-account key (type must be service_account).", type = "error"); return() }
-      updateTextInput(session, "key_path", value = store_secret(f, "drive-service-account.json"))
-      showNotification(sprintf("Key stored for %s. Press Save.", j$client_email), type = "message")
-    })
-    observeEvent(input$client_upload, {
-      updateTextInput(session, "client_path", value = store_secret(input$client_upload, "drive-oauth-client.json"))
+      .drv$session_key <- f$datapath; .drv$ok <- FALSE; rv$tick <- rv$tick + 1
+      showNotification(sprintf("Key for %s used for this session only; it is not stored.", j$client_email), type = "message")
     })
     output$sa_email <- renderUI({
-      p <- input$key_path %||% ""
-      if (!nzchar(p) || !file.exists(p)) return(NULL)
+      rv$tick
+      p <- tryCatch(drive_resolve_key(list(drive_key_path = trimws(input$key_path %||% ""))), error = function(e) e)
+      if (inherits(p, "error")) return(hint(paste("⚠", htmltools::htmlEscape(conditionMessage(p)))))
       j <- tryCatch(jsonlite::fromJSON(p), error = function(e) NULL)
-      if (!is.null(j$client_email)) hint(sprintf("Service account: <code>%s</code> — share your shared drive / folder with this address.", j$client_email))
+      src <- if (identical(p, .drv$session_key)) "picked for this session" else basename(p)
+      if (!is.null(j$client_email)) hint(sprintf("Key: %s · service account <code>%s</code> — share your shared drive / folder with this address.", htmltools::htmlEscape(src), j$client_email))
     })
 
+    # gd_cred.txt sign-in (device flow, same as the Android app)
+    output$gd_status <- renderUI({
+      rv$tick; st <- gd_cred_status()
+      msg <- if (!st$exists) sprintf("No <code>gd_cred.txt</code> in the keys folder (<code>%s</code>). Create the template.", htmltools::htmlEscape(bq_cred_dir()))
+             else if (!st$has_client) sprintf("<code>%s</code> found, but <code>client_id</code> / <code>client_secret</code> are empty.", htmltools::htmlEscape(st$path))
+             else if (!st$has_refresh) sprintf("<code>%s</code> ready — press <b>Sign in with Google</b>.", htmltools::htmlEscape(st$path))
+             else sprintf("✅ Signed in (refresh token in <code>%s</code>)%s.", htmltools::htmlEscape(st$path), if (nzchar(st$email)) paste0(" as ", htmltools::htmlEscape(st$email)) else "")
+      callout(msg, if (st$has_refresh) "success" else "info")
+    })
+    observeEvent(input$gd_template, {
+      r <- tryCatch(gd_cred_template(), error = function(e) e)
+      if (inherits(r, "error")) showNotification(conditionMessage(r), type = "error")
+      else showNotification(sprintf("Template ready: %s — fill client_id and client_secret.", r), type = "message", duration = 10)
+      rv$tick <- rv$tick + 1
+    })
+    observeEvent(input$gd_reread, { .drv$ok <- FALSE; rv$tick <- rv$tick + 1; showNotification("gd_cred.txt read again.", type = "message") })
+    gd_poll <- function(code, interval, until) {
+      later::later(function() isolate({          # runs outside any reactive context
+        if (is.null(rv$gd) || !identical(rv$gd$code, code)) return()
+        if (Sys.time() > until) { rv$gd <- list(code = code, msg = callout("The code expired. Press Sign in with Google again.", "warn")); return() }
+        r <- tryCatch(gd_device_poll(code), error = function(e) "error")
+        if (r == "ok") {
+          setting_set("drive_auth", "oauth"); updateRadioButtons(session, "auth", selected = "oauth"); .drv$ok <- FALSE
+          rv$gd <- list(code = code, msg = callout("✅ Signed in. The refresh token was written into gd_cred.txt. Press Connect & test.", "success"))
+          rv$tick <- rv$tick + 1
+        } else if (r %in% c("pending", "slow_down")) gd_poll(code, if (r == "slow_down") interval + 5 else interval, until)
+        else rv$gd <- list(code = code, msg = callout(switch(r, denied = "Access was denied in the browser.", expired = "The code expired. Try again.", paste("Sign-in failed:", r)), "warn"))
+      }), interval)
+    }
+    observeEvent(input$gd_signin, {
+      d <- tryCatch(gd_device_start(), error = function(e) e)
+      if (inherits(d, "error")) { rv$gd <- list(code = "", msg = callout(htmltools::htmlEscape(conditionMessage(d)), "warn")); return() }
+      url <- d$verification_url %||% d$verification_uri %||% "https://www.google.com/device"
+      rv$gd <- list(code = d$device_code, msg = callout(sprintf("Open <a href='%s' target='_blank'>%s</a> on any device and enter the code <b style='font-size:1.3em;letter-spacing:2px'>%s</b>. Waiting for approval…",
+                                                                url, url, htmltools::htmlEscape(d$user_code)), "info"))
+      gd_poll(d$device_code, as.numeric(d$interval %||% 5), Sys.time() + as.numeric(d$expires_in %||% 1800))
+    })
+    output$gd_flow <- renderUI(rv$gd$msg)
+
     save_drive <- function() {
-      setting_set("drive_auth", input$auth); setting_set("drive_key_path", input$key_path); setting_set("drive_oauth_email", input$oauth_email)
-      setting_set("drive_oauth_client", input$client_path); setting_set("drive_root_id", trimws(input$root_id))
+      setting_set("drive_auth", input$auth); setting_set("drive_key_path", trimws(input$key_path)); setting_set("drive_root_id", trimws(input$root_id))
       setting_set("drive_root_name", clean_folder(input$root_name)); setting_set("drive_shared_drive", trimws(input$shared))
       .drv$ok <- FALSE
       rv$tick <- rv$tick + 1
@@ -210,7 +243,7 @@ drive_server <- function(id, progress = NULL, bus) {
     observeEvent(input$clear_cache, { drive_cache_clear(); showNotification("Folder-ID cache cleared; folders will be looked up again.", type = "message") })
     observeEvent(input$signout, {
       if (drive_available() && is.null(.drv$mock)) try(googledrive::drive_deauth(), silent = TRUE)
-      .drv$ok <- FALSE; rv$tick <- rv$tick + 1; rv$drive_msg <- callout("Signed out.", "info")
+      .drv$session_key <- NULL; .drv$ok <- FALSE; rv$tick <- rv$tick + 1; rv$drive_msg <- callout("Signed out.", "info")
     })
 
     # local folder

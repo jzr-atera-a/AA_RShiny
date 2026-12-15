@@ -425,7 +425,36 @@ APIManager <- R6::R6Class(
     # recognise (content_block_start, server_tool_use, web_search_tool_result,
     # ping, etc.) and only accumulates text_delta pieces, so enabling the
     # web_search tool works with no change to the parsing loop itself.
+    # No length limit set by the app: at least 64,000 output tokens per part (lowered once if the model allows fewer);
+    # an answer stopped by the limit is continued automatically (up to 3 times) and joined. truncated = still unfinished.
     call_claude = function(prompt, max_tokens = NULL, progress_callback = NULL, enable_web_search = FALSE, images = NULL) {
+      user_content <- if (length(images)) c(
+          lapply(images, function(im) list(type = "image", source = list(type = "base64", media_type = im$media_type, data = im$data))),
+          list(list(type = "text", text = prompt))) else prompt
+      text <- ""; last <- NULL; continued <- 0L
+      for (round in 1:4) {
+        msgs <- list(list(role = "user", content = user_content))
+        if (nzchar(text)) {
+          continued <- continued + 1L
+          if (!is.null(progress_callback)) progress_callback(sprintf("The answer was cut off at %d characters - asking Claude to continue (part %d)...", nchar(text), continued + 1L))
+          msgs <- c(msgs, list(list(role = "assistant", content = sub("\\s+$", "", text)), list(role = "user", content = claude_continue_prompt(text))))
+        }
+        tok <- max(max_tokens %||% 0, self$claude_max_tokens %||% 0, self$claude_answer_tokens %||% 64000L)
+        res <- tryCatch(self$call_claude_once(prompt, tok, progress_callback, if (nzchar(text)) FALSE else enable_web_search, images, messages = msgs), error = function(e) e)
+        if (inherits(res, "error") && grepl("max_tokens", conditionMessage(res)) && tok > 16000) {
+          self$claude_answer_tokens <- tok %/% 2L
+          res <- self$call_claude_once(prompt, self$claude_answer_tokens, progress_callback, if (nzchar(text)) FALSE else enable_web_search, images, messages = msgs)
+        } else if (inherits(res, "error")) stop(res)
+        text <- if (nzchar(text)) claude_join_continuation(text, res$text) else res$text
+        last <- res
+        if (!identical(res$stop_reason, "max_tokens")) break
+      }
+      list(text = text, stop_reason = last$stop_reason, truncated = identical(last$stop_reason, "max_tokens"), continued = continued)
+    },
+
+    claude_answer_tokens = NULL,
+
+    call_claude_once = function(prompt, max_tokens = NULL, progress_callback = NULL, enable_web_search = FALSE, images = NULL, messages = NULL) {
       if (!self$claude_authenticated) stop("Not authenticated to Claude API. Please save credentials first.")
       if (is.null(self$claude_api_key) || nchar(self$claude_api_key) == 0) stop("Claude API key is empty. Please configure credentials.")
 
@@ -442,7 +471,7 @@ APIManager <- R6::R6Class(
 
       body_list <- list(
         model = self$claude_model, max_tokens = tokens, stream = TRUE,
-        messages = list(list(role = "user", content = if (length(images)) c(
+        messages = if (!is.null(messages)) messages else list(list(role = "user", content = if (length(images)) c(
           lapply(images, function(im) list(type = "image", source = list(type = "base64",
                                            media_type = im$media_type, data = im$data))),
           list(list(type = "text", text = prompt))) else prompt))

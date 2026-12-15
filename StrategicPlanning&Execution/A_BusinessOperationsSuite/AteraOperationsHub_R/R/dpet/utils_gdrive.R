@@ -118,6 +118,13 @@ gdrive_folder <- function(key_path, parent, name) {
                         body = charToRaw(meta), body_type = "application/json; charset=UTF-8")
     id <- r$id
     cat(sprintf("[Drive] created folder '%s'\n", name))
+    # never two folders of one name (14 Dec 2026): an older one made meanwhile wins, the new empty one is removed
+    old <- tryCatch(gdrive_find_child(key_path, parent, name, folder = TRUE), error = function(e) NULL)
+    if (!is.null(old) && !identical(old$id, id)) {
+      tryCatch(gdrive_request(key_path, "DELETE", paste0(gdrive_base(), "/drive/v3/files/", id), query = list(supportsAllDrives = "true")), error = function(e) NULL)
+      cat(sprintf("[Drive] folder '%s' already existed - the new duplicate was removed\n", name))
+      id <- old$id
+    }
   }
   assign(ck, id, envir = .gdrive_cache)
   id
@@ -136,10 +143,15 @@ gdrive_clear_cache <- function() {
 }
 
 # Creates or updates one file in a folder. Returns list(id, name, link, action).
-gdrive_save_file <- function(key_path, parent, filename, path, mime) {
+# overwrite = FALSE: a file of the same name is kept and the new one is "name (1).ext"
+gdrive_save_file <- function(key_path, parent, filename, path, mime, overwrite = TRUE) {
   filename <- gdrive_safe_name(filename)
   bytes <- readBin(path, "raw", file.info(path)$size)
   hit <- gdrive_find_child(key_path, parent, filename, folder = FALSE)
+  if (!is.null(hit) && !isTRUE(overwrite)) {
+    filename <- gd_free_name(filename, function(n) !is.null(gdrive_find_child(key_path, parent, n, folder = FALSE)))
+    hit <- NULL
+  }
   if (!is.null(hit)) {
     r <- gdrive_request(key_path, "PATCH", paste0(gdrive_base(), "/upload/drive/v3/files/", hit$id),
                         query = list(uploadType = "media", fields = "id,name,webViewLink", supportsAllDrives = "true"),

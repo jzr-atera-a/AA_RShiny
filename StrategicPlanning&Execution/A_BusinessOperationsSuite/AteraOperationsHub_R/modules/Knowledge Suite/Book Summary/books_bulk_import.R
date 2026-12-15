@@ -40,7 +40,7 @@ books_bulk_import_ui <- function(id) {
         fluidRow(
           column(4, actionButton(ns("parse"), "Parse Summary", class = "btn-info btn-lg",
                                  icon = icon("cogs"), width = "100%")),
-          column(4, actionButton(ns("upload"), "Upload to BigQuery", class = "btn-success btn-lg",
+          column(4, actionButton(ns("upload"), "Preview & Upload to BigQuery", class = "btn-success btn-lg",
                                  icon = icon("cloud-upload-alt"), width = "100%")),
           column(4, actionButton(ns("clear"), "Clear All", class = "btn-danger",
                                  icon = icon("trash"), width = "100%"))
@@ -134,7 +134,7 @@ books_bulk_import_server <- function(id, api_manager) {
     })
 
     # Upload to BigQuery
-    observeEvent(input$upload, {
+    bq_gate_observe(input, output, session, "upload", source = function() input$summary_text, suite = "books", cut_text = NULL, handler = function() {
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")

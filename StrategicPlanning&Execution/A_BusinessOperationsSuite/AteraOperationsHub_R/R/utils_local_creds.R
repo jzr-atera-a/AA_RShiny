@@ -164,3 +164,67 @@ keys_status_wire <- function(id, api) moduleServer(id, function(input, output, s
             if (!cl) "no key: API Settings" else if (isTRUE(t)) "ready (tested)" else if (is.na(t %||% NA)) "key loaded, not tested yet" else "test failed"))
   })
 })
+
+# ------------------------------------------------------------------ gd_cred.txt (Google Drive, free Google account)
+# <keys folder>/gd_cred.txt - one value per line, name=value (or name: value); # comments ignored. Also accepts the
+# OAuth client JSON downloaded from Google Cloud ({"installed": {"client_id": ..., "client_secret": ...}}).
+#   client_id=1234-abc.apps.googleusercontent.com
+#   client_secret=GOCSPX-...
+#   refresh_token=1//0...        (filled by "Sign in with Google"; may be left empty at first)
+# Same file and format as the phone app (Internal storage > SecA/_q_api/gd_cred.txt).
+GD_CRED_FILE <- "gd_cred.txt"
+GD_CRED_KEYS <- c("client_id", "client_secret", "refresh_token", "account_email", "root_folder", "app_folder")
+GD_CRED_TEMPLATE <- c(
+  "# Google Drive sign-in for Atera Operations Hub (personal / free Google account).",
+  "# One value per line: name=value. No quotes needed. Lines starting with # are ignored.",
+  "# client_id and client_secret: Google Cloud > APIs & Services > Credentials > OAuth client ID",
+  "#   of type \"TVs and Limited Input devices\".",
+  "# refresh_token: leave empty - the app fills it after \"Sign in with Google\" (or paste one made elsewhere).",
+  "client_id=", "client_secret=", "refresh_token=",
+  "# Optional: account_email=you@gmail.com   root_folder=<folder id or link>   app_folder=AteraOperationsHub")
+
+gd_cred_path <- function(dir = cred_dir()) if (nzchar(dir %||% "")) file.path(dir, GD_CRED_FILE) else ""
+
+gd_cred_parse <- function(lines) {
+  out <- list()
+  txt <- trimws(sub("^﻿", "", paste(lines, collapse = "\n")))
+  if (startsWith(txt, "{")) {
+    j <- tryCatch(jsonlite::fromJSON(txt, simplifyVector = TRUE), error = function(e) NULL)
+    if (is.list(j)) {
+      m <- if (is.list(j$installed)) j$installed else if (is.list(j$web)) j$web else j
+      for (k in GD_CRED_KEYS) { v <- trimws(as.character(m[[k]] %||% j[[k]] %||% "")); if (length(v) == 1 && nzchar(v)) out[[k]] <- v }
+      return(out)
+    }
+  }
+  for (l in trimws(strsplit(txt, "\r?\n")[[1]])) {
+    if (!nzchar(l) || startsWith(l, "#")) next
+    m <- regmatches(l, regexec("^([A-Za-z_ ]+?)\\s*[=:]\\s*(.*)$", l))[[1]]
+    if (length(m) < 3) next
+    k <- gsub(" ", "_", tolower(trimws(m[2]))); v <- trimws(m[3])
+    if (nchar(v) >= 2 && ((startsWith(v, "\"") && endsWith(v, "\"")) || (startsWith(v, "'") && endsWith(v, "'")))) v <- trimws(substr(v, 2, nchar(v) - 1))
+    if (k %in% GD_CRED_KEYS && nzchar(v)) out[[k]] <- v
+  }
+  out
+}
+
+gd_cred_read <- function(dir = cred_dir()) {
+  p <- gd_cred_path(dir)
+  if (!nzchar(p) || !file.exists(p)) return(NULL)
+  tryCatch(gd_cred_parse(readLines(p, warn = FALSE, encoding = "UTF-8")), error = function(e) { cat("[Keys]", p, "could not be read:", conditionMessage(e), "\n"); NULL })
+}
+
+# Updates (or adds) values in gd_cred.txt, keeping the person's own lines and comments.
+gd_cred_write <- function(values, dir = cred_dir()) {
+  p <- gd_cred_path(dir)
+  if (!nzchar(p)) stop("No keys folder: set it in API Settings > Keys Folder.")
+  lines <- if (file.exists(p)) readLines(p, warn = FALSE, encoding = "UTF-8") else GD_CRED_TEMPLATE
+  if (length(lines) && startsWith(trimws(lines[1]), "{")) { values <- utils::modifyList(gd_cred_parse(lines), values); lines <- GD_CRED_TEMPLATE }
+  for (k in names(values)) {
+    v <- as.character(values[[k]] %||% ""); if (!nzchar(v) && k != "refresh_token") next
+    i <- grep(sprintf("^\\s*%s\\s*[=:]", k), lines, ignore.case = TRUE)
+    if (length(i)) lines[i[1]] <- paste0(k, "=", v) else lines <- c(lines, paste0(k, "=", v))
+  }
+  writeLines(lines, p, useBytes = TRUE)
+  cat("[Keys] Google Drive sign-in written to", p, "\n")
+  invisible(p)
+}

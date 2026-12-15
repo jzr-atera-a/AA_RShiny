@@ -168,7 +168,7 @@ component_import_ui <- function(id, cfg) {
           textAreaInput(ns("diagram_text"), NULL, height = "450px", placeholder = cfg$placeholder),
           fluidRow(
             column(4, actionButton(ns("parse"), "Parse Components", class = "btn-info btn-lg", icon = icon("cogs"), width = "100%")),
-            column(4, actionButton(ns("upload"), "Upload to BigQuery", class = "btn-success btn-lg", icon = icon("cloud-upload-alt"), width = "100%")),
+            column(4, actionButton(ns("upload"), "Preview & Upload to BigQuery", class = "btn-success btn-lg", icon = icon("cloud-upload-alt"), width = "100%")),
             column(4, actionButton(ns("clear"), "Clear All", class = "btn-danger", icon = icon("trash"), width = "100%"))
           ),
           br(),
@@ -219,7 +219,7 @@ component_import_server <- function(id, api_manager, cfg) {
       })
     })
 
-    observeEvent(input$upload, {
+    bq_gate_observe(input, output, session, "upload", source = function() input$diagram_text, suite = "diagram", cut_text = NULL, handler = function() {
       if (!bq_required(api_manager)) return()
       df <- parsed_data()
       if (is.null(df) || nrow(df) == 0) { showNotification("Nothing parsed yet - click Parse Components first.", type = "warning"); return() }

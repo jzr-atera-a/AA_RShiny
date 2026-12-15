@@ -69,7 +69,7 @@ add_single_event_server <- function(id, api_manager) {
 
     cat_sub <- setup_events_category_cascade(input, output, session, api_manager)
 
-    observeEvent(input$submit, {
+    bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("event_name", "organiser", "city", "country", "event_date", "event_time", "venue_name", "address", "description", "ticket_url", "price_range", "source_url", "extra_info"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")
         return()

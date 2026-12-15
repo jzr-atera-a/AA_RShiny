@@ -10,12 +10,17 @@
 # clicking "Load Data" now renders each step's actual generated content,
 # using the exact same query/render pattern as the other two view tabs.
 
+DE_GROUPS <- c("Who is your customer?", "What can you do for your customer?", "How does your customer acquire your product?",
+               "How do you make money off your product?", "How do you design & build your product?", "How do you scale your business?")
+DE_STEP_GROUP <- c(1, 1, 1, 1, 1, 2, 2, 2, 1, 2, 2, 3, 3, 6, 4, 4, 4, 3, 4, 5, 5, 5, 5, 6)
+
 de_roadmap_view_ui <- function(id) {
   ns <- NS(id)
 
+  # the six questions of Disciplined Entrepreneurship (B. Aulet) and the group of each step, as in the book's roadmap
   step_box <- function(step_num) {
-    cat_class <- paste0("roadmap-cat", ROADMAP_STEP_CATEGORY[step_num])
-    div(class = paste("de-roadmap-box", cat_class),
+    g <- DE_STEP_GROUP[step_num]
+    div(class = paste0("de-roadmap-box x-cat rm-g", g), `data-cat` = g - 1, `data-step` = step_num,
         div(class = "de-roadmap-number", as.character(step_num)),
         div(class = "de-roadmap-title", ROADMAP_STEP_TITLES[step_num]),
         htmlOutput(ns(paste0("step", sprintf("%02d", step_num), "_content"))))
@@ -35,24 +40,24 @@ de_roadmap_view_ui <- function(id) {
     ),
     fluidRow(
       column(12,
-             tags$div(id = ns("canvas_area"),
-             h2("Disciplined Entrepreneurship Roadmap", style = "text-align: center; color: white; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);"),
-             div(class = "de-roadmap-container",
-                 div(class = "de-roadmap-grid", lapply(1:4, step_box)),
-                 div(class = "de-roadmap-grid", lapply(5:8, step_box)),
-                 div(class = "de-roadmap-grid", lapply(9:12, step_box)),
-                 div(class = "de-roadmap-grid", lapply(13:16, step_box)),
-                 div(class = "de-roadmap-grid", lapply(17:20, step_box)),
-                 div(class = "de-roadmap-grid", lapply(21:24, step_box)),
-                 div(class = "roadmap-legend",
-                     div(class = "roadmap-legend-item", div(class = "roadmap-legend-line legend-line1"), span("WHO IS YOUR CUSTOMER?")),
-                     div(class = "roadmap-legend-item", div(class = "roadmap-legend-line legend-line2"), span("WHAT CAN YOU DO FOR YOUR CUSTOMER?")),
-                     div(class = "roadmap-legend-item", div(class = "roadmap-legend-line legend-line3"), span("HOW DOES YOUR CUSTOMER ACQUIRE YOUR PRODUCT?")),
-                     div(class = "roadmap-legend-item", div(class = "roadmap-legend-line legend-line4"), span("HOW DO YOU MAKE MONEY OFF YOUR PRODUCT?")),
-                     div(class = "roadmap-legend-item", div(class = "roadmap-legend-line legend-line5"), span("HOW DO YOU DESIGN & BUILD YOUR PRODUCT? / HOW DO YOU SCALE YOUR BUSINESS?"))
-                 ))
+             tags$div(class = "canvas-tilt", icon("rotate"), " Tip: turn the phone or tablet sideways (landscape) to see the whole roadmap; upright, scroll sideways."),
+             tags$div(id = ns("canvas_area"), class = "canvas-sheet",
+             h2("Disciplined Entrepreneurship Roadmap - 24 Steps", style = "text-align: center; color: white; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);"),
+             div(class = "de-roadmap-container rm-sheet",
+                 div(class = "rm-legend", lapply(seq_along(DE_GROUPS), function(g)
+                   div(class = "rm-legend-item", span(class = paste0("rm-dot x-cat rm-g", g), `data-cat` = g - 1), DE_GROUPS[g]))),
+                 # the snake: 1-6 left to right, 12-7, 13-18, 24-19 (read right to left)
+                 lapply(1:4, function(r) {
+                   steps <- list(1:6, 12:7, 13:18, 24:19)[[r]]
+                   arrow <- if (r %% 2 == 1) "\u2192" else "\u2190"
+                   tagList(
+                     div(class = "rm-row", lapply(seq_along(steps), function(k) tagList(step_box(steps[k]), if (k < 6) span(class = "rm-arrow", arrow)))),
+                     if (r < 4) div(class = paste("rm-down", if (r %% 2 == 1) "right" else "left"), span(class = "rm-arrow", "\u2193")))
+                 }),
+                 tags$svg(class = "rm-loops", xmlns = "http://www.w3.org/2000/svg")),
+             tags$script(HTML(sprintf("setTimeout(function(){ if (window.bosRoadmapLoops) bosRoadmapLoops('%s'); }, 300);", ns("canvas_area"))))
       ),
-             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv")))
+             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
   )
 }
@@ -99,12 +104,13 @@ de_roadmap_view_server <- function(id, api_manager) {
     diagram_save_server("save_canvas", "de_roadmap_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
       cols <- if (is.null(r)) character(0) else names(r)[grepl("^step_", names(r))]
-      list(title = if (is.null(r)) "DE Roadmap (template)" else paste("DE Roadmap", t), subtitle = t, folders = if (nzchar(t %||% "")) t, bg = "#006b66",
+      list(title = if (is.null(r)) "DE Roadmap (template)" else paste("DE Roadmap", t), subtitle = t, folders = if (is.null(r)) character(0) else attr(r, "parts"),   # Business Area / Project / Business Focus: three folder levels
+           bg = "#006b66", one_page = TRUE, paletted = TRUE,
            data = data.frame(step = 1:24, title = ROADMAP_STEP_TITLES[1:24],
                              content = vapply(1:24, function(n) if (n <= length(cols)) diagram_plain(as.character(r[[cols[n]]][1])) else "", ""), stringsAsFactors = FALSE))
     })
 
-    setup_canvas_selection_cascade(input, output, session, api_manager)
+    setup_canvas_selection_cascade(input, output, session, api_manager, kind = "roadmap")
 
     observeEvent(input$load_btn, {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate first (API Settings > BigQuery Config)", type = "error"); return() }
@@ -128,7 +134,7 @@ de_roadmap_view_server <- function(id, api_manager) {
               )
             })
           }
-          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); loaded(r)
+          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); attr(r, "parts") <- c(input$business_area, input$project, input$business_focus); loaded(r)
           showNotification("✓ Roadmap loaded successfully!", type = "message")
         } else {
           showNotification("No roadmap found for this selection.", type = "warning")

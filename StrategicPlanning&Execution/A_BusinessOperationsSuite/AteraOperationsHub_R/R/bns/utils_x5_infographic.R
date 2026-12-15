@@ -168,7 +168,7 @@ parse_infographic_text <- function(text) {
   d$meta$palette <- if (all(nzchar(unlist(pal)))) pal else list()
   if (identical(d$meta$theme, "custom") && length(d$meta$palette) == 0) { d$meta$theme <- "sky"; warn <- c(warn, "Custom theme needs four valid hex colours; the Sky theme is used instead.") }
   st <- Filter(is.list, m$slide_titles %||% list()); d$meta$slide_titles <- unname(lapply(st[seq_len(min(8, length(st)))], function(z) list(title = ig_str(z$title, 70), kicker = ig_str(z$kicker, 40), subtitle = ig_str(z$subtitle, 160))))
-  d$meta$facts <- substr(tdm_chr(m$facts), 1, 8000); d$meta$requirements <- substr(tdm_chr(m$requirements), 1, 4000)
+  d$meta$facts <- tdm_chr(m$facts); d$meta$requirements <- tdm_chr(m$requirements)   # stored in full (no length limit)
   if (!nzchar(d$meta$title)) stop("The spec has no title.")
   src <- tdm_list_to_df(j$sources, c("id", "title", "publisher", "url", "in_search_results", "reachable"))
   src$id <- trimws(src$id); src <- src[nzchar(src$id) & !duplicated(src$id), , drop = FALSE]; src$url[!grepl("^https?://", src$url)] <- ""
@@ -367,7 +367,7 @@ ig_run_pipeline <- function(api, topic, n_sections = 8, allowed = IG_ALL_TYPES, 
   d$meta$title <- ig_str(pj$title, 90); d$meta$subtitle <- ig_str(pj$subtitle, 260); d$meta$kicker <- ig_str(pj$kicker, 40)
   d$meta$hero_icons <- as.list(unlist(pj$hero_icons)); d$meta$topic <- topic; d$meta$format <- format; d$meta$slides <- slides
   d$meta$layout <- layout; d$meta$panels <- panels; d$meta$cover <- cover; d$meta$text_size <- if (text_size %in% c("small", "large")) text_size else "normal"
-  d$meta$facts <- substr(as.character(facts %||% ""), 1, 8000); d$meta$requirements <- substr(as.character(requirements %||% ""), 1, 4000)
+  d$meta$facts <- as.character(facts %||% ""); d$meta$requirements <- as.character(requirements %||% "")   # stored in full (no length limit)
   st <- Filter(is.list, pj$slides %||% list()); d$meta$slide_titles <- unname(lapply(st[seq_len(min(8, length(st)))], function(z) list(title = ig_str(z$title, 70), kicker = ig_str(z$kicker, 40), subtitle = ig_str(z$subtitle, 160))))
   pal <- palette %||% list()
   if (length(pal) == 4 && all(nzchar(vapply(pal, ig_hex, ""))) ) { d$meta$palette <- lapply(pal, ig_hex); theme <- "custom" }

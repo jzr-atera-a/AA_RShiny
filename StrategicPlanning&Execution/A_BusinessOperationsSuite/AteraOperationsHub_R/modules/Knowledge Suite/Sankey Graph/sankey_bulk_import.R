@@ -46,9 +46,10 @@ sankey_bulk_import_ui <- function(id) {
 
         fluidRow(
           column(4, actionButton(ns("parse"), "Parse Rows", class = "btn-info btn-lg", icon = icon("cogs"), width = "100%")),
-          column(4, actionButton(ns("upload"), "Upload to BigQuery", class = "btn-success btn-lg", icon = icon("cloud-upload-alt"), width = "100%")),
+          column(4, actionButton(ns("upload"), "Preview & Upload to BigQuery", class = "btn-success btn-lg", icon = icon("cloud-upload-alt"), width = "100%")),
           column(4, actionButton(ns("clear"), "Clear All", class = "btn-danger", icon = icon("trash"), width = "100%"))
         ),
+        tags$div(style = "margin-top:8px", actionButton(ns("repair_links"), "Ask the Editing Tool to add the missing links", icon = icon("link"), class = "btn-warning")),
 
         br(),
         htmlOutput(ns("status")),
@@ -112,9 +113,13 @@ sankey_bulk_import_server <- function(id, api_manager) {
                        options = list(pageLength = 12, scrollX = TRUE), rownames = FALSE)
         })
 
+        chk <- check_sankey_rows(df)
         output$status <- renderUI({
-          tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),
-                   sprintf(" Parsed %d node(s) and %d link(s)!", node_count, link_count))
+          if (length(chk$errors)) tags$div(class = "status-error", tags$i(class = "fa fa-times-circle"),
+                   sprintf(" Parsed %d node(s) and %d link(s), but the Sankey has %d problem(s) - upload is blocked until they are fixed:", node_count, link_count, length(chk$errors)),
+                   tags$ul(lapply(chk$errors, tags$li)))
+          else tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),
+                   sprintf(" Parsed %d node(s) and %d link(s)!", node_count, link_count), if (length(chk$warnings)) tags$div(paste(chk$warnings, collapse = " ")))
         })
 
         showNotification(sprintf("✓ Parsed %d node(s) and %d link(s)!", node_count, link_count), type = "message")
@@ -131,7 +136,7 @@ sankey_bulk_import_server <- function(id, api_manager) {
       })
     })
 
-    observeEvent(input$upload, {
+    bq_gate_observe(input, output, session, "upload", source = function() input$sankey_text, suite = "sankey", cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       df <- parsed_data()
       if (is.null(df) || nrow(df) == 0) { showNotification("Nothing parsed yet - click Parse Rows first.", type = "warning"); return() }
@@ -141,6 +146,14 @@ sankey_bulk_import_server <- function(id, api_manager) {
       })
 
       tryCatch({
+        chk <- check_sankey_rows(df)
+        if (length(chk$errors)) {
+          output$status <- renderUI(tags$div(class = "status-error", tags$i(class = "fa fa-times-circle"),
+            sprintf(" The Sankey has %d problem(s) - nothing was uploaded:", length(chk$errors)), tags$ul(lapply(chk$errors, tags$li))))
+          for (e in chk$errors) showNotification(e, type = "error", duration = 12)
+          return()
+        }
+        for (w in chk$warnings) showNotification(w, type = "warning")
         rows_uploaded <- api_manager$bq_insert_sankey(df)
         output$status <- renderUI({
           tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),
@@ -153,6 +166,24 @@ sankey_bulk_import_server <- function(id, api_manager) {
         })
         showNotification(paste("Error:", app_err_text(e)), type = "error")
       })
+    })
+
+
+    # "Ask the Editing Tool to add the missing links": sends the text and its problems, puts the repaired text back.
+    observeEvent(input$repair_links, {
+      txt <- input$sankey_text %||% ""
+      chk <- tryCatch(check_sankey_rows(parse_sankey_text(txt, sankey_id = "check")), error = function(e) list(errors = paste("Cannot repair:", app_err_text(e))))
+      if (!length(chk$errors)) return(showNotification("Nothing to repair - every node is linked.", type = "message"))
+      if (!isTRUE(api_manager$claude_authenticated)) return(showNotification("Please configure the Editing Tool API first.", type = "error"))
+      nid <- showNotification("Asking the Editing Tool to add the missing links...", duration = NULL)
+      r <- tryCatch(api_manager$call_claude(sankey_repair_prompt(txt, chk)), error = function(e) e)
+      removeNotification(nid)
+      if (inherits(r, "error")) return(showNotification(paste("Repair failed:", app_err_text(r)), type = "error", duration = 12))
+      if (claude_incomplete(r)) return(showNotification(claude_incomplete_note(r), type = "error", duration = 15))
+      updateTextAreaInput(session, "sankey_text", value = as.character(r))
+      chk2 <- tryCatch(check_sankey_rows(parse_sankey_text(as.character(r), sankey_id = "check")), error = function(e) list(errors = app_err_text(e)))
+      if (length(chk2$errors)) showNotification(paste("Still to fix:", paste(chk2$errors, collapse = " | ")), type = "warning", duration = 15)
+      else showNotification("Repaired: every node is linked now. Parse it again, then preview and upload.", type = "message", duration = 10)
     })
 
     observeEvent(input$clear, {

@@ -399,7 +399,26 @@ APIManager <- R6::R6Class("APIManager",
 
     # Returns list(text=, stop_reason=, truncated=). Modules pass an optional
     # progress_callback(msg) for a live status line during long calls.
+    # No length limit set by the app: at least 16,000 output tokens per part, and an answer stopped by the limit is
+    # continued automatically (up to 3 times) and joined. truncated = still unfinished after that.
     call_claude = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = 120) {
+      text <- ""; last <- NULL; continued <- 0L
+      for (round in 1:4) {
+        msgs <- list(list(role = "user", content = prompt))
+        if (nzchar(text)) {
+          continued <- continued + 1L
+          if (!is.null(progress_callback)) progress_callback(sprintf("The answer was cut off at %d characters - asking Claude to continue (part %d)...", nchar(text), continued + 1L))
+          msgs <- c(msgs, list(list(role = "assistant", content = sub("\\s+$", "", text)), list(role = "user", content = claude_continue_prompt(text))))
+        }
+        res <- self$call_claude_once(prompt, progress_callback, max(max_tokens, 16000), system, max(timeout, 600), messages = msgs)
+        text <- if (nzchar(text)) claude_join_continuation(text, res$text) else res$text
+        last <- res
+        if (!identical(res$stop_reason, "max_tokens")) break
+      }
+      list(text = text, stop_reason = last$stop_reason, truncated = identical(last$stop_reason, "max_tokens"), continued = continued)
+    },
+
+    call_claude_once = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = 120, messages = NULL) {
       if (is.null(self$claude_api_key) || nchar(self$claude_api_key) == 0) {
         stop("Claude API key not configured - set it in API Settings > Claude API Config")
       }
@@ -408,7 +427,7 @@ APIManager <- R6::R6Class("APIManager",
       body_list <- list(
         model = self$claude_model,
         max_tokens = max_tokens,
-        messages = list(list(role = "user", content = prompt))
+        messages = if (is.null(messages)) list(list(role = "user", content = prompt)) else messages
       )
       if (!is.null(system)) body_list$system <- system
 
@@ -444,7 +463,7 @@ APIManager <- R6::R6Class("APIManager",
 
     test_claude = function(timeout = 30) {
       res <- tryCatch(
-        self$call_claude("Reply with exactly these three words: Claude connection OK", max_tokens = 20, timeout = timeout),
+        self$call_claude_once("Reply with exactly these three words: Claude connection OK", max_tokens = 20, timeout = timeout),
         error = function(e) { self$claude_tested <- FALSE; stop(e) })
       self$claude_tested <- TRUE
       res
@@ -1112,24 +1131,27 @@ APIManager <- R6::R6Class("APIManager",
       data.frame(business_area = character(), project = character(), business_focus = character(), stringsAsFactors = FALSE)
     },
 
-    bq_get_canvas_taxonomy = function(strict = FALSE) {
-      if (!is.null(self$canvas_taxonomy_cache)) return(self$canvas_taxonomy_cache)
-      if (!self$bq_authenticated) return(self$empty_canvas_taxonomy())
-
-      result <- tryCatch({
-        self$bq_query(sprintf(
-          "SELECT DISTINCT business_area, project, business_focus FROM `%s` ORDER BY business_area, project, business_focus",
-          self$bq_full_table_bm_canvas
-        ))
-      }, error = function(e) {
-        cat("⚠️  [bq_get_canvas_taxonomy] Query failed:", e$message, "\n")
-        if (strict) stop(e)
-        NULL
-      })
-
-      if (is.null(result)) return(self$empty_canvas_taxonomy())   # not cached, so it is retried next time
-      self$canvas_taxonomy_cache <- result
-      result
+    # kind: "bm" (Business Model Canvas), "de" (DE Canvas) or "roadmap" (DE Roadmap): each View tab lists only its own
+    # canvases, so every choice loads (14 Dec 2026). One query for the three tables, cached until the next save.
+    bq_get_canvas_taxonomy = function(strict = FALSE, kind = NULL) {
+      if (is.null(self$canvas_taxonomy_cache)) {
+        if (!self$bq_authenticated) return(self$empty_canvas_taxonomy())
+        q <- paste(sprintf("SELECT '%s' AS kind, business_area, project, business_focus FROM `%s`",
+                           c("bm", "de", "roadmap"), c(self$bq_full_table_bm_canvas, self$bq_full_table_de_canvas, self$bq_full_table_de_roadmap)),
+                   collapse = " UNION ALL ")
+        result <- tryCatch(self$bq_query(paste0("SELECT DISTINCT kind, business_area, project, business_focus FROM (", q, ") ORDER BY business_area, project, business_focus")),
+          error = function(e) {
+            cat("\u26a0\ufe0f  [bq_get_canvas_taxonomy] Query failed:", e$message, "\n")
+            # a table that does not exist yet: fall back to the Business Model Canvas table alone
+            tryCatch({ r <- self$bq_query(sprintf("SELECT DISTINCT business_area, project, business_focus FROM `%s`", self$bq_full_table_bm_canvas)); r$kind <- rep("bm", nrow(r)); r },
+                     error = function(e2) { if (strict) stop(e2); NULL })
+          })
+        if (is.null(result)) return(self$empty_canvas_taxonomy())   # not cached, so it is retried next time
+        self$canvas_taxonomy_cache <- result
+      }
+      r <- self$canvas_taxonomy_cache
+      if (!is.null(kind) && "kind" %in% names(r)) r <- r[r$kind == kind, , drop = FALSE]
+      r
     },
 
     trigger_state_update_canvas = function() {
@@ -2162,16 +2184,17 @@ setup_funding_country_cityregion_cascade <- function(input, output, session, api
 # module namespace, so this one function works for all three unchanged.
 # ---------------------------------------------------------------------------
 
-setup_canvas_selection_cascade <- function(input, output, session, api_manager) {
+setup_canvas_selection_cascade <- function(input, output, session, api_manager, kind = NULL) {
   taxonomy <- reactive({
     api_manager$state_trigger_canvas()
     if (!api_manager$bq_authenticated) return(api_manager$empty_canvas_taxonomy())
-    tryCatch(api_manager$bq_get_canvas_taxonomy(), error = function(e) api_manager$empty_canvas_taxonomy())
+    tryCatch(api_manager$bq_get_canvas_taxonomy(kind = kind), error = function(e) api_manager$empty_canvas_taxonomy())
   })
 
   observeEvent(taxonomy(), {
     areas <- sort(unique(taxonomy()$business_area[nchar(trimws(taxonomy()$business_area)) > 0]))
-    updateSelectInput(session, "business_area", choices = c("Select..." = "", areas))
+    none <- sprintf("No %s saved yet - make one in the Generate tab", c(bm = "Business Model Canvases", de = "DE Canvases", roadmap = "DE Roadmaps")[[kind %||% "bm"]])
+    updateSelectInput(session, "business_area", choices = if (length(areas)) c("Select..." = "", areas) else setNames("", none))
   }, ignoreNULL = FALSE)
 
   observeEvent(input$business_area, {

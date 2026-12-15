@@ -114,14 +114,16 @@ funding_visualizations_server <- function(id, api_manager) {
       p <- collab_write_outputs(lv, base, files)
       if (is.null(p)) NULL else sprintf("Also in CollaborationPlanning's folder: %s/ (%d file(s))", paste(lv, collapse = "/"), length(p))
     }
+    # the save folders: the drop-down choices (Category / Country / City-Region; "All" is no folder)
+    viz_folders <- function() { v <- c(isolate(input$viz_category), isolate(input$viz_country), isolate(input$viz_cityregion)); v <- v[!is.na(v) & nzchar(v) & v != "all"]; v }
     diagram_save_server("save_chart", "funding_visualizations", session$ns("category_chart"), "plotly", function() {
       d <- isolate(viz_data()); if (is.null(d) || !nrow(d)) return(no_data)
       counts <- as.data.frame(table(category = d$category), stringsAsFactors = FALSE); names(counts) <- c("category", "programmes")
-      list(title = "Programmes by Category", subtitle = paste(isolate(viz_filters()), "|", nrow(d), "programme(s)"), plot = funding_category_plot(d), data = counts)
+      list(title = "Programmes by Category", folders = viz_folders(), subtitle = paste(isolate(viz_filters()), "|", nrow(d), "programme(s)"), plot = funding_category_plot(d), data = counts)
     }, also = to_collab("funding_programmes_by_category"))
     diagram_save_server("save_overview", "funding_visualizations", session$ns("overview_area"), "html", function() {
       d <- isolate(viz_data()); if (is.null(d) || !nrow(d)) return(no_data)
-      list(title = "Funding Overview", subtitle = paste(isolate(viz_filters()), "|", nrow(d), "programme(s)"), data = as.data.frame(d), bg = "#ffffff")
+      list(title = "Funding Overview", folders = viz_folders(), subtitle = paste(isolate(viz_filters()), "|", nrow(d), "programme(s)"), data = as.data.frame(d), bg = "#ffffff")
     }, also = to_collab("funding_overview"))
 
     viz_taxonomy <- reactive({

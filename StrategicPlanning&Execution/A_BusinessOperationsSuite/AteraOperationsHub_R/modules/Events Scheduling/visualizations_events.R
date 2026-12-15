@@ -670,7 +670,9 @@ visualizations_events_server <- function(id, api_manager) {
       subject = function() {
         ci <- input$viz_city
         if (is.null(ci) || !nzchar(ci)) "all-cities" else ci
-      })
+      },
+      # the save folders: the drop-down choices Country / City / Category / Subcategory ("All" is no folder)
+      folders = function() c(input$viz_country, input$viz_city, input$viz_category, input$viz_subcategory))
 
     titan_viz_hook(input, output, session, api_manager, ics_result, "Events")
 

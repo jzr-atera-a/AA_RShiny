@@ -67,7 +67,7 @@ techdesign_infographic_ui <- function(id) {
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Infographic", icon = icon("magic"), class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("preview"), "Re-Parse & Draw", icon = icon("sync"), class = "btn-info btn-lg", style = "width: 100%;")),
-          column(3, actionButton(ns("save"), "Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width: 100%;")),
+          column(3, actionButton(ns("save"), "Preview & Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width: 100%;")),
           column(3, downloadButton(ns("dl_json"), "Download JSON", class = "btn-warning btn-lg", style = "width: 100%;"))
         ),
         br(),
@@ -233,7 +233,7 @@ techdesign_infographic_server <- function(id, api_manager) {
                error = function(e) set_status("status-error", "fa fa-times-circle", paste("Parse problem:", app_err_text(e))))
     })
 
-    observeEvent(input$save, {
+    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to save - generate an infographic first.", type = "warning"); return() }
       tryCatch({

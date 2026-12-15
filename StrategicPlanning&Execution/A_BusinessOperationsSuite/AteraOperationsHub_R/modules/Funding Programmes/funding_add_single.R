@@ -38,7 +38,7 @@ funding_add_single_ui <- function(id) {
                      placeholder = "https://example.com, https://example.com/apply"),
 
         br(),
-        actionButton(ns("submit"), "Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
+        actionButton(ns("submit"), "Preview & Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
         br(), br(),
         htmlOutput(ns("status"))
       )
@@ -52,7 +52,7 @@ funding_add_single_server <- function(id, api_manager) {
     category_react <- setup_funding_category_cascade(input, output, session, api_manager)
     country_cityregion_react <- setup_funding_country_cityregion_cascade(input, output, session, api_manager)
 
-    observeEvent(input$submit, {
+    bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("programme_name", "amount_of_money", "conditions", "key_sponsors", "key_organiser_profiles", "areas_of_application", "start_date_for_applying", "deadline", "recommendations_for_applying", "verified_urls"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
 
       cat_val <- category_react()

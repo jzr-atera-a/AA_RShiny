@@ -263,7 +263,9 @@
   window.bosWholePng = function (targetId, opts) {
     opts = opts || {};
     // Desktop browsers draw canvases up to 32,767 px a side and ~268 M px (Chrome); stay well inside that so long pages keep a sharp, full scale.
-    var maxPixels = opts.maxPixels || 120000000, scale = opts.scale || 2.5, maxSide = opts.maxSide || 32000;
+    // Quality (Look bar): Standard (default) 1.5 x and at most 30 M pixels - quick; High: 2.5 x, 120 M pixels
+    var hi = (function () { try { return (JSON.parse(localStorage.getItem("bos_look") || "{}").quality || "standard") === "high"; } catch (e) { return false; } })();
+    var maxPixels = opts.maxPixels || (hi ? 120000000 : 30000000), scale = opts.scale || (hi ? 2.5 : 1.5), maxSide = opts.maxSide || 32000;
     return new Promise(function (resolve, reject) {
       loadH2C(function (err) {
         if (err) { reject(err); return; }
@@ -293,7 +295,7 @@
               var run = function (sc, maxPx) {
                 var s2 = Math.min(sc, Math.sqrt(maxPx / Math.max(1, w * h)), maxSide / w, maxSide / h);
                 window.html2canvas(host, {
-                  scale: s2, backgroundColor: "#ffffff", useCORS: true, logging: false, width: w, height: h, x: 0, y: 0, scrollX: 0, scrollY: 0,
+                  scale: s2, backgroundColor: (window.__xPaletteBg || "#ffffff"), useCORS: true, logging: false, width: w, height: h, x: 0, y: 0, scrollX: 0, scrollY: 0,
                   windowWidth: document.documentElement.clientWidth || window.innerWidth, windowHeight: window.innerHeight,
                   onclone: function (doc) { var c = doc.getElementById("__xhost"); if (c) { c.style.left = "0px"; c.style.top = "0px"; c.style.zIndex = "2147483647"; c.style.width = w + "px"; } }
                 }).then(function (canvas) {
@@ -318,15 +320,37 @@
     return css;
   }
 
+  // The copied CSS is scoped to the visual's ancestors (e.g. ".bns-scope table.flex-comparison-table thead th"): the
+  // saved page must nest the copy in wrappers with the same classes, or those rules never apply and a table comes out
+  // plain (owner, 15 Dec 2026 - the PNG already did this, the HTML did not).
+  function inAncestors(targetId, html) {
+    var anc = [], a = (document.getElementById(targetId) || {}).parentElement;
+    while (a && a !== document.body && a.tagName !== "HTML") { if (a.className && typeof a.className === "string") anc.unshift(a.className); a = a.parentElement; }
+    var open = "", close = "";
+    anc.forEach(function (c) { open += '<div class="' + c.replace(/"/g, "&quot;") + '" style="all:unset;display:block;">'; close += "</div>"; });
+    return open + html + close;
+  }
+  // Settings the page keeps as CSS variables on <html> / <body> or on the visual's ancestors (e.g. the Table Viewer's
+  // column-width slider, --flex-col-width), so the saved page looks as on the screen.
+  function pageVars(targetId) {
+    var v = {}, take = function (e) { if (!e || !e.style) return; for (var i = 0; i < e.style.length; i++) { var n = e.style[i]; if (n.indexOf("--") === 0) v[n] = e.style.getPropertyValue(n); } };
+    take(document.documentElement); take(document.body);
+    for (var a = (document.getElementById(targetId) || {}).parentElement; a && a !== document.body && a.tagName !== "HTML"; a = a.parentElement) take(a);
+    var css = Object.keys(v).map(function (n) { return n + ":" + v[n]; }).join(";");
+    return css ? ":root{" + css + "}" : "";
+  }
+
   // The copy of the visual as a self-contained page, plus its text and labels.
   window.bosSnapshot = function (targetId) {
     var b = buildCopy(targetId), el = b.el;
+    // a wide table: the card around it grows with the table (on screen it scrolls inside the card)
+    if (b.copy.querySelector("table")) { b.copy.style.width = "max-content"; b.copy.style.minWidth = "100%"; }
     var title = el.getAttribute("data-export-title") || "Visualisation";
     var unclip = "[data-xfull]{overflow:visible!important;max-height:none!important;max-width:none!important;height:auto!important;}";
     var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
     var page = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>" + esc(title) +
-      "</title><style>" + pageCss() + "</style><style>" + unclip + " body{padding:16px;background:#fff}</style></head><body class=\"" + esc(document.body.className) + "\">" +
-      b.extra + b.copy.outerHTML + "<p style=\"margin-top:18px;color:#8a93a5;font:12px sans-serif\">Atera Operations Hub - " + new Date().toLocaleString() + "</p></body></html>";
+      "</title><style>" + pageCss() + "</style><style>" + unclip + " body{padding:16px;background:#fff}" + pageVars(targetId) + "</style></head><body class=\"" + esc(document.body.className) + "\">" +
+      b.extra + inAncestors(targetId, b.copy.outerHTML) + "</body></html>";   // no "Atera Operations Hub - <date>" line (owner, 14 Dec 2026)
     var md = ""; try { md = toMd(el); } catch (e) {}
     return { html: page, md: md, text: (el.innerText || "").replace(/\u00a0/g, " "), title: title, meta: b.meta, path: b.path };
   };
@@ -335,7 +359,7 @@
   function barValues(barId) {
     var bar = document.getElementById(barId);
     var f = [];
-    if (bar) bar.querySelectorAll("input.bos-std-fmt:checked").forEach(function (c) { f.push(c.value); });
+    if (bar) bar.querySelectorAll("input.bos-std-fmt:checked").forEach(function (c) { var l = c.closest(".bos-std-tablefmt"); if (!l || l.style.display !== "none") f.push(c.value); });
     var page = bar && bar.querySelector("select.bos-std-page");
     return { formats: f, page: page ? page.value : "A4" };
   }
@@ -343,6 +367,64 @@
     var s = document.querySelector("#" + barId + " .bos-std-status");
     if (s) { s.className = "bos-std-status " + cls; s.textContent = text; }
   }
+  // ---------------------------------------------------------------- tables, cell by cell, with their on-screen look
+  // (text, fill, text colour, bold, header) - the PDF / PowerPoint / Word / Excel files rebuild the table from this
+  // instead of shrinking a picture of it. Colours are the ones on the screen, so the palette is kept.
+  function hex(c) {
+    var m = /rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?/.exec(c || "");
+    if (!m) return null;
+    if (m[4] !== undefined && parseFloat(m[4]) < 0.08) return null;
+    return "#" + [m[1], m[2], m[3]].map(function (x) { var h = (+x).toString(16); return h.length < 2 ? "0" + h : h; }).join("").toUpperCase();
+  }
+  function fillOf(el, stop) {   // the colour behind an element: its own, its gradient's first colour, or a parent's
+    for (var e = el; e && e !== stop.parentNode; e = e.parentElement) {
+      var cs = getComputedStyle(e), c = hex(cs.backgroundColor);
+      if (c) return c;
+      var g = /(rgba?\([^)]*\)|#[0-9a-fA-F]{6})/.exec(cs.backgroundImage || "");
+      if (g) { var h = g[1].charAt(0) === "#" ? g[1].toUpperCase() : hex(g[1]); if (h) return h; }
+    }
+    return window.__xPaletteBg || "#FFFFFF";
+  }
+  window.bosTablesOf = function (root) {
+    var out = [];
+    Array.prototype.forEach.call(root.querySelectorAll("table"), function (t) {
+      if (t.closest("svg") || t.parentElement.closest("table") || t.rows.length < 2) return;
+      var rows = [];
+      Array.prototype.forEach.call(t.rows, function (tr) {
+        var r = [];
+        Array.prototype.forEach.call(tr.cells, function (td) {
+          var cs = getComputedStyle(td);
+          r.push({ t: (td.innerText || td.textContent || "").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").trim(),
+                   bg: fillOf(td, t), fg: hex(cs.color) || "#1F2937", b: (parseInt(cs.fontWeight, 10) || 400) >= 600,
+                   h: td.tagName === "TH" || !!td.closest("thead"), al: cs.textAlign === "center" ? "c" : (cs.textAlign === "right" ? "r" : "l") });
+          for (var k = 1; k < (td.colSpan || 1); k++) r.push({ t: "", bg: r[r.length - 1].bg, fg: r[r.length - 1].fg, b: false, h: r[r.length - 1].h, al: "l" });   // merged cells keep the columns in line
+        });
+        if (r.length) rows.push(r);
+      });
+      // a caption: the text just above the table inside the visual (e.g. "Components ... columns detected  8 columns")
+      var cap = "";
+      for (var e = t; e && e !== root && !cap; e = e.parentElement) {   // the table may sit in a scroll box: look above it too
+        var p = e.previousElementSibling;
+        if (p) { var tx = (p.innerText || "").replace(/\s+/g, " ").trim(); if (tx && tx.length < 200 && !p.querySelector("table")) cap = tx; break; }
+      }
+      var c1 = t.querySelector("td") || t.querySelector("th"), ln = c1 ? hex(getComputedStyle(c1).borderBottomColor) : null;
+      if (rows.length >= 2) out.push({ caption: cap, rows: rows, line: ln || "#DCE7E6" });
+    });
+    return out;
+  };
+
+  // CSV data / Excel are offered only while the visual holds a table (as on the phone); a hidden choice is not saved
+  function bosTableFormats() {
+    document.querySelectorAll(".bos-std-bar").forEach(function (bar) {
+      var t = document.getElementById(bar.id.replace(/_stdbar$/, "")), has = !!(t && t.querySelector("table"));
+      bar.querySelectorAll(".bos-std-tablefmt").forEach(function (l) {
+        l.style.display = has ? "" : "none";
+        if (!has) { var c = l.querySelector("input"); if (c) c.checked = false; }
+      });
+    });
+  }
+  if (window.jQuery) jQuery(document).on("shiny:value shiny:connected", function () { setTimeout(bosTableFormats, 300); });
+
   window.bosStdSave = function (barId, targetId, dest) {
     if (!window.Shiny || !Shiny.setInputValue) { alert("The page is not connected to the app; reload it."); return; }
     var v = barValues(barId);
@@ -354,17 +436,89 @@
     barStatus(barId, "bos-ds-busy", pics.length ? "Taking the picture of the whole visual..." : "Preparing...");
     var snap;
     try { snap = window.bosSnapshot(targetId); } catch (e) { barStatus(barId, "bos-ds-err", "The visual could not be copied: " + (e.message || e)); return; }
+    var brand = window.bosLookValues();
     var go = function (png) {
       barStatus(barId, "bos-ds-busy", dest === "drive" ? "Uploading to Google Drive..." : "Making the files...");
-      Shiny.setInputValue("bos_std_job", {
+      window.bosFooterPng(brand).then(function (footer) { Shiny.setInputValue("bos_std_job", {
+        brand: brand, footer: footer || "",
         nonce: Date.now() + "_" + Math.random().toString(36).slice(2), bar: barId, target: targetId, dest: dest,
         module: targetId.replace(/-.*$/, ""), formats: v.formats, page: v.page, png: png || "",
-        html: v.formats.indexOf("html") >= 0 ? snap.html : "", md: snap.md, title: snap.title, meta: snap.meta, path: snap.path
-      }, { priority: "event" });
+        html: v.formats.indexOf("html") >= 0 ? snap.html : "", md: snap.md, title: snap.title, meta: snap.meta, path: snap.path,
+        tables: (function () { try { return JSON.stringify(window.bosTablesOf(el)); } catch (e) { return ""; } })()
+      }, { priority: "event" }); });
     };
     if (pics.length) window.bosWholePng(targetId).then(go).catch(function (e) { barStatus(barId, "bos-ds-err", "The picture could not be taken: " + (e && e.message || e)); });
     else go("");
   };
+  // ------------------------------------------------------------------ the look bar: palette + footer (above each Save bar)
+  function lookGet() { try { return JSON.parse(localStorage.getItem("bos_look") || "{}"); } catch (e) { return {}; } }
+  function lookSet(o) { try { localStorage.setItem("bos_look", JSON.stringify(o)); } catch (e) {} }
+  // overwrite a file of the same name (default on): told to the server for every save of this session
+  function sendOverwrite(o) { try { if (window.Shiny && Shiny.setInputValue) Shiny.setInputValue("bos_overwrite", o.overwrite !== false); } catch (e) {} }
+  if (window.jQuery) jQuery(document).on("shiny:connected", function () { sendOverwrite(lookGet()); });
+  window.bosLookValues = function () {
+    var o = lookGet(), k = o.palette || "atera", p = (window.__xPalettes || {})[k] || {};
+    return { palette: k, logo: !!o.logo, name: !!o.name, pages: o.pages !== false, nameText: o.nameText === "Joseph F. Zubizarreta" ? "Joseph F. Zubizarreta" : "Jose-F. Zubizarreta",
+             bg: k === "atera" ? "#FFFFFF" : (p.bg || "#FFFFFF"), fg: k === "atera" ? "#555E6B" : (p.text || "#1D2B33") };
+  };
+  var logoImg = null;
+  function loadLogo() { return new Promise(function (res) { if (logoImg) return res(logoImg); var i = new Image(); i.onload = function () { logoImg = i; res(i); }; i.onerror = function () { res(null); }; i.src = "brand_logo_atera.png"; }); }
+  function loadFont() { try { var f = new FontFace("DancingScriptX", "url(fonts/DancingScript.ttf)"); return f.load().then(function (ff) { document.fonts.add(ff); return true; }).catch(function () { return false; }); } catch (e) { return Promise.resolve(false); } }
+  // the footer strip of saved pages (logo / name) as a PNG data URL, 2000 px wide; "" when neither is chosen
+  window.bosFooterPng = function (b) {
+    if (!b || (!b.logo && !b.name)) return Promise.resolve("");
+    return Promise.all([b.logo ? loadLogo() : null, b.name ? loadFont() : false]).then(function (r) {
+      var w = 2000, h = 150, c = document.createElement("canvas"); c.width = w; c.height = h;
+      var g = c.getContext("2d"); g.fillStyle = b.bg; g.fillRect(0, 0, w, h);
+      g.globalAlpha = 0.28; g.fillStyle = b.fg; g.fillRect(50, 8, w - 100, 3); g.globalAlpha = 1;
+      var x = 50;
+      if (b.logo && r[0]) { var lh = 118, lw = lh * r[0].width / r[0].height; g.drawImage(r[0], x, (h - lh) / 2 + 6, lw, lh); x += lw + 50; }
+      if (b.name) { g.fillStyle = b.fg; g.font = "italic 600 64px DancingScriptX, cursive"; g.textBaseline = "middle"; g.fillText(b.nameText, x, h / 2 + 6); }
+      return c.toDataURL("image/png");
+    });
+  };
+  function lookPreview(bar) {
+    var b = window.bosLookValues(), box = bar.querySelector(".bos-look-preview"); if (!box) return;
+    var on = b.logo || b.name || b.pages;
+    box.style.display = on ? "flex" : "none";
+    box.style.background = b.bg; box.style.color = b.fg;
+    box.innerHTML = (b.logo ? '<img src="brand_logo_atera.png" style="height:34px;margin-right:12px">' : "") +
+      (b.name ? '<span style="font-family:DancingScriptX,cursive;font-style:italic;font-weight:600;font-size:22px">' + b.nameText + "</span>" : "") +
+      '<span style="flex:1"></span>' + (b.pages ? '<span style="font:11px sans-serif">Page 1 of 3</span>' : "");
+  }
+  window.bosLookRestore = function (lookId, targetId) {
+    var bar = document.getElementById(lookId); if (!bar) return;
+    loadFont();
+    var o = lookGet(), sel = bar.querySelector("select.bos-look-palette");
+    if (sel) {
+      sel.value = o.palette || "atera";
+      var src = bar.querySelector(".bos-look-source"), info = (window.__xPalettes || {})[sel.value];
+      if (src && info) src.textContent = "Source: " + info.source + ". Text is kept at WCAG AA contrast against what is behind it.";
+    }
+    bar.querySelectorAll("input.bos-look-flag").forEach(function (c) { c.checked = c.value === "pages" ? o.pages !== false : !!o[c.value]; });
+    bar.querySelectorAll("input.bos-look-quality").forEach(function (r) { r.checked = r.value === (o.quality || "standard"); });
+    bar.querySelectorAll("input.bos-look-nametext").forEach(function (r) { r.checked = r.value === window.bosLookValues().nameText; });
+    bar.querySelectorAll("input.bos-look-overwrite").forEach(function (c) { c.checked = o.overwrite !== false; });
+    sendOverwrite(o);
+    lookPreview(bar);
+    if (o.palette && o.palette !== "atera" && window.__xPalette) setTimeout(function () { window.__xPalette(o.palette, targetId); }, 600);
+  };
+  window.bosLookChange = function (lookId, targetId) {
+    var bar = document.getElementById(lookId); if (!bar) return;
+    var o = lookGet(), sel = bar.querySelector("select.bos-look-palette");
+    if (sel) o.palette = sel.value;
+    bar.querySelectorAll("input.bos-look-flag").forEach(function (c) { o[c.value] = c.checked; });
+    bar.querySelectorAll("input.bos-look-quality").forEach(function (r) { if (r.checked) o.quality = r.value; });
+    var nm0 = o.nameText || "Jose-F. Zubizarreta";
+    bar.querySelectorAll("input.bos-look-nametext").forEach(function (r) { if (r.checked) o.nameText = r.value; });
+    if ((o.nameText || "Jose-F. Zubizarreta") !== nm0) o.name = true;   // picking a name also shows it (as on the phone)
+    bar.querySelectorAll("input.bos-look-overwrite").forEach(function (c) { o.overwrite = c.checked; });
+    lookSet(o);
+    if (sel && window.__xPalette) window.__xPalette(o.palette, targetId);   // shown on the visual at once
+    window.bosLookRestore(lookId, targetId);
+    document.querySelectorAll(".bos-look-bar").forEach(function (b2) { if (b2.id !== lookId) { var s2 = b2.querySelector("select.bos-look-palette"); if (s2) s2.value = o.palette || "atera"; b2.querySelectorAll("input.bos-look-quality").forEach(function (r) { r.checked = r.value === (o.quality || "standard"); }); b2.querySelectorAll("input.bos-look-overwrite").forEach(function (c) { c.checked = o.overwrite !== false; }); b2.querySelectorAll("input.bos-look-nametext").forEach(function (r) { r.checked = r.value === (o.nameText || "Jose-F. Zubizarreta"); }); lookPreview(b2); } });
+  };
+
   // remembered formats and page size for every Knowledge bar
   window.bosStdRestore = function (barId) {
     var bar = document.getElementById(barId); if (!bar) return;
@@ -387,4 +541,47 @@
   if (window.Shiny && Shiny.addCustomMessageHandler) register();
   else if (window.jQuery) window.jQuery(document).one("shiny:connected", register);
   window.bosChooseFolder = function () { var b = document.getElementById("bos_save_dir"); if (b) b.click(); };
+})();
+
+// ---------------------------------------------------------------- DE Roadmap: the dashed "go back" arrows of the book
+// (4>2, 9>5, 17>15, 23>20, 19>2, 23>11), drawn over the snake from the boxes' positions; redrawn when the content or
+// the size changes.
+(function () {
+  var LOOPS = [[4, 2], [9, 5], [17, 15], [23, 20], [19, 2], [23, 11]];
+  function draw(sheet) {
+    var svg = sheet.querySelector("svg.rm-loops"); if (!svg) return;
+    var R = sheet.getBoundingClientRect(), W = sheet.scrollWidth, H = sheet.scrollHeight;
+    svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    function box(n) { var e = sheet.querySelector('[data-step="' + n + '"]'); if (!e) return null; var b = e.getBoundingClientRect();
+      return { l: b.left - R.left, r: b.right - R.left, t: b.top - R.top, b: b.bottom - R.top, cx: (b.left + b.right) / 2 - R.left, cy: (b.top + b.bottom) / 2 - R.top }; }
+    var out = '<defs><marker id="rmHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>';
+    LOOPS.forEach(function (lp) {
+      var a = box(lp[0]), b = box(lp[1]); if (!a || !b) return;
+      var d;
+      if (Math.abs(a.t - b.t) < 4) {   // same row: 17 > 15 above, 4 > 2 and 23 > 20 below
+        var up = lp[0] === 17, y0 = up ? a.t : a.b, y1 = up ? b.t : b.b, k = up ? -18 : 18;
+        d = "M" + a.cx + "," + y0 + " C" + a.cx + "," + (y0 + k) + " " + b.cx + "," + (y1 + k) + " " + b.cx + "," + y1;
+      } else if (lp[0] === 19) {        // up the right margin, along the top margin, into 2
+        var yt = b.t - 16;   // in the gap between the legend and the first row
+        d = "M" + a.r + "," + a.cy + " H" + (W - 10) + " V" + yt + " H" + b.cx + " V" + b.t;
+      } else if (lp[0] === 23 && lp[1] === 11) {   // down, along the left margin, into 11 from the left
+        d = "M" + a.cx + "," + a.b + " V" + (H - 8) + " H10 V" + b.cy + " H" + b.l;
+      } else {                          // to the row above
+        d = "M" + a.cx + "," + a.t + " C" + a.cx + "," + (a.t - 14) + " " + b.cx + "," + (b.b + 14) + " " + b.cx + "," + b.b;
+      }
+      out += '<path d="' + d + '" fill="none" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#rmHead)"/>';
+    });
+    svg.innerHTML = out;
+  }
+  window.bosRoadmapLoops = function (areaId) {
+    var area = document.getElementById(areaId); if (!area) return;
+    var sheet = area.querySelector(".rm-sheet"); if (!sheet) return;
+    var t = null, again = function () { clearTimeout(t); t = setTimeout(function () { draw(sheet); }, 120); };
+    draw(sheet);
+    if (!sheet.__rmObs && window.MutationObserver) {
+      sheet.__rmObs = new MutationObserver(function (ms) { if (ms.some(function (m) { return !(m.target.closest && m.target.closest("svg.rm-loops")); })) again(); });
+      sheet.__rmObs.observe(sheet, { childList: true, subtree: true, characterData: true });
+      window.addEventListener("resize", again);
+    }
+  };
 })();

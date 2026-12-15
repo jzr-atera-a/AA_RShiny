@@ -92,7 +92,7 @@ generate_kg_ui <- function(id) {
                               class = "btn-primary btn-lg", style = "width: 100%;")
           ),
           column(4,
-                 actionButton(ns("parse_and_upload"), "Parse & Upload Direct", icon = icon("cloud-upload-alt"),
+                 actionButton(ns("parse_and_upload"), "Parse & Preview, then Upload", icon = icon("cloud-upload-alt"),
                               class = "btn-success btn-lg", style = "width: 100%;")
           ),
           column(4,
@@ -226,9 +226,10 @@ generate_kg_server <- function(id, api_manager) {
           progress_callback = function(msg) progress_msg(msg)
         )
 
-        was_truncated <- identical(attr(response_text, "claude_stop_reason"), "max_tokens")
+        was_truncated <- claude_incomplete(response_text)
 
         updateTextAreaInput(session, "generated_text_edit", value = response_text)
+        gen_track_set(session, api_manager, response_text, prompt, response_text, get_text = function() isolate(input$generated_text_edit), set_text = function(t) updateTextAreaInput(session, "generated_text_edit", value = t))
 
         output$preview_html <- renderUI({
           render_kg_preview(response_text, max_relationships_per_entity = max_relationships_per_entity)
@@ -296,7 +297,7 @@ generate_kg_server <- function(id, api_manager) {
       showNotification("✓ Preview refreshed from current text box content.", type = "message")
     })
 
-    observeEvent(input$parse_and_upload, {
+    bq_gate_observe(input, output, session, "parse_and_upload", source = function() input$generated_text_edit, suite = "kg", cut_text = function() gen_cut_text(session), handler = function() {
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")

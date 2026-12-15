@@ -31,7 +31,7 @@ add_single_ui <- function(id) {
                   placeholder = "e.g., 10,25,30,45,60,75"),
 
         br(),
-        actionButton(ns("submit"), "Submit Entry", class = "btn-success btn-lg",
+        actionButton(ns("submit"), "Preview & Submit Entry", class = "btn-success btn-lg",
                     icon = icon("save"), style = "width: 100%;"),
         br(), br(),
         htmlOutput(ns("status"))
@@ -47,7 +47,7 @@ add_single_server <- function(id, api_manager) {
 
     genre_topic <- setup_genre_topic_cascade(input, output, session, api_manager)
 
-    observeEvent(input$submit, {
+    bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("book_name", "author", "chapter", "section", "main_details", "numeric_data"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")

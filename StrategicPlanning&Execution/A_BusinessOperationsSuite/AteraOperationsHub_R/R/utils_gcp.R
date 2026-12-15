@@ -400,11 +400,21 @@ audit_trace_bigquery <- function() {
   ns <- asNamespace("bigrquery")
   if (!exists("bq_perform_query", envir = ns, inherits = FALSE) || !exists("bq_table_upload", envir = ns, inherits = FALSE)) return(invisible(FALSE))
   tryCatch(suppressMessages({
-    trace("bq_perform_query", where = ns, print = FALSE, tracer = quote(tryCatch(
-      if (is.character(query) && grepl("(?i)^\\s*(INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER|DROP|TRUNCATE)\\b", query, perl = TRUE))
-        cat(sprintf("[Audit] BigQuery write <- %s\n", substr(gsub("\\s+", " ", trimws(query)), 1, 160))), error = function(e) NULL)))
-    trace("bq_table_upload", where = ns, print = FALSE, exit = quote(tryCatch(
-      cat(sprintf("[Audit] %d row(s) added to %s.%s\n", NROW(values), x$dataset, x$table)), error = function(e) NULL)))
+    # Parse & Preview (R/utils_upload_gate.R): while a preview runs, a data-changing statement or a table upload is
+    # collected instead of sent, and the upload code is stopped right there (nothing reaches BigQuery).
+    # Traced twice: in the namespace (bigrquery::x and bigrquery's own calls) and in the attached package (plain x()).
+    pe <- if ("package:bigrquery" %in% search()) as.environment("package:bigrquery") else NULL
+    for (w in c(list(ns), if (!is.null(pe)) list(pe))) {
+      trace("bq_perform_query", where = w, print = FALSE, tracer = quote({
+        if (exists("bq_dry_intercept_sql", mode = "function")) bq_dry_intercept_sql(query)
+        tryCatch(
+        if (is.character(query) && grepl("(?i)^\\s*(INSERT|UPDATE|DELETE|MERGE|CREATE|ALTER|DROP|TRUNCATE)\\b", query, perl = TRUE))
+          cat(sprintf("[Audit] BigQuery write <- %s\n", substr(gsub("\\s+", " ", trimws(query)), 1, 160))), error = function(e) NULL)}))
+      trace("bq_table_upload", where = w, print = FALSE,
+        tracer = quote(if (exists("bq_dry_intercept_upload", mode = "function")) bq_dry_intercept_upload(x, values)),
+        exit = quote(tryCatch(
+        cat(sprintf("[Audit] %d row(s) added to %s.%s\n", NROW(values), x$dataset, x$table)), error = function(e) NULL)))
+    }
   }), error = function(e) cat("[Audit] BigQuery writes are not logged:", conditionMessage(e), "\n"))
   invisible(TRUE)
 }

@@ -47,7 +47,7 @@ generate_workout_ui <- function(id) {
                                  class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("copy_to_bulk"), "Copy to Bulk Import", icon = icon("arrow-right"),
                                  class = "btn-info btn-lg", style = "width: 100%;")),
-          column(3, actionButton(ns("parse_and_upload"), "Parse & Upload Direct", icon = icon("cloud-upload-alt"),
+          column(3, actionButton(ns("parse_and_upload"), "Parse & Preview, then Upload", icon = icon("cloud-upload-alt"),
                                  class = "btn-success btn-lg", style = "width: 100%;")),
           column(3, text_save_ui(ns("save_text"), "Save text"))
         )
@@ -214,7 +214,7 @@ generate_workout_server <- function(id, api_manager) {
       }
     })
 
-    observeEvent(input$parse_and_upload, {
+    bq_gate_observe(input, output, session, "parse_and_upload", source = function() input$workout_text_edit, suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
 
       current_text <- input$workout_text_edit

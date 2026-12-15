@@ -32,7 +32,7 @@ funding_bulk_import_ui <- function(id) {
 
         fluidRow(
           column(4, actionButton(ns("parse"), "Parse Programmes", class = "btn-info btn-lg", icon = icon("cogs"), width = "100%")),
-          column(4, actionButton(ns("upload"), "Upload to BigQuery", class = "btn-success btn-lg", icon = icon("cloud-upload-alt"), width = "100%")),
+          column(4, actionButton(ns("upload"), "Preview & Upload to BigQuery", class = "btn-success btn-lg", icon = icon("cloud-upload-alt"), width = "100%")),
           column(4, actionButton(ns("clear"), "Clear All", class = "btn-danger", icon = icon("trash"), width = "100%"))
         ),
 
@@ -87,7 +87,7 @@ funding_bulk_import_server <- function(id, api_manager) {
       })
     })
 
-    observeEvent(input$upload, {
+    bq_gate_observe(input, output, session, "upload", source = function() input$programme_text, suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       if (is.null(parsed_data())) { showNotification("Please parse the programme data first!", type = "error"); return() }
 

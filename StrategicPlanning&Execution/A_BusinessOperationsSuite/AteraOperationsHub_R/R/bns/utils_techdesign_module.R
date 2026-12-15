@@ -2,7 +2,8 @@
 # Shared UI + server for the three Technical Designs subtabs. Each subtab is a
 # thin wrapper (modules/Technical Designs/<id>/) that passes its group.
 
-td_force_header <- function(text, group, design_type = NULL) {
+# genre / topic (the user's choice when generating) are written in too, when given
+td_force_header <- function(text, group, design_type = NULL, genre = NULL, topic = NULL) {
   lines <- strsplit(gsub("\r", "", text), "\n", fixed = TRUE)[[1]]
   set_line <- function(lines, key, value) {
     idx <- grep(paste0("^\\s*", key, "\\s*:"), lines)
@@ -11,6 +12,8 @@ td_force_header <- function(text, group, design_type = NULL) {
     if (length(idx) > 0 && (is.na(first_block) || idx[1] < first_block)) { lines[idx[1]] <- paste0(key, ": ", value); lines }
     else c(paste0(key, ": ", value), lines)
   }
+  if (!is.null(topic) && nzchar(trimws(topic))) lines <- set_line(lines, "topic", trimws(topic))
+  if (!is.null(genre) && nzchar(trimws(genre))) lines <- set_line(lines, "genre", trimws(genre))
   if (!is.null(design_type)) lines <- set_line(lines, "design_type", design_type)
   lines <- set_line(lines, "design_group", group)
   paste(lines, collapse = "\n")
@@ -107,6 +110,9 @@ techdesign_module_ui <- function(id, group) {
   ) else NULL
 
   tagList(
+    fluidRow(box(title = "File this design under", status = "info", solidHeader = TRUE, width = 12,
+      p(style = "color:#7f8c8d;font-size:12px;", sprintf("%s > Genre > Topic > Title: the Design Library finds the design with these drop-downs. Pick a genre and topic you used before, or type new ones.", TD_GROUP_LABELS[[group]])),
+      td_genre_topic_ui(ns))),
     algo_box,
     fluidRow(
       box(
@@ -133,7 +139,7 @@ techdesign_module_ui <- function(id, group) {
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Design", icon = icon("magic"), class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("preview"), "Re-Parse & Draw", icon = icon("sync"), class = "btn-info btn-lg", style = "width: 100%;")),
-          column(3, actionButton(ns("save"), "Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width: 100%;")),
+          column(3, actionButton(ns("save"), "Preview & Save to BigQuery", icon = icon("cloud-upload-alt"), class = "btn-success btn-lg", style = "width: 100%;")),
           column(3, text_save_ui(ns("save_text"), "Save text"))
         ),
         br(),
@@ -171,10 +177,7 @@ techdesign_module_ui <- function(id, group) {
     fluidRow(
       box(
         title = "Saved Designs", status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
-        fluidRow(
-          column(4, selectInput(ns("saved_type"), "Design type:", choices = c("All designs" = ""))),
-          column(8, selectInput(ns("saved_id"), "Saved version: *", choices = c("(none saved yet)" = "")))
-        ),
+        td_chain_ui(ns, "saved"),
         fluidRow(
           column(3, actionButton(ns("load_view"), "Show Diagram", icon = icon("eye"), class = "btn-primary", style = "width: 100%;")),
           column(3, actionButton(ns("load_edit"), "Load into Editor", icon = icon("edit"), class = "btn-info", style = "width: 100%;")),
@@ -198,6 +201,15 @@ techdesign_module_ui <- function(id, group) {
 
 techdesign_module_server <- function(id, api_manager, group) {
   moduleServer(id, function(input, output, session) {
+    # saved designs of this group: Genre / Topic suggestions and the Saved Designs drop-downs
+    saved_list <- reactive({
+      api_manager$state_trigger_techdesign()
+      input$refresh
+      if (!api_manager$bq_authenticated) return(data.frame())
+      api_manager$bq_get_techdesign_list(group)
+    })
+    gt <- td_genre_topic_server(input, session, saved_list)
+    saved_id <- td_chain_server(input, session, saved_list, "saved")
 
     current_design <- reactiveVal(NULL)
     editing_id <- reactiveVal(NULL)
@@ -255,8 +267,8 @@ techdesign_module_server <- function(id, api_manager, group) {
 
       tryCatch({
         resp <- api_manager$call_claude(prompt = prompt, max_tokens = 9000, progress_callback = function(msg) progress_msg(msg))
-        truncated <- identical(attr(resp, "claude_stop_reason"), "max_tokens")
-        txt <- td_force_header(resp, group, chosen_type())
+        truncated <- claude_incomplete(resp)
+        txt <- td_force_header(resp, group, chosen_type(), gt$genre(), gt$topic())
         updateTextAreaInput(session, "gen_text", value = txt)
         shinyjs::hide("loading_spinner")
 
@@ -292,10 +304,10 @@ techdesign_module_server <- function(id, api_manager, group) {
       output$status <- renderUI({ tags$div(class = "status-info", tags$i(class = "fa fa-spinner fa-spin"), " ", progress_msg()) })
       tryCatch({
         resp <- api_manager$call_claude(prompt = prompt, max_tokens = 9000, progress_callback = function(msg) progress_msg(msg))
-        truncated <- identical(attr(resp, "claude_stop_reason"), "max_tokens")
-        txt <- td_force_header(resp, group)
+        truncated <- claude_incomplete(resp)
+        txt <- td_force_header(resp, group, NULL, gt$genre(), gt$topic())
         d <- parse_techdesign_text(txt)
-        txt <- td_force_header(txt, group, d$meta$design_type)
+        txt <- td_force_header(txt, group, d$meta$design_type, gt$genre(), gt$topic())
         updateTextAreaInput(session, "gen_text", value = txt)
         shinyjs::hide("loading_spinner")
         draw(d)
@@ -315,7 +327,7 @@ techdesign_module_server <- function(id, api_manager, group) {
 
     observeEvent(input$to_bulk, {
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to send - generate a design first.", type = "warning"); return() }
-      api_manager$set_pending_bulk_text_techdesign(td_force_header(input$gen_text, group))
+      api_manager$set_pending_bulk_text_techdesign(td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic()))
       td_nav(session, "techdesign_bulk_import")
       showNotification("Design sent to the Technical Designs Bulk Import tab.", type = "message")
     })
@@ -337,7 +349,7 @@ techdesign_module_server <- function(id, api_manager, group) {
     observeEvent(input$preview, {
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("The text box is empty.", type = "warning"); return() }
       tryCatch({
-        d <- parse_techdesign_text(td_force_header(input$gen_text, group))
+        d <- parse_techdesign_text(td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic()))
         draw(d)
         set_status("status-success", "fa fa-check-circle",
                    sprintf("Parsed %d components, %d connections, %d steps.", nrow(d$components), nrow(d$connections), nrow(d$steps)), warn_ui(d))
@@ -345,14 +357,18 @@ techdesign_module_server <- function(id, api_manager, group) {
     })
 
     # ---------------- Save ----------------
-    observeEvent(input$save, {
+    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to save - generate a design first.", type = "warning"); return() }
       tryCatch({
         eid <- editing_id()
-        txt <- if (is.null(eid) && !identical(group, "algorithms") && !is.null(chosen_type()) && nzchar(chosen_type())) td_force_header(input$gen_text, group, chosen_type())
-               else td_force_header(input$gen_text, group)
+        txt <- if (is.null(eid) && !identical(group, "algorithms") && !is.null(chosen_type()) && nzchar(chosen_type())) td_force_header(input$gen_text, group, chosen_type(), gt$genre(), gt$topic())
+               else td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic())
         d <- parse_techdesign_text(txt)
+        if (!nzchar(td_na(d$meta$genre)) || !nzchar(td_na(d$meta$topic))) {
+          set_status("status-error", "fa fa-times-circle", "Choose the Genre and the Topic (under \"File this design under\") before saving.")
+          showNotification("Choose a Genre and a Topic first.", type = "warning"); return()
+        }
         design_id <- eid %||% generate_new_design_id(d$meta$design_type)
         row <- techdesign_to_row(d, design_id, td_design_name(group, d$meta$design_type, chosen_label()),
                                  change_type = if (is.null(eid)) "create" else "update")
@@ -360,9 +376,8 @@ techdesign_module_server <- function(id, api_manager, group) {
         editing_id(design_id)
         draw(d)
         set_status("status-success", "fa fa-check-circle",
-                   sprintf("Saved '%s' (design_id: %s). It now appears under 'Saved Designs'.", d$meta$title, design_id), warn_ui(d))
+                   sprintf("Saved '%s' (design_id: %s) under %s / %s. It now appears under 'Saved Designs' and in the Design Library.", d$meta$title, design_id, d$meta$genre, d$meta$topic), warn_ui(d))
         showNotification("Design saved", type = "message")
-        updateSelectInput(session, "saved_type", selected = "")
       }, error = function(e) {
         set_status("status-error", "fa fa-times-circle", paste("Save failed:", app_err_text(e)))
         showNotification(paste("Error:", app_err_text(e)), type = "error", duration = 12)
@@ -374,44 +389,9 @@ techdesign_module_server <- function(id, api_manager, group) {
       list(title = "Technical design", text = .t, folders = save_text_folders(.t))
     }, drive = "bns")
 
-    # ---------------- Saved designs list ----------------
-    saved_list <- reactive({
-      api_manager$state_trigger_techdesign()
-      input$refresh
-      if (!api_manager$bq_authenticated) return(data.frame())
-      api_manager$bq_get_techdesign_list(group)
-    })
-
-    observe({
-      lst <- saved_list()
-      if (nrow(lst) == 0) {
-        updateSelectInput(session, "saved_type", choices = c("All designs" = ""))
-        return()
-      }
-      types <- unique(lst$design_type)
-      labels <- vapply(types, function(t) td_design_name(group, t, lst$name[match(t, lst$design_type)]), character(1))
-      cur <- isolate(input$saved_type)
-      updateSelectInput(session, "saved_type", choices = c("All designs" = "", setNames(types, labels)),
-                        selected = if (!is.null(cur) && cur %in% types) cur else "")
-    })
-
-    observe({
-      lst <- saved_list()
-      ty <- input$saved_type %||% ""
-      if (nrow(lst) > 0 && nzchar(ty)) lst <- lst[lst$design_type == ty, , drop = FALSE]
-      if (nrow(lst) == 0) {
-        updateSelectInput(session, "saved_id", choices = c("(none saved yet)" = ""))
-        return()
-      }
-      lbl <- sprintf("%s%s  [%s]", lst$title, ifelse(is.na(lst$variant) | lst$variant == "", "", paste0(" - ", lst$variant)),
-                     format(lst$created_at, "%Y-%m-%d %H:%M"))
-      cur <- isolate(input$saved_id)
-      updateSelectInput(session, "saved_id", choices = setNames(lst$design_id, lbl),
-                        selected = if (!is.null(cur) && cur %in% lst$design_id) cur else lst$design_id[1])
-    })
 
     fetch_selected <- function() {
-      sid <- input$saved_id %||% ""
+      sid <- saved_id()
       if (!nzchar(sid)) { showNotification("Select a saved design first.", type = "warning"); return(NULL) }
       row <- api_manager$bq_get_techdesign(sid)
       if (nrow(row) == 0) { showNotification("Could not load that design.", type = "error"); return(NULL) }
@@ -427,13 +407,14 @@ techdesign_module_server <- function(id, api_manager, group) {
     observeEvent(input$load_edit, {
       sel <- fetch_selected(); if (is.null(sel)) return()
       updateTextAreaInput(session, "gen_text", value = techdesign_to_text(sel$design))
+      gt$set(td_na(sel$design$meta$genre), td_na(sel$design$meta$topic))
       editing_id(sel$id)
       draw(sel$design)
       set_status("status-info", "fa fa-info-circle", "Loaded into the editor. Saving now adds a NEW VERSION of this same design.")
     })
 
     observeEvent(input$delete, {
-      sid <- input$saved_id %||% ""
+      sid <- saved_id()
       if (!nzchar(sid)) { showNotification("Select a saved design first.", type = "warning"); return() }
       showModal(modalDialog(
         title = "Delete this design?",
@@ -443,7 +424,7 @@ techdesign_module_server <- function(id, api_manager, group) {
     })
     observeEvent(input$confirm_delete, {
       removeModal()
-      sid <- input$saved_id %||% ""
+      sid <- saved_id()
       row <- api_manager$bq_get_techdesign(sid)
       if (nrow(row) == 0) return()
       row$change_type <- "delete"; row$id <- NULL; row$created_at <- NULL
@@ -465,5 +446,102 @@ techdesign_module_server <- function(id, api_manager, group) {
 
     output$status <- renderUI({ tags$div() })
     output$diagram <- renderUI({ tags$div(class = "status-info", "Generate or load a design to see its diagram here.") })
+  })
+}
+
+# ---- Genre / Topic / Title drop-downs (14 Dec 2026, same as the phone app) ---------------------------------------
+# Library, Saved Designs, Editor and Compare pick a saved design with Genre -> Topic -> Title (inside one group).
+td_chain_ui <- function(ns, prefix = "td") {
+  fluidRow(
+    column(4, selectInput(ns(paste0(prefix, "_genre")), "Genre:", choices = c("(no designs yet)" = ""))),
+    column(4, selectInput(ns(paste0(prefix, "_topic")), "Topic:", choices = c("(no topics for this genre)" = ""))),
+    column(4, selectInput(ns(paste0(prefix, "_title")), "Title:", choices = c("(no designs for this topic)" = ""))))
+}
+
+# rows: a reactive data.frame of saved designs (bq_get_techdesign_list, already filtered to one group).
+# Returns a reactive with the chosen design_id ("" when none).
+td_chain_server <- function(input, session, rows, prefix = "td") {
+  nm <- function(x) paste0(prefix, "_", x)
+  keep <- function(sel, ch) if (!is.null(sel) && sel %in% ch) sel else if (length(ch)) ch[[1]] else ""
+  tagged <- reactive({
+    df <- rows()
+    if (is.null(df) || !nrow(df)) return(data.frame())
+    df$x_genre <- td_genre_of(df); df$x_topic <- td_topic_of(df); df$x_title <- td_title_label(df)
+    df
+  })
+  observe({
+    df <- tagged(); g <- if (nrow(df)) sort(unique(df$x_genre)) else character(0)
+    updateSelectInput(session, nm("genre"), choices = if (length(g)) g else c("(no designs yet)" = ""), selected = keep(isolate(input[[nm("genre")]]), g))
+  })
+  observe({
+    df <- tagged(); gs <- input[[nm("genre")]] %||% ""
+    t <- if (nrow(df)) sort(unique(df$x_topic[df$x_genre == gs])) else character(0)
+    updateSelectInput(session, nm("topic"), choices = if (length(t)) t else c("(no topics for this genre)" = ""), selected = keep(isolate(input[[nm("topic")]]), t))
+  })
+  observe({
+    df <- tagged(); gs <- input[[nm("genre")]] %||% ""; ts <- input[[nm("topic")]] %||% ""
+    d <- if (nrow(df)) df[df$x_genre == gs & df$x_topic == ts, , drop = FALSE] else df
+    ch <- if (nrow(d)) setNames(d$design_id, d$x_title) else c("(no designs for this topic)" = "")
+    updateSelectInput(session, nm("title"), choices = ch, selected = keep(isolate(input[[nm("title")]]), unname(ch)))
+  })
+  reactive(input[[nm("title")]] %||% "")
+}
+
+# Genre and Topic for a NEW design: pick one used before in this group or type a new one.
+td_genre_topic_ui <- function(ns) {
+  fluidRow(
+    column(6, selectizeInput(ns("td_new_genre"), "Genre: *", choices = NULL, options = list(create = TRUE, placeholder = "Pick or type a new genre (e.g., Healthcare AI)"))),
+    column(6, selectizeInput(ns("td_new_topic"), "Topic: *", choices = NULL, options = list(create = TRUE, placeholder = "Pick or type a new topic (e.g., Maternal mental health)"))))
+}
+td_genre_topic_server <- function(input, session, rows) {
+  clean <- function(x) { x <- trimws(as.character(x)); x <- x[!is.na(x) & nzchar(x) & toupper(x) != "N/A"]; sort(unique(x)) }
+  observe({
+    df <- rows(); g <- if (nrow(df) && "genre" %in% names(df)) clean(df$genre) else character(0)
+    updateSelectizeInput(session, "td_new_genre", choices = g, selected = isolate(input$td_new_genre) %||% character(0), server = FALSE)
+  })
+  observe({
+    df <- rows(); gs <- input$td_new_genre %||% ""
+    t <- if (nrow(df) && all(c("genre", "topic") %in% names(df))) clean(df$topic[!is.na(df$genre) & df$genre == gs]) else character(0)
+    updateSelectizeInput(session, "td_new_topic", choices = t, selected = isolate(input$td_new_topic) %||% character(0), server = FALSE)
+  })
+  list(genre = reactive(trimws(input$td_new_genre %||% "")), topic = reactive(trimws(input$td_new_topic %||% "")),
+       set = function(genre, topic) {
+         updateSelectizeInput(session, "td_new_genre", choices = unique(c(genre, isolate(input$td_new_genre))), selected = genre)
+         updateSelectizeInput(session, "td_new_topic", choices = unique(c(topic)), selected = topic)
+       })
+}
+
+# One design for the Editor and Compare tabs: Group -> (Saved) Genre -> Topic -> Title, or a starter design of the
+# group. The server returns a reactive key for td_load_design() ("db:<design_id>" or "seed:<type>").
+td_picker_ui <- function(ns, prefix, label = "") {
+  nm <- function(x) ns(paste0(prefix, "_", x))
+  tagList(
+    if (nzchar(label)) tags$label(label),
+    fluidRow(
+      column(7, selectInput(nm("group"), "Group:", choices = setNames(TD_GROUPS, unlist(TD_GROUP_LABELS[TD_GROUPS])))),
+      column(5, selectInput(nm("from"), "From:", choices = c("Saved designs" = "saved", "Starter library" = "starter")))),
+    conditionalPanel(sprintf("input['%s'] == 'saved'", nm("from")), td_chain_ui(ns, prefix)),
+    conditionalPanel(sprintf("input['%s'] == 'starter'", nm("from")), selectInput(nm("seed"), "Starter design:", choices = c("(none)" = ""))))
+}
+td_picker_server <- function(input, session, api_manager, prefix) {
+  nm <- function(x) paste0(prefix, "_", x)
+  saved <- reactive({
+    api_manager$state_trigger_techdesign()
+    if (!isTRUE(api_manager$bq_authenticated)) return(data.frame())
+    g <- input[[nm("group")]] %||% TD_GROUPS[1]
+    api_manager$bq_get_techdesign_list(g)
+  })
+  did <- td_chain_server(input, session, saved, prefix)
+  observe({
+    g <- input[[nm("group")]] %||% TD_GROUPS[1]
+    seeds <- names(td_seed_texts()); seeds <- seeds[vapply(seeds, function(t) !is.null(td_catalog_entry(g, t)), TRUE)]
+    ch <- if (length(seeds)) setNames(paste0("seed:", seeds), vapply(seeds, function(t) td_catalog_entry(g, t)$label, "")) else c("(no starter designs in this group)" = "")
+    updateSelectInput(session, nm("seed"), choices = ch)
+  })
+  # no saved designs in this group yet: show the starter library (the user can switch back)
+  observeEvent(saved(), { if (!nrow(saved()) && identical(isolate(input[[nm("from")]]), "saved")) updateSelectInput(session, nm("from"), selected = "starter") }, ignoreNULL = FALSE)
+  reactive({
+    if (identical(input[[nm("from")]], "starter")) input[[nm("seed")]] %||% ""
+    else { d <- did(); if (nzchar(d)) paste0("db:", d) else "" }
   })
 }
