@@ -10,9 +10,9 @@ bm_canvas_view_ui <- function(id) {
              div(class = "selection-controls-box",
                  h3("Select Business Model Canvas", style = "margin-top: 0; color: #002C3C;"),
                  fluidRow(
-                   column(3, selectInput(ns("business_area"), "Business Area:", choices = NULL, width = "100%")),
-                   column(3, selectInput(ns("project"), "Project:", choices = NULL, width = "100%")),
-                   column(3, selectInput(ns("business_focus"), "Business Focus:", choices = NULL, width = "100%")),
+                   column(3, selectInput(ns("business_area"), "Category - Business Area:", choices = NULL, width = "100%")),
+                   column(3, selectInput(ns("project"), "Domain - Project:", choices = NULL, width = "100%")),
+                   column(3, selectInput(ns("business_focus"), "Topic - Business Focus:", choices = NULL, width = "100%")),
                    column(3, br(), actionButton(ns("load_btn"), "Load Canvas", class = "btn btn-success btn-lg", icon = icon("download"), width = "100%"))
                  )))
     ),
@@ -75,7 +75,7 @@ bm_canvas_view_server <- function(id, api_manager) {
     render_defaults()
     loaded <- reactiveVal(NULL)   # the canvas row shown (NULL = the template)
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
-    diagram_save_server("save_canvas", "bm_canvas_view", session$ns("canvas_area"), "html", function() {
+    canvas_saver <- diagram_save_server("save_canvas", "bm_canvas_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
       list(title = if (is.null(r)) "Business Model Canvas (template)" else paste("Business Model Canvas", t), subtitle = t, folders = if (is.null(r)) character(0) else attr(r, "parts"),   # Business Area / Project / Business Focus: three folder levels
            bg = "#006b66", one_page = TRUE, paletted = TRUE,
@@ -85,15 +85,24 @@ bm_canvas_view_server <- function(id, api_manager) {
 
     setup_canvas_selection_cascade(input, output, session, api_manager, kind = "bm")
 
-    observeEvent(input$load_btn, {
+    # "Save, draw & export" (R/utils_upload_gate.R): opens the canvas just saved, as Load does, then saves it
+    auto_pick <- reactiveVal(NULL); load_go <- reactiveVal(0)
+    auto_show_register(session, "bm_canvas", function(cap) {
+      r <- cap$rows
+      auto_pick(list(area = as.character(r$business_area[1]), project = as.character(r$project[1]), focus = as.character(r$business_focus[1])))
+      load_go(isolate(load_go()) + 1)
+    }, save = function(done) canvas_saver$auto_save(done))
+    observeEvent(list(input$load_btn, load_go()), {
+      ap <- auto_pick(); auto_pick(NULL)
+      sel_area <- ap$area %||% input$business_area; sel_project <- ap$project %||% input$project; sel_focus <- ap$focus %||% input$business_focus
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate first (API Settings > BigQuery Config)", type = "error"); return() }
-      if (nchar(input$business_area %||% "") == 0 || nchar(input$project %||% "") == 0 || nchar(input$business_focus %||% "") == 0) {
+      if (nchar(sel_area %||% "") == 0 || nchar(sel_project %||% "") == 0 || nchar(sel_focus %||% "") == 0) {
         showNotification("Please select Business Area, Project, and Business Focus", type = "warning")
         return()
       }
 
       tryCatch({
-        result <- api_manager$bq_load_bm_canvas(input$business_area, input$project, input$business_focus)
+        result <- api_manager$bq_load_bm_canvas(sel_area, sel_project, sel_focus)
 
         if (nrow(result) > 0) {
           for (field in BM_CANVAS_FIELDS) {
@@ -103,7 +112,7 @@ bm_canvas_view_server <- function(id, api_manager) {
               output[[paste0("f_", f)]] <- renderUI(canvas_html_field(result[[f]][1], extra))
             })
           }
-          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); attr(r, "parts") <- c(input$business_area, input$project, input$business_focus); loaded(r)
+          r <- result[1, , drop = FALSE]; attr(r, "sel") <- paste(c(sel_area, sel_project, sel_focus), collapse = " / "); attr(r, "parts") <- c(sel_area, sel_project, sel_focus); loaded(r)
           showNotification("✓ Canvas loaded successfully!", type = "message")
         } else {
           showNotification("No canvas found for this selection. Showing default template.", type = "warning")
@@ -113,6 +122,6 @@ bm_canvas_view_server <- function(id, api_manager) {
         showNotification(paste("Error loading canvas:", e$message), type = "error")
         render_defaults(); loaded(NULL)
       })
-    })
+    }, ignoreInit = TRUE)   # list(): the Load button or "Save, draw & export"
   })
 }

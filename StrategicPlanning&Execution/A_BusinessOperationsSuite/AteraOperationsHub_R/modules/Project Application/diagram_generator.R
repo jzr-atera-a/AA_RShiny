@@ -45,7 +45,8 @@ diagram_generator_ui <- function(id) {
           diagram_save_ui(ns("save_diagram"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "source")),
           br(),
           uiOutput(ns("diagram_status_ui")))
-    )
+    ),
+    fluidRow(pa_store_ui(ns))   # Category > Domain > Topic, BigQuery and the saved list (20 Dec 2026)
   )
 }
 
@@ -84,15 +85,8 @@ diagram_generator_server <- function(id, api_manager) {
         values$diagram_code <- result
         values$diagram_type <- input$diagram_output_format
 
-        output$diagram_preview_display <- renderUI({
-          if (input$diagram_output_format == "svg") {
-            tags$div(style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px;", HTML(result))
-          } else if (input$diagram_output_format == "html") {
-            tags$iframe(srcdoc = result, width = "100%", height = "600px", style = "border: 2px solid #00A39A; border-radius: 8px;")
-          } else {
-            diagram_mermaid_ui(result)
-          }
-        })
+        fmt <- input$diagram_output_format
+        output$diagram_preview_display <- renderUI(pa_preview_ui(result, fmt))
 
         output$diagram_status_ui <- renderUI(create_status_ui(TRUE, " Diagram generated successfully!"))
         showNotification("Diagram generated!", type = "message", duration = 5)
@@ -101,8 +95,13 @@ diagram_generator_server <- function(id, api_manager) {
       }
     })
 
-    diagram_save_server("save_diagram", "diagram_generator", session$ns("diagram_preview_display"), "html", function()
-      diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$diagram_type_select), isolate(input$diagram_instructions), "ChatGPT"))
+    store <- pa_store_server(input, output, session, values, function() isolate(input$diagram_type_select), function() isolate(input$diagram_instructions), "ChatGPT",
+                             show = function(code, type, row) output$diagram_preview_display <- renderUI(pa_preview_ui(code, type)),
+                             auto_save = function(done) dsave$auto_save(done))
+    dsave <- diagram_save_server("save_diagram", "diagram_generator", session$ns("diagram_preview_display"), "html", function() {
+      sp <- diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$diagram_type_select), isolate(input$diagram_instructions), "ChatGPT")
+      sp$folders <- isolate(store$folders()); sp   # Drive: <Group>/<Section>/<Category>/<Domain>/<Topic>
+    })
 
     output$download_diagram_main <- downloadHandler(
       filename = function() paste0("diagram_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".", values$diagram_type),
@@ -114,7 +113,7 @@ diagram_generator_server <- function(id, api_manager) {
     )
     output$download_diagram_html <- downloadHandler(
       filename = function() paste0("diagram_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".html"),
-      content = function(file) if (!is.null(values$diagram_code)) writeLines(values$diagram_code, file)
+      content = function(file) if (!is.null(values$diagram_code)) writeLines(pa_diagram_page(values$diagram_code), file, useBytes = TRUE)
     )
 
     output$diagram_file_info <- renderText("")

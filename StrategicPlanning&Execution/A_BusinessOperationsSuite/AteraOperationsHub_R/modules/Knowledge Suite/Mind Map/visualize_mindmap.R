@@ -98,6 +98,12 @@ mindmap_viewer_logic <- function(input, output, session, api_manager,
   local({
 
     loaded_nodes <- reactiveVal(NULL)  # current_tree_state()$nodes, with level computed
+    # "Save, draw & export" (R/utils_upload_gate.R): loads the map just saved, as Load does
+    auto_show_register(session, "mindmap", function(cap) {
+      state <- api_manager$get_current_tree_state(as.character(cap$rows$map_id[1]))
+      if (!nrow(state$nodes)) stop("The saved map has no nodes in BigQuery yet.")
+      loaded_nodes(compute_node_levels(state$nodes)); render_d3_widget()
+    })
 
     # ------------------------------------------------------------
     # Category -> Domain -> Topic -> Map Version cascade

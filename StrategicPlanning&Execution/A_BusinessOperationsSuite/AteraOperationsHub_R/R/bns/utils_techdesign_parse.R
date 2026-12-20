@@ -1,7 +1,7 @@
 # R/utils_techdesign_parse.R
 # Parser / serializer / JSON conversion for Technical Designs.
 
-TD_HEADER_KEYS <- c("design_id", "design_group", "design_type", "genre", "topic", "title", "variant", "summary",
+TD_HEADER_KEYS <- c("design_id", "design_group", "design_type", "category", "domain", "genre", "topic", "title", "variant", "summary",
                     "when_to_use", "when_not_to_use", "complexity", "tags")
 TD_BLOCK_KEYS <- list(
   component  = c("id", "label", "lane", "kind", "description", "technologies", "attributes", "methods"),
@@ -40,7 +40,14 @@ td_blocks_to_df <- function(blocks, cols) {
 }
 
 # Returns list(meta, components, connections, steps, tradeoffs, references, warnings)
+# 20 Dec 2026 (1.4.19): leftover markup from the model's reply (e.g. a stray "</parameter>") never reaches the stored text
+ai_strip_tags <- function(text) {
+  if (is.null(text) || !length(text)) return(text)
+  gsub("</?(parameter|invoke|function_calls|function_results|result|antml:[a-z_]+)\\b[^>]*>", "", as.character(text), perl = TRUE, ignore.case = TRUE)
+}
+
 parse_techdesign_text <- function(text) {
+  text <- ai_strip_tags(text)
   text <- gsub("\r", "", text %||% "")
   text <- gsub("```[a-zA-Z]*", "", text)
   lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
@@ -134,7 +141,8 @@ parse_techdesign_text <- function(text) {
   meta <- list(
     design_id = td_clean(header$design_id),
     design_group = group, design_type = design_type,
-    genre = td_clean(header$genre), topic = td_clean(header$topic),
+    category = td_clean(header$category), domain = td_clean(header$domain %||% header$genre),
+    genre = td_clean(header$genre %||% header$domain), topic = td_clean(header$topic),
     title = td_clean(header$title), variant = td_clean(header$variant),
     summary = td_clean(header$summary), when_to_use = td_clean(header$when_to_use),
     when_not_to_use = td_clean(header$when_not_to_use),
@@ -147,6 +155,18 @@ parse_techdesign_text <- function(text) {
        tradeoffs = trade, references = refs, warnings = warnings)
 }
 
+# ---- Category / Domain / Topic (20 Dec 2026): every saved visual of Technical Designs (designs, Market Matrix,
+#      Infographic Studio) is filed Group > Category > Domain > Topic > Title, like every other suite of the app.
+#      Designs saved before then only had Genre / Topic: Genre is shown as their Domain, Category as "General".
+`%|d|%` <- function(a, b) { v <- if (is.null(a) || !length(a)) "" else as.character(a[[1]]); if (is.na(v) || !nzchar(trimws(v)) || toupper(trimws(v)) == "N/A") b else a }
+td_cdt_of <- function(df) {
+  n <- nrow(df); col <- function(k) if (k %in% names(df)) as.character(df[[k]]) else rep("", n)
+  ok <- function(v) !is.na(v) & nzchar(trimws(v)) & toupper(trimws(v)) != "N/A"
+  cat <- col("category"); dom <- col("domain"); gen <- col("genre")
+  dom[!ok(dom)] <- gen[!ok(dom)]
+  cat[!ok(cat)] <- "General"; dom[!ok(dom)] <- "(not set)"
+  list(category = trimws(cat), domain = trimws(dom), topic = trimws(td_topic_of(df)))
+}
 # ---- Genre / Topic (14 Dec 2026): designs are filed Group > Genre > Topic > Title ----
 td_na <- function(x) { x <- trimws(as.character(x %||% "")); if (!length(x) || is.na(x[1]) || toupper(x[1]) == "N/A") "" else x[1] }
 # the drop-down values of saved rows: a design saved before genre / topic existed is "(not set)" / its design type
@@ -169,7 +189,7 @@ techdesign_to_text <- function(d) {
   out <- c(
     if (nchar(m$design_id %||% "") > 0) paste0("design_id: ", m$design_id),
     paste0("design_group: ", m$design_group), paste0("design_type: ", m$design_type),
-    paste0("genre: ", one(m$genre)), paste0("topic: ", one(m$topic)),
+    paste0("category: ", one(m$category)), paste0("domain: ", one(m$domain %|d|% m$genre)), paste0("topic: ", one(m$topic)),
     paste0("title: ", one(m$title)), paste0("variant: ", one(m$variant)),
     paste0("summary: ", one(m$summary)), paste0("when_to_use: ", one(m$when_to_use)),
     paste0("when_not_to_use: ", one(m$when_not_to_use)), paste0("complexity: ", one(m$complexity)),
@@ -214,7 +234,7 @@ techdesign_to_row <- function(d, design_id, design_name, change_type = "create",
   m <- d$meta
   data.frame(
     design_id = design_id, design_group = m$design_group, design_type = m$design_type,
-    genre = td_na(m$genre), topic = td_na(m$topic),
+    category = td_na(m$category), domain = td_na(m$domain %|d|% m$genre), genre = td_na(m$domain %|d|% m$genre), topic = td_na(m$topic),
     name = design_name, variant = m$variant, title = m$title, summary = m$summary,
     when_to_use = m$when_to_use, when_not_to_use = m$when_not_to_use,
     complexity_level = m$complexity, tags = m$tags, diagram_kind = m$diagram_kind,
@@ -231,6 +251,8 @@ techdesign_from_row <- function(row) {
   g <- function(cn) { v <- row[[cn]][1]; if (is.null(v) || is.na(v)) "" else as.character(v) }
   list(
     meta = list(design_id = g("design_id"), design_group = g("design_group"), design_type = g("design_type"),
+                category = if ("category" %in% names(row)) g("category") else "",
+                domain = if ("domain" %in% names(row) && nzchar(g("domain"))) g("domain") else if ("genre" %in% names(row)) g("genre") else "",
                 genre = if ("genre" %in% names(row)) g("genre") else "", topic = if ("topic" %in% names(row)) g("topic") else "", title = g("title"),
                 variant = g("variant"), summary = g("summary"), when_to_use = g("when_to_use"),
                 when_not_to_use = g("when_not_to_use"), complexity = g("complexity_level"),

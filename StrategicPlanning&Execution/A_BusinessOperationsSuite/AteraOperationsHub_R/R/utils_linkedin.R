@@ -18,7 +18,16 @@ LI_CRED_TEMPLATE <- c(
 
 `%|li|%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && (is.na(a) || !nzchar(a)))) b else a
 
-li_cred_path <- function() { d <- tryCatch(cred_dir(), error = function(e) ""); if (nzchar(d %|li|% "")) file.path(d, LI_CRED_FILE) else "" }
+# The file the app will READ: whatever the keys folder actually holds (linkedin_cred.txt, li_cred_2026.txt, ...),
+# through the same lookup the other keys use. Falls back to the standard name so "Create linkedin_cred.txt" still
+# knows where to write. Before this, one differently named file meant the tab said "not set up" and nothing else.
+li_cred_path <- function() {
+  d <- tryCatch(cred_dir(), error = function(e) "")
+  if (!nzchar(d %|li|% "")) return("")
+  found <- tryCatch(auto_key_path("linkedin", d), error = function(e) "")
+  if (nzchar(found %|li|% "") && file.exists(found)) return(found)
+  file.path(d, LI_CRED_FILE)
+}
 li_cred_read <- function() {
   p <- li_cred_path(); if (!nzchar(p) || !file.exists(p)) return(NULL)
   out <- list()

@@ -256,9 +256,9 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
           "height": "data(nodeSize)",
           "font-size": 11,
           "color": "#2c3e50",
-          "text-valign": "bottom",
-          "text-halign": "center",
-          "text-margin-y": 4,
+          "text-valign": "center",
+          "text-halign": "right",
+          "text-margin-x": 4,
           "text-outline-width": 2,
           "text-outline-color": "#ffffff",
           "border-width": 1.5,
@@ -296,6 +296,34 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
     },
     wheelSensitivity: 0.3
   });
+
+  // 20 Dec 2026 (1.4.19): Untangle = circles and labels never overlap (www/js/bos_kg_live.js); saved files keep the layout
+  function untangleNow() {
+    if (!window.BosKG) return;
+    var W = container.clientWidth || 900, H = container.clientHeight || 620;
+    var ns = cy.nodes().map(function(n) { return { id: n.id(), label: n.data("label"), r: n.data("nodeSize") / 2, x: NaN, y: NaN }; });
+    var ls = cy.edges().map(function(e) { return { source: e.data("source"), target: e.data("target") }; });
+    window.BosKG.untangle(ns, ls, W, H, { fresh: true });
+    cy.batch(function() { ns.forEach(function(n) { cy.getElementById(n.id).position({ x: n.x, y: n.y }); }); });
+    cy.fit(undefined, 30);
+  }
+  var tools = document.createElement("div");
+  tools.style.cssText = "display:flex;gap:8px;align-items:center;margin:0 0 6px;flex-wrap:wrap;";
+  tools.setAttribute("data-html2canvas-ignore", "true");
+  tools.innerHTML = '<button type="button" class="btn btn-success btn-sm kg-untangle"><i class="fa fa-wand-magic-sparkles fa-magic"></i> Untangle (no overlaps)</button>' +
+    '<button type="button" class="btn btn-info btn-sm kg-fit"><i class="fa fa-expand"></i> Fit to view</button>' +
+    '<span style="color:#5d6d75;font-size:12px;">Untangle spreads the nodes so circles and labels do not overlap; drag nodes to adjust; the saved files keep that layout.</span>';
+  container.parentNode.insertBefore(tools, container);
+  tools.querySelector(".kg-untangle").onclick = untangleNow;
+  tools.querySelector(".kg-fit").onclick = function() { cy.fit(undefined, 30); };
+  untangleNow();
+  container.setAttribute("data-kg-live", "1");
+  container.setAttribute("data-kg-ready", "1");
+  container._kgState = function() {
+    return { showLabels: showLabels, height: container.clientHeight || 620,
+      nodes: cy.nodes().map(function(n) { var p = n.position(); return { id: n.id(), label: n.data("label"), type: n.data("type"), color: n.data("color"), r: n.data("nodeSize") / 2, x: p.x, y: p.y, desc: n.data("description") || "" }; }),
+      links: cy.edges().map(function(e) { return { source: e.data("source"), target: e.data("target"), predicate: e.data("predicate") || "" }; }) };
+  };
 
   cy.on("tap", "node", function(evt) {
     var d = evt.target.data();

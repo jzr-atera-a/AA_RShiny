@@ -37,7 +37,7 @@ tdm_empty_df <- function(cols) {
 
 tdm_empty <- function() {
   list(
-    meta = list(design_id = "", title = "", subtitle = "", row_axis = "Rows", col_axis = "Columns",
+    meta = list(design_id = "", category = "", domain = "", tax_topic = "", title = "", subtitle = "", row_axis = "Rows", col_axis = "Columns",
                 score_definition = "Relevance of the column to the row, 0 (none) to 100 (very high).",
                 tree_mode = "computed", topic = "", generated_with = "", research = ""),
     rows = tdm_empty_df(c("id", "label", "class")),
@@ -177,13 +177,20 @@ tdm_internal_nodes <- function(tree) {
 }
 
 # ---- Parse the editable JSON text -------------------------------------------
+# 20 Dec 2026 (1.4.19): leftover markup from the model's reply (e.g. a stray "</parameter>") never reaches the stored text
+ai_strip_tags <- function(text) {
+  if (is.null(text) || !length(text)) return(text)
+  gsub("</?(parameter|invoke|function_calls|function_results|result|antml:[a-z_]+)\\b[^>]*>", "", as.character(text), perl = TRUE, ignore.case = TRUE)
+}
+
 parse_matrix_text <- function(text) {
+  text <- ai_strip_tags(text)
   j <- tdm_extract_json(text)
   d <- tdm_empty()
   warn <- character(0)
 
   m <- j$meta %||% j
-  for (k in c("design_id", "title", "subtitle", "row_axis", "col_axis", "score_definition", "tree_mode", "topic", "generated_with", "research")) {
+  for (k in c("design_id", "title", "subtitle", "row_axis", "col_axis", "score_definition", "tree_mode", "topic", "generated_with", "research", "category", "domain", "tax_topic")) {
     v <- tdm_chr(m[[k]]); if (nzchar(v)) d$meta[[k]] <- v
   }
   if (!d$meta$tree_mode %in% c("computed", "authored")) d$meta$tree_mode <- "computed"
@@ -312,6 +319,7 @@ tdm_to_row <- function(d, design_id, name = NULL, change_type = "create", create
   st <- tdm_status_counts(d)
   data.frame(
     design_id = design_id, design_group = TDM_GROUP, design_type = TDM_GROUP,
+    category = d$meta$category %||% "", domain = d$meta$domain %||% "", genre = d$meta$domain %||% "", topic = d$meta$tax_topic %||% "",   # Category / Domain / Topic (20 Dec 2026)
     name = name %||% d$meta$title, variant = d$meta$topic, title = d$meta$title, summary = d$meta$subtitle,
     when_to_use = d$meta$score_definition,
     when_not_to_use = sprintf("evidence: %d verified, %d unverified, %d contradicted, %d judgment", st[["verified"]], st[["unverified"]], st[["contradicted"]], st[["judgment"]]),

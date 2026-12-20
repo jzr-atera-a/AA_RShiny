@@ -48,6 +48,14 @@ sankey_visualizations_ui <- function(id) {
 
 sankey_visualizations_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    # "Save, draw & export" (R/utils_upload_gate.R): draws the rows just saved, as a loaded Sankey is drawn
+    auto_show_register(session, "sankey", function(cap) {
+      components <- cap$rows
+      export_title <- if (has_real_value(components$title[1])) components$title[1] else "sankey_diagram"
+      rendered <- render_sankey(components)
+      output$sankey_output <- renderUI({ export_capture_wrapper(session$ns, rendered, export_title, meta = components) })
+      output$status <- renderUI(tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"), " Drawn from the rows just saved."))
+    })
 
     # ------------------------------------------------------------
     # Category -> Domain -> Topic -> Sankey cascade.

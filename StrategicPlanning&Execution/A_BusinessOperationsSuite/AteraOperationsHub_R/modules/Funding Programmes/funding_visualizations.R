@@ -294,7 +294,7 @@ funding_visualizations_server <- function(id, api_manager) {
             if (!isTRUE(ok)) stop("PDF generation failed internally - see console log above for the real cause")
           } else {
             result <- generate_generic_html("Funding Programmes", subtitle, d, cols, labels)
-            writeLines(result$content, file)
+            writeLines(std_add_page_controls(paste(result$content, collapse = "\n")), file)
           }
         }, error = function(e) {
           cat("\u274c [funding_visualizations export] Error:", e$message, "\n")

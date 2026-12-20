@@ -48,7 +48,14 @@ has_real_value <- function(x) {
 PROGRAMME_SCHEDULE_FIELDS <- c("row_type", "location_name", "location_details",
                                "opening_hours", "recommended_time", "observations")
 
+# 20 Dec 2026 (1.4.19): leftover markup from the model's reply (e.g. a stray "</parameter>") never reaches the stored text
+ai_strip_tags <- function(text) {
+  if (is.null(text) || !length(text)) return(text)
+  gsub("</?(parameter|invoke|function_calls|function_results|result|antml:[a-z_]+)\\b[^>]*>", "", as.character(text), perl = TRUE, ignore.case = TRUE)
+}
+
 parse_schedule_text <- function(text, default_tz = BOS_DEFAULT_TZ) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   schedule_date <- NULL; day_type <- NULL; country <- NULL; city <- NULL; trip_details <- NULL
@@ -385,6 +392,7 @@ setup_schedule_country_city_cascade <- function(input, output, session, api_mana
 # nothing.
 
 parse_prep_steps_text <- function(text) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
   steps <- c()
 
@@ -661,6 +669,7 @@ format_commitment_for_schedule_context <- function(commitment_row) {
 #   [extra_info]
 
 parse_events_text <- function(text, default_tz = BOS_DEFAULT_TZ) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   city      <- extract_event_field(lines, "city")
@@ -901,6 +910,7 @@ PROGRAMME_FIELDS <- c(
 )
 
 parse_programme_text <- function(text, default_tz = BOS_DEFAULT_TZ) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
   entries <- list()
   current_entry <- list()
@@ -1132,6 +1142,7 @@ setup_funding_country_cityregion_cascade <- function(input, output, session, api
 # than a trip (no country/city equivalent).
 
 parse_diet_text <- function(text, default_tz = BOS_DEFAULT_TZ) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   log_date <- NULL; diet_type <- NULL; dietary_restrictions <- NULL
@@ -1342,6 +1353,7 @@ setup_diet_type_cascade <- function(input, output, session, api_manager) {
 # Same architecture as Day Planner / Diet Planner.
 
 parse_exercise_text <- function(text, default_tz = BOS_DEFAULT_TZ) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   workout_date <- NULL; session_type <- NULL; session_notes <- NULL

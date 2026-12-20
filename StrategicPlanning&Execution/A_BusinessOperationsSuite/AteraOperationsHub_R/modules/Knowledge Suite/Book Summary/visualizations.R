@@ -186,14 +186,21 @@ visualizations_server <- function(id, api_manager) {
     })
 
     # Load visualizations
-    observeEvent(input$load_viz, {
+    # "Save, draw & export" (R/utils_upload_gate.R): opens the book just saved (all chapters), as Load does
+    auto_pick <- reactiveVal(NULL); load_go <- reactiveVal(0)
+    auto_show_register(session, "books", function(cap) {
+      auto_pick(list(book = as.character(cap$rows$book_name[1]), chapter = "all")); load_go(isolate(load_go()) + 1)
+    })
+    observeEvent(list(input$load_viz, load_go()), {
+      ap <- auto_pick(); auto_pick(NULL)
+      sel_book <- ap$book %||% input$select_book; sel_chapter <- ap$chapter %||% input$filter_chapter %||% "all"
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")
         return()
       }
 
-      if (is.null(input$select_book) || input$select_book == "") {
+      if (is.null(sel_book) || sel_book == "") {
         showNotification("Please select a book!", type = "warning")
         return()
       }
@@ -205,13 +212,13 @@ visualizations_server <- function(id, api_manager) {
       })
 
       tryCatch({
-        safe_book <- safe_sql_escape(input$select_book)
+        safe_book <- safe_sql_escape(sel_book)
 
-        if (input$filter_chapter == "all") {
+        if (sel_chapter == "all") {
           query <- sprintf("SELECT * FROM `%s` WHERE book_name = '%s' ORDER BY chapter, section",
                            api_manager$bq_full_table_books, safe_book)
         } else {
-          safe_chapter <- safe_sql_escape(input$filter_chapter)
+          safe_chapter <- safe_sql_escape(sel_chapter)
           query <- sprintf("SELECT * FROM `%s` WHERE book_name = '%s' AND chapter = '%s' ORDER BY section",
                            api_manager$bq_full_table_books, safe_book, safe_chapter)
         }
@@ -289,7 +296,7 @@ visualizations_server <- function(id, api_manager) {
 
           html_parts <- c()
 
-          if (input$filter_chapter != "all") {
+          if (sel_chapter != "all") {
             # Single chapter - ONE viz-card with all sections
 
             html_parts <- c(html_parts, sprintf('<div class="viz-card">'))
@@ -497,7 +504,7 @@ visualizations_server <- function(id, api_manager) {
         })
         showNotification(paste("Error:", app_err_text(e)), type = "error")
       })
-    })
+    }, ignoreInit = TRUE)   # list(): the button or "Save, draw & export"
 
     # Default outputs
     output$status <- renderUI({ tags$div() })

@@ -21,7 +21,7 @@ APIManager <- R6::R6Class(
     claude_api_key = NULL,
     claude_model = "claude-sonnet-5-5",
     claude_max_tokens = 16000,
-    claude_timeout = 300,
+    claude_timeout = 600,
     claude_model_max = NULL,   # the largest max_tokens the model accepted (set once if it refuses CLAUDE_ANSWER_TOKENS)
     claude_authenticated = FALSE,
     claude_tested = NA,   # NA = key loaded but never used; TRUE = a call worked; FALSE = a call was refused (401/403)
@@ -808,7 +808,7 @@ APIManager <- R6::R6Class(
         techdesign_create <- sprintf("
           CREATE TABLE IF NOT EXISTS `%s` (
             id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
-            design_id STRING, design_group STRING, design_type STRING, genre STRING, topic STRING,
+            design_id STRING, design_group STRING, design_type STRING, genre STRING, topic STRING, category STRING, domain STRING,
             name STRING, variant STRING, title STRING, summary STRING,
             when_to_use STRING, when_not_to_use STRING,
             complexity_level STRING, tags STRING, diagram_kind STRING,
@@ -1146,6 +1146,11 @@ APIManager <- R6::R6Class(
         }
       }
 
+      # 20 Dec 2026: the entity rows carry the graph's Category / Domain / Topic / title, so the views can name and file the saved files
+      if (nrow(current_entities) > 0) {
+        current_entities$graph_id <- graph_id
+        for (cl in c("category", "domain", "topic", "graph_title")) current_entities[[cl]] <- as.character(all_versions[[cl]][1] %||% "")
+      }
       list(category = all_versions$category[1], domain = all_versions$domain[1],
            topic = all_versions$topic[1], graph_title = all_versions$graph_title[1],
            entities = current_entities, relationships = current_relationships)
@@ -1375,7 +1380,8 @@ APIManager <- R6::R6Class(
     },
 
     bq_insert_techdesign = function(data_frame) {
-      required_cols <- c("id", "created_at", "design_id", "design_group", "design_type", "name", "variant", "title",
+      # genre / topic / category / domain were dropped here before 20 Dec 2026, so saved designs had no labels
+      required_cols <- c("id", "created_at", "design_id", "design_group", "design_type", "category", "domain", "topic", "genre", "name", "variant", "title",
                          "summary", "when_to_use", "when_not_to_use", "complexity_level", "tags", "diagram_kind",
                          "components_json", "connections_json", "flow_steps_json", "tradeoffs_json",
                          "references_json", "extras_json", "schema_version", "change_type", "created_by")

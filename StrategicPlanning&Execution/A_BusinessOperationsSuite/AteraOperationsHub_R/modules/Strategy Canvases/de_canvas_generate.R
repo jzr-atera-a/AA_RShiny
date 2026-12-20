@@ -12,9 +12,9 @@ de_canvas_generate_ui <- function(id) {
           h4("AI-Powered Disciplined Entrepreneurship Canvas Generation"),
           p("Provide your business details and let Claude generate a comprehensive Disciplined Entrepreneurship Canvas."),
           fluidRow(
-            column(3, textInput(ns("de_business_area"), "Business Area (max 80 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
-            column(3, textInput(ns("de_project"), "Project (max 80 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
-            column(3, textInput(ns("de_business_focus"), "Business Focus (max 80 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
+            column(3, textInput(ns("de_business_area"), "Category - Business Area (max 80 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
+            column(3, textInput(ns("de_project"), "Domain - Project (max 80 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
+            column(3, textInput(ns("de_business_focus"), "Topic - Business Focus (max 80 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
             column(3, br(), actionButton(ns("generate_de_canvas"), "Generate with Claude", class = "btn btn-warning btn-lg", icon = icon("magic"), width = "100%"))
           ),
           fluidRow(column(12, textAreaInput(ns("de_business_description"), "Business Idea Description:", height = "150px", width = "100%",
@@ -145,9 +145,9 @@ de_canvas_generate_server <- function(id, api_manager) {
                                                   tags$small("Business Focus: ", result$business_focus)))
 
         output$deParseInfo <- renderUI(tags$p(tags$strong("Parsed DE Canvas Summary:"), br(),
-                                               paste("Business Area:", result$business_area), br(),
-                                               paste("Project:", result$project), br(),
-                                               paste("Business Focus:", result$business_focus), br(),
+                                               paste("Category - Business Area:", result$business_area), br(),
+                                               paste("Domain - Project:", result$project), br(),
+                                               paste("Topic - Business Focus:", result$business_focus), br(),
                                                "All 10 sections successfully parsed"))
 
         output$deParsedPreview <- renderText({
@@ -165,7 +165,7 @@ de_canvas_generate_server <- function(id, api_manager) {
       })
     })
 
-    observeEvent(input$submitDECanvas, {
+    submit_now <- function() {   # the Submit button and "Save, draw & export" (R/utils_upload_gate.R)
       if (!api_manager$bq_authenticated) {
         output$deBulkStatus <- renderUI(tags$div(class = "status-error", tags$i(class = "fa fa-exclamation-triangle"),
                                                   " Please authenticate first in API Settings > BigQuery Config"))
@@ -189,7 +189,9 @@ de_canvas_generate_server <- function(id, api_manager) {
         output$deBulkStatus <- renderUI(tags$div(class = "status-error", tags$i(class = "fa fa-times-circle"), " Error submitting to BigQuery: ", br(), tags$small(e$message)))
         showNotification(paste("Error:", e$message), type = "error")
       })
-    })
+    }
+    observeEvent(input$submitDECanvas, submit_now())
+    auto_pipe_wire(input, session, "submitDECanvas", submit_now, list(group = "de_canvas", tab = "de_canvas_view"))
 
     observeEvent(input$clearDECanvas, {
       updateTextInput(session, "de_business_area", value = "")

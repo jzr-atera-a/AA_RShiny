@@ -88,6 +88,12 @@ visualize_kg_d3_server <- function(id, api_manager) {
 
     loaded_entities <- reactiveVal(NULL)
     loaded_relationships <- reactiveVal(NULL)
+    # "Save, draw & export" (R/utils_upload_gate.R): loads the graph just saved, as Load does
+    auto_show_register(session, "kg", function(cap) {
+      state <- api_manager$get_current_graph_state(as.character(cap$rows$graph_id[1]))
+      if (!nrow(state$entities)) stop("The saved graph has no entities in BigQuery yet.")
+      loaded_entities(state$entities); loaded_relationships(state$relationships); render_d3_widget()
+    })
 
     # ------------------------------------------------------------
     # Category -> Domain -> Topic -> Graph Version cascade
@@ -244,9 +250,10 @@ visualize_kg_d3_server <- function(id, api_manager) {
 
   var g = svg.append("g");
 
-  svg.call(d3.zoom().scaleExtent([0.2, 4]).on("zoom", function(event) {
+  var zoomB = d3.zoom().scaleExtent([0.2, 4]).on("zoom", function(event) {
     g.attr("transform", event.transform);
-  }));
+  });
+  svg.call(zoomB);
 
   var linkForce = d3.forceLink(linksData).id(function(d) { return d.id; }).distance(130).strength(0.6);
 
@@ -328,7 +335,7 @@ visualize_kg_d3_server <- function(id, api_manager) {
       .attr("stroke-width", 3)
       .attr("pointer-events", "none");
 
-  simulation.on("tick", function() {
+  function ticked() {
     link
       .attr("x1", function(d) { return d.source.x; })
       .attr("y1", function(d) { return d.source.y; })
@@ -346,7 +353,72 @@ visualize_kg_d3_server <- function(id, api_manager) {
     label
       .attr("x", function(d) { return d.x; })
       .attr("y", function(d) { return d.y; });
-  });
+  }
+  simulation.on("tick", ticked);
+
+  // 20 Dec 2026 (1.4.19): Untangle = a layout where circles and labels do not overlap (www/js/bos_kg_live.js); the
+  // nodes are pinned there, so the saved PNG / PDF / SVG show it, and the saved HTML rebuilds it (container._kgState).
+  function fitView() {
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    nodesData.forEach(function(n) { var r = radiusFor(n), lw = String(n.label || "").length * 6.2; x0 = Math.min(x0, n.x - r); x1 = Math.max(x1, n.x + r + 4 + lw); y0 = Math.min(y0, n.y - r - 6); y1 = Math.max(y1, n.y + r + 6); });
+    var k = Math.min(2, width / (x1 - x0 + 40), height / (y1 - y0 + 40));
+    svg.call(zoomB.transform, d3.zoomIdentity.translate((width - (x0 + x1) * k) / 2, (height - (y0 + y1) * k) / 2).scale(k));
+  }
+  // Layout modes (1.4.19b): Floating (D3's own force layout, the default: drag a node and its linked neighbours follow),
+  // Floating - no overlaps (the same, plus a collision force sized to each label), Pinned (every node frozen where it is,
+  // for a hand-made layout to save). "Untangle" spreads the nodes without overlaps and leaves them floating unless
+  // the mode is Pinned. Dropped nodes are released again unless the mode is Pinned.
+  var mode = "float";
+  function labelR(d) { return radiusFor(d) + 6 + String(d.label || "").length * 3.3; }
+  function applyMode() {
+    if (mode === "pinned") { simulation.stop(); nodesData.forEach(function(n) { n.fx = n.x; n.fy = n.y; }); return; }
+    nodesData.forEach(function(n) { n.fx = null; n.fy = null; });
+    simulation.force("collide", d3.forceCollide().radius(mode === "spread" ? labelR : function(d) { return radiusFor(d) + 14; }).strength(mode === "spread" ? 1 : 0.7).iterations(mode === "spread" ? 3 : 1));
+    simulation.force("charge", d3.forceManyBody().strength(mode === "spread" ? -520 : -320));
+    linkForce.distance(mode === "spread" ? 170 : 130);
+    simulation.alpha(0.5).restart();
+  }
+  function untangleNow() {
+    if (!window.BosKG) return;
+    simulation.stop();
+    nodesData.forEach(function(n) { n.r = radiusFor(n); n.fx = null; n.fy = null; });
+    window.BosKG.untangle(nodesData, linksData.map(function(l) { return { source: l.source.id || l.source, target: l.target.id || l.target }; }), width, height, { fresh: false });
+    if (mode === "float") { mode = "spread"; var sel = tools.querySelector(".kg-mode"); if (sel) sel.value = "spread"; }
+    nodesData.forEach(function(n) { n.vx = 0; n.vy = 0; });
+    ticked(); fitView();
+    if (mode === "pinned") { nodesData.forEach(function(n) { n.fx = n.x; n.fy = n.y; }); }
+    else { applyMode(); simulation.alpha(0.15).restart(); }
+  }
+  var tools = document.createElement("div");
+  tools.style.cssText = "display:flex;gap:8px;align-items:center;margin:0 0 6px;flex-wrap:wrap;";
+  tools.setAttribute("data-html2canvas-ignore", "true");
+  tools.innerHTML = '<label style="margin:0;font-weight:600;font-size:12px;color:#002C3C;">Layout: <select class="kg-mode" style="margin-left:4px;padding:3px 6px;border-radius:5px;border:1px solid #b8cfcf;">' +
+      '<option value="float">Floating (D3 force)</option><option value="spread">Floating - no overlaps</option><option value="pinned">Pinned (freeze)</option></select></label>' +
+    '<button type="button" class="btn btn-success btn-sm kg-untangle"><i class="fa fa-wand-magic-sparkles fa-magic"></i> Untangle (no overlaps)</button>' +
+    '<button type="button" class="btn btn-info btn-sm kg-fit"><i class="fa fa-expand"></i> Fit to view</button>' +
+    '<button type="button" class="btn btn-default btn-sm kg-shake"><i class="fa fa-wind"></i> Re-run forces</button>' +
+    '<span style="color:#5d6d75;font-size:12px;">Floating: drag a node and its neighbours follow. Pinned: nodes stay exactly where you put them (what gets saved).</span>';
+  container.insertBefore(tools, container.firstChild);
+  tools.querySelector(".kg-mode").onchange = function() { mode = this.value; applyMode(); };
+  tools.querySelector(".kg-untangle").onclick = untangleNow;
+  tools.querySelector(".kg-fit").onclick = fitView;
+  tools.querySelector(".kg-shake").onclick = function() { if (mode === "pinned") { mode = "float"; tools.querySelector(".kg-mode").value = "float"; } applyMode(); simulation.alpha(0.9).restart(); };
+  // drag: Floating modes release the node on drop (the classic D3 behaviour); Pinned keeps it where it was dropped
+  node.call(d3.drag()
+    .on("start", function(event, d) { if (!event.active && mode !== "pinned") simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+    .on("drag", function(event, d) { d.fx = event.x; d.fy = event.y; if (mode === "pinned") { d.x = event.x; d.y = event.y; ticked(); } })
+    .on("end", function(event, d) { if (!event.active) simulation.alphaTarget(0); if (mode !== "pinned") { d.fx = null; d.fy = null; } }));
+  container.setAttribute("data-kg-live", "1");
+  container.setAttribute("data-kg-ready", "0");
+  container._kgState = function() {
+    return { showLabels: showLabels, height: height,
+      nodes: nodesData.map(function(n) { return { id: n.id, label: n.label, type: n.type, color: typeColor.get(n.type), r: radiusFor(n), x: n.x, y: n.y, desc: n.description || "" }; }),
+      links: linksData.map(function(l) { return { source: l.source.id || l.source, target: l.target.id || l.target, predicate: l.predicate || "" }; }) };
+  };
+  // the first layout settles, then is untangled once so the graph opens without overlaps
+  // ready to save once the first layout has settled (Save, draw & export waits for this); no automatic untangle
+  simulation.on("end.ready", function() { container.setAttribute("data-kg-ready", "1"); });
+  setTimeout(function() { container.setAttribute("data-kg-ready", "1"); }, 12000);
 
   // ---- Legend ----
   var legend = d3.select(container).append("div")

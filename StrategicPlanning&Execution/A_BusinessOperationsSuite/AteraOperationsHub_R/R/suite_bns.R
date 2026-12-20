@@ -33,7 +33,7 @@ BNS_FILES <- c("utils_common.R", "utils_decision_tree.R", "utils_dt_workbench.R"
                "utils_techdesign_algo_handbook.R", "utils_claude_stream.R", "utils_techdesign_matrix.R",
                "utils_techdesign_matrix_render.R", "utils_x1_infographic_render.R", "utils_x2_infographic_blocks.R",
                "utils_x3_infographic_dash.R", "utils_x4_infographic_flow.R", "utils_x5_infographic.R",
-               "utils_source_check.R", "utils_library.R", "utils_diagram_editor.R")
+               "utils_source_check.R", "utils_library.R", "utils_diagram_editor.R", "utils_render_v2.R")
 for (f in BNS_FILES) sys.source(file.path("R", "bns", f), envir = BNS_ENV, keep.source = FALSE)
 
 # The hub's keys folder and navigation, used by its code
@@ -164,12 +164,16 @@ bns_wire <- function(input, output, session, layout) {
   }
   # Trace of every table decision (API Settings > Debug Console > Tables Check, and the session log with [Tables]).
   b$events <- character(0); b$events_tick <- shiny::reactiveVal(0); b$sent_at <- list()
-  diag <- function(...) {
+  # `quiet = TRUE` keeps a line for the Tables Check panel but does not print it to the console. Moving between
+  # tabs used to add two console lines per click, which buried everything else in the Debug Console
+  # (owner, 18 Dec 2026). Set options(atera.verbose.tables = TRUE) to see them again.
+  diag <- function(..., quiet = FALSE) {
     txt <- sprintf(...)
     if (identical(txt, b$last_diag)) return(invisible())   # the retry loop repeats itself: log a change only
     b$last_diag <- txt
     m <- paste0(format(Sys.time(), "%H:%M:%S"), " ", txt)
-    b$events <- utils::tail(c(b$events, m), 300); cat("[Tables]", m, "\n")
+    b$events <- utils::tail(c(b$events, m), 300)
+    if (!quiet || isTRUE(getOption("atera.verbose.tables", FALSE))) cat("[Tables]", m, "\n")
     b$events_tick(shiny::isolate(b$events_tick()) + 1)
   }
   b$diag <- diag; b$checks <- checks; b$last_diag <- ""
@@ -214,7 +218,7 @@ bns_wire <- function(input, output, session, layout) {
   }
   shiny::observeEvent(input$bns_visible, {
     v <- input$bns_visible; b$visible <- v
-    diag("on screen (browser): %s > %s%s", v$sec %||% "?", v$leaf %||% "?", if (is.null(sec_mods[[v$sec %||% ""]])) " (not a Knowledge section)" else "")
+    diag("on screen (browser): %s > %s%s", v$sec %||% "?", v$leaf %||% "?", if (is.null(sec_mods[[v$sec %||% ""]])) " (not a Knowledge section)" else "", quiet = TRUE)
     if (!open_visible(v$sec %||% "", v$leaf %||% "", "on screen:")) b$last_screen <- v$sec
   })
   shiny::observeEvent(api$bq_conn_tick(), {
@@ -225,7 +229,7 @@ bns_wire <- function(input, output, session, layout) {
   inner_inputs <- function() lapply(names(sec_mods), function(s) input[[paste0("tabs_", s)]])
   shiny::observeEvent(c(list(input$sidebar_menu, api$bq_conn_tick()), inner_inputs()), {
     sec <- input$sidebar_menu
-    diag("sidebar input: %s (%s)", sec %||% "NULL", if (!is.null(sec) && !is.null(sec_mods[[sec]])) paste(length(sec_mods[[sec]]), "Knowledge tabs") else "not a Knowledge section")
+    diag("sidebar input: %s (%s)", sec %||% "NULL", if (!is.null(sec) && !is.null(sec_mods[[sec]])) paste(length(sec_mods[[sec]]), "Knowledge tabs") else "not a Knowledge section", quiet = TRUE)
     if (is.null(sec)) return()
     mods <- sec_mods[[sec]]
     if (is.null(mods)) {                         # a one-tab section keeps the module id as its tab name

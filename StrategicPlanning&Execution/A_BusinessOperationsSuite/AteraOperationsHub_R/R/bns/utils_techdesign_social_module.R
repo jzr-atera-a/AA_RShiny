@@ -74,7 +74,8 @@ social_tab_server <- function(id, api_manager, aud) {
       }, error = function(e) { set_status("status-error", "fa fa-times-circle", paste("Failed:", app_err_text(e))); showNotification(paste("Error:", app_err_text(e)), type = "error", duration = 12) })
     })
 
-    bq_gate_observe(input, output, session, "save", source = function() paste(input$algo, input$aud, input$context), suite = NULL, cut_text = NULL, handler = function() {
+    bq_gate_observe(input, output, session, "save", source = function() paste(input$algo, input$aud, input$context), suite = NULL, cut_text = NULL, auto = list(show = function(cap) invisible(), target = session$ns("export_target")),   # drawn by the save itself
+    handler = function() {
       if (!isTRUE(api_manager$bq_authenticated)) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       tryCatch({
         d <- design(); s <- spec()

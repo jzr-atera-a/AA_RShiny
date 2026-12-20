@@ -93,6 +93,18 @@ session_log_capture_stderr <- function() {
   invisible()
 }
 
+# Takes the colour codes out of a line, in all three states they arrive in: whole, escape byte lost, or escape
+# byte and "[" both lost. The last rule needs at least one digit / ";" / "?" immediately before the keyword, which
+# never happens in English, so ordinary text ("Warnings were produced", "see Fig. 2h", "5 mg") is left alone.
+session_log_unstyle <- function(lines) {
+  lines <- gsub("\033\\[[0-9;?]*[ -/]*[@-~]", "", lines, perl = TRUE)            # whole CSI sequence
+  lines <- gsub("\033\\][^\007\033]*(\007|\033\\\\)", "", lines, perl = TRUE)   # whole OSC sequence
+  lines <- gsub("\\[[0-9;]{1,8}m", "", lines, perl = TRUE)                        # escape byte gone, "[" left
+  lines <- sub("^[A-Za-z]?(?:[0-9;?]+[A-Za-z])*[0-9;?]+(Warning|Error|Message)[a-z]?", "\\1", lines, perl = TRUE)
+  lines <- sub("([\\)\\]:.])[ghlmKJH]$", "\\1", lines, perl = TRUE)                  # stray reset at line end
+  gsub("[\001-\010\013\014\016-\037]", "", lines, perl = TRUE)                # any control byte left
+}
+
 # New stderr lines (messages, warnings, errors) -> console (stdout), from where they reach the Debug Console and the file.
 session_log_pump <- function() {
   con <- session_log_env$msg_con
@@ -106,6 +118,14 @@ session_log_pump <- function() {
       txt <- rawToChar(readBin(rc, "raw", sz - session_log_env$msg_pos))
       session_log_env$msg_pos <- sz
       lines <- strsplit(sub("\n$", "", txt), "\n", fixed = FALSE)[[1]]
+      # R colours its warnings and errors with ANSI escapes. Copied through this file they lose the escape byte
+      # AND the "[", and arrive as rubbish - "G2;H2;Warningh in matrix(...)" - which made every warning in the
+      # Debug Console unreadable (owner, 18 and 19 Dec 2026).
+      #
+      # The 1.4.10 attempt only stripped sequences that still had their escape byte or at least their "[", so it
+      # did nothing at all to the lines the owner was actually looking at. Checked against his exact line this
+      # time, not against a tidy example.
+      lines <- session_log_unstyle(lines)
       lines <- lines[nzchar(trimws(lines))]
       if (length(lines)) cat(paste0(format(Sys.time(), "%H:%M:%S"), " [stderr] ", lines), sep = "\n")
     }

@@ -4,9 +4,83 @@
 # this session, and the plain-text Today summary (Today page "Save", weekly summary email).
 # The Android app's App Lock is phone-only (the phone's screen lock); this app has only the Audit list.
 
-APP_VERSION <- "1.4.7"
+APP_VERSION <- "1.4.20"
 
 WHATS_NEW <- list(
+  "1.4.20" = c(
+    "D3 knowledge graph floats again (the classic D3 behaviour: drag a node and its linked neighbours follow). New Layout choice: Floating (D3 force, default), Floating - no overlaps (spacing sized to the labels), Pinned (freeze nodes where you put them). Untangle spreads the nodes and keeps them floating; Re-run forces shakes the layout again. The Cytoscape tab is unchanged."),
+  "1.4.19" = c(
+    "Knowledge Graphs (D3 and Cytoscape): new 'Untangle (no overlaps)' and 'Fit to view' buttons; the graph also untangles itself once when it is drawn. Moved or untangled nodes stay where they are, and the saved PNG / PDF show that layout.",
+    "The saved HTML of a knowledge graph is live: drag nodes, pan, zoom, Untangle and Fit, starting from the layout you had in the app (works offline).",
+    "Saved PDFs of the redesigned diagrams (matrices, grids, quadrants, tables) are now the full picture, the same as the PNG, not a rebuilt plain table. Their saved HTML keeps the layout (the column-width control no longer stretches them).",
+    "Vertical axis labels (Stakeholder POWER, quadrant axes, Value Chain margin) are now drawn correctly in PNG and PDF.",
+    "Stray '</parameter>' text from Claude's replies is removed when replies are read, and when older saved diagrams are drawn.",
+    "Sidebar: Six Sigma is back inside Strategy & Analysis; Technical Designs now comes before Funding & Projects."),
+  "1.4.18" = c(
+    "Knowledge Graphs draw again in the D3 and Cytoscape tabs (the 'missing value where TRUE/FALSE needed' error), so 'Save, draw & export' works for them too.",
+    "'Save, draw & export' now saves HTML, PDF and PNG (was SVG). Saved PDFs and pictures are much sharper (3x, High quality 4x).",
+    "The tab buttons sit in one even row (Save, draw & export last) with the Save text box full width below them.",
+    "Sidebar order: Cloud & Data, Knowledge & Library, Strategy & Analysis, Six Sigma (now its own group), Funding & Projects.",
+    "Redesigned diagrams: Weighted Decision Matrix (weights, coloured scores, computed totals and ranks, winner, stacked bars), Stakeholder grid (coloured quadrants on Power / Interest axes, actions, numbered stakeholders), BCG, Ansoff, Porter, SWOT, PESTEL, GE-McKinsey, ERRC, VRIO, TOWS, RACI, Balanced Scorecard, House of Quality, Check Sheet, DOE, SMED, Poka-Yoke, SIPOC, Seven Wastes, Andon, Cost of Quality. Five Whys now draws (it had no drawing)."),
+  "1.4.17" = c(
+    "New button 'Save, draw & export (HTML, PDF, SVG)' next to the Save / Upload to BigQuery button of every content tab in Strategy & Analysis, Knowledge & Library, Technical Designs and Funding & Projects. One press: (1) saves to the tab's BigQuery table (same Parse & Preview checks - the dialog only appears when there are warnings or errors), (2) draws the saved item (its Visualise tab opens by itself where the drawing lives there), (3) saves the drawing as HTML, PDF and SVG in your save folder under Group / Section / Category / Domain / Topic.",
+    "Each step reports as it finishes. If a step stops, a message stays on screen saying which step (1, 2 or 3), why, and what to do by hand from there; anything already done (for example the BigQuery save) is kept.",
+    "Covered: Strategic Analysis, Six Sigma, Sankey, Mind Map (and Message Hierarchy), Knowledge Graph, Comparison Tables, Book Summary (Generate, Bulk Import and Add Single tabs), Business Model / DE Canvas / DE Roadmap, all Technical Designs tabs including Market Matrix and Infographic Studio, and Claude Diagrams / Diagram Generator. The Infographic Studio also gets the standard Save bar, which this button uses."
+  ),
+  "1.4.16" = c(
+    "Category, Domain and Topic drop-downs (each with + Add New) now file every generated visual: Market Matrix, Infographic Studio, the Technical Designs editor and design tabs, Claude Diagrams and Diagram Generator (Funding & Projects), as well as Strategy and Six Sigma. The saved lists use the same four drop-downs (Category, Domain, Topic, then the item), the row in BigQuery keeps all three, and the Save bar files the work in your Drive folder as Group / Section / Category / Domain / Topic. Strategy Canvases label their three levels the same way (Category - Business Area, Domain - Project, Topic - Business Focus). Older designs without a Category are listed under General.",
+    "Claude Diagrams and Diagram Generator can now save a diagram to BigQuery and find it again (Show, Delete, Refresh), so Funding & Projects diagrams are no longer lost when you close the tab.",
+    "The Infographic Studio draws again. A helper that checks for empty values crashed on non-text values, which stopped every infographic before it was drawn; the 'comparison (==) is possible only for atomic and list types' warning has gone with it.",
+    "Six Sigma Process Map is now a real flowchart: boxes of the same size, text kept inside the boxes, arrows that start and end on the shapes, numbered steps, start and end steps marked, and Yes / No branches drawn as two lanes that leave the decision and rejoin the flow. Chaku Chaku uses the same layout. DMAIC, DMADV and the Five Lean Principles are drawn as chevrons with a description card under each.",
+    "Fishbone: the effect is white text on red, cause colours are real colours (no more black boxes), long causes wrap instead of being clipped, and the last bone no longer runs into the head. Spaghetti Diagram is now a floor plan: each location is one room (a revisit uses the same room), each leg is a numbered arrow labelled with its distance, the longest leg is red, and the totals sit above.",
+    "Strategy ring diagrams (Five Forces, McKinsey 7S, PDCA, planning wheel, strategy diamond and similar) are redrawn with readable cards and wrapped text; cycles have arrows from each stage to the next, Five Forces arrows point at the centre and 7S links every element. McKinsey 7S and any ring with 7 or more segments used to fail to draw at all; they now draw.",
+    "Decision Tree: the picture is sized to its labels, so there is no empty strip on the left and the end nodes are no longer cut off on the right. Saving to PDF keeps the whole diagram as a picture (tree and table), as the PNG and HTML did.",
+    "Every saved HTML page now has a Scroll left - right slider, and pages with a table or grid also have a Column width slider. Saving to a long Drive path no longer fails: folder and file names are shortened to stay inside the Windows 260-character limit, and the date stamp and extension are kept.",
+    "Text on dark bars and cells is always light (it was dark grey on dark in some Six Sigma and Value Chain boxes), and the teal, red and dark colour hints now have colours."
+  ),
+  "1.4.15" = c(
+    "The Scroll left - right slider in a saved HTML table now works when the table sits inside the viewer's own scrolling box. It was picking that inner box, which the saved page opens up so nothing is cut off - and an opened-up box cannot scroll, so the slider did nothing. It now uses the one that can actually scroll."
+  ),
+  "1.4.14" = c(
+    "Drop-down lists work where they overlap the box below them. A box lifts slightly when the mouse is over it, and that lift was enough to trap the open list inside it, so the box underneath painted over the options: they flickered several times a second and would not take a click. Measured in Chrome before the fix, the pointer reached the option in 19 of 60 tries; now it is 60 of 60. This affects every drop-down in the app, not just the Table Title one.",
+    "Links no longer run over the next column. A web address is one long unbreakable word, so it used to overflow the column width you set; it now wraps onto the next line, on screen and in the saved PDF, PowerPoint, HTML and PNG. Ordinary words are still never cut in half. In the PDF a link breaks after a / or . where it can, rather than at any letter.",
+    "Saved HTML tables now carry their own controls: a Column width slider and a Scroll left - right slider, so a wide table can be read in the browser without zooming the whole page out. They are hidden when the page is printed."
+  ),
+  "1.4.13" = c(
+    "Max Words per Cell now moves 10 at a time instead of 20, and starts at 40. Every other slider that sets how much Claude writes moves 10 at a time too: Max Words per Node (Mind Map, Edit Mind Map and Message Hierarchy), Max Words per Entity and per Relationship (Knowledge Graph), Max Words per Description, and Max Words per Cell in Business Consulting (which moved 5 at a time).",
+    "Column Width in the Table Viewer moves 10 at a time and starts at 30 characters.",
+    "Claude waits up to 600 seconds for an answer instead of 300. This also fixes the main suite, where every one of the 68 places that call Claude was using a 120-second limit that could not be changed from the settings tab - they now follow the Request Timeout you set."
+  ),
+  "1.4.12" = c(
+    "The ChatGPT / OpenAI key is found in any file whose name starts with cg_api (cg_api_jul2025.txt), as well as ap_openai_1_line.txt. The key is taken from the file whether it is a bare line or written as key = \"sk-...\", so the shape of the file does not matter.",
+    "LinkedIn is now loaded with the other keys. It reads linkedin_cred.txt (or any li_cred / linkedin_cred file) when you open Communications & Web, shows a LinkedIn light in the left-hand panel - ready, missing values, or no file - and says in the Debug Console which page it will post as. Before, the credential was only read inside the LinkedIn Post tab and a file named anything else looked like a broken tab.",
+    "Posting goes to your company page: the post is authored as urn:li:organization:<your organization_id>, which needs a token with the w_organization_social scope and you as an admin of that page."
+  ),
+  "1.4.11" = c(
+    "Titan signs in automatically - for real this time. 1.4.10 failed with 'could not find function \"titan_parse_auth_file\"'. The Plans & Calendar suite keeps its own functions in a private environment, and the automatic sign-in was calling them from outside it, where they do not exist. It now goes through the suite properly. Tested by running the whole sign-in, not by testing the pieces separately.",
+    "The Debug Console really is readable now. The 1.4.10 clean-up only removed colour codes that still had their escape character, so it did nothing to the lines you were actually seeing (\"G2;H2;Warningh in matrix(...)\"). Checked against your own log line this time.",
+    "New: the app checks its own files at start and says plainly if the unzip left any of them at their old contents - which is what makes a fix look like it did not work. Look for [Hub/SelfCheck] in the Debug Console.",
+    "The \"data length [5] is not a sub-multiple\" warning is gone. It comes from inside the folder-picker library, not from our drive list, so tidying the list never silenced it; the call itself is now quiet."
+  ),
+  "1.4.10" = c(
+    "Titan now signs in. 1.4.9 could not: the code set the status to \"connecting\" and then refused to connect because the status said \"connecting\" - so it sat there for ever. And the key file in your folder is named athenticateT.R, while the app only looked for authenticateT.R. Both are fixed: either spelling is accepted, and the log names the file it used.",
+    "Loading the file in API Settings > Titan Calendar now signs you in straight away. Before, reading the file and signing in were two steps and the green \"File read\" message looked like success.",
+    "Opening API Settings no longer connects anything. Titan connects when you open Plans & Calendar or Communications & Web, Slack with Communications & Web, OpenAI with Media Processing or Funding & Projects. A service with no key file says so instead of saying \"connecting\" for ever.",
+    "The Debug Console is readable: R no longer colours its output, so warnings are not garbled (\"G2;H2;Warningh\"); BigQuery's four lines per query are off; moving between tabs no longer logs two lines per click; and every line this app writes is marked [Hub/...] so a second app in the same R session is obvious.",
+    "Comparison Tables: picking Category and Topic no longer queries BigQuery for the titles. They come from the list already in memory - about 2.5 seconds and 10 MB saved per click.",
+    "Fixed from your log: the folder pickers listed drives that do not exist and listed C: twice, which printed a warning on every start-up; clicking a place on the Travel map did nothing because the click event was never registered."
+  ),
+  "1.4.9" = c(
+    "Titan now really does sign in by itself. In 1.4.8 it never could: the sign-in was asked of the wrong internal manager, so it failed on its first line and the reason was swallowed. Fixed, and every step is now written to the Debug Console.",
+    "Connections happen when you need them. Only BigQuery and Claude connect when the app opens. Titan, OpenAI and Slack sign in the first time you open their tab group (Plans & Calendar, Communications & Web, Media Processing, Funding & Projects, API Settings) and stay connected. One that fails is tried again next time you open that group, so fixing the file in the keys folder is enough - no restart.",
+    "The sidebar's API CONNECTIONS box now shows every connection: BigQuery, Claude, Titan, OpenAI, Slack and Google Drive, with what each is doing - waiting for its tab group, connecting, connected, or failed and why.",
+    "The Debug Console now shows everything: the key loading and API sign-ins, the calendar (including what each Titan server answered), R's own messages, warnings and errors, and what the packages said while they loaded. Search it for ERROR or WARNING."
+  ),
+  "1.4.8" = c(
+    "Every key now loads by itself from the keys folder, the way the Claude and BigQuery keys always have. Titan signs in at start-up from authenticateT.R - calendar AND email, since both use the mailbox sign-in - and the OpenAI and Slack keys load too. The Browse button on API Settings > Titan Calendar is only needed to sign in with a different mailbox.",
+    "Comparison Tables: a table is now found by Category, Topic and Table Title, the same shape as every other viewer in the app. The Table Title is required when you make a table; the Rows and Columns Labels are optional and only describe the axes. Saved files still go to Category / Topic / Table Title.",
+    "Saved tables keep their money: a cell reading \"$46,000 - $47,000\" was being read as a formula, which dropped the spaces and set the letters in a maths italic. Prices now stay prices on screen, in the PDF, in PowerPoint, in Excel and in the saved HTML, while real LaTeX still typesets. Saved HTML is also smaller: MathJax's two hidden copies of every formula are no longer written into it."
+  ),
   "1.4.7" = c(
     "Saved HTML pages keep the full look of tables (teal header, banded rows, bold first column, the column width you set with the slider): the page's styles only apply inside the app's own sections, and the HTML file now keeps those sections around the copy, as the PNG already did. Wide tables get a card as wide as the table."
   ),

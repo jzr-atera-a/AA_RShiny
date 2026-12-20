@@ -19,9 +19,14 @@ debug_console_ui <- function(id) {
     fluidRow(
       box(title = "Debug Console", status = "primary", solidHeader = TRUE, width = 12,
 
-        p("Live mirror of the R console - every ", tags$code("cat()"), "/", tags$code("print()"),
-          " line this app writes also lands here, so it can be copied from a phone browser. ",
-          "Warnings/errors from R itself are not captured here - only stdout."),
+        p("Live mirror of the R console: everything this app writes lands here, so it can be copied from a phone ",
+          "browser. That means the key loading and API sign-ins (Titan, OpenAI, Slack, BigQuery, Claude), the ",
+          "calendar, the table checks, and R's own messages, warnings and errors - those are marked ",
+          tags$code("[stderr]"), " and arrive within about two seconds. What the packages said while they were ",
+          "loading is marked ", tags$code("[Packages]"), ". Search for ", tags$code("ERROR"), " or ",
+          tags$code("WARNING"), " to find a problem quickly."),
+        p(tags$small("Titan, OpenAI and Slack connect the first time their tab group is opened, not when the app ",
+                     "starts, so their lines appear then. The sidebar's API CONNECTIONS box shows where each one is up to.")),
 
         fluidRow(
           column(3, checkboxInput(ns("paused"), "Pause (freeze for copying)", value = FALSE)),

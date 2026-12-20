@@ -485,6 +485,9 @@ gd_meta_of <- function(x) {
   }
   if (is.list(x) && is.list(x$meta)) {
     m <- x$meta
+    # 20 Dec 2026: designs, Market Matrix and Infographics carry the user's Category / Domain / Topic like every suite
+    if (nzchar(pick(m$category)) && nzchar(pick(c(m$domain, m$genre))))
+      return(list(category = pick(m$category), domain = pick(c(m$domain, m$genre)), topic = pick(c(m$tax_topic, if (is.null(m$format) && is.null(m$row_axis)) m$topic, m$title)), source_id = pick(c(m$design_id, m$id))))
     grp <- pick(m$design_group)
     cat_lab <- if (nzchar(grp) && exists("TD_GROUP_LABELS") && grp %in% names(TD_GROUP_LABELS)) TD_GROUP_LABELS[[grp]] else grp
     if (!nzchar(cat_lab) && !is.null(m$format)) cat_lab <- "Infographics"
@@ -516,7 +519,7 @@ gd_save_path <- function(meta, title = "") {
   x <- c(m$category %||% "", m$domain %||% "", m$topic %||% ""); x <- trimws(x[nzchar(trimws(x))])
   x <- x[c(TRUE, x[-1] != x[-length(x)])]
   if (!length(x)) return(character(0))
-  if (nzchar(trimws(title)) && x[length(x)] != trimws(title)) x <- c(x, trimws(title))
+  if (nzchar(trimws(title)) && (!length(x) || !identical(x[length(x)], trimws(title)))) x <- c(x, trimws(title))
   x
 }
 

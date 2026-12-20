@@ -3,7 +3,7 @@
 One app that joins the **Business Operations Suite** (funding, applications, Gantt delivery, canvases, contacts, outreach,
 Slack, website analytics, day planner, events, travel, health, media) and **BooksNetworksStrategySixS 1.5.0** (Library,
 book summaries, comparison tables, mind maps, knowledge graphs, Sankey flows, strategic analysis, Six Sigma, technical
-designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.7**, same as the
+designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.10**, same as the
 Android app 1.4.12). Run it like the suite: open `app.R` and
 press Run App (same packages; keys from `C:/111_SecA/_q_api`).
 
@@ -116,6 +116,135 @@ except the App Lock (it uses the phone's own screen lock).
   `Knowledge & Library / Book Summaries / <Genre> / <Topic> / <Book>`.
 - Not tested here: real Google Cloud and Billing data, the real bigrquery package (the audit trace and offline answers were
   checked only in parts), Drive uploads, sending the weekly email, Windows.
+
+**1.4.10 - Titan actually signs in; the Debug Console is readable; defects found in the owner's log (18 Dec 2026)**
+- **Why 1.4.9's Titan sign-in could never work - two faults at once.**
+  1. A deadlock of my own making: `auto_keys_wire()` set the state to `"connecting"` and then called
+     `auto_keys_connect()`, which began `if (state %in% c("ok","connecting")) return()`. It saw its own
+     `"connecting"` and did nothing, for ever. The sidebar sat on "connecting" and no sign-in ever ran. The
+     state guard is gone; `auto_keys_wire()` decides what to connect and each connector returns early only if
+     its own service is genuinely signed in.
+  2. The file in the owner's keys folder is **`athenticateT.R`** (no "u"), while the app looked for
+     `authenticateT.R`. The Browse button never cared, so the two spellings drifted apart unnoticed. Both names
+     are now accepted, plus a pattern as a last resort, and the log prints the full path of the file it used or
+     every name it looked for.
+- **One step, not two.** Loading the file in API Settings > Titan Calendar now signs in immediately
+  (`do_authenticate()` is called by both the file input and the button). The old green "File read ... Password:
+  found (hidden)" message read like success when it only meant the file had been parsed; it now says what is
+  actually happening and the sign-in message reports the result.
+- **Connections only where they are used.** `api_settings` is no longer in `AUTO_KEY_GROUPS`: Titan comes up with
+  Plans & Calendar or Communications & Web, Slack with Communications & Web, OpenAI with Media Processing or
+  Funding & Projects. A service with no key file is set to "none" and never shown as "connecting".
+- **The Debug Console.** `NO_COLOR` / `crayon.enabled=FALSE` / `cli.num_colors=1` stop R colouring its output, so
+  warnings no longer arrive as `G2;H2;Warningh in matrix(...)`; `session_log_pump()` also strips any ANSI codes
+  that still get through. `options(bigrquery.quiet=TRUE)` removes the four lines every query printed. The two
+  per-click `[Tables]` traces are kept for the Tables Check panel but no longer printed
+  (`options(atera.verbose.tables=TRUE)` brings them back). Every line this app writes is tagged `[Hub/...]` and a
+  banner marks the start of each run, because a second Shiny app in the same R session writes to the same console.
+- **Defects found in the owner's log, not previously noticed.**
+  - Comparison Tables: the Table Title filter ran its own `SELECT DISTINCT table_title` on every Category/Topic
+    change - about 2.5 s and 10 MB billed per click - although `bq_get_flex_taxonomy()` already returns
+    `table_title` and is cached. It now reads the cached list, like the phone app always did.
+  - `get_folder_volumes()` listed `C:`, `D:`, `E:` without checking they exist and then appended
+    `shinyFiles::getVolumes()()`, which returns `C:` again: dead entries and duplicates, and the warning
+    `data length [5] is not a sub-multiple or multiple of the number of rows [3]` on every single start-up.
+    Only drives that exist are listed, each once.
+  - Travel Planning: the map was built with `source = "trip_map_click"` but `event_register("plotly_click")` was
+    never called, so clicking a place did nothing and plotly said so on every run.
+  - Removed a leftover `cat("Module initialized: travel_itinerary_planner")`.
+  - The Google Drive light now says "API not set up - saving to a folder still works", because saves go to the
+    mounted `G:\My Drive\...` and are unaffected.
+- **Tested here, through the real wiring this time.** A `shiny::testServer` session drives `auto_keys_wire()` with
+  the REAL section-to-group map read from `modules/_module_registry.yml`, the REAL `APIManager` classes (main and
+  DPET), and a keys folder holding the owner's own `athenticateT.R` with no OpenAI or Slack file: clicking API
+  Settings connects nothing; clicking Plans & Calendar finds the misspelt file, falls back to the second CalDAV
+  server, signs in, sets the SMTP host and shows it in the sidebar; Slack reports "no key file" and is never
+  shown as connecting; re-opening a group does not reconnect. `table_viewer_server` under `testServer`: the three
+  filters cascade with **zero** BigQuery queries and exactly one on Load Table; money is still escaped; a real
+  formula survives; empty axis labels fall back; a missing filter is refused. The ANSI strip was checked against
+  the exact garbled line from the owner's log and leaves ordinary text alone. All 319 R files and every .js parse.
+- **Not tested here:** the app running on Windows, and a real Titan / Slack / OpenAI sign-in. `bigrquery` is not
+  installed in this workspace, so `options(bigrquery.quiet=TRUE)` is documented behaviour, not verified live.
+
+**1.4.9 - Titan really signs in; connections happen per tab group; the Debug Console shows everything (18 Dec 2026)**
+- **The bug (owner: "the fucking r shiny app is not connecting to titan calendar ... the debug console is not
+  showing shit").** 1.4.8's automatic Titan sign-in could never have worked. There are TWO `APIManager` classes:
+  the main one (`R/api_manager.R`) and the DaysPlanningExerciseTravel one (`R/dpet/utils_api.R`), and **Titan
+  lives only on the second**, reached as `api$dpet` / `dpet_manager(api)` (`R/suite_dpet.R`). `utils_auto_keys.R`
+  asked the main one, so `api$titan_state()` threw "attempt to apply non-function" on the first line of the
+  sign-in, the per-step `tryCatch` swallowed it into a bare `cat()`, and Titan stayed signed out. Proven by
+  instantiating the real class: `titan_state` is not one of its fields, `dpet` is. Fixed: every service is
+  reached through the manager that owns it.
+- **Connections per tab group (owner's request).** Only BigQuery and Claude connect at start-up (`cred_startup`,
+  unchanged). `auto_keys_startup()` now only READS the keys folder and reports what is there. `auto_keys_wire()`
+  signs in to Titan / OpenAI / Slack the first time their main tab group is opened - api_settings,
+  plans_calendar, communications_web, funding_projects, media_processing - and they stay connected for the
+  session. The group-to-service map was worked out from what each group's modules actually call, not their
+  names. It follows the same shape as the on-demand table loading in `R/utils_tables.R`: the status is shown
+  first, the page is flushed, then the blocking sign-in runs, so the app never looks frozen. One that FAILS is
+  retried the next time that group is opened, so fixing the file and going back is enough - no restart.
+- **Every connection in the sidebar.** The API CONNECTIONS box now lists BigQuery, Claude, Titan, OpenAI, Slack
+  and Google Drive: grey = waiting for its tab group, amber = connecting, green = connected (with the detail),
+  red = failed (with the reason). Drive is read from its files, cached for 30 s.
+- **The Debug Console shows everything.** New `R/app_log.R`: `app_log()` writes one timestamped, tagged line to
+  the console, which is what the Debug Console tab and the session log file both read. Every key and API step now
+  uses it, including each Titan server's CalDAV trace. `app_log_while()` wraps the `library()` block in global.R
+  so the packages' own start-up notes and warnings land there too (before, they were lost: the stderr capture
+  only starts when the first browser window connects). R's messages, warnings and errors already arrived marked
+  `[stderr]` via `session_log_pump()`. Problems are marked `WARNING:` / `ERROR:` so they can be searched for.
+- **Tested here:** the bug reproduced against the REAL `APIManager` classes (both evaluated from their own
+  source) - `m$titan_state()` gives "attempt to apply non-function" on the main one. Then, with the real DPET
+  manager: start-up reads the folder and contacts nothing (the DPET manager is not even created); opening Plans &
+  Calendar signs Titan in, falling back to the second server when the first refuses, sets the matching SMTP host,
+  fills the sidebar and writes the Titan log; Slack and OpenAI likewise; re-opening a group does not reconnect;
+  no secret reaches the status shown on screen. Failure paths all report clearly and none stops the app: every
+  server refusing, `authenticateT.R` with no `e:` line, no keys folder, Slack refusing the token, and a step
+  throwing outright (the very bug that was silent before). The Debug Console pipeline was driven end to end
+  through the real sink: `[Packages]`, `[Keys]`, `WARNING:`, `ERROR:` and `[stderr]` messages, warnings and
+  errors all arrive in the buffer. All 319 R files and every .js file parse.
+- **Not tested here:** the app running on Windows, and a real Titan / Slack / OpenAI sign-in.
+
+**1.4.8 - every key loads by itself; Comparison Tables found by title; money is not a formula (18 Dec 2026)**
+- **Keys (owner: "why are we supposed to still load manually the titan credentials ... this is a waste of time").**
+  `R/utils_auto_keys.R` (new) runs at start-up beside `cred_startup`, from the same keys folder
+  (`C:/111_SecA/_q_api`, or the folder saved in API Settings, or `LAT_CRED_DIR`; names matched whatever their case):
+  `authenticateT.R` signs in to Titan and sets the matching SMTP host, so the calendar AND Send Email are ready -
+  the mailbox password is the only secret Titan uses; `ap_openai_1_line.txt` loads the OpenAI key;
+  `slack_token.txt` signs in to Slack. Claude, BigQuery, `gd_cred.txt`, `bos_config.json` and `linkedin_cred.txt`
+  were already automatic and are untouched. Each step is wrapped on its own: a refused or slow sign-in never stops
+  the others and never delays the app (it all runs after the page is on screen). Keys are read only - never copied,
+  written back or printed, and never put into the on-screen status.
+  `authenticateT2.R` (name / token / secret) is read and reported in the log, but **nothing in this app signs in
+  with a token and secret**, so it is not wired to anything; `auto_keys_extra()` hands it over once we know which
+  service it belongs to. Titan email uses the same mailbox sign-in as the calendar, not a token.
+- **Comparison Tables (Knowledge & Library).** The Table Viewer filtered on Rows Label + Columns Label, which
+  describe a table's axes rather than naming it. Now: **Category, Topic, Table Title** - the same shape as the
+  Sankey, Mind Map, Knowledge Graph, Six Sigma and Strategic viewers, and the same path saved files go to.
+  Table Title is required on Generate and Add Entry; Rows and Columns Labels are optional there and fall back to
+  "Rows" / "Columns" as axis headings. A title that still covers two grids (older rows) shows the first and says
+  what else is under it, instead of silently merging them. Checked every other viewer tab: all already follow
+  their own hierarchy, so nothing else changed.
+- **Money is not a formula.** `R/utils_math_safe.R` (new): MathJax is configured with `$` as an inline-maths
+  delimiter, so "$46,000 - $47,000 around approval" became a formula - spaces dropped, letters in maths italic
+  ("46,000-47,000aroundapproval"), wrong on screen and in every saved file, with two hidden copies
+  (`MathJax_Preview`, `data-mathml`) bloating the saved HTML. `math_safe_html()` escapes the `$` that are money
+  (MathJax runs with `processEscapes`) and leaves a `$...$` pair alone when it holds `\`, `^`, `_` or `{`.
+  `www/js/bos_save.js`: `cellText()` reads a cell's own text, putting each formula's source back from its
+  `<script type="math/tex">`, so PDF / PowerPoint / Excel / CSV are right even for a page MathJax has already
+  mangled; `trimMathJax()` drops the hidden copies from the saved HTML.
+- **Tested here:** the bug reproduced and then fixed with the real MathJax 2.7.7 and the app's own CSS and
+  `bos_save.js` in headless Chrome - before: garbled on screen and in the text; after: prices intact, `$E = mc^2$`
+  and `$\alpha$` still typeset. PDF built through `rt_pdf` from the captured cells: 0 maths glyphs, no glued
+  words, prices correct, checked with `pdftotext` and by rendering the page; PowerPoint read with python-pptx,
+  Excel with openpyxl, CSV by eye. Saved HTML: 0 preview elements, 0 assistive MathML, 0 `data-mathml`.
+  `table_viewer_server` run with `shiny::testServer` against a stand-in BigQuery: the three filters cascade, the
+  query uses `table_title` and no axis label, money is escaped in the rendered cells, a real formula survives,
+  empty axis labels fall back, a missing filter is refused, and a title covering two grids is split with a notice.
+  The key loader run against a stand-in keys folder and API manager: Titan signs in (falling back to the second
+  server when the first refuses) and sets the SMTP host, OpenAI and Slack load, `authenticateT2.R` is reported,
+  no secret reaches the status; then the failure paths - no folder, unreadable file, every server refusing, a
+  step throwing - none stopped the run or the other services. All 318 R files and every .js file parse.
+- **Not tested here:** the app running on Windows, a real Titan / Slack / OpenAI sign-in, and Office on Windows.
 
 **1.4.7 - saved HTML of tables keeps its look (15 Dec 2026)**
 - Owner, 15 Dec 04:35: the HTML of a Table Viewer table was plain (no header colour, no banding) while the PNG was

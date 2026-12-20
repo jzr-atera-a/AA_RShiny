@@ -56,6 +56,9 @@ bq_dry_active <- function() getOption("bos.bq_dry_run")
 bq_dry_stop <- function() stop(structure(class = c("bos_preview_done", "condition"), list(message = "Parse & Preview: rows collected, nothing stored", call = NULL)))
 
 bq_dry_intercept_upload <- function(x, values) {
+  cap <- getOption("bos.bq_capture")   # "Save, draw & export": remember what is being stored (R/utils_auto_pipe below)
+  if (!is.null(cap) && is.null(bq_dry_active()))
+    cap$inserts[[length(cap$inserts) + 1L]] <- list(table = tryCatch(paste0(x$dataset, ".", x$table), error = function(e) "table"), rows = as.data.frame(values, stringsAsFactors = FALSE))
   d <- bq_dry_active(); if (is.null(d)) return(invisible())
   d$inserts[[length(d$inserts) + 1L]] <- list(table = tryCatch(paste0(x$dataset, ".", x$table), error = function(e) "table"), rows = as.data.frame(values, stringsAsFactors = FALSE))
   bq_dry_stop()
@@ -76,6 +79,8 @@ showNotification <- function(ui, ..., type = c("default", "message", "warning", 
     d$notes[[length(d$notes) + 1L]] <- list(type = match.arg(type), text = paste(as.character(ui), collapse = " "))
     return(invisible(NULL))
   }
+  cap <- getOption("bos.bq_capture")
+  if (!is.null(cap)) cap$notes[[length(cap$notes) + 1L]] <- list(type = match.arg(type), text = paste(as.character(ui), collapse = " "))
   shiny::showNotification(ui, ..., type = match.arg(type))
 }
 
@@ -112,9 +117,12 @@ same_knowledge_format <- function(a, b) identical(a, b) || all(c(a, b) %in% c("d
 # source:   the text the rows come from (a change after the preview asks for a new preview)
 # suite:    the Knowledge format this box expects (wrong-importer check)
 # cut_text: function() returning the text of an Editing Tool answer that is still unfinished (NULL when complete)
-bq_gate_observe <- function(input, output, session, id, handler, source = NULL, suite = NULL, cut_text = NULL, label = "Upload to BigQuery") {
+bq_gate_observe <- function(input, output, session, id, handler, source = NULL, suite = NULL, cut_text = NULL, label = "Upload to BigQuery", auto = NULL) {
   ns <- session$ns
   g <- reactiveValues(sig = NULL, errors = character(0), warnings = character(0), dry = NULL)
+  g$auto <- FALSE
+  if (is.null(auto) && !is.null(suite) && suite %in% names(AUTO_VIS_TABS)) auto <- list(group = suite, tab = AUTO_VIS_TABS[[suite]])
+  if (!is.null(auto)) auto_pipe_button(session, id)
   sig_now <- function() tryCatch(paste(as.character(if (is.null(source)) "" else source()), collapse = "\n"), error = function(e) "")
 
   run_preview <- function() {
@@ -148,6 +156,9 @@ bq_gate_observe <- function(input, output, session, id, handler, source = NULL, 
     }
     if (!length(errors) && !length(d$inserts) && !length(d$statements)) errors <- c(errors, "Nothing would be stored - the text gave no rows. Check its format and the message above.")
     g$sig <- src; g$errors <- unique(errors); g$warnings <- unique(warnings); g$dry <- d
+    if (isTRUE(g$auto) && !length(g$errors) && !length(g$warnings)) { g$dry <- NULL; return(auto_pipe_run(session, handler, auto, label)) }
+    if (isTRUE(g$auto) && length(g$errors))
+      auto_pipe_fail(session, 1, paste0("The text is not ready to store: ", paste(head(g$errors, 3), collapse = " "), " Fix it, then press 'Save, draw & export' again."))
     show_dialog()
   }
 
@@ -172,7 +183,8 @@ bq_gate_observe <- function(input, output, session, id, handler, source = NULL, 
                        if (ok) actionButton(ns(paste0(id, "_gate_confirm")), if (length(g$warnings)) paste(label, "anyway") else label, icon = icon("cloud-upload-alt"), class = "btn-success"))))
   }
 
-  observeEvent(input[[id]], run_preview(), ignoreInit = TRUE)
+  observeEvent(input[[id]], { g$auto <- FALSE; run_preview() }, ignoreInit = TRUE)
+  if (!is.null(auto)) observeEvent(input[[paste0(id, "_auto")]], { g$auto <- TRUE; run_preview() }, ignoreInit = TRUE)
 
   observeEvent(input[[paste0(id, "_gate_confirm")]], {
     if (is.null(g$dry) || !identical(g$sig, sig_now())) { removeModal(); shiny::showNotification("The text changed after the preview - press the button again to preview it.", type = "warning"); return() }
@@ -180,7 +192,7 @@ bq_gate_observe <- function(input, output, session, id, handler, source = NULL, 
     if (length(g$warnings) && !isTRUE(input[[paste0(id, "_gate_ack")]])) { shiny::showNotification("Tick 'upload anyway' after checking the warnings.", type = "warning"); return() }
     removeModal()
     g$dry <- NULL
-    handler()
+    if (isTRUE(g$auto)) auto_pipe_run(session, handler, auto, label) else handler()
   }, ignoreInit = TRUE)
   invisible(g)
 }
@@ -232,4 +244,122 @@ gen_continue <- function(session, tr) {
   tr$cut <- if (claude_incomplete(r)) as.character(r) else NULL
   if (!is.null(tr$cut)) gen_cut_modal(session, claude_incomplete_note(r))
   else shiny::showNotification(sprintf("The answer is complete now (%d characters). Press the upload button to preview it.", nchar(r)), type = "message", duration = 8)
+}
+
+
+# =====================================================================================================================
+# "Save, draw & export" (20 Dec 2026): one button next to each Save / Upload to BigQuery button of the four main
+# groups. It (1) stores the content in its BigQuery table exactly as the normal button does (same Parse & Preview
+# checks; the dialog only appears when there are warnings or errors), (2) draws the saved item in its visualisation
+# (the suite's Visualise tab, or the tab's own drawing), and (3) saves the drawing as HTML, PDF and PNG with the
+# standard Save bar into the save folder (Group / Section / Category / Domain / Topic). If any step stops, a message
+# that stays on screen says which step and what to do by hand from there.
+# =====================================================================================================================
+AUTO_PIPE_FORMATS <- c("html", "pdf", "png")
+AUTO_VIS_TABS <- c(diagram = "diagram_visualizations", sixsigma = "sixsigma_visualizations", sankey = "sankey_visualizations",
+                   mindmap = "visualize_mindmap", kg = "visualize_kg_d3", flex = "table_viewer", books = "visualizations")
+AUTO_VIS_NAMES <- c(diagram = "Strategic Analysis > Visualise", sixsigma = "Six Sigma > Visualise", sankey = "Sankey Graph > Visualise",
+                    mindmap = "Mind Map > Visualise", kg = "Knowledge Graph > Visualise (D3)", flex = "Comparison Tables > View Table",
+                    books = "Book Summary > Visualisations")
+
+# The button is added in the browser right after the tab's own button (www/js/bos_save.js), so no tab layout changes.
+auto_pipe_button <- function(session, id) {
+  session$sendCustomMessage("bos-auto-register", list(btn = session$ns(id), input = session$ns(paste0(id, "_auto"))))
+}
+
+auto_pipe_say <- function(session, txt, type = "message", stay = FALSE)
+  shiny::showNotification(tags$div(style = "white-space:pre-wrap", txt), type = type, duration = if (stay) NULL else 12, session = session)
+
+auto_pipe_fail <- function(session, step, why, manual = NULL) {
+  steps <- c("1 of 3 - save to BigQuery", "2 of 3 - draw the visualisation", "3 of 3 - save the HTML, PDF and PNG files")
+  next_steps <- switch(as.character(step),
+    "1" = "Do it by hand: press the tab's own Save / Upload to BigQuery button, then open the item in its Visualise tab and use the Save bar (tick HTML, PDF, PNG > Save to folder).",
+    "2" = "The content IS saved in BigQuery. Do the rest by hand: open the item in its Visualise tab, then use the Save bar under it (tick HTML, PDF, PNG > Save to folder).",
+    "3" = "The content is saved and drawn. Do the last step by hand: in the Save bar under the drawing tick HTML, PDF and PNG, then press Save to folder (or Save to Google Drive).")
+  auto_pipe_say(session, paste0("Save, draw & export stopped at step ", steps[step], ".\n", why, "\n", manual %||% next_steps), type = "error", stay = TRUE)
+  cat(sprintf("[AutoPipe] stopped at step %d: %s\n", step, why))
+  invisible(FALSE)
+}
+
+# Step 1 (store) runs the tab's own upload code with the uploads recorded; then steps 2 and 3.
+auto_pipe_run <- function(session, handler, auto, label = "Save") {
+  cap <- new.env(); cap$inserts <- list(); cap$notes <- list()
+  op <- options(bos.bq_capture = cap)
+  res <- tryCatch({ handler(); "done" }, error = function(e) e)
+  options(op)
+  errs <- vapply(Filter(function(n) identical(n$type, "error"), cap$notes), function(n) gsub("<[^>]+>", "", n$text), "")
+  if (inherits(res, "error")) return(auto_pipe_fail(session, 1, conditionMessage(res)))
+  if (length(errs)) return(auto_pipe_fail(session, 1, paste(errs, collapse = " ")))
+  if (!length(cap$inserts)) return(auto_pipe_fail(session, 1, "Nothing was stored (the save did not reach BigQuery - check the message on the tab)."))
+  n <- sum(vapply(cap$inserts, function(i) NROW(i$rows), 0))
+  auto_pipe_say(session, sprintf("Step 1 of 3 done: %d row(s) saved to BigQuery. Drawing it now...", n))
+  cap$rows <- cap$inserts[[1]]$rows
+  auto_pipe_draw(session, auto, cap)
+}
+
+# Step 2: draw it. auto$show(cap) draws in the same tab (its own drawing, target auto$target);
+# otherwise the suite's Visualise tab is opened and the drawing function it registered (auto_show_register) is used.
+auto_pipe_draw <- function(session, auto, cap) {
+  if (is.function(auto$show)) {
+    r <- tryCatch({ auto$show(cap); TRUE }, error = function(e) e)
+    if (inherits(r, "error")) return(auto_pipe_fail(session, 2, conditionMessage(r)))
+    if (is.function(auto$save)) return(auto_pipe_server_save(session, auto$save))
+    return(auto_pipe_export(session, if (is.function(auto$target)) auto$target() else auto$target))
+  }
+  root <- session$rootScope(); ud <- root$userData
+  tryCatch(BNS_ENV$td_nav(root, auto$tab), error = function(e) cat("[AutoPipe] could not open", auto$tab, ":", conditionMessage(e), "\n"))
+  tries <- 0L
+  obs <- observe({
+    tries <<- tries + 1L
+    h <- if (!is.null(ud$auto_show)) ud$auto_show[[auto$group]] else NULL
+    if (is.null(h)) {
+      if (tries > 40L) { obs$destroy(); return(auto_pipe_fail(session, 2, sprintf("The %s tab did not open in time.", AUTO_VIS_NAMES[[auto$group]] %||% auto$tab))) }
+      invalidateLater(500); return()
+    }
+    obs$destroy()
+    r <- tryCatch({ isolate(h$show(cap)); TRUE }, error = function(e) e)
+    if (inherits(r, "error")) return(auto_pipe_fail(session, 2, conditionMessage(r)))
+    if (is.function(h$save)) auto_pipe_server_save(session, h$save) else auto_pipe_export(session, h$target)
+  })
+  invisible(TRUE)
+}
+
+# Step 3: the browser waits until the drawing has appeared, then saves it with the standard Save bar (HTML, PDF, PNG).
+auto_pipe_export <- function(session, target) {
+  if (is.null(target) || !nzchar(target)) return(auto_pipe_fail(session, 3, "The drawing has no Save bar."))
+  session$sendCustomMessage("bos-auto-save", list(id = paste0("auto_", as.integer(Sys.time()), "_", sample(1000:9999, 1)),
+                                                   bar = paste0(target, "_stdbar"), target = target, formats = as.list(AUTO_PIPE_FORMATS), dest = "folder"))
+  auto_pipe_say(session, "Step 2 of 3 done: drawn. Saving HTML, PDF and PNG...")
+  invisible(TRUE)
+}
+
+# Step 3 for tabs whose Save bar works on the server (diagram_save_server: Strategy Canvases, Funding diagrams).
+# The drawing must have reached the browser before its picture is taken, so wait a moment first.
+auto_pipe_server_save <- function(session, save) {
+  auto_pipe_say(session, "Step 2 of 3 done: drawn. Saving HTML, PDF and PNG...")
+  later_run <- function() {
+    r <- tryCatch(save(function(ok, txt) {
+      if (isTRUE(ok)) auto_pipe_say(session, paste0("Save, draw & export finished: saved to BigQuery, drawn, and saved as HTML, PDF, PNG.\n", txt), stay = TRUE)
+      else auto_pipe_fail(session, 3, txt)
+    }), error = function(e) e)
+    if (inherits(r, "error")) auto_pipe_fail(session, 3, conditionMessage(r))
+  }
+  t0 <- Sys.time()
+  obs <- observe({ if (as.numeric(difftime(Sys.time(), t0, units = "secs")) < 2.5) { invalidateLater(500); return() }; obs$destroy(); isolate(later_run()) })
+  invisible(TRUE)
+}
+
+# A Visualise tab says how to draw saved rows: show(cap) draws cap$rows / cap$inserts into its export target
+# (or, with save = function(done), saves through its own server-side Save bar).
+auto_show_register <- function(session, group, show, save = NULL) {
+  root <- session$rootScope()
+  if (is.null(root$userData$auto_show)) root$userData$auto_show <- list()
+  root$userData$auto_show[[group]] <- list(show = show, target = session$ns("export_target"), save = save)
+  invisible()
+}
+
+# For tabs without the Parse & Preview gate: the button next to button `id`, running handler() as step 1.
+auto_pipe_wire <- function(input, session, id, handler, auto) {
+  auto_pipe_button(session, id)
+  observeEvent(input[[paste0(id, "_auto")]], auto_pipe_run(session, handler, auto), ignoreInit = TRUE)
 }

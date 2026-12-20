@@ -25,6 +25,9 @@ techdesign_infographic_ui <- function(id) {
         textAreaInput(ns("topic"), "What is the infographic about? *", rows = 3, width = "100%",
                       placeholder = "e.g., The future of big data: where it comes from, why it matters, the risks and the opportunities."),
         textInput(ns("extra"), "Extra instructions (optional):", width = "100%", placeholder = "e.g., aimed at city managers; focus on Europe; keep it positive but balanced"),
+        tags$h5(style = "margin-top:6px;font-weight:700;color:#002C3C;", "File this infographic under"),
+        p(style = "color:#7f8c8d;font-size:12px;margin-top:-4px;", "Category > Domain > Topic: the Saved Infographics list below and the saved files in your Drive folder use these, like every other tab."),
+        cdt_new_ui(ns, "ig"),
         fluidRow(
           column(4, selectInput(ns("format"), "Page format:", choices = IG_FORMAT_CHOICES, selected = "poster")),
           column(4, conditionalPanel("input.format == 'poster'", ns = ns, sliderInput(ns("n_sections"), "Number of sections:", min = 4, max = 10, value = 8, step = 1)),
@@ -96,7 +99,7 @@ techdesign_infographic_ui <- function(id) {
     ),
     fluidRow(
       box(title = "Saved Infographics", status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
-          fluidRow(column(12, selectInput(ns("saved_id"), "Saved infographic:", choices = c("(none saved yet)" = ""), width = "100%"))),
+          cdt_pick_ui(ns, "igs", "Infographic"),
           fluidRow(
             column(3, actionButton(ns("load_view"), "Show Infographic", icon = icon("eye"), class = "btn-primary", style = "width: 100%;")),
             column(3, actionButton(ns("load_edit"), "Load into Editor", icon = icon("edit"), class = "btn-info", style = "width: 100%;")),
@@ -219,7 +222,7 @@ techdesign_infographic_server <- function(id, api_manager) {
                           facts = input$facts %||% "", requirements = input$requirements %||% "",
                           progress = function(m) { cat("[Infographic]", m, "\n"); setProgress(detail = m) })
         })
-        show_text(d); draw(d); updateSelectInput(session, "theme", selected = d$meta$theme)
+        d <- file_under(d); show_text(d); draw(d); updateSelectInput(session, "theme", selected = d$meta$theme)
         set_status(if (length(d$warnings) > 0 || length(layout_notes()) > 0) "status-warning" else "status-success", "fa fa-check-circle", paste(summary_msg(d), "Review it, download it, or 'Save to BigQuery'."), warn_ui(d))
       }, error = function(e) {
         set_status("status-error", "fa fa-times-circle", paste("Failed:", app_err_text(e)))
@@ -233,11 +236,15 @@ techdesign_infographic_server <- function(id, api_manager) {
                error = function(e) set_status("status-error", "fa fa-times-circle", paste("Parse problem:", app_err_text(e))))
     })
 
-    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, handler = function() {
+    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, auto = list(show = function(cap) invisible(), target = session$ns("export_target")),   # drawn by the save itself
+    handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to save - generate an infographic first.", type = "warning"); return() }
       tryCatch({
-        d <- parse_infographic_text(input$gen_text); eid <- editing_id(); did <- eid %||% generate_new_design_id(IG_GROUP)
+        d <- file_under(parse_infographic_text(input$gen_text)); eid <- editing_id(); did <- eid %||% generate_new_design_id(IG_GROUP)
+        miss <- c(Category = d$meta$category %||% "", Domain = d$meta$domain %||% "", Topic = d$meta$tax_topic %||% ""); miss <- names(miss)[!nzchar(trimws(miss))]
+        if (length(miss)) { set_status("status-error", "fa fa-times-circle", paste0("Choose the ", paste(miss, collapse = ", "), " under 'File this infographic under' before saving.")); return() }
+        show_text(d)
         api_manager$bq_insert_techdesign(ig_to_row(d, did, d$meta$title, change_type = if (is.null(eid)) "create" else "update"))
         editing_id(did); draw(d); want_sel(did)
         set_status("status-success", "fa fa-check-circle", sprintf("Saved '%s' (design_id: %s). It is now selected in the Saved Infographics list below.", d$meta$title, did), warn_ui(d))
@@ -253,17 +260,23 @@ techdesign_infographic_server <- function(id, api_manager) {
       if (!api_manager$bq_authenticated) return(data.frame())
       api_manager$bq_get_techdesign_list(IG_GROUP)
     })
-    observe({
-      lst <- saved_list()
-      if (nrow(lst) == 0) { updateSelectInput(session, "saved_id", choices = c("(none saved yet)" = "")); return() }
-      lbl <- sprintf("%s  [%s]", lst$title, format(lst$created_at, "%Y-%m-%d %H:%M")); cur <- isolate(input$saved_id)
-      w <- isolate(want_sel())
-      sel <- if (!is.null(w) && w %in% lst$design_id) w else if (!is.null(cur) && cur %in% lst$design_id) cur else lst$design_id[1]
-      if (!is.null(w)) want_sel(NULL)
-      updateSelectInput(session, "saved_id", choices = setNames(lst$design_id, lbl), selected = sel)
+    # Category -> Domain -> Topic: for a new infographic (cdt) and to find saved ones (saved_id) - 20 Dec 2026
+    tax_rows <- reactive({
+      lst <- saved_list(); if (!nrow(lst)) return(NULL); t <- td_cdt_of(lst)
+      data.frame(category = t$category, domain = t$domain, topic = t$topic, id = lst$design_id,
+                 label = sprintf("%s  [%s]", lst$title, format(lst$created_at, "%Y-%m-%d %H:%M")), stringsAsFactors = FALSE)
     })
+    cdt <- cdt_new_server(input, session, tax_rows, "ig")
+    saved_id <- cdt_pick_server(input, session, tax_rows, "igs")
+    observe({ w <- want_sel(); if (!is.null(w)) { attr(saved_id, "select")(w); want_sel(NULL) } })
+    file_under <- function(d) {   # the Category / Domain / Topic chosen above go into the infographic itself
+      if (nzchar(cdt$category())) d$meta$category <- cdt$category()
+      if (nzchar(cdt$domain())) d$meta$domain <- cdt$domain()
+      if (nzchar(cdt$topic())) d$meta$tax_topic <- cdt$topic()
+      d
+    }
     fetch_selected <- function() {
-      sid <- input$saved_id %||% ""
+      sid <- saved_id() %||% ""
       if (!nzchar(sid)) { showNotification("Select a saved infographic first.", type = "warning"); return(NULL) }
       row <- api_manager$bq_get_techdesign(sid)
       if (nrow(row) == 0) { showNotification("Could not load that infographic.", type = "error"); return(NULL) }
@@ -276,15 +289,16 @@ techdesign_infographic_server <- function(id, api_manager) {
     observeEvent(input$load_edit, {
       sel <- fetch_selected(); if (is.null(sel)) return()
       show_text(sel$design); editing_id(sel$id); draw(sel$design); sync_layout_inputs(sel$design)
+      cdt$set(sel$design$meta$category, sel$design$meta$domain, sel$design$meta$tax_topic)
       set_status("status-info", "fa fa-info-circle", "Loaded into the editor. Saving now adds a NEW VERSION of this same infographic.")
     })
     observeEvent(input$delete, {
-      if (!nzchar(input$saved_id %||% "")) { showNotification("Select a saved infographic first.", type = "warning"); return() }
+      if (!nzchar(saved_id() %||% "")) { showNotification("Select a saved infographic first.", type = "warning"); return() }
       showModal(modalDialog(title = "Delete this infographic?", "It will be hidden from the lists (a 'delete' version is appended; nothing is physically removed from BigQuery).",
                             footer = tagList(modalButton("Cancel"), actionButton(session$ns("confirm_delete"), "Delete", class = "btn-danger"))))
     })
     observeEvent(input$confirm_delete, {
-      removeModal(); row <- api_manager$bq_get_techdesign(input$saved_id %||% ""); if (nrow(row) == 0) return()
+      removeModal(); row <- api_manager$bq_get_techdesign(saved_id() %||% ""); if (nrow(row) == 0) return()
       row$change_type <- "delete"; row$id <- NULL; row$created_at <- NULL
       tryCatch({ api_manager$bq_insert_techdesign(row); showNotification("Infographic deleted.", type = "message") }, error = function(e) showNotification(paste("Error:", app_err_text(e)), type = "error"))
     })

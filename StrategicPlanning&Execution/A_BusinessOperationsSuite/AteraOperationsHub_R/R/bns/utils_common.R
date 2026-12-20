@@ -41,7 +41,14 @@ has_real_value <- function(x) {
 }
 
 # Parse summary text into data frame
+# 20 Dec 2026 (1.4.19): leftover markup from the model's reply (e.g. a stray "</parameter>") never reaches the stored text
+ai_strip_tags <- function(text) {
+  if (is.null(text) || !length(text)) return(text)
+  gsub("</?(parameter|invoke|function_calls|function_results|result|antml:[a-z_]+)\\b[^>]*>", "", as.character(text), perl = TRUE, ignore.case = TRUE)
+}
+
 parse_summary_text <- function(text) {
+  text <- ai_strip_tags(text)
   
   lines <- strsplit(text, "\n")[[1]]
   
@@ -554,6 +561,7 @@ parse_columns_data <- function(columns_data) {
 # [columns_data]: ...
 # [notes]: ...
 parse_table_text <- function(text) {
+  text <- ai_strip_tags(text)
 
   lines <- strsplit(text, "\n")[[1]]
 
@@ -1118,6 +1126,7 @@ cross_links_used_shorthand_separator <- function(cross_links_text) {
 # [parent_id]: N1
 # [cross_links]: N5|||KV|||shares energy pathway with
 parse_mindmap_creation_text <- function(text) {
+  text <- ai_strip_tags(text)
 
   lines <- strsplit(text, "\n")[[1]]
 
@@ -1269,6 +1278,7 @@ parse_mindmap_creation_text <- function(text) {
 # [change]: DELETE
 # [node_id]: N7
 parse_mindmap_delta_text <- function(text) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   entries <- list()
@@ -1947,6 +1957,7 @@ generate_new_graph_id <- function(topic) {
 # an "already introduced" guarantee) - entities-before-relationships is
 # only requested as a style preference in the prompt, for readability.
 parse_kg_creation_text <- function(text) {
+  text <- ai_strip_tags(text)
 
   lines <- strsplit(text, "\n")[[1]]
 
@@ -2088,6 +2099,7 @@ parse_kg_creation_text <- function(text) {
 # ONLY the changed items, one block per change, each starting with
 # [change]: CREATE|UPDATE|DELETE and [kind]: ENTITY|RELATIONSHIP.
 parse_kg_delta_text <- function(text) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   blocks <- list()
@@ -3308,6 +3320,7 @@ overwrite_diagram_header <- function(text, diagram_type, diagram_group, category
 # gets this right (plain `<-` in the loop, `<<-` only inside flush_entry) -
 # this function now follows the same pattern.
 parse_diagram_text <- function(text, diagram_id, is_template = FALSE, source_diagram_id = NA, created_by = "claude_agent") {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   # ---- Part 1: metadata block (diagram_type, diagram_group, category, domain, topic, title) ----
@@ -3533,6 +3546,8 @@ render_diagram <- function(components_df, diagram_type) {
   }
 
   if (identical(shape, "decision_tree")) return(render_decision_tree(components_df))
+  # 20 Dec 2026 (1.4.18): richer, coloured renderers for matrices, quadrants, grids and tables (R/bns/utils_render_v2.R)
+  if (exists("rv2_render")) { v2 <- rv2_render(components_df, diagram_type, shape, "strategy"); if (!is.null(v2)) return(v2) }
   if (identical(shape, "question_wheel")) return(render_question_wheel(components_df))
 
   html_family <- c("grid", "quadrant", "table", "stacked_list", "linear_flow", "business_model_canvas", "value_chain", "rules_table")
@@ -3732,7 +3747,8 @@ render_diagram_html_grid <- function(components_df, diagram_type) {
     html_parts <- c(html_parts, '<div class="diagram-vc-primary-row">')
     for (i in seq_len(nrow(primary_rows))) html_parts <- c(html_parts, render_vc_block(primary_rows[i, ], "diagram-vc-primary"))
     margin_label <- if (nrow(margin_row) > 0) margin_row$label_text[1] else "Margin"
-    html_parts <- c(html_parts, sprintf('<div class="diagram-vc-margin"><span>%s</span></div>', htmltools::htmlEscape(margin_label)))
+    html_parts <- c(html_parts, sprintf('<div class="diagram-vc-margin">%s</div>',   # SVG text: vertical CSS text breaks the PNG / PDF (1.4.19)
+      if (exists("rv2_vlabel")) rv2_vlabel(margin_label, "#ffffff") else sprintf("<span>%s</span>", htmltools::htmlEscape(margin_label))))
     html_parts <- c(html_parts, '</div>')
     html_parts <- c(html_parts, '</div>')
 
@@ -3809,101 +3825,23 @@ render_diagram_svg <- function(components_df, diagram_type) {
     }
   }
 
+  # 20 Dec 2026: one ring renderer for both shapes - readable cards (plain SVG text, wrapped), connectors that start
+  # and end on the shapes, an ellipse that uses the page width, whole-pixel sizes (the old %d crashed for 7+ nodes,
+  # so McKinsey 7S and 8-segment wheels never drew). Radial = a cycle (arrows from each card to the next);
+  # network = hub and spokes (Five Forces: forces point at the centre; 7S: every element linked to every other).
   if (diagram_type == "radial") {
-    # component_type distinguishes outer segments (region_quadrant) from
-    # optional center rings (shape_circle) - more robust than inferring
-    # from sequence_order, since both kinds share the "node" layout_role.
     outer <- nodes[nodes$component_type == "region_quadrant", , drop = FALSE]
-    outer <- outer[order(outer$sequence_order), , drop = FALSE]
-    n <- nrow(outer)
-
-    box_w <- 160; box_h <- 64
-    # Radius scales with node count and box size so boxes never overlap,
-    # rather than a fixed radius that only happens to work for small n.
-    r_outer <- max(230, (box_w * n) / (2 * pi) * 1.35)
-    W <- r_outer * 2 + box_w + 40
-    H <- W
-    cx <- W / 2; cy <- H / 2
-
-    svg_nodes <- character(0)
-    if (n > 0) {
-      for (i in seq_len(n)) {
-        angle <- (2 * pi * (i - 1) / n) - pi / 2
-        x <- cx + r_outer * cos(angle); y <- cy + r_outer * sin(angle)
-        label <- outer$label_text[i] %||% ""
-        tooltip <- if (has_real_value(outer$sub_text[i])) paste0(label, ": ", outer$sub_text[i]) else label
-        svg_nodes <- c(svg_nodes, sprintf(
-          '<g><title>%s</title>
-           <rect x="%.1f" y="%.1f" width="%d" height="%d" rx="14" fill="var(--diagram-accent-teal, #008A82)" />
-           <foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-size:12px;font-weight:600;padding:6px;line-height:1.25;box-sizing:border-box;">%s</div></foreignObject></g>',
-          htmltools::htmlEscape(tooltip),
-          x - box_w / 2, y - box_h / 2, box_w, box_h,
-          x - box_w / 2, y - box_h / 2, box_w, box_h,
-          htmltools::htmlEscape(label)
-        ))
-        add_detail(label, outer$sub_text[i])
-      }
-    }
-
-    center_r <- 85
-    svg <- sprintf(
-      '<svg viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg">
-         %s
-         <circle cx="%.1f" cy="%.1f" r="%d" fill="var(--diagram-accent-dark, #002C3C)" />
-         <foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-size:13px;font-weight:bold;padding:10px;line-height:1.3;box-sizing:border-box;">%s</div></foreignObject>
-       </svg>',
-      W, H, paste(svg_nodes, collapse = ""), cx, cy, center_r,
-      cx - center_r + 8, cy - center_r + 8, (center_r - 8) * 2, (center_r - 8) * 2,
-      htmltools::htmlEscape(title_text)
-    )
-
-  } else { # network
-    satellites <- nodes[nodes$sequence_order > 0, , drop = FALSE]
-    satellites <- satellites[order(satellites$sequence_order), , drop = FALSE]
-    n <- nrow(satellites)
-
-    box_w <- 190; box_h <- 78
-    r <- max(260, (box_w * n) / (2 * pi) * 1.35)
-    W <- r * 2 + box_w + 40
-    H <- W
-    cx <- W / 2; cy <- H / 2
-
-    svg_edges <- character(0); svg_nodes <- character(0)
-    if (n > 0) {
-      for (i in seq_len(n)) {
-        angle <- (2 * pi * (i - 1) / n) - pi / 2
-        x <- cx + r * cos(angle); y <- cy + r * sin(angle)
-        label <- satellites$label_text[i] %||% ""
-        tooltip <- if (has_real_value(satellites$sub_text[i])) paste0(label, ": ", satellites$sub_text[i]) else label
-        svg_edges <- c(svg_edges, sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#999" stroke-width="2" />', cx, cy, x, y))
-        svg_nodes <- c(svg_nodes, sprintf(
-          '<g><title>%s</title>
-           <rect x="%.1f" y="%.1f" width="%d" height="%d" rx="10" fill="var(--diagram-accent-teal, #008A82)" />
-           <foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-size:12px;font-weight:600;padding:6px;line-height:1.25;box-sizing:border-box;">%s</div></foreignObject></g>',
-          htmltools::htmlEscape(tooltip),
-          x - box_w / 2, y - box_h / 2, box_w, box_h,
-          x - box_w / 2, y - box_h / 2, box_w, box_h,
-          htmltools::htmlEscape(label)
-        ))
-        add_detail(label, satellites$sub_text[i])
-      }
-    }
-
-    central <- nodes[nodes$sequence_order == 0, , drop = FALSE]
+    if (!nrow(outer)) outer <- nodes
+    central_label <- title_text
+  } else {
+    outer <- nodes[suppressWarnings(as.numeric(nodes$sequence_order)) > 0, , drop = FALSE]
+    central <- nodes[suppressWarnings(as.numeric(nodes$sequence_order)) %in% 0, , drop = FALSE]
     central_label <- if (nrow(central) > 0) central$label_text[1] else title_text
-    center_r <- 85
-    svg <- sprintf(
-      '<svg viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg">
-         %s
-         <circle cx="%.1f" cy="%.1f" r="%d" fill="var(--diagram-accent-dark, #002C3C)" />
-         <foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-size:13px;font-weight:bold;padding:10px;line-height:1.3;box-sizing:border-box;">%s</div></foreignObject>
-         %s
-       </svg>',
-      W, H, paste(svg_edges, collapse = ""), cx, cy, center_r,
-      cx - center_r + 8, cy - center_r + 8, (center_r - 8) * 2, (center_r - 8) * 2,
-      htmltools::htmlEscape(central_label), paste(svg_nodes, collapse = "")
-    )
+    if (nrow(central) > 0) add_detail(central$label_text[1], central$sub_text[1])
   }
+  outer <- outer[order(suppressWarnings(as.numeric(outer$sequence_order))), , drop = FALSE]
+  for (i in seq_len(nrow(outer))) add_detail(outer$label_text[i], outer$sub_text[i])
+  svg <- st_ring_svg(outer, central_label, if (diagram_type == "radial") "cycle" else "hub", diagram_kind = components_df$diagram_type[1] %||% "")
 
   details_panel <- if (length(details_items) > 0) {
     tagList(
@@ -4543,6 +4481,7 @@ overwrite_sixsigma_header <- overwrite_diagram_header
 # via a single pass using plain `<-` in the loop and `<<-` reserved for
 # flush_block()'s own reach-back into this function's `blocks`).
 parse_sixsigma_text <- function(text, diagram_id, is_template = FALSE, source_diagram_id = NA, created_by = "claude_agent") {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   # ---- Part 1: metadata block (diagram_type, diagram_group, category, domain, topic, title) ----
@@ -4716,6 +4655,8 @@ render_sixsigma <- function(components_df, diagram_type) {
     return(tags$div(class = "status-warning", "No components found for this diagram."))
   }
 
+  if (exists("rv2_render")) { v2 <- rv2_render(components_df, diagram_type, NULL, "sixsigma"); if (!is.null(v2)) return(v2) }   # 1.4.18
+
   html_family <- c("sipoc", "process_map", "five_s", "pugh_matrix", "doe_table", "fmea_table", "balanced_scorecard",
                     "seven_wastes", "andon_board", "cost_of_quality",
                     "dmaic_process", "dmadv_process", "chaku_chaku_flow", "five_lean_principles",
@@ -4772,7 +4713,14 @@ render_sixsigma_html <- function(components_df, diagram_type) {
     }
     html_parts <- c(html_parts, '</div>')
 
-  } else if (diagram_type %in% c("process_map", "dmaic_process", "dmadv_process", "chaku_chaku_flow", "five_lean_principles")) {
+  } else if (diagram_type %in% c("process_map", "chaku_chaku_flow")) {
+    # 20 Dec 2026: a real flowchart (attached connectors, Yes/No lanes, even boxes) - see ss_flow_svg()
+    html_parts <- c(html_parts, ss_flow_svg(body_rows, terminators = diagram_type == "process_map"))
+
+  } else if (diagram_type %in% c("dmaic_process", "dmadv_process", "five_lean_principles")) {
+    html_parts <- c(html_parts, ss_phase_svg(body_rows))
+
+  } else if (FALSE) {   # the old wrapped row of boxes (kept for reference, no longer used)
     ordered <- body_rows[order(body_rows$sequence_order), , drop = FALSE]
     html_parts <- c(html_parts, '<div class="ss-process-flow">')
     for (i in seq_len(nrow(ordered))) {
@@ -4931,11 +4879,22 @@ render_sixsigma_svg <- function(components_df, diagram_type) {
     bones <- bones[order(bones$sequence_order), , drop = FALSE]
     n <- nrow(bones)
 
-    W <- 900; H <- 480
-    spine_y <- H / 2
+    W <- 1000
     head_x <- W - 110
-    tail_x <- 60
+    tail_x <- 80
     box_w <- 190
+    # Colour hints: the prompt asks for accent_* names; map them (a raw hex colour is kept), never pass a name to fill=.
+    fb_cols <- c(accent_blue = "#2C8C99", accent_orange = "#E08E45", accent_green = "#4CAF50", accent_purple = "#8E44AD",
+                 accent_teal = "#008A82", accent_red = "#C0392B", neutral_dark = "#37474F")
+    fb_col <- function(h) { h <- if (has_real_value(h)) trimws(as.character(h)) else ""
+      if (h %in% names(fb_cols)) unname(fb_cols[h]) else if (grepl("^#[0-9A-Fa-f]{3,8}$", h)) h else "#607D8B" }
+    # Causes wrap at about 30 characters per line (190 px at 11 px); the canvas grows so no cause is cut off.
+    fb_lines <- function(x) max(1L, as.integer(ceiling((nchar(x) + 2) / 30)))
+    fb_items <- lapply(seq_len(n), function(i) sixsigma_unpack_items(bones$items_packed[i]))
+    fb_h <- vapply(fb_items, function(it) if (length(it)) sum(vapply(it, fb_lines, 1L)) * 15 + 10 else 0, 1)
+    up_i <- seq_len(n) %% 2 == 1
+    spine_y <- max(240, max(c(0, fb_h[up_i])) + 196)
+    H <- max(480, spine_y + 186 + max(c(0, fb_h[!up_i])) + 10)
 
     svg_parts <- character(0)
     # Spine (the fish's backbone)
@@ -4945,13 +4904,15 @@ render_sixsigma_svg <- function(components_df, diagram_type) {
       '<polygon points="%d,%d %d,%d %d,%d %d,%d" fill="var(--ss-effect-color, #C0392B)" />',
       head_x - 15, spine_y - 55, head_x + 70, spine_y, head_x - 15, spine_y + 55, head_x - 15, spine_y - 55
     ))
-    svg_parts <- c(svg_parts, sprintf(
-      '<foreignObject x="%d" y="%d" width="230" height="110"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;font-size:13px;font-weight:bold;color:white;padding:4px;">%s</div></foreignObject>',
-      head_x - 210, spine_y - 55, htmltools::htmlEscape(effect_text)
-    ))
+    # The effect text sits in a box joined to the head, so its white text is always on red (it was on the white page).
+    svg_parts <- c(svg_parts, sprintf('<rect x="%d" y="%d" width="200" height="110" rx="8" fill="var(--ss-effect-color, #C0392B)" />', head_x - 210, spine_y - 55))
+    ef <- ss_wrap(effect_text, 20, 5)   # plain SVG text, wrapped inside the red box (20 Dec 2026)
+    svg_parts <- c(svg_parts, '<text x="0" y="0" font-size="0"> </text>',
+                   sub('<text ', sprintf('<text font-family="%s" ', SS_FONT), ss_tspans(ef, head_x - 105, spine_y - (length(ef) - 1) * 8.5 + 5, 17, 14, "#FFFFFF", "700"), fixed = TRUE),
+                   sprintf('<text x="%d" y="%d" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF" fill-opacity="0.85" font-family="%s">EFFECT</text>', head_x - 105, spine_y - 40, SS_FONT))
 
     if (n > 0) {
-      spacing <- (head_x - 90 - tail_x) / n
+      spacing <- (head_x - 230 - tail_x) / n   # every bone joins the spine before the effect box
       for (i in seq_len(n)) {
         bone <- bones[i, ]
         is_upper <- (i %% 2 == 1)
@@ -4967,26 +4928,26 @@ render_sixsigma_svg <- function(components_df, diagram_type) {
         box_y <- if (is_upper) tip_y - 34 else tip_y
         svg_parts <- c(svg_parts, sprintf(
           '<rect x="%.1f" y="%.1f" width="%d" height="30" rx="5" fill="%s" />',
-          tip_x - box_w / 2, box_y, box_w, bone$color_hint %||% "var(--ss-bone-color, #607D8B)"
+          tip_x - box_w / 2, box_y, box_w, fb_col(bone$color_hint)
         ))
         svg_parts <- c(svg_parts, sprintf(
           '<foreignObject x="%.1f" y="%.1f" width="%d" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;font-size:12px;font-weight:bold;color:white;">%s</div></foreignObject>',
           tip_x - box_w / 2, box_y, box_w, htmltools::htmlEscape(bone$label_text %||% "")
         ))
         # Causes listed along the bone
-        items <- sixsigma_unpack_items(bone$items_packed)
+        items <- fb_items[[i]]
         if (length(items) > 0) {
-          list_y <- if (is_upper) box_y - (length(items) * 16) - 6 else box_y + 36
-          items_html <- paste0(sprintf('<div style="font-size:11px; color:#2c3e50;">&bull; %s</div>', htmltools::htmlEscape(items)), collapse = "")
+          list_y <- if (is_upper) box_y - fb_h[i] - 2 else box_y + 36
+          items_html <- paste0(sprintf('<div style="font-size:11px; line-height:15px; color:#2c3e50;">&bull; %s</div>', htmltools::htmlEscape(items)), collapse = "")
           svg_parts <- c(svg_parts, sprintf(
-            '<foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml">%s</div></foreignObject>',
-            tip_x - box_w / 2, list_y, box_w, length(items) * 16 + 10, items_html
+            '<foreignObject x="%.1f" y="%.1f" width="%d" height="%d"><div xmlns="http://www.w3.org/1999/xhtml" style="overflow-wrap:anywhere;">%s</div></foreignObject>',
+            tip_x - box_w / 2, list_y, box_w, as.integer(fb_h[i]), items_html
           ))
         }
       }
     }
 
-    svg <- sprintf('<svg viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg">%s</svg>', W, H, paste(svg_parts, collapse = ""))
+    svg <- sprintf('<svg viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg" style="max-height:none;width:100%%;max-width:1200px;display:block;margin:0 auto;font-family:Segoe UI, Helvetica, Arial, sans-serif">%s</svg>', W, H, paste(svg_parts, collapse = ""))
 
   } else if (diagram_type == "spaghetti_diagram") {
     # Movement path through N locations, visited in sequence_order. R lays
@@ -4995,46 +4956,11 @@ render_sixsigma_svg <- function(components_df, diagram_type) {
     # distances Claude supplies are the raw distance FROM the previous
     # stop, and the TOTAL is computed here, never trusted from Claude.
     stops <- components_df[components_df$component_type == "data_point", , drop = FALSE]
-    stops <- stops[order(stops$sequence_order), , drop = FALSE]
-    n <- nrow(stops)
-
-    W <- 800; H <- 600
-    n_cols <- ceiling(sqrt(n))
-    n_rows <- ceiling(n / n_cols)
-    cell_w <- W / (n_cols + 1); cell_h <- (H - 60) / (n_rows + 1)
-
-    node_x <- function(i) cell_w * (((i - 1) %% n_cols) + 1)
-    node_y <- function(i) 40 + cell_h * (((i - 1) %/% n_cols) + 1)
-
-    svg_parts <- character(0)
-    if (n > 0) {
-      # Path lines first (drawn under the nodes)
-      for (i in seq_len(n)) {
-        if (i > 1) {
-          svg_parts <- c(svg_parts, sprintf(
-            '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="var(--ss-effect-color, #C0392B)" stroke-width="2.5" stroke-dasharray="6,4" />',
-            node_x(i - 1), node_y(i - 1), node_x(i), node_y(i)
-          ))
-        }
-      }
-      for (i in seq_len(n)) {
-        x <- node_x(i); y <- node_y(i)
-        svg_parts <- c(svg_parts, sprintf(
-          '<circle cx="%.1f" cy="%.1f" r="34" fill="var(--ss-ctq-color, #2C8C99)" />
-           <foreignObject x="%.1f" y="%.1f" width="120" height="70"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;height:100%%;text-align:center;color:white;font-size:11px;font-weight:600;padding:4px;">%d. %s</div></foreignObject>',
-          x, y, x - 60, y - 35, i, htmltools::htmlEscape(stops$label_text[i] %||% "")
-        ))
-      }
-    }
-    total_distance <- sum(stops$value_numeric, na.rm = TRUE)
-    unit <- if (has_real_value(stops$unit_label[1])) stops$unit_label[1] else "m"
-    svg_parts <- c(svg_parts, sprintf(
-      '<text x="%d" y="20" font-size="14" font-weight="bold" fill="var(--ss-spine-color, #37474F)">Total distance travelled: %.1f %s (computed from the %d individual legs)</text>',
-      10, total_distance, unit, n
-    ))
-    cat(sprintf("🔎 [Six Sigma Analysis][DEBUG] Spaghetti diagram: total distance computed as %.1f %s across %d stops (never trusted from the Editing Tool)\n", total_distance, unit, n))
-
-    svg <- sprintf('<svg viewBox="0 0 %d %d" xmlns="http://www.w3.org/2000/svg">%s</svg>', W, H, paste(svg_parts, collapse = ""))
+    stops <- stops[order(suppressWarnings(as.numeric(stops$sequence_order))), , drop = FALSE]
+    total_distance <- sum(suppressWarnings(as.numeric(stops$value_numeric)), na.rm = TRUE)
+    unit <- if (nrow(stops) && has_real_value(stops$unit_label[1])) stops$unit_label[1] else "m"
+    cat(sprintf("[Six Sigma Analysis][DEBUG] Spaghetti diagram: total distance %.1f %s across %d stops (computed here)\n", total_distance, unit, nrow(stops)))
+    svg <- ss_spaghetti_svg(stops, total_distance, unit)   # 20 Dec 2026: floor plan, numbered legs with distances, revisits share one room
 
   } else { # ctq_tree, voice_of_customer, current_reality_tree: a real left-to-right tree (ss_tree_svg, 14 Dec 2026)
     t <- ss_tree_svg(components_df[components_df$component_type == "tree_node", , drop = FALSE])
@@ -5416,6 +5342,7 @@ overwrite_sankey_header <- function(text, num_columns, num_initial_rows, categor
 # Part 2 - ROWS: "[field]: value" tagged blocks (nodes and links mixed
 # together, distinguished by their row_kind field), blank-line separated.
 parse_sankey_text <- function(text, sankey_id, is_template = FALSE, source_sankey_id = NA, created_by = "claude_agent") {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
 
   # ---- Part 1: metadata block ----
@@ -6497,4 +6424,309 @@ ss_tree_svg <- function(rows) {
   }
   list(svg = paste0('<g class="ss-tree-links">', paste(links, collapse = ""), '</g><g class="ss-tree-boxes">', paste(boxes, collapse = ""), '</g>'),
        w = max(bx + bw) + left, h = max(by + bh) + topY)
+}
+
+# =====================================================================================================================
+# Six Sigma flow diagrams, redrawn 20 Dec 2026 (consulting quality). Replaces the old wrapped row of boxes with
+#   * ss_flow_svg(): a true flowchart for process_map and chaku_chaku_flow. Even box sizes, text wrapped inside the
+#     boxes, connectors that start and end ON the shapes, a serpentine layout that fits the page width, and Yes / No
+#     branches: the steps after a decision whose text starts "YES" / "NO" are drawn side by side in two lanes that
+#     leave the diamond and rejoin the flow.
+#   * ss_phase_svg(): chevron headers with a description card under each, for dmaic_process, dmadv_process and
+#     five_lean_principles.
+# Both return plain SVG (no foreignObject) so the on-screen view, the PNG, the PDF and the saved HTML all match.
+# =====================================================================================================================
+ss_esc <- function(x) htmltools::htmlEscape(as.character(x %||% ""))
+ss_wrap <- function(x, n, max_lines = 99) {
+  x <- trimws(gsub("\\s+", " ", as.character(x %||% ""))); if (!nzchar(x) || toupper(x) == "N/A") return(character(0))
+  out <- character(0); cur <- ""
+  for (w in strsplit(x, " ", fixed = TRUE)[[1]]) {
+    while (nchar(w) > n) { if (nzchar(cur)) { out <- c(out, cur); cur <- "" }; out <- c(out, substr(w, 1, n)); w <- substr(w, n + 1, nchar(w)) }
+    cand <- if (nzchar(cur)) paste(cur, w) else w
+    if (nchar(cand) > n && nzchar(cur)) { out <- c(out, cur); cur <- w } else cur <- cand
+  }
+  if (nzchar(cur)) out <- c(out, cur)
+  if (length(out) > max_lines) { out <- out[seq_len(max_lines)]; out[max_lines] <- paste0(sub("\\s*\\S{0,3}$", "", substr(out[max_lines], 1, n - 1)), "\u2026") }
+  out
+}
+ss_tspans <- function(lines, x, y0, lh, size, fill, weight = "normal", style = "normal", anchor = "middle") {
+  if (!length(lines)) return("")
+  paste0(sprintf('<text x="%.1f" y="%.1f" text-anchor="%s" font-size="%d" font-weight="%s" font-style="%s" fill="%s">', x, y0, anchor, size, weight, style, fill),
+         paste0(sprintf('<tspan x="%.1f" dy="%s">%s</tspan>', x, c("0", rep(lh, length(lines) - 1)), ss_esc(lines)), collapse = ""), '</text>')
+}
+SS_FONT <- "Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif"
+
+ss_flow_svg <- function(nodes, terminators = TRUE) {
+  nodes <- nodes[order(suppressWarnings(as.numeric(nodes$sequence_order))), , drop = FALSE]
+  n <- nrow(nodes); if (!n) return("")
+  branch_of <- function(lbl) { u <- toupper(trimws(lbl %||% "")); if (grepl("^(YES|Y)\\b", u)) "yes" else if (grepl("^(NO|N)\\b", u)) "no" else "" }
+  strip_yn <- function(lbl) { s <- sub("^\\s*(YES|Yes|yes|Y|NO|No|no|N)\\b\\s*[-:\u2013\u2014,.)]*\\s*", "", lbl); if (nzchar(s)) paste0(toupper(substr(s, 1, 1)), substr(s, 2, nchar(s))) else lbl }
+  # ---- nodes -> levels (a level is one shape, or a Yes / No pair of lanes after a decision)
+  levels <- list(); i <- 1
+  while (i <= n) {
+    is_dia <- identical(nodes$component_type[i], "shape_diamond")
+    levels[[length(levels) + 1]] <- list(kind = "one", idx = i, dia = is_dia)
+    i <- i + 1
+    if (is_dia && i <= n && nzchar(branch_of(nodes$label_text[i]))) {
+      yes <- integer(0); no <- integer(0)
+      while (i <= n && nzchar(b <- branch_of(nodes$label_text[i])) && !identical(nodes$component_type[i], "shape_diamond")) { if (b == "yes") yes <- c(yes, i) else no <- c(no, i); i <- i + 1 }
+      levels[[length(levels) + 1]] <- list(kind = "pair", yes = yes, no = no)
+    }
+  }
+  span <- function(L) if (L$kind == "one") 1L else max(1L, length(L$yes), length(L$no))
+  # ---- sizes: every box the same size
+  boxW <- 200; colW <- 252; C <- 4L; mx <- 56; LH <- 16
+  lab_n <- 26; sub_n <- 32; dia_n <- 15
+  txt <- lapply(seq_len(n), function(k) {
+    dia <- identical(nodes$component_type[k], "shape_diamond"); lbl <- nodes$label_text[k]
+    if (nzchar(branch_of(lbl)) && !dia) lbl <- strip_yn(lbl)
+    list(dia = dia, lab = ss_wrap(lbl, if (dia) dia_n else lab_n, if (dia) 5 else 5),
+         sub = if (has_real_value(nodes$sub_text[k])) ss_wrap(nodes$sub_text[k], if (dia) 32 else sub_n, if (dia) 4 else 6) else character(0))
+  })
+  boxH <- max(84, vapply(txt, function(t) if (t$dia) 0 else 26 + length(t$lab) * LH + if (length(t$sub)) 10 + length(t$sub) * 14 else 0, 0))
+  diaH <- if (any(vapply(txt, function(t) t$dia, TRUE))) max(118, vapply(txt, function(t) if (t$dia) 2 * (length(t$lab) * 15) + 34 else 0, 0)) else 0
+  H <- max(boxH, diaH); dia_cap <- max(0, vapply(txt, function(t) if (t$dia) length(t$sub) * 13 + 6 else 0, 0))
+  laneGap <- 34 + dia_cap
+  # ---- levels -> rows (serpentine)
+  rows <- list(); cur <- list(); used <- 0L
+  for (L in levels) { s <- span(L); if (used + s > C && length(cur)) { rows[[length(rows) + 1]] <- cur; cur <- list(); used <- 0L }; L$col <- used; cur[[length(cur) + 1]] <- L; used <- used + s }
+  if (length(cur)) rows[[length(rows) + 1]] <- cur
+  C <- max(vapply(rows, function(r) sum(vapply(r, span, 1L)), 1L))
+  W <- 2 * mx + (C - 1) * colW + boxW
+  top <- 18; rowGap <- 46; pos <- vector("list", n); y <- top; row_info <- list()
+  for (r in seq_along(rows)) {
+    lanes <- if (any(vapply(rows[[r]], function(L) L$kind == "pair", TRUE))) 2 else 1
+    rh <- lanes * H + (lanes - 1) * laneGap
+    dir <- if (r %% 2 == 1) 1 else -1
+    colx <- function(c) if (dir == 1) mx + c * colW else mx + (C - 1 - c) * colW
+    for (L in rows[[r]]) {
+      if (L$kind == "one") pos[[L$idx]] <- list(x = colx(L$col), y = y + (rh - H) / 2, row = r)
+      else {
+        for (j in seq_along(L$yes)) pos[[L$yes[j]]] <- list(x = colx(L$col + j - 1), y = y, row = r, lane = "yes")
+        for (j in seq_along(L$no)) pos[[L$no[j]]] <- list(x = colx(L$col + j - 1), y = y + H + laneGap, row = r, lane = "no")
+      }
+    }
+    has_dia <- any(vapply(rows[[r]], function(L) L$kind == "one" && isTRUE(L$dia), TRUE))
+    row_info[[r]] <- list(y = y, h = rh, dir = dir); y <- y + rh + (if (has_dia) dia_cap else 0) + rowGap
+  }
+  total_h <- y - rowGap + (if (!terminators && !any(vapply(txt, function(t) t$dia, TRUE))) 14 else 52)
+  # ---- shapes
+  col_line <- "#5B6B73"; col_yes <- "#2E7D32"; col_no <- "#C0392B"
+  shapes <- character(0)
+  for (k in seq_len(n)) {
+    p <- pos[[k]]; t <- txt[[k]]; cx <- p$x + boxW / 2; cy <- p$y + H / 2
+    if (t$dia) {
+      dh <- diaH; dw <- boxW
+      shapes <- c(shapes, sprintf('<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="#FFF4E5" stroke="#E08E45" stroke-width="2.2"/>',
+                                  cx, cy - dh / 2, cx + dw / 2, cy, cx, cy + dh / 2, cx - dw / 2, cy),
+                  ss_tspans(t$lab, cx, cy - (length(t$lab) - 1) * 15 / 2 + 4.5, 15, 13, "#6B3A00", "700"),
+                  ss_tspans(t$sub, cx, cy + dh / 2 + 15, 13, 11, "#5B6B73", "normal", "italic"))
+    } else {
+      lane <- p$lane %||% ""
+      term <- terminators && (k == 1 || k == n) && !nzchar(lane)
+      fill <- if (term) "#002C3C" else if (lane == "yes") "#F1F8F1" else if (lane == "no") "#FDF2F1" else "#FFFFFF"
+      stroke <- if (term) "#002C3C" else if (lane == "yes") col_yes else if (lane == "no") col_no else "#008A82"
+      tc <- if (term) "#FFFFFF" else "#002C3C"; sc <- if (term) "#CDE7E5" else "#5B6B73"
+      bh <- length(t$lab) * LH + if (length(t$sub)) 10 + length(t$sub) * 14 else 0
+      y0 <- cy - bh / 2 + 11
+      shapes <- c(shapes, sprintf('<rect x="%.1f" y="%.1f" width="%d" height="%.1f" rx="%d" fill="%s" stroke="%s" stroke-width="2"/>', p$x, p$y, boxW, H, if (term) 22 else 10, fill, stroke),
+                  ss_tspans(t$lab, cx, y0, LH, 13, tc, "700"),
+                  if (length(t$sub)) paste0(sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-opacity="0.35"/>', p$x + 24, y0 + (length(t$lab) - 1) * LH + 8, p$x + boxW - 24, y0 + (length(t$lab) - 1) * LH + 8, sc),
+                                            ss_tspans(t$sub, cx, y0 + (length(t$lab) - 1) * LH + 24, 14, 11, sc, "normal", "italic")) else "")
+    }
+    # step number badge
+    shapes <- c(shapes, sprintf('<circle cx="%.1f" cy="%.1f" r="12" fill="#00A39A" stroke="#FFFFFF" stroke-width="2"/><text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">%d</text>',
+                                if (t$dia) cx - boxW / 4 - 6 else p$x + 4, if (t$dia) cy - diaH / 4 - 6 else p$y + 4, if (t$dia) cx - boxW / 4 - 6 else p$x + 4, (if (t$dia) cy - diaH / 4 - 6 else p$y + 4) + 4, k))
+  }
+  # ---- connectors (attached to the shapes; orthogonal; one bus per hop)
+  edge <- function(k, side) { p <- pos[[k]]; list(x = if (side > 0) p$x + boxW else p$x, y = p$y + H / 2) }   # dia: the side vertex is at the same place
+  exits <- function(L) if (L$kind == "one") L$idx else c(if (length(L$yes)) L$yes[length(L$yes)], if (length(L$no)) L$no[length(L$no)])
+  entries <- function(L) if (L$kind == "one") L$idx else c(if (length(L$yes)) L$yes[1], if (length(L$no)) L$no[1])
+  lines <- character(0)
+  path <- function(pts, col, arrow = TRUE, dash = FALSE) sprintf('<path d="M%s" fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round"%s%s/>',
+    paste(sprintf("%.1f,%.1f", pts[, 1], pts[, 2]), collapse = " L"), col, if (dash) ' stroke-dasharray="5,4"' else "", if (arrow) sprintf(' marker-end="url(#ssArr%s)"', if (col == col_yes) "Y" else if (col == col_no) "N" else "") else "")
+  lane_col <- function(k) { l <- pos[[k]]$lane %||% ""; if (l == "yes") col_yes else if (l == "no") col_no else col_line }
+  flat <- list(); for (r in seq_along(rows)) for (L in rows[[r]]) { L$row <- r; flat[[length(flat) + 1]] <- L }
+  for (q in seq_len(length(flat) - 1)) {
+    A <- flat[[q]]; B <- flat[[q + 1]]; dirA <- row_info[[A$row]]$dir; same <- A$row == B$row
+    outs <- lapply(exits(A), function(k) c(edge(k, dirA), k = k)); ins <- lapply(entries(B), function(k) c(edge(k, if (same) -dirA else dirA), k = k))
+    bus <- if (same) (outs[[1]]$x + ins[[1]]$x) / 2 else if (dirA > 0) mx + (C - 1) * colW + boxW + 26 else mx - 26
+    fork <- A$kind == "one" && isTRUE(A$dia) && B$kind == "pair"
+    for (o in outs) { col <- lane_col(o$k); if (abs(o$y - ins[[1]]$y) < 0.5 && length(outs) == 1 && length(ins) == 1) next; lines <- c(lines, path(rbind(c(o$x, o$y), c(bus, o$y)), col, FALSE)) }
+    ys <- c(vapply(outs, function(o) o$y, 0), vapply(ins, function(o) o$y, 0))
+    if (diff(range(ys)) > 0.5) lines <- c(lines, path(rbind(c(bus, min(ys)), c(bus, max(ys))), col_line, FALSE))
+    for (j in seq_along(ins)) {
+      e <- ins[[j]]; col <- if (fork) lane_col(e$k) else col_line
+      if (length(outs) == 1 && length(ins) == 1 && abs(outs[[1]]$y - e$y) < 0.5) lines <- c(lines, path(rbind(c(outs[[1]]$x, e$y), c(e$x + if (e$x > outs[[1]]$x) -3 else 3, e$y)), col_line))
+      else lines <- c(lines, path(rbind(c(bus, e$y), c(e$x + if (e$x > bus) -3 else 3, e$y)), col))
+      if (fork) lines <- c(lines, sprintf('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="12" font-weight="700" fill="%s">%s</text>',
+                                          (bus + e$x) / 2, e$y - 7, col, if ((pos[[e$k]]$lane %||% "") == "yes") "Yes" else "No"))
+    }
+  }
+  # Yes / No lanes with more than one step: arrows inside each lane
+  for (L in levels) if (L$kind == "pair") for (lane in list(L$yes, L$no)) if (length(lane) > 1) for (j in seq_len(length(lane) - 1)) {
+    a <- pos[[lane[j]]]; b <- pos[[lane[j + 1]]]; d <- if (b$x > a$x) 1 else -1
+    lines <- c(lines, path(rbind(c(if (d > 0) a$x + boxW else a$x, a$y + H / 2), c(if (d > 0) b$x - 3 else b$x + boxW + 3, b$y + H / 2)), lane_col(lane[j])))
+  }
+  # ---- legend
+  ly <- total_h - 30; lx <- mx
+  leg <- if (!terminators && !any(vapply(txt, function(t) t$dia, TRUE))) character(0) else c(if (terminators) sprintf('<rect x="%d" y="%d" width="26" height="14" rx="7" fill="#002C3C"/><text x="%d" y="%d" font-size="11" fill="#37474F">Start / end</text>', lx, ly, lx + 32, ly + 11),
+           sprintf('<rect x="%d" y="%d" width="26" height="14" rx="3" fill="#FFFFFF" stroke="#008A82" stroke-width="2"/><text x="%d" y="%d" font-size="11" fill="#37474F">Step</text>', lx + 120, ly, lx + 152, ly + 11),
+           if (any(vapply(txt, function(t) t$dia, TRUE))) sprintf('<polygon points="%d,%d %d,%d %d,%d %d,%d" fill="#FFF4E5" stroke="#E08E45" stroke-width="2"/><text x="%d" y="%d" font-size="11" fill="#37474F">Decision</text>', lx + 213, ly + 7, lx + 226, ly - 1, lx + 239, ly + 7, lx + 226, ly + 15, lx + 245, ly + 11),
+           if (any(vapply(levels, function(L) L$kind == "pair", TRUE))) sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="2.5"/><text x="%d" y="%d" font-size="11" fill="#37474F">Yes path</text><line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="2.5"/><text x="%d" y="%d" font-size="11" fill="#37474F">No path</text>',
+                                                                               lx + 320, ly + 7, lx + 346, ly + 7, col_yes, lx + 352, ly + 11, lx + 420, ly + 7, lx + 446, ly + 7, col_no, lx + 452, ly + 11))
+  marker <- function(id, col) sprintf('<marker id="ssArr%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="%s"/></marker>', id, col)
+  sprintf('<svg class="ss-flow-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %.0f" width="100%%" style="max-height:none;max-width:%dpx;display:block;margin:8px auto 0;font-family:%s" role="img"><defs>%s%s%s</defs>%s%s%s</svg>',
+          W, total_h, W + 200, SS_FONT, marker("", col_line), marker("Y", col_yes), marker("N", col_no), paste(lines, collapse = ""), paste(shapes, collapse = ""), paste(leg, collapse = ""))
+}
+
+ss_phase_svg <- function(nodes) {
+  nodes <- nodes[order(suppressWarnings(as.numeric(nodes$sequence_order))), , drop = FALSE]
+  n <- nrow(nodes); if (!n) return("")
+  pal <- c("#002C3C", "#00525A", "#008A82", "#00A39A", "#2C8C99", "#3E7C8C", "#5B8A96", "#37474F")
+  per <- min(n, 5L); nr <- ceiling(n / per); cw <- 210; gap <- 12; W <- per * cw + (per - 1) * gap + 40
+  heads <- lapply(seq_len(n), function(k) ss_wrap(nodes$label_text[k], 20, 2))
+  subs <- lapply(seq_len(n), function(k) { items <- if ("items_packed" %in% names(nodes)) sixsigma_unpack_items(nodes$items_packed[k]) else character(0)
+    list(s = ss_wrap(nodes$sub_text[k], 30, 14), it = unlist(lapply(items, function(z) { w <- ss_wrap(z, 27, 4); if (length(w)) c(paste("\u2022", w[1]), if (length(w) > 1) paste(" ", w[-1])) }))) })
+  chevH <- 64; bodyH <- max(60, vapply(subs, function(s) 24 + (length(s$s) + length(s$it)) * 15 + if (length(s$it) && length(s$s)) 8 else 0, 0))
+  rowH <- chevH + 12 + bodyH + 26; out <- character(0)
+  for (k in seq_len(n)) {
+    r <- (k - 1) %/% per; c <- (k - 1) %% per; x <- 20 + c * (cw + gap); y <- 10 + r * rowH; col <- pal[(k - 1) %% length(pal) + 1]
+    tip <- 18; first <- c == 0
+    pts <- sprintf("%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f%s", x, y, x + cw - tip + gap, y, x + cw + gap, y + chevH / 2, x + cw - tip + gap, y + chevH, x, y + chevH,
+                   if (first) "" else sprintf(" %.1f,%.1f", x + tip, y + chevH / 2))
+    h <- heads[[k]]
+    out <- c(out, sprintf('<polygon points="%s" fill="%s"/>', pts, col),
+             ss_tspans(h, x + (cw + gap) / 2 + (if (first) -4 else 6), y + chevH / 2 - (length(h) - 1) * 8 + 5, 16, 14, "#FFFFFF", "700"),
+             sprintf('<text x="%.1f" y="%.1f" font-size="10" font-weight="700" fill="#FFFFFF" fill-opacity="0.8">%02d</text>', x + (if (first) 10 else tip + 6), y + 14, k),
+             sprintf('<rect x="%.1f" y="%.1f" width="%d" height="%.1f" rx="8" fill="#F6FAFA" stroke="%s" stroke-opacity="0.45"/><rect x="%.1f" y="%.1f" width="%d" height="4" rx="2" fill="%s"/>', x, y + chevH + 12, cw, bodyH, col, x, y + chevH + 12, cw, col))
+    s <- subs[[k]]; ty <- y + chevH + 36
+    if (length(s$s)) { out <- c(out, ss_tspans(s$s, x + 14, ty, 15, 12, "#263238", "normal", "normal", "start")); ty <- ty + length(s$s) * 15 + 8 }
+    if (length(s$it)) out <- c(out, ss_tspans(s$it, x + 14, ty, 15, 11.5, "#37474F", "normal", "normal", "start"))
+  }
+  sprintf('<svg class="ss-phase-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %.0f" width="100%%" style="max-height:none;max-width:%dpx;display:block;margin:8px auto 0;font-family:%s" role="img">%s</svg>',
+          W + gap, nr * rowH + 4, W + 200, SS_FONT, paste(out, collapse = ""))
+}
+
+# Spaghetti diagram (20 Dec 2026): each distinct location is one "room" on a floor-plan grid (a revisited location is the
+# same room), the walk is drawn as numbered curved arrows that start and end on the rooms, each labelled with its
+# distance, and a panel gives the total, the number of legs and the longest leg. Plain SVG (no foreignObject).
+ss_spaghetti_svg <- function(stops, total, unit) {
+  n <- nrow(stops); if (!n) return('<div class="status-warning">No locations found.</div>')
+  lab <- trimws(as.character(stops$label_text)); key <- tolower(lab); rooms <- unique(key); R <- length(rooms)
+  dist <- suppressWarnings(as.numeric(stops$value_numeric)); dist[is.na(dist)] <- 0
+  nc <- if (R <= 4) R else if (R <= 6) 3 else 4; nr <- ceiling(R / nc)
+  rw <- 190; rh <- 92; gx <- 120; gy <- 110; ox <- 40; oy <- 92
+  W <- ox * 2 + nc * rw + (nc - 1) * gx; H <- oy + nr * rh + (nr - 1) * gy + 40
+  rx <- function(r) ox + ((r - 1) %% nc) * (rw + gx); ry <- function(r) oy + ((r - 1) %/% nc) * (rh + gy)
+  room_of <- match(key, rooms)
+  visits <- tabulate(room_of, R)
+  out <- character(0)
+  # floor outline
+  out <- c(out, sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="#F6FAFA" stroke="#B0BEC5" stroke-dasharray="8,6"/>', 12, oy - 34, W - 24, H - oy + 20))
+  # legs (curved so that two legs between the same rooms do not overlap)
+  pair_count <- list(); arrows <- character(0); labels <- character(0)
+  centre <- function(r) c(rx(r) + rw / 2, ry(r) + rh / 2)
+  clip <- function(a, b) { # point where the line a->b leaves room box centred at a
+    d <- b - a; if (all(abs(d) < 1e-6)) return(a)
+    t <- min(if (abs(d[1]) > 0) (rw / 2 + 6) / abs(d[1]) else Inf, if (abs(d[2]) > 0) (rh / 2 + 6) / abs(d[2]) else Inf); a + d * t }
+  longest <- if (n > 1) which.max(dist[-1]) + 1 else 1
+  for (i in seq_len(n)[-1]) {
+    a <- room_of[i - 1]; b <- room_of[i]
+    pk <- paste(sort(c(a, b)), collapse = "-"); k <- (pair_count[[pk]] %||% 0) + 1; pair_count[[pk]] <- k
+    col <- if (i == longest) "#C0392B" else "#E08E45"
+    if (a == b) {   # stayed in the same room: a small loop above it
+      c0 <- centre(a); arrows <- c(arrows, sprintf('<path d="M%.1f,%.1f C%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="2.4" marker-end="url(#spArr)"/>',
+        c0[1] - 30, c0[2] - rh / 2, c0[1] - 50, c0[2] - rh / 2 - 60, c0[1] + 50, c0[2] - rh / 2 - 60, c0[1] + 30, c0[2] - rh / 2 - 4, col))
+      lp <- c(c0[1], c0[2] - rh / 2 - 48)
+    } else {
+      pa <- centre(a); pb <- centre(b); s0 <- clip(pa, pb); e0 <- clip(pb, pa)
+      mid <- (s0 + e0) / 2; d <- e0 - s0; nrm <- c(-d[2], d[1]) / sqrt(sum(d^2))
+      bend <- (if (k %% 2 == 1) 1 else -1) * (26 + 22 * ((k - 1) %/% 2)) * (if (a < b) 1 else -1)
+      cp <- mid + nrm * bend
+      arrows <- c(arrows, sprintf('<path d="M%.1f,%.1f Q%.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="%s" marker-end="url(#spArr%s)"/>',
+                                  s0[1], s0[2], cp[1], cp[2], e0[1], e0[2], col, if (i == longest) "3.2" else "2.4", if (i == longest) "L" else ""))
+      lp <- mid + nrm * bend * 0.5
+    }
+    txt <- sprintf("%d) %s %s", i - 1, format(dist[i], big.mark = ",", trim = TRUE), unit)
+    wdt <- nchar(txt) * 6.6 + 12
+    labels <- c(labels, sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="20" rx="10" fill="#FFFFFF" stroke="%s"/><text x="%.1f" y="%.1f" text-anchor="middle" font-size="11.5" font-weight="700" fill="%s">%s</text>',
+                                lp[1] - wdt / 2, lp[2] - 10, wdt, col, lp[1], lp[2] + 4, if (i == longest) "#C0392B" else "#8A4B0F", ss_esc(txt)))
+  }
+  # rooms
+  for (r in seq_len(R)) {
+    x <- rx(r); y <- ry(r); first <- room_of[1] == r; last <- room_of[n] == r
+    nm <- ss_wrap(lab[match(rooms[r], key)], 22, 3)
+    stepsr <- which(room_of == r)
+    out <- c(out, sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="2"/>', x, y, rw, rh,
+                          if (first || last) "#002C3C" else "#FFFFFF", if (first || last) "#002C3C" else "#008A82"),
+             ss_tspans(nm, x + rw / 2, y + rh / 2 - (length(nm) - 1) * 8 - 4, 16, 13, if (first || last) "#FFFFFF" else "#002C3C", "700"),
+             sprintf('<text x="%.1f" y="%d" text-anchor="middle" font-size="10.5" fill="%s">%s</text>', x + rw / 2, y + rh - 10, if (first || last) "#CDE7E5" else "#5B6B73",
+                     ss_esc(paste0(if (length(stepsr) > 1) sprintf("visited %d times: stops ", length(stepsr)) else "stop ", paste(stepsr, collapse = ", ")))))
+  }
+  # summary panel
+  legs <- max(0, n - 1); avg <- if (legs) total / legs else 0
+  summ <- sprintf('<text x="%d" y="26" font-size="15" font-weight="700" fill="#002C3C">Total distance: %s %s</text><text x="%d" y="46" font-size="12" fill="#37474F">%d legs between %d locations · average leg %s %s · longest leg (red): %s %s, stop %d to %d</text>',
+                  14, format(round(total, 1), big.mark = ",", trim = TRUE), unit, 14, legs, R, format(round(avg, 1), trim = TRUE), unit,
+                  format(dist[longest], trim = TRUE), unit, max(1, longest - 1), longest)
+  defs <- '<defs><marker id="spArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E08E45"/></marker><marker id="spArrL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C0392B"/></marker></defs>'
+  sprintf('<svg class="ss-spaghetti-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="max-height:none;max-width:%dpx;display:block;margin:6px auto 0;font-family:%s" role="img">%s%s%s%s%s%s</svg>',
+          W, H, W + 160, SS_FONT, defs, summ, out[1], paste(arrows, collapse = ""), paste(out[-1], collapse = ""), paste(labels, collapse = ""))
+}
+
+# Ring diagram used by render_diagram_svg() (20 Dec 2026)
+st_ring_svg <- function(outer, centre, mode = c("cycle", "hub"), diagram_kind = "") {
+  mode <- match.arg(mode); n <- nrow(outer)
+  pal <- c("#002C3C", "#008A82", "#E08E45", "#3B82C4", "#8E6FCE", "#4CAF50", "#C0392B", "#2C8C99", "#37474F")
+  hint <- c(accent_blue = "#3B82C4", accent_orange = "#E08E45", accent_green = "#4CAF50", accent_purple = "#8E6FCE", accent_teal = "#008A82", accent_red = "#C0392B", neutral_dark = "#37474F", accent_dark = "#002C3C")
+  cw <- 224
+  labs <- lapply(seq_len(n), function(i) ss_wrap(outer$label_text[i], 24, 3))
+  ch <- vapply(labs, function(l) 34 + length(l) * 18, 0); chm <- max(c(ch, 60))
+  r <- max(200, round(n * (cw + 34) / (2 * pi) * 0.8))
+  rx <- round(r * 1.35); ry <- round(max(r * 0.95, chm + 120))
+  cr <- 96; cl <- ss_wrap(centre, 15, 5)
+  W <- 2 * rx + cw + 60; H <- 2 * ry + chm + 50
+  cx <- W / 2; cy <- H / 2
+  ang <- (2 * pi * (seq_len(n) - 1) / max(n, 1)) - pi / 2
+  px <- cx + rx * cos(ang); py <- cy + ry * sin(ang)
+  box_edge <- function(i, tx, ty) {   # where the line from the card centre towards (tx, ty) leaves the card
+    dx <- tx - px[i]; dy <- ty - py[i]; if (abs(dx) < 1e-6 && abs(dy) < 1e-6) return(c(px[i], py[i]))
+    t <- min(if (abs(dx) > 0) (cw / 2 + 4) / abs(dx) else Inf, if (abs(dy) > 0) (ch[i] / 2 + 4) / abs(dy) else Inf); c(px[i] + dx * t, py[i] + dy * t) }
+  circ_edge <- function(fx, fy, rad) { d <- sqrt((fx - cx)^2 + (fy - cy)^2); c(cx + (fx - cx) / d * rad, cy + (fy - cy) / d * rad) }
+  lines <- character(0)
+  is_7s <- grepl("7s", diagram_kind, ignore.case = TRUE) || (mode == "hub" && n == 6 && grepl("shared|value", centre, ignore.case = TRUE))
+  if (mode == "hub") {
+    if (is_7s && n > 2) for (a in seq_len(n - 1)) for (b in (a + 1):n) {
+      e1 <- box_edge(a, px[b], py[b]); e2 <- box_edge(b, px[a], py[a])
+      lines <- c(lines, sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#B0BEC5" stroke-width="1.3"/>', e1[1], e1[2], e2[1], e2[2]))
+    }
+    inward <- grepl("force", diagram_kind, ignore.case = TRUE)
+    for (i in seq_len(n)) {
+      b <- box_edge(i, cx, cy); c0 <- circ_edge(b[1], b[2], cr + 6)
+      lines <- c(lines, if (inward) sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#5B6B73" stroke-width="2.4" marker-end="url(#stArr)"/>', b[1], b[2], c0[1], c0[2])
+                        else sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#5B6B73" stroke-width="2.2"/>', c0[1], c0[2], b[1], b[2]))
+    }
+  } else if (n > 1) {
+    # cycle: a faint orbit plus an arrow from each card to the next (clockwise)
+    lines <- c(lines, sprintf('<ellipse cx="%.1f" cy="%.1f" rx="%d" ry="%d" fill="none" stroke="#CFD8DC" stroke-width="2" stroke-dasharray="4,6"/>', cx, cy, rx, ry))
+    for (i in seq_len(n)) {
+      j <- i %% n + 1; a <- box_edge(i, px[j], py[j]); b <- box_edge(j, px[i], py[i])
+      mid <- (a + b) / 2; v <- c(mid[1] - cx, mid[2] - cy); v <- v / sqrt(sum(v^2)); cp <- mid + v * 40
+      lines <- c(lines, sprintf('<path d="M%.1f,%.1f Q%.1f,%.1f %.1f,%.1f" fill="none" stroke="#008A82" stroke-width="2.6" marker-end="url(#stArrT)"/>', a[1], a[2], cp[1], cp[2], b[1], b[2]))
+    }
+  }
+  cards <- character(0)
+  for (i in seq_len(n)) {
+    h <- outer$color_hint[i] %||% ""; col <- if (nzchar(h) && !is.na(hint[h])) hint[[h]] else if (grepl("^#[0-9A-Fa-f]{6}$", h)) h else pal[(i - 1) %% length(pal) + 1]
+    x <- px[i] - cw / 2; y <- py[i] - ch[i] / 2
+    cards <- c(cards, sprintf('<g><title>%s</title><rect x="%.1f" y="%.1f" width="%d" height="%.1f" rx="10" fill="#FFFFFF" stroke="%s" stroke-width="2"/><rect x="%.1f" y="%.1f" width="%d" height="7" rx="3" fill="%s"/>',
+                              ss_esc(paste0(outer$label_text[i], if (has_real_value(outer$sub_text[i])) paste0(": ", outer$sub_text[i]) else "")), x, y, cw, ch[i], col, x, y, cw, col),
+               sprintf('<circle cx="%.1f" cy="%.1f" r="11" fill="%s"/><text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">%d</text>', x + 4, y + 4, col, x + 4, y + 8, i),
+               ss_tspans(labs[[i]], px[i], py[i] - (length(labs[[i]]) - 1) * 9 + 8, 18, 14, "#002C3C", "700"), '</g>')
+  }
+  centre_svg <- paste0(sprintf('<circle cx="%.1f" cy="%.1f" r="%d" fill="#002C3C"/><circle cx="%.1f" cy="%.1f" r="%d" fill="none" stroke="#00A39A" stroke-width="3"/>', cx, cy, cr, cx, cy, cr + 5),
+                       ss_tspans(cl, cx, cy - (length(cl) - 1) * 9 + 5, 18, 15, "#FFFFFF", "700"))
+  defs <- '<defs><marker id="stArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5B6B73"/></marker><marker id="stArrT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#008A82"/></marker></defs>'
+  sprintf('<svg class="st-ring-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="max-height:none;max-width:%dpx;display:block;margin:6px auto 0;font-family:%s" role="img">%s%s%s%s</svg>',
+          round(W), round(H), round(W) + 120, SS_FONT, defs, paste(lines, collapse = ""), centre_svg, paste(cards, collapse = ""))
 }

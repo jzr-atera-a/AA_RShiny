@@ -27,6 +27,9 @@ techdesign_matrix_ui <- function(id) {
                       placeholder = "e.g., Major financial markets (equity indices, mega-cap tech, bonds, FX, oil, gold) versus the economic and technology drivers that move them."),
         textInput(ns("extra"), "Extra instructions (optional):", width = "100%",
                   placeholder = "e.g., focus on US and Europe; prefer central bank and exchange sources; use 5-year data"),
+        tags$h5(style = "margin-top:6px;font-weight:700;color:#002C3C;", "File this matrix under"),
+        p(style = "color:#7f8c8d;font-size:12px;margin-top:-4px;", "Category > Domain > Topic: the Saved Matrices list below and the saved files in your Drive folder use these, like every other tab."),
+        cdt_new_ui(ns, "tm"),
         fluidRow(
           column(3, numericInput(ns("n_rows"), "About how many rows:", value = 14, min = 5, max = 30, step = 1)),
           column(3, numericInput(ns("n_cols"), "About how many columns:", value = 8, min = 4, max = 14, step = 1)),
@@ -80,7 +83,7 @@ techdesign_matrix_ui <- function(id) {
     ),
     fluidRow(
       box(title = "Saved Matrices", status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
-          fluidRow(column(12, selectInput(ns("saved_id"), "Saved matrix:", choices = c("(none saved yet)" = ""), width = "100%"))),
+          cdt_pick_ui(ns, "tms", "Matrix"),
           fluidRow(
             column(3, actionButton(ns("load_view"), "Show Diagram", icon = icon("eye"), class = "btn-primary", style = "width: 100%;")),
             column(3, actionButton(ns("load_edit"), "Load into Editor", icon = icon("edit"), class = "btn-info", style = "width: 100%;")),
@@ -151,7 +154,7 @@ techdesign_matrix_server <- function(id, api_manager) {
         d <- withProgress(message = "Generating matrix", value = 0.1, {
           run(function(m) { cat("[Market Matrix]", m, "\n"); setProgress(detail = m) })
         })
-        show_text(d); draw(d)
+        d <- file_under(d); show_text(d); draw(d)
         set_status(if (length(d$warnings) > 0) "status-warning" else "status-success", "fa fa-check-circle",
                    paste(summary_msg(d), "Review it, then 'Save to BigQuery'."), warn_ui(d))
       }, error = function(e) {
@@ -180,15 +183,19 @@ techdesign_matrix_server <- function(id, api_manager) {
     })
 
     # ---- Save
-    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, handler = function() {
+    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, auto = list(show = function(cap) invisible(), target = session$ns("export_target")),   # drawn by the save itself
+    handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to save - generate a matrix first.", type = "warning"); return() }
       tryCatch({
-        d <- parse_matrix_text(input$gen_text)
+        d <- file_under(parse_matrix_text(input$gen_text))
+        miss <- c(Category = d$meta$category %||% "", Domain = d$meta$domain %||% "", Topic = d$meta$tax_topic %||% ""); miss <- names(miss)[!nzchar(trimws(miss))]
+        if (length(miss)) { set_status("status-error", "fa fa-times-circle", paste0("Choose the ", paste(miss, collapse = ", "), " under 'File this matrix under' before saving.")); return() }
+        show_text(d)
         eid <- editing_id()
         did <- eid %||% generate_new_design_id("market_matrix")
         api_manager$bq_insert_techdesign(tdm_to_row(d, did, d$meta$title, change_type = if (is.null(eid)) "create" else "update"))
-        editing_id(did); draw(d)
+        editing_id(did); draw(d); attr(saved_id, "select")(did)
         set_status("status-success", "fa fa-check-circle", sprintf("Saved '%s' (design_id: %s).", d$meta$title, did), warn_ui(d))
         showNotification("Matrix saved", type = "message")
       }, error = function(e) {
@@ -217,15 +224,22 @@ techdesign_matrix_server <- function(id, api_manager) {
       if (!api_manager$bq_authenticated) return(data.frame())
       api_manager$bq_get_techdesign_list(TDM_GROUP)
     })
-    observe({
-      lst <- saved_list()
-      if (nrow(lst) == 0) { updateSelectInput(session, "saved_id", choices = c("(none saved yet)" = "")); return() }
-      lbl <- sprintf("%s  [%s]", lst$title, format(lst$created_at, "%Y-%m-%d %H:%M"))
-      cur <- isolate(input$saved_id)
-      updateSelectInput(session, "saved_id", choices = setNames(lst$design_id, lbl), selected = if (!is.null(cur) && cur %in% lst$design_id) cur else lst$design_id[1])
+    # Category -> Domain -> Topic: for a new matrix (cdt) and to find saved ones (saved_id) - 20 Dec 2026
+    tax_rows <- reactive({
+      lst <- saved_list(); if (!nrow(lst)) return(NULL); t <- td_cdt_of(lst)
+      data.frame(category = t$category, domain = t$domain, topic = t$topic, id = lst$design_id,
+                 label = sprintf("%s  [%s]", lst$title, format(lst$created_at, "%Y-%m-%d %H:%M")), stringsAsFactors = FALSE)
     })
+    cdt <- cdt_new_server(input, session, tax_rows, "tm")
+    saved_id <- cdt_pick_server(input, session, tax_rows, "tms")
+    file_under <- function(d) {   # the Category / Domain / Topic chosen above go into the matrix itself
+      if (nzchar(cdt$category())) d$meta$category <- cdt$category()
+      if (nzchar(cdt$domain())) d$meta$domain <- cdt$domain()
+      if (nzchar(cdt$topic())) d$meta$tax_topic <- cdt$topic()
+      d
+    }
     fetch_selected <- function() {
-      sid <- input$saved_id %||% ""
+      sid <- saved_id() %||% ""
       if (!nzchar(sid)) { showNotification("Select a saved matrix first.", type = "warning"); return(NULL) }
       row <- api_manager$bq_get_techdesign(sid)
       if (nrow(row) == 0) { showNotification("Could not load that matrix.", type = "error"); return(NULL) }
@@ -238,17 +252,18 @@ techdesign_matrix_server <- function(id, api_manager) {
     observeEvent(input$load_edit, {
       sel <- fetch_selected(); if (is.null(sel)) return()
       show_text(sel$design); editing_id(sel$id); draw(sel$design)
+      cdt$set(sel$design$meta$category, sel$design$meta$domain, sel$design$meta$tax_topic)
       set_status("status-info", "fa fa-info-circle", "Loaded into the editor. Saving now adds a NEW VERSION of this same matrix.")
     })
     observeEvent(input$delete, {
-      if (!nzchar(input$saved_id %||% "")) { showNotification("Select a saved matrix first.", type = "warning"); return() }
+      if (!nzchar(saved_id() %||% "")) { showNotification("Select a saved matrix first.", type = "warning"); return() }
       showModal(modalDialog(title = "Delete this matrix?",
                             "It will be hidden from the lists (a 'delete' version is appended; nothing is physically removed from BigQuery).",
                             footer = tagList(modalButton("Cancel"), actionButton(session$ns("confirm_delete"), "Delete", class = "btn-danger"))))
     })
     observeEvent(input$confirm_delete, {
       removeModal()
-      row <- api_manager$bq_get_techdesign(input$saved_id %||% "")
+      row <- api_manager$bq_get_techdesign(saved_id() %||% "")
       if (nrow(row) == 0) return()
       row$change_type <- "delete"; row$id <- NULL; row$created_at <- NULL
       tryCatch({ api_manager$bq_insert_techdesign(row); showNotification("Matrix deleted.", type = "message") },

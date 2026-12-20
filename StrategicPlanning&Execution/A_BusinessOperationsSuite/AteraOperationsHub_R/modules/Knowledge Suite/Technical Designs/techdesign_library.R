@@ -92,7 +92,7 @@ techdesign_library_server <- function(id, api_manager) {
 
     selected_id <- function() {
       did <- chosen()
-      if (!nzchar(did)) { showNotification("Choose the Genre, Topic and Title of a design first.", type = "warning"); return(NULL) }
+      if (!nzchar(did)) { showNotification("Choose the Category, Domain, Topic and Title of a design first.", type = "warning"); return(NULL) }
       did
     }
 

@@ -219,7 +219,9 @@ component_import_server <- function(id, api_manager, cfg) {
       })
     })
 
-    bq_gate_observe(input, output, session, "upload", source = function() input$diagram_text, suite = "diagram", cut_text = NULL, handler = function() {
+    bq_gate_observe(input, output, session, "upload", source = function() input$diagram_text, suite = "diagram", cut_text = NULL,
+                    auto = if (identical(cfg$insert, "bq_insert_sixsigma")) list(group = "sixsigma", tab = "sixsigma_visualizations") else NULL,   # Six Sigma draws in its own Visualise tab
+                    handler = function() {
       if (!bq_required(api_manager)) return()
       df <- parsed_data()
       if (is.null(df) || nrow(df) == 0) { showNotification("Nothing parsed yet - click Parse Components first.", type = "warning"); return() }

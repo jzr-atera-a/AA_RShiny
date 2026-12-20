@@ -48,6 +48,7 @@ sixsigma_visualizations_server <- function(id, api_manager) {
       output$diagram_output <- renderUI({ export_capture_wrapper(session$ns, render_sixsigma(rows, rows$diagram_type[1]), t, meta = rows) })
     }
     de <- de_server(input, output, session, api_manager, "sixsigma", de_draw)
+    auto_show_register(session, "sixsigma", function(cap) de_draw(cap$rows))   # "Save, draw & export" (R/utils_upload_gate.R)
 
     # ------------------------------------------------------------
     # Category -> Domain -> Topic -> Diagram cascade, same pattern as

@@ -16,7 +16,17 @@
 # Generic helpers
 # ---------------------------------------------------------------------------
 
-`%||%` <- function(x, y) if (is.null(x) || (length(x) == 1 && (x == "" || is.na(x)))) y else x
+# x when it has a value, else y. NULL, a single NA and a single "" count as "no value" (also inside a one-element list).
+# Never compares a function, list-of-lists or other non-simple value with "" (that raised "comparison (==) is possible
+# only for atomic and list types" and stopped every infographic from being drawn).
+`%||%` <- function(x, y) {
+  if (is.null(x)) return(y)
+  if (length(x) == 1) {
+    v <- if (is.list(x)) x[[1]] else x
+    if (is.atomic(v) && length(v) == 1 && (is.na(v) || identical(as.character(v), ""))) return(y)
+  }
+  x
+}
 
 # BigQuery (GoogleSQL) string literals escape with a backslash, not ''
 safe_sql_escape <- function(x) gsub("'", "\\'", gsub("\\", "\\\\", x, fixed = TRUE), fixed = TRUE)
@@ -137,11 +147,24 @@ create_renamed_filename <- function(provider, description, date, amount, origina
 }
 
 get_folder_volumes <- function() {
+  # Only drives that are really there, and each one once. Listing D: and E: when the PC has neither, and then
+  # adding shinyFiles::getVolumes() which returns C: again, left duplicates and dead entries in the list; every
+  # start-up printed "data length [5] is not a sub-multiple or multiple of the number of rows [3]" from inside
+  # shinyFiles and the folder pickers could misbehave (owner's log, every run, 18 Dec 2026).
+  # suppressWarnings as well as tryCatch: the "data length [5] is not a sub-multiple ..." warning is raised
+  # INSIDE this call (its own matrix(volumes_info[-1], ...)), so filtering our own drive list afterwards never
+  # silenced it. Nothing here needs the warning; a drive we cannot read is dropped below anyway.
+  auto <- suppressWarnings(tryCatch(shinyFiles::getVolumes()(), error = function(e) character(0)))
   if (.Platform$OS.type == "windows") {
-    volumes <- c("C:" = "C:/", "D:" = "D:/", "E:" = "E:/", Home = fs::path_home(), shinyFiles::getVolumes()())
+    drives <- c("C:" = "C:/", "D:" = "D:/", "E:" = "E:/")
+    drives <- drives[vapply(drives, function(d) isTRUE(tryCatch(dir.exists(d), error = function(e) FALSE)), TRUE)]
+    volumes <- c(drives, Home = fs::path_home(), auto)
   } else {
-    volumes <- c(Root = "/", Home = fs::path_home(), shinyFiles::getVolumes()())
+    volumes <- c(Root = "/", Home = fs::path_home(), auto)
   }
+  volumes <- volumes[nzchar(names(volumes) %||% "") & nzchar(volumes)]
+  volumes <- volumes[!duplicated(normalizePath(volumes, winslash = "/", mustWork = FALSE))]
+  volumes <- volumes[!duplicated(names(volumes))]
   volumes
 }
 
@@ -223,6 +246,9 @@ APIManager <- R6::R6Class("APIManager",
     # ---- Claude -------------------------------------------------------
     claude_api_key = NULL,
     claude_model = "claude-sonnet-5-5",
+    # How long to wait for an answer from Claude. 600 s, as the other two managers (owner, 19 Dec 2026); it was
+    # 120 s here and every one of the 68 call sites used that default, so long answers were cut off.
+    claude_timeout = 600,
     claude_authenticated = FALSE,
     claude_tested = NA,            # NA = key not tested yet, TRUE/FALSE = result of the last live test (sidebar light)
 
@@ -401,7 +427,8 @@ APIManager <- R6::R6Class("APIManager",
     # progress_callback(msg) for a live status line during long calls.
     # No length limit set by the app: at least 16,000 output tokens per part, and an answer stopped by the limit is
     # continued automatically (up to 3 times) and joined. truncated = still unfinished after that.
-    call_claude = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = 120) {
+    call_claude = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL) {
+      if (is.null(timeout)) timeout <- self$claude_timeout %||% 600
       text <- ""; last <- NULL; continued <- 0L
       for (round in 1:4) {
         msgs <- list(list(role = "user", content = prompt))
@@ -418,7 +445,8 @@ APIManager <- R6::R6Class("APIManager",
       list(text = text, stop_reason = last$stop_reason, truncated = identical(last$stop_reason, "max_tokens"), continued = continued)
     },
 
-    call_claude_once = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = 120, messages = NULL) {
+    call_claude_once = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL, messages = NULL) {
+      if (is.null(timeout)) timeout <- self$claude_timeout %||% 600
       if (is.null(self$claude_api_key) || nchar(self$claude_api_key) == 0) {
         stop("Claude API key not configured - set it in API Settings > Claude API Config")
       }
@@ -1963,7 +1991,14 @@ PROGRAMME_FIELDS <- c(
   "recommendations_for_applying", "verified_urls"
 )
 
+# 20 Dec 2026 (1.4.19): leftover markup from the model's reply (e.g. a stray "</parameter>") never reaches the stored text
+ai_strip_tags <- function(text) {
+  if (is.null(text) || !length(text)) return(text)
+  gsub("</?(parameter|invoke|function_calls|function_results|result|antml:[a-z_]+)\\b[^>]*>", "", as.character(text), perl = TRUE, ignore.case = TRUE)
+}
+
 parse_programme_text <- function(text, default_tz = BOS_DEFAULT_TZ) {
+  text <- ai_strip_tags(text)
   lines <- strsplit(text, "\n")[[1]]
   entries <- list()
   current_entry <- list()

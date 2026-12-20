@@ -607,3 +607,26 @@ body.hub-full #hub_full_bar { display: block; position: fixed; top: 0; left: 0; 
   background: rgba(255,255,255,.9); color: #008A82; font-size: 15px; line-height: 1; padding: 0; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 body.bos-narrow .bos-vbox { margin-left: 10% !important; width: 90% !important; max-width: 90% !important; box-sizing: border-box; }
 body.bos-narrow .bos-vbox::before { content: "\2195"; position: absolute; left: -7%; top: 12px; color: #9aa7ab; font-size: 18px; }
+
+
+/* ---------------------------------------------------------------------------------------------------------
+   Drop-downs that overlap the box below them (owner, 19 Dec 2026).
+
+   `.box:hover { transform: translateY(-2px) }` above lifts a box under the pointer. A transform makes an
+   element a STACKING CONTEXT, so a drop-down opened inside that box is trapped in it: the next box down comes
+   later in the document and is also position:relative, so it paints over the drop-down however high the
+   drop-down's own z-index is. The pointer then lands on that box instead of the option, the first box stops
+   being hovered, the transform goes, the drop-down comes back - and with a 0.2s transition on each side it
+   repeats several times a second.
+
+   Measured in Chrome before this fix: the pointer reached the option in 19 of 60 samples, flipping 13 times
+   (about 4 Hz). After: 60 of 60, no flipping.
+
+   Two parts: www/js/dropdown_fix.js moves every drop-down to <body> so no box can contain it, and no box
+   lifts while a menu is open. */
+.selectize-dropdown,
+.selectize-dropdown.form-control,
+.selectize-dropdown.plugin-selectize-plugin-a11y { z-index: 100100 !important; }
+.dropdown-menu { z-index: 100100; }
+body.bos-menu-open .box { transition: none !important; }
+body.bos-menu-open .box:hover { transform: none !important; }

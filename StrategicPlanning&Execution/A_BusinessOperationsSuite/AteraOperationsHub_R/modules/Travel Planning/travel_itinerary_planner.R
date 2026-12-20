@@ -319,7 +319,6 @@ travel_itinerary_planner_ui <- function(id) {
 travel_itinerary_planner_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
     
-    cat("\n🔍 Module initialized: travel_itinerary_planner\n")
     
     ns <- session$ns
     map_source <- "trip_map_click"
@@ -1101,7 +1100,11 @@ travel_itinerary_planner_server <- function(id, api_manager) {
           legend = list(orientation = "h", y = -0.02, bgcolor = "rgba(255,255,255,0.85)"),
           margin = list(l = 0, r = 0, t = 0, b = 0)
         ) |>
-          plotly::config(displaylogo = FALSE)
+          plotly::config(displaylogo = FALSE) |>
+          # Without this, plotly ignores clicks on the map: event_data("plotly_click") never fires and plotly
+          # says so on every run ("The 'plotly_click' event tied a source ID of 'trip_map_click' is not
+          # registered"). Clicking a place on the map did nothing (owner's log, 18 Dec 2026).
+          plotly::event_register("plotly_click")
         
       }, error = function(e) {
         cat("Map rendering error:", e$message, "\n")

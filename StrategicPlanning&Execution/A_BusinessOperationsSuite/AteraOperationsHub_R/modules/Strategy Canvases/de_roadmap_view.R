@@ -32,9 +32,9 @@ de_roadmap_view_ui <- function(id) {
              div(class = "selection-controls-box",
                  h3("Select Disciplined Entrepreneurship Roadmap", style = "margin-top: 0; color: #002C3C;"),
                  fluidRow(
-                   column(3, selectInput(ns("business_area"), "Business Area:", choices = NULL, width = "100%")),
-                   column(3, selectInput(ns("project"), "Project:", choices = NULL, width = "100%")),
-                   column(3, selectInput(ns("business_focus"), "Business Focus:", choices = NULL, width = "100%")),
+                   column(3, selectInput(ns("business_area"), "Category - Business Area:", choices = NULL, width = "100%")),
+                   column(3, selectInput(ns("project"), "Domain - Project:", choices = NULL, width = "100%")),
+                   column(3, selectInput(ns("business_focus"), "Topic - Business Focus:", choices = NULL, width = "100%")),
                    column(3, br(), actionButton(ns("load_btn"), "Load Data", class = "btn btn-success btn-lg", icon = icon("download"), width = "100%"))
                  )))
     ),
@@ -101,7 +101,7 @@ de_roadmap_view_server <- function(id, api_manager) {
     render_defaults()
     loaded <- reactiveVal(NULL)
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
-    diagram_save_server("save_canvas", "de_roadmap_view", session$ns("canvas_area"), "html", function() {
+    canvas_saver <- diagram_save_server("save_canvas", "de_roadmap_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
       cols <- if (is.null(r)) character(0) else names(r)[grepl("^step_", names(r))]
       list(title = if (is.null(r)) "DE Roadmap (template)" else paste("DE Roadmap", t), subtitle = t, folders = if (is.null(r)) character(0) else attr(r, "parts"),   # Business Area / Project / Business Focus: three folder levels
@@ -112,15 +112,24 @@ de_roadmap_view_server <- function(id, api_manager) {
 
     setup_canvas_selection_cascade(input, output, session, api_manager, kind = "roadmap")
 
-    observeEvent(input$load_btn, {
+    # "Save, draw & export" (R/utils_upload_gate.R): opens the canvas just saved, as Load does, then saves it
+    auto_pick <- reactiveVal(NULL); load_go <- reactiveVal(0)
+    auto_show_register(session, "de_roadmap", function(cap) {
+      r <- cap$rows
+      auto_pick(list(area = as.character(r$business_area[1]), project = as.character(r$project[1]), focus = as.character(r$business_focus[1])))
+      load_go(isolate(load_go()) + 1)
+    }, save = function(done) canvas_saver$auto_save(done))
+    observeEvent(list(input$load_btn, load_go()), {
+      ap <- auto_pick(); auto_pick(NULL)
+      sel_area <- ap$area %||% input$business_area; sel_project <- ap$project %||% input$project; sel_focus <- ap$focus %||% input$business_focus
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate first (API Settings > BigQuery Config)", type = "error"); return() }
-      if (nchar(input$business_area %||% "") == 0 || nchar(input$project %||% "") == 0 || nchar(input$business_focus %||% "") == 0) {
+      if (nchar(sel_area %||% "") == 0 || nchar(sel_project %||% "") == 0 || nchar(sel_focus %||% "") == 0) {
         showNotification("Please select Business Area, Project, and Business Focus", type = "warning")
         return()
       }
 
       tryCatch({
-        result <- api_manager$bq_load_de_roadmap(input$business_area, input$project, input$business_focus)
+        result <- api_manager$bq_load_de_roadmap(sel_area, sel_project, sel_focus)
 
         if (nrow(result) > 0) {
           roadmap_cols <- names(result)[grepl("^step_", names(result))]
@@ -134,7 +143,7 @@ de_roadmap_view_server <- function(id, api_manager) {
               )
             })
           }
-          r <- result[1, , drop = FALSE]; attr(r, "sel") <- canvas_sel(); attr(r, "parts") <- c(input$business_area, input$project, input$business_focus); loaded(r)
+          r <- result[1, , drop = FALSE]; attr(r, "sel") <- paste(c(sel_area, sel_project, sel_focus), collapse = " / "); attr(r, "parts") <- c(sel_area, sel_project, sel_focus); loaded(r)
           showNotification("✓ Roadmap loaded successfully!", type = "message")
         } else {
           showNotification("No roadmap found for this selection.", type = "warning")
@@ -142,6 +151,6 @@ de_roadmap_view_server <- function(id, api_manager) {
       }, error = function(e) {
         showNotification(paste("Error loading roadmap:", e$message), type = "error")
       })
-    })
+    }, ignoreInit = TRUE)   # list(): the Load button or "Save, draw & export"
   })
 }

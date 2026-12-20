@@ -604,11 +604,20 @@ dt_svg <- function(nodes, meta, sol = NULL) {
   lay(pr$root)
   reached <- !is.na(y)
   maxd <- max(pr$depth[reached])
-  col_w <- 250; row_h <- 92; left <- 190; top <- 130
+  col_w <- 250; row_h <- 92; top <- 130
   isend <- lengths(pr$kids) == 0
+  # 20 Dec 2026: size the picture to its labels - no wide empty strip on the left (the tree looked pushed right)
+  # and room on the right for the longest end-node text (end nodes were cut off at the edge).
+  root_w <- max(nchar(dt_wrap(dt_node_name(pr, pr$root), 24, 2)), 1) * 6.9
+  left <- max(48, ceiling(root_w) + 8)
+  end_ids <- which(isend & reached)
+  end_names <- vapply(end_ids, function(i) { w <- dt_wrap(dt_node_name(pr, i), 34, 1); if (length(w)) w[1] else "" }, "")
+  end_w <- max(c(200, nchar(end_names) * 7.4))
+  depth_cf <- vapply(end_ids, function(i) { j <- i; k <- 0L; while (!is.na(j)) { k <- k + (pr$cf[j] != 0); j <- pr$par[j] }; k }, 0L)
+  end_w <- max(end_w, (12 + 8 * (max(c(0, depth_cf)) + 1) + 18) * 6.2)
   colx <- function(i) left + (if (isend[i]) maxd else pr$depth[i]) * col_w
   X <- vapply(seq_len(n), colx, 0); Y <- top + (y - 1) * row_h
-  W <- left + maxd * col_w + 300; H <- top + max(1, leaf) * row_h + 10
+  W <- max(660, ceiling(left + maxd * col_w + 20 + end_w + 20)); H <- top + max(1, leaf) * row_h + 10
   ev <- if (!is.null(sol)) sol$ev else NULL
   onplan <- if (!is.null(ev)) ev$reach > 0 else rep(FALSE, n)
   rejected <- if (!is.null(ev)) vapply(seq_len(n), function(i) { p <- pr$par[i]; !is.na(p) && pr$type[p] == "decision" && !is.na(ev$best[p]) && ev$best[p] != i }, TRUE) else rep(FALSE, n)

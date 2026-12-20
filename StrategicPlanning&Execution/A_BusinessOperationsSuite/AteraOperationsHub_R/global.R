@@ -62,6 +62,21 @@ clear_debug_log <- function() {
 # now has no upload size limit at all (Shiny's default is 5MB).
 options(shiny.maxRequestSize = -1)
 
+# R, rlang and cli colour their warnings and errors with ANSI escape codes. Those codes survive the trip through
+# the Debug Console as rubbish ("G2;H2;Warningh in matrix(...)"), which made every warning unreadable
+# (owner, 18 Dec 2026). The app has no use for colour codes, so they are turned off at the source.
+Sys.setenv(NO_COLOR = "1")
+options(crayon.enabled = FALSE, cli.num_colors = 1L, cli.unicode = FALSE, rlang_interactive = FALSE)
+# BigQuery prints four lines ("Job complete", "Billed: ...", "Downloading first chunk", "First chunk includes
+# all requested rows") for EVERY query. The Save bars and the table viewers make dozens, so the console filled
+# with them. The timing and row count of each query are still logged by the app itself ([bq_query]).
+options(bigrquery.quiet = TRUE)
+
+source("R/app_log.R")       # one way of writing anything worth seeing -> Debug Console + session log
+
+# The packages' own start-up notes and warnings are written to the console too, so they are in the Debug
+# Console like everything else (the stderr capture only starts when the first browser window connects).
+app_log_while({
 library(shiny)
 library(shinydashboard)
 library(purrr)        # DaysPlanningExerciseTravel tabs (attached in the same place as in that app)
@@ -100,9 +115,11 @@ library(httr2)
 library(gargle)
 library(xml2)
 library(png)
+}, tag = "Packages")
 
 # Async processing (Video Audio Extractor uses this to avoid blocking the
 # UI/other tabs during long MP4 -> MP3 extraction jobs).
+app_log_while({
 if (requireNamespace("future", quietly = TRUE) && requireNamespace("promises", quietly = TRUE)) {
   library(future)
   library(promises)
@@ -110,6 +127,7 @@ if (requireNamespace("future", quietly = TRUE) && requireNamespace("promises", q
 } else {
   message("Package not installed: future and/or promises - Video Audio Extractor will run synchronously and may block the UI during extraction")
 }
+}, tag = "Packages")
 
 source("R/session_log.R")   # one .txt log file per run (API Settings > Debug Console > Session Logs)
 session_log_start()
@@ -123,6 +141,8 @@ source("R/utils_slack.R")             # Slack Web API layer (Online Collaboratio
 source("R/module_loader.R")
 source("R/utils_nav.R")               # sidebar = tab group > topic section; modules of a section = horizontal tabs
 source("R/utils_local_creds.R")       # Windows key-folder auto-load + the API CONNECTIONS lights
+source("R/utils_auto_keys.R")         # the rest of the keys load by themselves too (Titan, OpenAI, Slack)
+source("R/utils_math_safe.R")         # money is not turned into a formula by MathJax ($46,000 stays $46,000)
 source("R/utils_tables.R")            # on-demand table loading per tab group + the TABLES indicator
 source("R/utils_gdrive.R")            # Google Drive REST client + folder scheme (API Settings > Google Drive)
 source("R/utils_collab_sync.R")        # exchange with CollaborationPlanning through its Drive folder (Funding > Collaboration Sync)
@@ -135,6 +155,8 @@ source("R/utils_gcp.R")               # Cloud & Data: Google Cloud REST (resourc
 source("R/utils_upload_gate.R")       # Parse & Preview before every BigQuery upload (rows exactly as stored, issues; upload only after a preview)
 source("R/utils_linkedin.R")          # LinkedIn company page posts (Communications > LinkedIn Post); sign-in in linkedin_cred.txt
 source("R/app_extras.R")              # version + What's new, Search over every tab, recent tabs, the Today summary
+app_log_banner("Atera Operations Hub", APP_VERSION)   # where this app's output starts (another app in the same R session writes here too)
+try(app_self_check(APP_VERSION), silent = TRUE)       # says plainly if the unzip left any file at its old contents
 source("R/utils_av.R")                # AV Development: routes, charge points, scenarios, trajectory model, map + VR/USD exports
 
 # Source utility modules that don't appear in the sidebar but are used by other modules
@@ -212,7 +234,7 @@ create_ui <- function() {
     ),
     dashboardBody(
       useShinyjs(),
-      tags$head(tags$style(HTML(app_css)), tags$script(HTML(hub_full_js)), diagram_export_head(), std_save_head(), ga_head(), bns_head()),
+      tags$head(tags$style(HTML(app_css)), tags$script(HTML(hub_full_js)), tags$script(src = "js/dropdown_fix.js"), diagram_export_head(), std_save_head(), ga_head(), bns_head()),
       std_save_body(),                 # the save-folder chooser and the download link of the standard Save bars
       bns_body_ui(),                   # hidden upload input of the Knowledge Suite's "Save to Google Drive"
       ga_top_bar(),                    # Website Analytics pages only: demo/live banner + Period / Compare bar
@@ -236,6 +258,7 @@ create_server <- function() {
     keys_status_wire("keys_status", api_manager)
     dpet_bridge_wire(api_manager, session, layout)   # Events / Day Planner / Travel / Exercise / Diet: same keys + table checks
     tables_wire(api_manager, session, layout, loader$registry)
+    auto_keys_wire(api_manager, session, layout)   # Titan / OpenAI / Slack connect when their tab group is opened
     ga_wire(input, output, session)                  # Website Analytics: GA4 + Drive connections, Period bar, chart saving
     bns_wire(input, output, session, layout)         # Knowledge Suite: its Claude + BigQuery connection, Drive saving, tabs built on first open
     std_save_wire(input, output, session)            # standard Save bars: the save folder, the Knowledge pages' bars, zip downloads
@@ -256,6 +279,12 @@ create_server <- function() {
           cat("[Keys] start-up check failed:", conditionMessage(e), "\n")
           api_manager$cred_status <- list(done = TRUE, dir = cred_dir())
         })))
+      # ... then look at the other key files WITHOUT connecting: Titan, OpenAI and Slack sign in only when their
+      # own tab group is opened (auto_keys_wire below), so opening the app stays fast and nothing the owner is not
+      # using is contacted. Owner, 18 Dec 2026. (R/utils_auto_keys.R)
+      shiny::withReactiveDomain(session, shiny::isolate(
+        tryCatch(auto_keys_startup(api_manager),
+                 error = function(e) app_log(paste("reading the keys folder failed:", conditionMessage(e)), tag = "Keys", level = "error"))))
     }, once = TRUE)
   }
 }

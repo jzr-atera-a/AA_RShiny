@@ -44,6 +44,28 @@ dpet_manager <- function(api_manager) {
   api_manager$dpet
 }
 
+# DPET's own functions (titan_parse_auth_file, titan_discover_calendars, ...) live in DPET_ENV, NOT in the global
+# environment. A DPET tab can call them by name because the tab itself is sourced into DPET_ENV; code in the global
+# environment CANNOT, and gets 'could not find function "titan_parse_auth_file"'. That is exactly how the automatic
+# Titan sign-in failed in 1.4.10 (owner's log, 19 Dec 2026, 03:34). Global code must come through here.
+#   dpet_fn("titan_parse_auth_file")(lines)
+#   dpet_val("TITAN_SERVER_URLS", character(0))
+dpet_fn <- function(name) {
+  if (exists(name, envir = DPET_ENV, inherits = FALSE)) {
+    f <- get(name, envir = DPET_ENV)
+    if (is.function(f)) return(f)
+    stop(sprintf("'%s' is not a function in the Plans & Calendar suite.", name), call. = FALSE)
+  }
+  stop(sprintf("'%s' is not loaded - the Plans & Calendar suite file that defines it is missing from R/dpet/.", name),
+       call. = FALSE)
+}
+
+dpet_val <- function(name, default = NULL) {
+  if (exists(name, envir = DPET_ENV, inherits = FALSE)) get(name, envir = DPET_ENV) else default
+}
+
+dpet_has <- function(name) exists(name, envir = DPET_ENV, inherits = FALSE)
+
 # -----------------------------------------------------------------------------
 # Per-session wiring. Called from create_server() BEFORE the module servers run.
 # -----------------------------------------------------------------------------

@@ -53,7 +53,7 @@ claude_api_config_ui <- function(id) {
 
                  numericInput(ns("timeout"),
                               "Request Timeout (seconds):",
-                              value = 300,
+                              value = 600,
                               min = 60,
                               max = 600,
                               step = 30),

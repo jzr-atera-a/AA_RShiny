@@ -146,16 +146,23 @@ ig_norm_section <- function(sec, i, src_ids, warn) {
   list(sec = out, warn = warn)
 }
 
-ig_empty <- function() list(meta = list(design_id = "", title = "", subtitle = "", kicker = "", hero_icons = list(), theme = "sky", topic = "", research = "", generated_with = "", format = "poster", slides = 4L,
+ig_empty <- function() list(meta = list(design_id = "", category = "", domain = "", tax_topic = "", title = "", subtitle = "", kicker = "", hero_icons = list(), theme = "sky", topic = "", research = "", generated_with = "", format = "poster", slides = 4L,
                                         layout = "stacked", panels = 3L, cover = "auto", text_size = "normal", palette = list(), slide_titles = list(), facts = "", requirements = ""),
                            sections = list(), sources = tdm_empty_df(c("id", "title", "publisher", "url", "in_search_results", "reachable")), warnings = character(0))
 
 ig_hex <- function(x) { x <- trimws(as.character(if (is.null(x) || length(x) == 0) "" else x[[1]])); if (grepl("^#?[0-9A-Fa-f]{6}$", x)) paste0("#", toupper(sub("^#", "", x))) else "" }
 
+# 20 Dec 2026 (1.4.19): leftover markup from the model's reply (e.g. a stray "</parameter>") never reaches the stored text
+ai_strip_tags <- function(text) {
+  if (is.null(text) || !length(text)) return(text)
+  gsub("</?(parameter|invoke|function_calls|function_results|result|antml:[a-z_]+)\\b[^>]*>", "", as.character(text), perl = TRUE, ignore.case = TRUE)
+}
+
 parse_infographic_text <- function(text) {
+  text <- ai_strip_tags(text)
   j <- tdm_extract_json(text); d <- ig_empty(); warn <- character(0)
   m <- j$meta %||% j
-  for (k in c("design_id", "title", "subtitle", "kicker", "topic", "research", "generated_with")) { v <- tdm_chr(m[[k]]); if (nzchar(v)) d$meta[[k]] <- v }
+  for (k in c("design_id", "title", "subtitle", "kicker", "topic", "research", "generated_with", "category", "domain", "tax_topic")) { v <- tdm_chr(m[[k]]); if (nzchar(v)) d$meta[[k]] <- v }
   d$meta$title <- ig_str(d$meta$title, 90); d$meta$subtitle <- ig_str(d$meta$subtitle, 260); d$meta$kicker <- ig_str(d$meta$kicker, 40)
   th <- tolower(tdm_chr(m$theme)); d$meta$theme <- if (th %in% c(names(IG_THEMES), "custom")) th else "sky"
   hi <- unlist(m$hero_icons); d$meta$hero_icons <- as.list(unname(vapply(hi[seq_len(min(3, length(hi)))], ig_icon_name, character(1))))
@@ -208,7 +215,9 @@ ig_to_row <- function(d, design_id, name = NULL, change_type = "create", created
                       description = vapply(secs, function(s) s$intro %||% "", ""), technologies = "", attributes = "", methods = "", stringsAsFactors = FALSE)
   refs <- data.frame(title = d$sources$title, author = d$sources$publisher, url = d$sources$url, stringsAsFactors = FALSE)
   cnt <- ig_evidence_counts(d); d$meta$design_id <- design_id
-  data.frame(design_id = design_id, design_group = IG_GROUP, design_type = IG_GROUP, name = name %||% d$meta$title, variant = d$meta$topic, title = d$meta$title, summary = d$meta$subtitle,
+  data.frame(design_id = design_id, design_group = IG_GROUP, design_type = IG_GROUP,
+             category = d$meta$category %||% "", domain = d$meta$domain %||% "", genre = d$meta$domain %||% "", topic = d$meta$tax_topic %||% "",   # Category / Domain / Topic (20 Dec 2026)
+             name = name %||% d$meta$title, variant = d$meta$topic, title = d$meta$title, summary = d$meta$subtitle,
              when_to_use = paste("theme:", d$meta$theme), when_not_to_use = sprintf("evidence: %d verified, %d unverified, %d contradicted, %d applicant, %d judgment", cnt[["verified"]], cnt[["unverified"]], cnt[["contradicted"]], cnt[["applicant"]], cnt[["judgment"]]),
              complexity_level = sprintf("%d sections", length(secs)), tags = paste(c("infographic", unique(comps$lane)), collapse = ","), diagram_kind = "infographic",
              components_json = td_df_to_json(comps), connections_json = "[]", flow_steps_json = "[]", tradeoffs_json = "[]", references_json = td_df_to_json(refs),
@@ -432,5 +441,6 @@ ig_export_ui <- function(ns, target_id, default_filename = "infographic") {
     tags$button(type = "button", class = "btn btn-success export-download-btn",
                 onclick = sprintf("window.exportInfographic('%s', '%s', '%s')", target_id, sel, default_filename),
                 tags$i(class = "fa fa-download"), " Download"),
-    gd_save_button("infographic", target_id, sel, default_filename))
+    gd_save_button("infographic", target_id, sel, default_filename),
+    std_bar_ui(target_id, "Save infographic (standard bar - used by Save, draw & export)"))   # 20 Dec 2026
 }

@@ -145,6 +145,26 @@ keys_status_box <- function(id) {
     tags$div(class = "bo-side-card",
              tags$div(class = "bo-side-title", "API CONNECTIONS"), uiOutput(ns("lights"))))
 }
+# Google Drive is configured from files (gd_cred.txt / a service-account .json), so there is nothing to connect:
+# the light just says whether it is set up. Re-read at most every 30 seconds, not on every refresh of the box.
+.gd_light_cache <- new.env(parent = emptyenv())
+gd_light_text <- function() {
+  now <- Sys.time()
+  if (!is.null(.gd_light_cache$at) && as.numeric(difftime(now, .gd_light_cache$at, units = "secs")) < 30)
+    return(.gd_light_cache$val)
+  v <- tryCatch({
+    s <- gd_load_settings()
+    sa <- tryCatch(cred_local()$json_path, error = function(e) NA_character_)
+    if (isTRUE(gd_configured(s, sa))) list(ok = TRUE, txt = sprintf("set up (%s)", s$auth_mode %||% "service account"))
+    # Not set up only means the Drive API is not connected. Saving still works: the Save bars write to the save
+    # folder, and a mounted Drive (G:\My Drive\...) is just a folder. Say so, or the light reads like a fault
+    # when nothing is wrong (owner, 18 Dec 2026).
+    else list(ok = FALSE, txt = "API not set up - saving to a folder still works")
+  }, error = function(e) list(ok = FALSE, txt = "could not be read: see the Debug Console"))
+  .gd_light_cache$at <- now; .gd_light_cache$val <- v
+  v
+}
+
 keys_status_wire <- function(id, api) moduleServer(id, function(input, output, session) {
   output$lights <- renderUI({
     st <- api$cred_status
@@ -157,11 +177,30 @@ keys_status_wire <- function(id, api) moduleServer(id, function(input, output, s
       tags$div(class = "bo-light", icon("spinner", class = "fa-spin", style = "color:#fbbf24;"), tags$span(tags$b("Claude: "), "connecting..."))))
     light <- function(name, col, txt) tags$div(class = "bo-light",
       tags$span(class = "bo-dot", style = sprintf("background:%s;", col)), tags$span(tags$b(paste0(name, ": ")), txt))
+    # Titan, OpenAI and Slack: shown here too (owner, 18 Dec 2026), with what they are doing. They connect only
+    # when their own tab group is opened, so "waiting" is the normal state until then - not a problem.
+    # grey = waiting for its tab group, amber = connecting, green = connected, red = tried and failed.
+    others <- lapply(names(AUTO_KEY_LABELS), function(w) {
+      state <- auto_keys_state(api, w); detail <- auto_keys_detail(api, w)
+      col <- switch(state, ok = "#22c55e", connecting = "#fbbf24", failed = "#ef4444", none = "#ef4444", "#9aa5ad")
+      txt <- switch(state,
+                    ok = detail,
+                    connecting = "connecting...",
+                    failed = paste0("failed - ", detail),
+                    none = detail,
+                    "waiting: opens with its tab group")
+      if (identical(state, "connecting"))
+        tags$div(class = "bo-light", icon("spinner", class = "fa-spin", style = "color:#fbbf24;"),
+                 tags$span(tags$b(paste0(AUTO_KEY_LABELS[[w]], ": ")), "connecting..."))
+      else light(AUTO_KEY_LABELS[[w]], col, txt)
+    })
     tagList(
       light("BigQuery", if (bq) "#22c55e" else "#ef4444",
             if (bq) "connected" else if (isTRUE(st$bq_failed)) "key found, connection failed" else "not connected: API Settings"),
       light("Claude", if (cl && isTRUE(t)) "#22c55e" else if (cl && is.na(t %||% NA)) "#fbbf24" else "#ef4444",
-            if (!cl) "no key: API Settings" else if (isTRUE(t)) "ready (tested)" else if (is.na(t %||% NA)) "key loaded, not tested yet" else "test failed"))
+            if (!cl) "no key: API Settings" else if (isTRUE(t)) "ready (tested)" else if (is.na(t %||% NA)) "key loaded, not tested yet" else "test failed"),
+      others,
+      { g <- gd_light_text(); light("Google Drive", if (isTRUE(g$ok)) "#22c55e" else "#9aa5ad", g$txt) })
   })
 })
 

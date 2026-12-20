@@ -64,7 +64,8 @@ claude_diagrams_ui <- function(id) {
           verbatimTextOutput(ns("claude_diagram_analysis")),
           br(),
           uiOutput(ns("claude_diagram_status_ui")))
-    )
+    ),
+    fluidRow(pa_store_ui(ns))   # Category > Domain > Topic, BigQuery and the saved list (20 Dec 2026)
   )
 }
 
@@ -133,15 +134,8 @@ claude_diagrams_server <- function(id, api_manager) {
         values$diagram_type <- input$claude_diagram_output_format
         values$analysis <- "Diagram generated successfully by Claude"
 
-        output$claude_diagram_preview_display <- renderUI({
-          if (input$claude_diagram_output_format == "svg") {
-            tags$div(style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px;", HTML(result))
-          } else if (input$claude_diagram_output_format == "html") {
-            tags$iframe(srcdoc = result, width = "100%", height = "600px", style = "border: 2px solid #00A39A; border-radius: 8px;")
-          } else {
-            diagram_mermaid_ui(result)
-          }
-        })
+        fmt <- input$claude_diagram_output_format
+        output$claude_diagram_preview_display <- renderUI(pa_preview_ui(result, fmt))
 
         output$claude_diagram_analysis <- renderText(values$analysis)
         output$claude_diagram_status_ui <- renderUI(create_status_ui(TRUE, " Diagram generated successfully by Claude!"))
@@ -151,8 +145,13 @@ claude_diagrams_server <- function(id, api_manager) {
       }
     })
 
-    diagram_save_server("save_diagram", "claude_diagrams", session$ns("claude_diagram_preview_display"), "html", function()
-      diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$claude_diagram_type_select), isolate(input$claude_diagram_instructions), "Claude"))
+    store <- pa_store_server(input, output, session, values, function() isolate(input$claude_diagram_type_select), function() isolate(input$claude_diagram_instructions), "Claude",
+                             show = function(code, type, row) output$claude_diagram_preview_display <- renderUI(pa_preview_ui(code, type)),
+                             auto_save = function(done) dsave$auto_save(done))
+    dsave <- diagram_save_server("save_diagram", "claude_diagrams", session$ns("claude_diagram_preview_display"), "html", function() {
+      sp <- diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$claude_diagram_type_select), isolate(input$claude_diagram_instructions), "Claude")
+      sp$folders <- isolate(store$folders()); sp   # Drive: <Group>/<Section>/<Category>/<Domain>/<Topic>
+    })
 
     output$download_claude_diagram_main <- downloadHandler(
       filename = function() paste0("claude_diagram_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".", values$diagram_type),
@@ -164,7 +163,7 @@ claude_diagrams_server <- function(id, api_manager) {
     )
     output$download_claude_diagram_html <- downloadHandler(
       filename = function() paste0("claude_diagram_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".html"),
-      content = function(file) if (!is.null(values$diagram_code)) writeLines(values$diagram_code, file)
+      content = function(file) if (!is.null(values$diagram_code)) writeLines(pa_diagram_page(values$diagram_code), file, useBytes = TRUE)
     )
 
     output$claude_diagram_file_info <- renderText("")

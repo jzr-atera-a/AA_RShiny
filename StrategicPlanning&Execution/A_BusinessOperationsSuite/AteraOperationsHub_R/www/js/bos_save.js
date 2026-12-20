@@ -133,7 +133,13 @@
     }
     if (clips(el)) marks.push([el, "full"]);
     for (var k = 0; k < marks.length; k++) marks[k][0].setAttribute("data-xsnap", String(k));
+    // knowledge graphs (1.4.19): their current layout goes into the saved HTML as a live, movable graph
+    var kg = [];
+    el.querySelectorAll("[data-kg-live]").forEach(function (g) { try { if (g._kgState) { g.setAttribute("data-kg-idx", String(kg.length)); kg.push(g._kgState()); } } catch (e) {} });
     var copy = el.cloneNode(true);
+    el.querySelectorAll("[data-kg-idx]").forEach(function (g) { g.removeAttribute("data-kg-idx"); });
+    // on-screen tools (Untangle / Fit buttons) are not part of the picture
+    copy.querySelectorAll("[data-html2canvas-ignore]").forEach(function (n) { n.parentNode && n.parentNode.removeChild(n); });
     for (var k2 = 0; k2 < marks.length; k2++) marks[k2][0].removeAttribute("data-xsnap");
     function inCopy(k) { return copy.getAttribute("data-xsnap") === String(k) ? copy : copy.querySelector('[data-xsnap="' + k + '"]'); }
     // 2. make the copy whole
@@ -144,13 +150,14 @@
       var rect = orig.getBoundingClientRect();
       if (kind === "cy") {
         try {
-          var uri = orig._cyreg.cy.png({ full: true, scale: 2, bg: "#ffffff", output: "base64uri", maxWidth: 4000, maxHeight: 4000 });
+          var uri = orig._cyreg.cy.png({ full: true, scale: 3, bg: "#ffffff", output: "base64uri", maxWidth: 4000, maxHeight: 4000 });
           var holder0 = document.createElement("div");
           holder0.setAttribute("style", "width:100%;background:#fff;border-radius:8px");
           var im = document.createElement("img");
           im.src = uri;
           im.setAttribute("style", "display:block;width:100%;height:auto");
           holder0.appendChild(im);
+          if (c.getAttribute("data-kg-idx") !== null) holder0.setAttribute("data-kg-idx", c.getAttribute("data-kg-idx"));
           c.parentNode.replaceChild(holder0, c);
         } catch (e) { /* keep the copy as it is */ }
       } else if (kind === "canvas") {
@@ -184,7 +191,7 @@
     var meta = {};
     ["group", "tab", "category", "domain", "topic", "source"].forEach(function (k) { var v = holder.getAttribute && holder.getAttribute("data-drive-" + k); if (v) meta[k === "source" ? "source_id" : k] = v; });
     var path = (el.getAttribute && el.getAttribute("data-save-path")) || "";
-    return { el: el, copy: copy, extra: extra, css: css, meta: meta, path: path };
+    return { el: el, copy: copy, extra: extra, css: css, meta: meta, path: path, kg: kg };
   }
 
   function loadH2C(done) {
@@ -263,9 +270,9 @@
   window.bosWholePng = function (targetId, opts) {
     opts = opts || {};
     // Desktop browsers draw canvases up to 32,767 px a side and ~268 M px (Chrome); stay well inside that so long pages keep a sharp, full scale.
-    // Quality (Look bar): Standard (default) 1.5 x and at most 30 M pixels - quick; High: 2.5 x, 120 M pixels
+    // Quality (Look bar): Standard (default) 3 x and at most 90 M pixels - sharp PDFs; High: 4 x, 160 M pixels (20 Dec 2026: was 1.5 x / 2.5 x, blurry PDFs)
     var hi = (function () { try { return (JSON.parse(localStorage.getItem("bos_look") || "{}").quality || "standard") === "high"; } catch (e) { return false; } })();
-    var maxPixels = opts.maxPixels || (hi ? 120000000 : 30000000), scale = opts.scale || (hi ? 2.5 : 1.5), maxSide = opts.maxSide || 32000;
+    var maxPixels = opts.maxPixels || (hi ? 160000000 : 90000000), scale = opts.scale || (hi ? 4 : 3), maxSide = opts.maxSide || 32000;
     return new Promise(function (resolve, reject) {
       loadH2C(function (err) {
         if (err) { reject(err); return; }
@@ -341,18 +348,96 @@
   }
 
   // The copy of the visual as a self-contained page, plus its text and labels.
+  // MathJax 2 keeps three copies of every formula: the rendered one, a hidden preview and a MathML copy
+  // in the data-mathml attribute (plus an assistive MathML block). Only the rendered one is wanted in a
+  // saved page - the others are invisible there, are read twice by anything that copies the text, and made
+  // one saved table about 700 kB (18 Dec 2026). The rendered formula and its source script both stay.
+  function trimMathJax(root) {
+    root.querySelectorAll(".MathJax_Preview, .MJX_Assistive_MathML, .MathJax_SVG_Hidden").forEach(function (n) { n.parentNode && n.parentNode.removeChild(n); });
+    root.querySelectorAll("[data-mathml]").forEach(function (n) { n.removeAttribute("data-mathml"); });
+  }
+
+  // A saved table is as wide as its columns make it, and the saved page unclips every scroller so nothing is cut
+  // off - which left the only way of seeing the right-hand columns as zooming the whole page out (owner,
+  // 19 Dec 2026). The saved page now carries the same two controls the app has: column width, and a slider that
+  // scrolls the table left and right. Both are plain HTML, so the file stays self-contained and still prints.
+  // Every saved page (tables AND diagrams, all four main groups) carries a slider that scrolls the content left and
+  // right; pages with columns (tables, matrices, grids, canvases) also get a Column width control (owner, 20 Dec 2026).
+  function savedTableControls(colWidthCss, withWidth) {
+    var n = parseInt(String(colWidthCss).replace(/[^0-9]/g, ""), 10);
+    if (!(n > 0)) n = 30;
+    var css =
+      ".bos-ctl{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:18px;align-items:center;" +
+      "margin:0 0 12px;padding:10px 14px;background:#f2f8f8;border:1px solid #d7e5e5;border-radius:10px;" +
+      "font:13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#002C3C}" +
+      ".bos-ctl label{display:flex;gap:8px;align-items:center;font-weight:600}" +
+      ".bos-ctl input[type=range]{width:230px;accent-color:#008A82}" +
+      ".bos-ctl output{min-width:52px;font-weight:400}" +
+      "#bosScroll{overflow-x:auto;overflow-y:visible;max-width:100%}" +
+      ".bos-cwon table:not([data-no-colwidth] table) td,.bos-cwon table:not([data-no-colwidth] table) th{min-width:var(--bos-cw)}" +
+      "@media print{.bos-ctl{display:none}#bosScroll{overflow:visible}}";
+    var bar =
+      '<div class="bos-ctl" data-bos-skip="1">' +
+      (withWidth ? '<label>Column width <input id="bosCw" type="range" min="10" max="200" step="10" value="' + n + '">' +
+                   '<output id="bosCwV">' + n + 'ch</output></label>' : '') +
+      '<label>Scroll left - right <input id="bosSx" type="range" min="0" max="100" step="1" value="0"></label>' +
+      '<span id="bosHint" style="font-weight:400;color:#5b7577"></span></div>';
+    var js =
+      '<script>(function(){' +
+      'var cw=document.getElementById("bosCw"),cv=document.getElementById("bosCwV"),' +
+      'sx=document.getElementById("bosSx"),hint=document.getElementById("bosHint"),box=document.getElementById("bosScroll");' +
+      'function canScroll(e){if(!e)return false;var o=getComputedStyle(e).overflowX;' +
+      'return (o==="auto"||o==="scroll")&&e.scrollWidth-e.clientWidth>1;}' +
+      'function scroller(){var c=[].slice.call(document.querySelectorAll(".flex-table-scroll,.dt-scroll,.ss-scroll"));c.push(box);' +
+      'for(var i=0;i<c.length;i++){if(canScroll(c[i]))return c[i];}return box;}' +
+      'var sc=box;' +
+      'function sync(){sc=scroller();var m=Math.max(0,sc.scrollWidth-sc.clientWidth);' +
+      'sx.max=m;sx.disabled=m<1;if(+sx.value>m)sx.value=m;sc.scrollLeft=+sx.value;' +
+      'hint.textContent=m<1?"everything fits the width":"drag to see the rest";}' +
+      'var grids=[].slice.call(document.querySelectorAll(".diagram-grid,[data-bos-grid]")).filter(function(g){return !g.closest("[data-no-colwidth]");}).map(function(g){' +
+      'return {g:g,n:Math.max(1,getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length)};});' +
+      'var moved=false;' +
+      'function setW(){if(!cw){setTimeout(sync,0);return;}var w=cw.value+"ch";' +
+      'document.documentElement.style.setProperty("--flex-col-width",w);document.documentElement.style.setProperty("--bos-cw",w);' +
+      'if(moved){document.body.classList.add("bos-cwon");grids.forEach(function(x){x.g.style.gridTemplateColumns="repeat("+x.n+",minmax("+w+",1fr))";});}' +
+      'cv.textContent=w;setTimeout(sync,0);}' +
+      'if(cw)cw.addEventListener("input",function(){moved=true;setW();});' +
+      'sx.addEventListener("input",function(){sc.scrollLeft=+sx.value;});' +
+      'document.addEventListener("scroll",function(e){if(e.target===sc)sx.value=sc.scrollLeft;},true);' +
+      'window.addEventListener("resize",sync);window.addEventListener("load",sync);setW();sync();' +
+      '})();<\/script>';
+    return { css: css, bar: bar, js: js };
+  }
+
+  // The saved page's knowledge graphs: each picture of a graph is replaced by the live graph (drag, zoom, Untangle),
+  // started from the layout the user had in the app. The graph code is written into the page, so it works offline.
+  function kgLiveScript(kg) {
+    if (!kg || !kg.length || !window.BosKGFactory) return "";
+    var data = JSON.stringify(kg).replace(/</g, "\\u003c");
+    return "<script>window.BosKGFactory=" + window.BosKGFactory.toString() + ";window.BosKG=window.BosKGFactory();" +
+      "(function(){var D=" + data + ";document.querySelectorAll('[data-kg-idx]').forEach(function(e){var i=+e.getAttribute('data-kg-idx');" +
+      "var h=document.createElement('div');h.style.width='100%';e.parentNode.replaceChild(h,e);try{window.BosKG.mount(h,D[i]);}catch(x){h.textContent='The live graph could not be drawn: '+x;}});})();<\/script>";
+  }
+
   window.bosSnapshot = function (targetId) {
     var b = buildCopy(targetId), el = b.el;
+    trimMathJax(b.copy);
     // a wide table: the card around it grows with the table (on screen it scrolls inside the card)
-    if (b.copy.querySelector("table")) { b.copy.style.width = "max-content"; b.copy.style.minWidth = "100%"; }
+    // (designed diagrams with their own layout, [data-no-colwidth], keep their width: max-content broke them, 1.4.19)
+    var freeTables = Array.prototype.some.call(b.copy.querySelectorAll("table"), function (t) { return !t.closest("[data-no-colwidth]"); });
+    if (freeTables) { b.copy.style.width = "max-content"; b.copy.style.minWidth = "100%"; }
     var title = el.getAttribute("data-export-title") || "Visualisation";
     var unclip = "[data-xfull]{overflow:visible!important;max-height:none!important;max-width:none!important;height:auto!important;}";
     var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    var vars = pageVars(targetId);
+    var hasCols = Array.prototype.some.call(b.copy.querySelectorAll("table, .diagram-grid, [data-bos-grid]"), function (t) { return !t.closest("[data-no-colwidth]"); });
+    var ctl = savedTableControls((/--flex-col-width:\s*([^;}]+)/.exec(vars) || [, "30ch"])[1], hasCols);
+    var body = b.extra + ctl.bar + '<div id="bosScroll">' + inAncestors(targetId, b.copy.outerHTML) + "</div>" + ctl.js + kgLiveScript(b.kg);
     var page = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>" + esc(title) +
-      "</title><style>" + pageCss() + "</style><style>" + unclip + " body{padding:16px;background:#fff}" + pageVars(targetId) + "</style></head><body class=\"" + esc(document.body.className) + "\">" +
-      b.extra + inAncestors(targetId, b.copy.outerHTML) + "</body></html>";   // no "Atera Operations Hub - <date>" line (owner, 14 Dec 2026)
+      "</title><style>" + pageCss() + "</style><style>" + unclip + " body{padding:16px;background:#fff}" + vars + ctl.css + "</style></head><body class=\"" + esc(document.body.className) + "\">" +
+      body + "</body></html>";   // no "Atera Operations Hub - <date>" line (owner, 14 Dec 2026)
     var md = ""; try { md = toMd(el); } catch (e) {}
-    return { html: page, md: md, text: (el.innerText || "").replace(/\u00a0/g, " "), title: title, meta: b.meta, path: b.path };
+    return { html: page, md: md, text: cellText(el).replace(/\u00a0/g, " "), title: title, meta: b.meta, path: b.path };
   };
 
   // ------------------------------------------------------------------ the Knowledge pages' Save bar
@@ -385,6 +470,38 @@
     }
     return window.__xPaletteBg || "#FFFFFF";
   }
+  // The text of one cell, as a person reads it (18 Dec 2026).
+  // MathJax 2 replaces "$...$" with rendered spans whose text is unusable - in maths mode the spaces are
+  // dropped and the letters are set in a maths italic, so "$46,000 - $47,000 around approval" came out of
+  // innerText as "46,000-47,000aroundapproval". It also leaves two hidden copies of every formula
+  // (MathJax_Preview and the assistive MathML), which innerText reads a second time. So: skip everything
+  // MathJax drew and take its source back from the <script type="math/tex"> it keeps beside it.
+  function cellText(td) {
+    if (!td.querySelector(".MathJax, .MathJax_Preview, .MathJax_Display, script[type^='math/']")) {
+      return td.innerText || td.textContent || "";
+    }
+    // No source script beside the formulas (an already-saved page, or SVG output): the source cannot be put
+    // back, so keep what is on screen rather than dropping the formula altogether.
+    if (!td.querySelector("script[type^='math/']")) return td.innerText || td.textContent || "";
+    var out = "";
+    (function walk(node) {
+      for (var n = node.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3) { out += n.nodeValue; continue; }
+        if (n.nodeType !== 1) continue;
+        if (n.tagName === "SCRIPT") {
+          var ty = n.getAttribute("type") || "";
+          if (ty.indexOf("math/") === 0) { var d = ty.indexOf("mode=display") >= 0 ? "$$" : "$"; out += d + (n.textContent || "") + d; }
+          continue;
+        }
+        var cls = typeof n.className === "string" ? n.className : "";
+        if (/(^|\s)(MathJax|MathJax_Preview|MathJax_Display|MathJax_SVG|MathJax_SVG_Display|MJX_Assistive_MathML)(\s|$)/.test(cls)) continue;
+        if (n.tagName === "BR") { out += "\n"; continue; }
+        walk(n);
+      }
+    })(td);
+    return out;
+  }
+
   window.bosTablesOf = function (root) {
     var out = [];
     Array.prototype.forEach.call(root.querySelectorAll("table"), function (t) {
@@ -394,7 +511,7 @@
         var r = [];
         Array.prototype.forEach.call(tr.cells, function (td) {
           var cs = getComputedStyle(td);
-          r.push({ t: (td.innerText || td.textContent || "").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").trim(),
+          r.push({ t: cellText(td).replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim(),
                    bg: fillOf(td, t), fg: hex(cs.color) || "#1F2937", b: (parseInt(cs.fontWeight, 10) || 400) >= 600,
                    h: td.tagName === "TH" || !!td.closest("thead"), al: cs.textAlign === "center" ? "c" : (cs.textAlign === "right" ? "r" : "l") });
           for (var k = 1; k < (td.colSpan || 1); k++) r.push({ t: "", bg: r[r.length - 1].bg, fg: r[r.length - 1].fg, b: false, h: r[r.length - 1].h, al: "l" });   // merged cells keep the columns in line
@@ -405,7 +522,7 @@
       var cap = "";
       for (var e = t; e && e !== root && !cap; e = e.parentElement) {   // the table may sit in a scroll box: look above it too
         var p = e.previousElementSibling;
-        if (p) { var tx = (p.innerText || "").replace(/\s+/g, " ").trim(); if (tx && tx.length < 200 && !p.querySelector("table")) cap = tx; break; }
+        if (p) { var tx = cellText(p).replace(/\s+/g, " ").trim(); if (tx && tx.length < 200 && !p.querySelector("table")) cap = tx; break; }
       }
       var c1 = t.querySelector("td") || t.querySelector("th"), ln = c1 ? hex(getComputedStyle(c1).borderBottomColor) : null;
       if (rows.length >= 2) out.push({ caption: cap, rows: rows, line: ln || "#DCE7E6" });
@@ -425,29 +542,37 @@
   }
   if (window.jQuery) jQuery(document).on("shiny:value shiny:connected", function () { setTimeout(bosTableFormats, 300); });
 
-  window.bosStdSave = function (barId, targetId, dest) {
+  window.bosStdSave = function (barId, targetId, dest, opt) {
     if (!window.Shiny || !Shiny.setInputValue) { alert("The page is not connected to the app; reload it."); return; }
+    opt = opt || {};
     var v = barValues(barId);
+    if (opt.formats) v.formats = opt.formats.slice();   // "Save, draw & export": HTML, PDF and PNG whatever is ticked
+    var autoFail = function (msg) { if (opt.auto) Shiny.setInputValue("bos_auto_fail", { step: 3, msg: msg, nonce: Date.now() }, { priority: "event" }); };
     if (!v.formats.length) { barStatus(barId, "bos-ds-err", "Choose at least one format."); return; }
     try { localStorage.setItem("bos_std_formats", JSON.stringify(v.formats)); localStorage.setItem("bos_std_page", v.page); } catch (e) {}
     var el = document.getElementById(targetId);
-    if (!el || !el.children.length) { barStatus(barId, "bos-ds-err", "Nothing to save yet - show the visual first."); return; }
+    if (!el || !el.children.length) { barStatus(barId, "bos-ds-err", "Nothing to save yet - show the visual first."); autoFail("Nothing to save - the drawing is empty."); return; }
     var pics = v.formats.filter(function (f) { return ["pdf", "pptx", "png", "jpg", "gif", "tiff", "svg"].indexOf(f) >= 0; });
     barStatus(barId, "bos-ds-busy", pics.length ? "Taking the picture of the whole visual..." : "Preparing...");
     var snap;
-    try { snap = window.bosSnapshot(targetId); } catch (e) { barStatus(barId, "bos-ds-err", "The visual could not be copied: " + (e.message || e)); return; }
+    try { snap = window.bosSnapshot(targetId); } catch (e) { barStatus(barId, "bos-ds-err", "The visual could not be copied: " + (e.message || e)); autoFail("The visual could not be copied: " + (e.message || e)); return; }
     var brand = window.bosLookValues();
     var go = function (png) {
       barStatus(barId, "bos-ds-busy", dest === "drive" ? "Uploading to Google Drive..." : "Making the files...");
       window.bosFooterPng(brand).then(function (footer) { Shiny.setInputValue("bos_std_job", {
         brand: brand, footer: footer || "",
-        nonce: Date.now() + "_" + Math.random().toString(36).slice(2), bar: barId, target: targetId, dest: dest,
+        nonce: Date.now() + "_" + Math.random().toString(36).slice(2), bar: barId, target: targetId, dest: dest, auto: opt.auto || "",
         module: targetId.replace(/-.*$/, ""), formats: v.formats, page: v.page, png: png || "",
         html: v.formats.indexOf("html") >= 0 ? snap.html : "", md: snap.md, title: snap.title, meta: snap.meta, path: snap.path,
-        tables: (function () { try { return JSON.stringify(window.bosTablesOf(el)); } catch (e) { return ""; } })()
+        tables: (function () { try { return JSON.stringify(window.bosTablesOf(el)); } catch (e) { return ""; } })(),
+        graphics: (function () { try {   // a diagram, chart or picture besides the tables: PDF / PowerPoint must show it too
+          if (el.querySelector("[data-graphic]")) return true;   // designed diagrams (matrices, grids...): the PDF is their picture, not a rebuilt table (1.4.19)
+          return Array.prototype.some.call(el.querySelectorAll("svg, canvas, img"), function (g) {
+            var r = g.getBoundingClientRect(); return r.width >= 160 && r.height >= 80; });
+        } catch (e) { return false; } })()
       }, { priority: "event" }); });
     };
-    if (pics.length) window.bosWholePng(targetId).then(go).catch(function (e) { barStatus(barId, "bos-ds-err", "The picture could not be taken: " + (e && e.message || e)); });
+    if (pics.length) window.bosWholePng(targetId).then(go).catch(function (e) { barStatus(barId, "bos-ds-err", "The picture could not be taken: " + (e && e.message || e)); autoFail("The picture could not be taken: " + (e && e.message || e)); });
     else go("");
   };
   // ------------------------------------------------------------------ the look bar: palette + footer (above each Save bar)
@@ -584,4 +709,84 @@
       window.addEventListener("resize", again);
     }
   };
+})();
+
+
+// ===================================================================== "Save, draw & export" (20 Dec 2026)
+// The server registers each tab's Save / Upload to BigQuery button (bos-auto-register); a second button is placed
+// right after it. Its click is the "<id>_auto" input. After the save the server draws the item and sends
+// bos-auto-save: wait until the drawing has appeared and stopped changing, then save it as HTML, PDF and PNG.
+(function () {
+  var reg = {};
+  function place() {
+    Object.keys(reg).forEach(function (btnId) {
+      var b = document.getElementById(btnId);
+      if (!b || document.getElementById(btnId + "_autobtn")) return;
+      var a = document.createElement("button");
+      a.type = "button"; a.id = btnId + "_autobtn"; a.className = "btn btn-warning bos-auto-btn";
+            a.title = "Save to BigQuery, draw the visualisation, then save it as HTML, PDF and PNG in the save folder";
+      a.innerHTML = '<i class="fa fa-wand-magic-sparkles fa-magic"></i> Save, draw &amp; export (HTML, PDF, PNG)';
+      a.onclick = function () { Shiny.setInputValue(reg[btnId], Date.now(), { priority: "event" }); };
+      b.insertAdjacentElement("afterend", a);
+      tidy(b, a);
+    });
+  }
+  // 20 Dec 2026: the tab's buttons in one even grid (the orange one last), the Save text box full width below them.
+  // Only the row that holds the registered button changes; the buttons are moved, not copied, so their inputs keep working.
+  function tidy(b, a) {
+    var row = b.closest(".row");
+    if (!row || row.querySelector(".bos-action-bar")) return;
+    var btns = Array.prototype.filter.call(row.querySelectorAll("button.action-button, a.action-button"), function (x) {
+      return !x.closest(".bos-diagram-save") && x.offsetParent !== null; });
+    if (btns.indexOf(a) < 0) btns.push(a);
+    btns = btns.filter(function (x) { return x !== a; }).concat([a]);
+    var saves = Array.prototype.filter.call(row.querySelectorAll(".bos-diagram-save"), function (x) { return !x.closest(".bos-action-bar"); });
+    var oldCols = [];
+    btns.concat(saves).forEach(function (x) { var c = x.closest("[class*='col-']"); if (c && row.contains(c) && oldCols.indexOf(c) < 0) oldCols.push(c); });
+    var bar = document.createElement("div"); bar.className = "bos-action-bar";
+    btns.forEach(function (x) { x.style.width = ""; x.style.marginTop = ""; x.style.marginLeft = ""; x.classList.add("bos-action-btn"); bar.appendChild(x); });
+    var under = document.createElement("div"); under.className = "bos-action-save";
+    saves.forEach(function (x) { under.appendChild(x); });
+    var wrap = document.createElement("div"); wrap.className = "col-sm-12 bos-action-wrap";
+    wrap.appendChild(bar); if (saves.length) wrap.appendChild(under);
+    row.insertBefore(wrap, row.firstChild);
+    oldCols.forEach(function (c) { if (!c.querySelector("input, select, textarea, button, .shiny-html-output, .shiny-text-output")) c.style.display = "none"; });
+  }
+  (function css() {
+    if (document.getElementById("bos-action-css")) return;
+    var st = document.createElement("style"); st.id = "bos-action-css";
+    st.textContent = ".bos-action-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:4px 0 12px}" +
+      ".bos-action-bar .bos-action-btn{width:100%;min-height:46px;white-space:normal;line-height:1.25;margin:0!important;display:flex;align-items:center;justify-content:center;gap:6px}" +
+      ".bos-action-bar .bos-auto-btn{background:linear-gradient(135deg,#f39c12,#e67e22);border-color:#e67e22;color:#fff;font-weight:600;font-size:16px}" +
+      ".bos-action-save .bos-diagram-save{width:100%;max-width:none;margin:0 0 6px}";
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  setInterval(place, 1000);   // tabs that are drawn later get their button too
+  function waitDrawn(targetId, done, fail) {
+    var t0 = Date.now(), last = "", stable = 0;
+    (function tick() {
+      var el = document.getElementById(targetId);
+      var busy = el && (el.closest(".recalculating") || el.querySelector(".recalculating") || el.querySelector('[data-kg-ready="0"]'));
+      var sig = el ? (el.children.length + ":" + el.scrollWidth + "x" + el.scrollHeight + ":" + el.querySelectorAll("svg *, canvas, img, td").length) : "";
+      if (el && el.children.length && !busy && el.scrollHeight > 40) { stable = (sig === last) ? stable + 1 : 0; last = sig; }
+      if (stable >= 3) return done();
+      if (Date.now() - t0 > 45000) return fail(el ? "The drawing did not finish within 45 seconds." : "The drawing did not appear (its box was not found).");
+      setTimeout(tick, 500);
+    })();
+  }
+  function register() {
+    Shiny.addCustomMessageHandler("bos-auto-register", function (m) { reg[m.btn] = m.input; place(); });
+    Shiny.addCustomMessageHandler("bos-auto-save", function (m) {
+      setTimeout(function () {
+        waitDrawn(m.target, function () {
+          var t = document.getElementById(m.target); if (t && t.scrollIntoView) t.scrollIntoView({ block: "nearest" });
+          if (!document.getElementById(m.bar)) {
+            Shiny.setInputValue("bos_auto_fail", { step: 3, msg: "The Save bar of the drawing was not found.", nonce: Date.now() }, { priority: "event" }); return; }
+          window.bosStdSave(m.bar, m.target, m.dest || "folder", { formats: m.formats, auto: m.id });
+        }, function (msg) { Shiny.setInputValue("bos_auto_fail", { step: 2, msg: msg, nonce: Date.now() }, { priority: "event" }); });
+      }, 600);
+    });
+  }
+  if (window.Shiny && Shiny.addCustomMessageHandler) register();
+  else if (window.jQuery) window.jQuery(document).one("shiny:connected", register);
 })();

@@ -47,6 +47,13 @@ rt_parse <- function(json) {
 }
 
 # Wraps one cell's text into lines no wider than `w` inches.
+# Last sensible place to split a long unbreakable run (a URL, a path). Returns 0 when there is none.
+.rt_url_break <- function(piece) {
+  m <- gregexpr("[/?&=_.-]", piece)[[1]]
+  if (length(m) == 1L && m[1] == -1L) return(0L)
+  as.integer(max(m))   # break AFTER the separator, so the next line starts a new segment
+}
+
 .rt_wrap <- function(text, w, fs, bold) {
   out <- character(0)
   for (para in strsplit(text, "\n", fixed = TRUE)[[1]] %|t|% "") {
@@ -58,6 +65,10 @@ rt_parse <- function(json) {
       if (!nzchar(cur) || .rt_width(try, fs, bold) <= w) cur <- try else { out <- c(out, cur); cur <- wd }
       while (.rt_width(cur, fs, bold) > w && nchar(cur) > 1) {   # one word wider than the column: break it
         k <- nchar(cur); while (k > 1 && .rt_width(substr(cur, 1, k), fs, bold) > w) k <- k - 1L
+        # Prefer a break just after a URL separator, so a link splits at ".../research/" rather than mid-word.
+        # Only if it is not too far back, or a long address would be spread over far more lines than it needs.
+        kk <- .rt_url_break(substr(cur, 1, k))
+        if (kk > 0 && kk >= k * 0.55) k <- kk
         out <- c(out, substr(cur, 1, k)); cur <- substr(cur, k + 1, nchar(cur))
       }
     }

@@ -3,7 +3,7 @@
 # id:           table_viewer
 # name:         Table Viewer
 # icon:         th
-# description:  Render the full scrollable comparison grid for a Category+Topic+Rows Label+Columns Label subtable, with LaTeX support
+# description:  Render the full scrollable comparison grid for a Category+Topic+Table Title table, with LaTeX support
 # packages:     shiny, shinydashboard
 # api_required: bigquery
 # --------------------------------------------------------------------------------------------------
@@ -21,16 +21,15 @@ table_viewer_ui <- function(id) {
         solidHeader = TRUE,
         width = 12,
 
-        p("All four filters below are required to uniquely identify a table: a single Category + ",
-          "Topic can contain several distinct subtables (e.g. Column Label 'Arms Top 3' vs 'Legs Top 7' ",
-          "under the same Topic). Once all four are selected, the FULL grid loads - every row, every ",
-          "column - using the Row/Column Dimension Labels as the axis headings."),
+        p("The three filters below identify a table: a single Category + Topic can hold several ",
+          "tables, so the Table Title tells them apart. Once all three are chosen, the FULL grid ",
+          "loads - every row, every column - using the Rows/Columns Labels of the table itself as ",
+          "the axis headings. Saved files go to Category / Topic / Table Title."),
 
         fluidRow(
-          column(3, selectInput(ns("viz_category"), "Category: *", choices = NULL)),
-          column(3, selectInput(ns("viz_topic"), "Topic: *", choices = NULL)),
-          column(3, selectInput(ns("row_label_select"), "Rows Label (row_dimension_label): *", choices = NULL)),
-          column(3, selectInput(ns("column_label_select"), "Columns Label (column_dimension_label): *", choices = NULL))
+          column(4, selectInput(ns("viz_category"), "Category: *", choices = NULL)),
+          column(4, selectInput(ns("viz_topic"), "Topic: *", choices = NULL)),
+          column(4, selectInput(ns("table_title_select"), "Table Title: *", choices = NULL))
         ),
 
         fluidRow(
@@ -74,10 +73,12 @@ table_viewer_ui <- function(id) {
         export_controls_ui(ns, ns("export_target"), "comparison_table"),
 
         sliderInput(ns("column_width_chars"), "Column Width (characters):",
-                    min = 30, max = 110, value = 70, step = 20, width = "100%"),
+                    min = 30, max = 110, value = 30, step = 10, width = "100%"),
         p(style = "color: #7f8c8d; font-size: 12px; margin-top: -10px;",
           "Adjusts how wide each data column is before text wraps to the next line. ",
-          "Words are never cut mid-word - if a word doesn't fit, it moves to the next line."),
+          "Words are never cut mid-word - if a word doesn't fit, it moves to the next line. ",
+          "A link or other long run of characters with nowhere to break is the exception: it is wrapped onto ",
+          "the next line rather than left to run over the next column."),
         br(),
 
         uiOutput(ns("comparison_table_html"))
@@ -156,96 +157,60 @@ table_viewer_server <- function(id, api_manager) {
     })
 
     # ------------------------------------------------------------
-    # Level 3: Rows Label (row_dimension_label), populated once
-    # Category + Topic are set. A single Category+Topic can contain
-    # several distinct subtables (e.g. "Arms Top 3" vs "Legs Top 7"),
-    # each with its own row_dimension_label / column_dimension_label
-    # pairing, so this is a real filter, not a display-only field.
+    # Level 3: Table Title, from the taxonomy already in memory
+    # (18 Dec 2026). A single Category + Topic can hold several
+    # tables, and the title is what the owner recognises them by -
+    # it is also the folder every saved file goes into
+    # (Category / Topic / Title). It replaces the old Rows Label +
+    # Columns Label filters: those describe the axes of a table, so
+    # they are a poor way to find one, and they are now optional on
+    # the Generate tab.
     #
-    # This level queries BigQuery directly rather than filtering
-    # viz_taxonomy() (row/column dimension labels aren't part of that
-    # taxonomy pull) - so it must explicitly depend on
-    # api_manager$state_trigger_flex() itself to know when to re-query,
-    # in addition to depending on the Category/Topic selections.
+    # bq_get_flex_taxonomy() ALREADY selects table_title and is
+    # cached per session, so the titles are read from it rather than
+    # asking BigQuery again. The first version of this filter ran its
+    # own "SELECT DISTINCT table_title ..." on every Category/Topic
+    # change: about 2.5 seconds and 10 MB billed per click, for data
+    # already in memory (owner's log, 18 Dec 2026). The phone app
+    # always read them from the taxonomy; now both do.
     # ------------------------------------------------------------
     observe({
-      api_manager$state_trigger_flex()
+      tax <- viz_taxonomy()
       cat_val <- input$viz_category
       top_val <- input$viz_topic
 
-      if (!api_manager$bq_authenticated || is.null(cat_val) || is.null(top_val) ||
-          cat_val == "" || top_val == "") {
-        updateSelectInput(session, "row_label_select", choices = c("(select a topic first)" = ""))
+      if (is.null(cat_val) || is.null(top_val) || cat_val == "" || top_val == "") {
+        updateSelectInput(session, "table_title_select", choices = c("(select a topic first)" = ""))
         return()
       }
-
-      tryCatch({
-        safe_category <- safe_sql_escape(cat_val)
-        safe_topic <- safe_sql_escape(top_val)
-        query <- sprintf(
-          "SELECT DISTINCT row_dimension_label FROM `%s` WHERE category = '%s' AND topic = '%s' ORDER BY row_dimension_label",
-          api_manager$bq_full_table_flex, safe_category, safe_topic
-        )
-        rows <- api_manager$bq_query(query)
-
-        if (nrow(rows) > 0) {
-          current <- isolate(input$row_label_select)
-          choices <- setNames(rows$row_dimension_label, rows$row_dimension_label)
-          selected <- if (!is.null(current) && current %in% rows$row_dimension_label) current else rows$row_dimension_label[1]
-          updateSelectInput(session, "row_label_select", choices = choices, selected = selected)
-        } else {
-          updateSelectInput(session, "row_label_select", choices = c("(none found)" = ""))
-        }
-      }, error = function(e) {
-        updateSelectInput(session, "row_label_select", choices = c("(error loading)" = ""))
-      })
-    })
-
-    # ------------------------------------------------------------
-    # Level 4: Columns Label (column_dimension_label), populated once
-    # Category + Topic + Rows Label are set.
-    # ------------------------------------------------------------
-    observe({
-      api_manager$state_trigger_flex()
-      cat_val <- input$viz_category
-      top_val <- input$viz_topic
-      row_val <- input$row_label_select
-
-      if (!api_manager$bq_authenticated || is.null(cat_val) || is.null(top_val) ||
-          is.null(row_val) || cat_val == "" || top_val == "" || row_val == "") {
-        updateSelectInput(session, "column_label_select", choices = c("(select a rows label first)" = ""))
-        return()
+      titles <- character(0)
+      if ("table_title" %in% names(tax)) {
+        titles <- trimws(as.character(tax$table_title[tax$category == cat_val & tax$topic == top_val]))
+        titles <- sort(unique(titles[!is.na(titles) & nzchar(titles)]))
       }
-
-      tryCatch({
-        safe_category <- safe_sql_escape(cat_val)
-        safe_topic <- safe_sql_escape(top_val)
-        safe_row_label <- safe_sql_escape(row_val)
-
-        query <- sprintf(
-          "SELECT DISTINCT column_dimension_label FROM `%s` WHERE category = '%s' AND topic = '%s' AND row_dimension_label = '%s' ORDER BY column_dimension_label",
-          api_manager$bq_full_table_flex, safe_category, safe_topic, safe_row_label
-        )
-        cols <- api_manager$bq_query(query)
-
-        if (nrow(cols) > 0) {
-          current <- isolate(input$column_label_select)
-          choices <- setNames(cols$column_dimension_label, cols$column_dimension_label)
-          selected <- if (!is.null(current) && current %in% cols$column_dimension_label) current else cols$column_dimension_label[1]
-          updateSelectInput(session, "column_label_select", choices = choices, selected = selected)
-        } else {
-          updateSelectInput(session, "column_label_select", choices = c("(none found)" = ""))
-        }
-      }, error = function(e) {
-        updateSelectInput(session, "column_label_select", choices = c("(error loading)" = ""))
-      })
+      if (length(titles) > 0) {
+        current <- isolate(input$table_title_select)
+        selected <- if (!is.null(current) && current %in% titles) current else titles[1]
+        updateSelectInput(session, "table_title_select", choices = setNames(titles, titles), selected = selected)
+      } else {
+        updateSelectInput(session, "table_title_select", choices = c("(no titled table here)" = ""))
+      }
     })
 
     # ------------------------------------------------------------
     # Load and render the FULL comparison grid for this exact
-    # Category + Topic + Rows Label + Columns Label combination
+    # Category + Topic + Table Title combination
     # ------------------------------------------------------------
-    observeEvent(input$load_table, {
+    # "Save, draw & export" (R/utils_upload_gate.R): opens the table just saved, as Load Table does
+    auto_pick <- reactiveVal(NULL); load_go <- reactiveVal(0)
+    auto_show_register(session, "flex", function(cap) {
+      r <- cap$rows
+      auto_pick(list(category = as.character(r$category[1]), topic = as.character(r$topic[1]), title = as.character(r$table_title[1])))
+      load_go(isolate(load_go()) + 1)
+    })
+    observeEvent(list(input$load_table, load_go()), {
+      ap <- auto_pick(); auto_pick(NULL)
+      sel_category <- ap$category %||% input$viz_category; sel_topic <- ap$topic %||% input$viz_topic; sel_title <- ap$title %||% input$table_title_select
 
       if (!api_manager$bq_authenticated) {
         showNotification("Please authenticate with BigQuery first!", type = "error")
@@ -253,17 +218,16 @@ table_viewer_server <- function(id, api_manager) {
       }
 
       missing <- c()
-      if (is.null(input$viz_category) || input$viz_category == "") missing <- c(missing, "Category")
-      if (is.null(input$viz_topic) || input$viz_topic == "") missing <- c(missing, "Topic")
-      if (is.null(input$row_label_select) || input$row_label_select == "") missing <- c(missing, "Rows Label")
-      if (is.null(input$column_label_select) || input$column_label_select == "") missing <- c(missing, "Columns Label")
+      if (is.null(sel_category) || sel_category == "") missing <- c(missing, "Category")
+      if (is.null(sel_topic) || sel_topic == "") missing <- c(missing, "Topic")
+      if (is.null(sel_title) || sel_title == "") missing <- c(missing, "Table Title")
 
       if (length(missing) > 0) {
         showNotification(paste("Please select:", paste(missing, collapse = ", ")), type = "warning")
         output$status <- renderUI({
           tags$div(class = "status-warning",
                    tags$i(class = "fa fa-exclamation-triangle"),
-                   sprintf(" All four filters are required. Missing: %s", paste(missing, collapse = ", ")))
+                   sprintf(" All three filters are required. Missing: %s", paste(missing, collapse = ", ")))
         })
         return()
       }
@@ -275,17 +239,31 @@ table_viewer_server <- function(id, api_manager) {
       })
 
       tryCatch({
-        safe_category <- safe_sql_escape(input$viz_category)
-        safe_topic <- safe_sql_escape(input$viz_topic)
-        safe_row_label <- safe_sql_escape(input$row_label_select)
-        safe_col_label <- safe_sql_escape(input$column_label_select)
+        safe_category <- safe_sql_escape(sel_category)
+        safe_topic <- safe_sql_escape(sel_topic)
+        safe_title <- safe_sql_escape(sel_title)
 
         query <- sprintf(
-          "SELECT * FROM `%s` WHERE category = '%s' AND topic = '%s' AND row_dimension_label = '%s' AND column_dimension_label = '%s' ORDER BY id",
-          api_manager$bq_full_table_flex, safe_category, safe_topic, safe_row_label, safe_col_label
+          "SELECT * FROM `%s` WHERE category = '%s' AND topic = '%s' AND table_title = '%s' ORDER BY id",
+          api_manager$bq_full_table_flex, safe_category, safe_topic, safe_title
         )
 
         data <- api_manager$bq_query(query)
+
+        # Older rows were saved before the title was compulsory, so one title can still cover more than
+        # one table (different Rows/Columns Labels). Merging them would mix two grids into one, so show
+        # the first and say what was left out, rather than a silently wrong table.
+        extra_note <- NULL
+        if (nrow(data) > 0) {
+          pair <- paste(trimws(as.character(data$row_dimension_label)), "/",
+                        trimws(as.character(data$column_dimension_label)))
+          if (length(unique(pair)) > 1) {
+            others <- setdiff(unique(pair), pair[1])
+            data <- data[pair == pair[1], , drop = FALSE]
+            extra_note <- sprintf("This title covers %d tables. Showing '%s'; also here: %s. Give them separate titles on the Generate tab to split them.",
+                                  length(others) + 1L, pair[1], paste(others, collapse = "; "))
+          }
+        }
 
         if (nrow(data) == 0) {
           output$status <- renderUI({
@@ -321,8 +299,12 @@ table_viewer_server <- function(id, api_manager) {
         if (has_notes) wide_df[["Notes"]] <- as.character(data$notes)
         wide_data(wide_df)
 
-        # Table header - uses row_dimension_label / column_dimension_label
-        # as the human-readable axis meanings, exactly as stored.
+        # The Rows/Columns Labels are optional (18 Dec 2026): when a table was made without them,
+        # show a plain word instead of an empty heading. Everything else is exactly as stored.
+        row_dim_label <- { v <- trimws(as.character(data$row_dimension_label[1])); if (is.na(v) || !nzchar(v)) "Rows" else v }
+        col_dim_label <- { v <- trimws(as.character(data$column_dimension_label[1])); if (is.na(v) || !nzchar(v)) "Columns" else v }
+
+        # Table header - uses the table title, with the axis meanings below it.
         output$table_header <- renderUI({
           tags$div(class = "book-header",
                    tags$h2(data$table_title[1]),
@@ -331,16 +313,16 @@ table_viewer_server <- function(id, api_manager) {
         })
 
         output$total_rows <- renderValueBox({
-          valueBox(nrow(data), data$row_dimension_label[1], icon = icon("list-ol"), color = "aqua")
+          valueBox(nrow(data), row_dim_label, icon = icon("list-ol"), color = "aqua")
         })
         output$total_columns <- renderValueBox({
-          valueBox(length(all_headers), data$column_dimension_label[1], icon = icon("columns"), color = "blue")
+          valueBox(length(all_headers), col_dim_label, icon = icon("columns"), color = "blue")
         })
         output$row_dim <- renderValueBox({
-          valueBox(data$row_dimension_label[1], "Rows Represent", icon = icon("bars"), color = "green")
+          valueBox(row_dim_label, "Rows Represent", icon = icon("bars"), color = "green")
         })
         output$col_dim <- renderValueBox({
-          valueBox(data$column_dimension_label[1], "Columns Represent", icon = icon("border-all"), color = "yellow")
+          valueBox(col_dim_label, "Columns Represent", icon = icon("border-all"), color = "yellow")
         })
 
         # ------------------------------------------------------------
@@ -351,12 +333,12 @@ table_viewer_server <- function(id, api_manager) {
           html <- c()
           html <- c(html, sprintf(
             '<div class="flex-table-outer"><p>%s columns detected <span class="flex-column-count-badge">%d columns</span></p><div class="flex-table-scroll"><table class="flex-comparison-table"><thead><tr>',
-            htmltools::htmlEscape(data$column_dimension_label[1]), length(all_headers)
+            htmltools::htmlEscape(col_dim_label), length(all_headers)
           ))
 
-          html <- c(html, sprintf('<th>%s</th>', htmltools::htmlEscape(data$row_dimension_label[1])))
+          html <- c(html, sprintf('<th>%s</th>', htmltools::htmlEscape(row_dim_label)))
           for (h in all_headers) {
-            html <- c(html, sprintf('<th>%s</th>', h))
+            html <- c(html, sprintf('<th>%s</th>', math_safe_html(h)))
           }
           if (has_notes) html <- c(html, '<th>Notes</th>')
           html <- c(html, '</tr></thead><tbody>')
@@ -373,10 +355,12 @@ table_viewer_server <- function(id, api_manager) {
               # $...$ / $$...$$ LaTeX which MathJax needs to see as literal
               # text in the DOM. Content comes from our own Claude prompt /
               # manual entry form, not arbitrary third-party HTML.
-              html <- c(html, sprintf('<td>%s</td>', val))
+              # math_safe_html() escapes the $ signs that are money, so a price
+              # is never turned into a formula (R/utils_math_safe.R).
+              html <- c(html, sprintf('<td>%s</td>', math_safe_html(val)))
             }
             if (has_notes) {
-              html <- c(html, sprintf('<td>%s</td>', as.character(data$notes[i])))
+              html <- c(html, sprintf('<td>%s</td>', math_safe_html(as.character(data$notes[i]))))
             }
             html <- c(html, '</tr>')
           }
@@ -388,9 +372,11 @@ table_viewer_server <- function(id, api_manager) {
         })
 
         output$status <- renderUI({
-          tags$div(class = "status-success",
-                   tags$i(class = "fa fa-check-circle"),
-                   sprintf(" Loaded '%s' (%d rows x %d columns)", data$table_title[1], nrow(data), length(all_headers)))
+          tagList(
+            tags$div(class = "status-success",
+                     tags$i(class = "fa fa-check-circle"),
+                     sprintf(" Loaded '%s' (%d rows x %d columns)", data$table_title[1], nrow(data), length(all_headers))),
+            if (!is.null(extra_note)) tags$div(class = "status-warning", tags$i(class = "fa fa-exclamation-triangle"), " ", extra_note))
         })
 
         showNotification("✓ Table loaded!", type = "message")
@@ -403,7 +389,7 @@ table_viewer_server <- function(id, api_manager) {
         })
         showNotification(paste("Error:", app_err_text(e)), type = "error")
       })
-    })
+    }, ignoreInit = TRUE)   # list(): the button or "Save, draw & export"
 
     text_save_server("save_download_wide_csv", tab_id = id, spec = function() list(title = "Comparison table", data = wide_data(), folders = gd_save_path(wide_data(), "")), drive = "bns")
 
@@ -411,7 +397,7 @@ table_viewer_server <- function(id, api_manager) {
     output$status <- renderUI({ tags$div() })
     output$table_header <- renderUI({ tags$div() })
     output$comparison_table_html <- renderUI({
-      tags$div(class = "status-info", "Select Category, Topic, Rows Label, and Columns Label above, then click 'Load Table'.")
+      tags$div(class = "status-info", "Select Category, Topic and Table Title above, then click 'Load Table'.")
     })
     output$total_rows <- renderValueBox({ valueBox(0, "Rows", icon = icon("list-ol"), color = "aqua") })
     output$total_columns <- renderValueBox({ valueBox(0, "Columns", icon = icon("columns"), color = "blue") })

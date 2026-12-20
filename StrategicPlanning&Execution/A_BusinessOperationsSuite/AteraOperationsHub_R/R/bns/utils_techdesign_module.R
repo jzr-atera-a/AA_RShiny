@@ -3,7 +3,7 @@
 # thin wrapper (modules/Technical Designs/<id>/) that passes its group.
 
 # genre / topic (the user's choice when generating) are written in too, when given
-td_force_header <- function(text, group, design_type = NULL, genre = NULL, topic = NULL) {
+td_force_header <- function(text, group, design_type = NULL, genre = NULL, topic = NULL, category = NULL) {
   lines <- strsplit(gsub("\r", "", text), "\n", fixed = TRUE)[[1]]
   set_line <- function(lines, key, value) {
     idx <- grep(paste0("^\\s*", key, "\\s*:"), lines)
@@ -13,7 +13,8 @@ td_force_header <- function(text, group, design_type = NULL, genre = NULL, topic
     else c(paste0(key, ": ", value), lines)
   }
   if (!is.null(topic) && nzchar(trimws(topic))) lines <- set_line(lines, "topic", trimws(topic))
-  if (!is.null(genre) && nzchar(trimws(genre))) lines <- set_line(lines, "genre", trimws(genre))
+  if (!is.null(genre) && nzchar(trimws(genre))) { lines <- set_line(lines, "genre", trimws(genre)); lines <- set_line(lines, "domain", trimws(genre)) }
+  if (!is.null(category) && nzchar(trimws(category))) lines <- set_line(lines, "category", trimws(category))
   if (!is.null(design_type)) lines <- set_line(lines, "design_type", design_type)
   lines <- set_line(lines, "design_group", group)
   paste(lines, collapse = "\n")
@@ -111,7 +112,7 @@ techdesign_module_ui <- function(id, group) {
 
   tagList(
     fluidRow(box(title = "File this design under", status = "info", solidHeader = TRUE, width = 12,
-      p(style = "color:#7f8c8d;font-size:12px;", sprintf("%s > Genre > Topic > Title: the Design Library finds the design with these drop-downs. Pick a genre and topic you used before, or type new ones.", TD_GROUP_LABELS[[group]])),
+      p(style = "color:#7f8c8d;font-size:12px;", sprintf("%s > Category > Domain > Topic > Title: the Design Library and the saved files on your Drive folder use these. Pick ones used before or choose '+ Add New' and type a new one.", TD_GROUP_LABELS[[group]])),
       td_genre_topic_ui(ns))),
     algo_box,
     fluidRow(
@@ -268,7 +269,7 @@ techdesign_module_server <- function(id, api_manager, group) {
       tryCatch({
         resp <- api_manager$call_claude(prompt = prompt, max_tokens = 9000, progress_callback = function(msg) progress_msg(msg))
         truncated <- claude_incomplete(resp)
-        txt <- td_force_header(resp, group, chosen_type(), gt$genre(), gt$topic())
+        txt <- td_force_header(resp, group, chosen_type(), gt$genre(), gt$topic(), gt$category())
         updateTextAreaInput(session, "gen_text", value = txt)
         shinyjs::hide("loading_spinner")
 
@@ -305,9 +306,9 @@ techdesign_module_server <- function(id, api_manager, group) {
       tryCatch({
         resp <- api_manager$call_claude(prompt = prompt, max_tokens = 9000, progress_callback = function(msg) progress_msg(msg))
         truncated <- claude_incomplete(resp)
-        txt <- td_force_header(resp, group, NULL, gt$genre(), gt$topic())
+        txt <- td_force_header(resp, group, NULL, gt$genre(), gt$topic(), gt$category())
         d <- parse_techdesign_text(txt)
-        txt <- td_force_header(txt, group, d$meta$design_type, gt$genre(), gt$topic())
+        txt <- td_force_header(txt, group, d$meta$design_type, gt$genre(), gt$topic(), gt$category())
         updateTextAreaInput(session, "gen_text", value = txt)
         shinyjs::hide("loading_spinner")
         draw(d)
@@ -327,7 +328,7 @@ techdesign_module_server <- function(id, api_manager, group) {
 
     observeEvent(input$to_bulk, {
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to send - generate a design first.", type = "warning"); return() }
-      api_manager$set_pending_bulk_text_techdesign(td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic()))
+      api_manager$set_pending_bulk_text_techdesign(td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic(), gt$category()))
       td_nav(session, "techdesign_bulk_import")
       showNotification("Design sent to the Technical Designs Bulk Import tab.", type = "message")
     })
@@ -349,7 +350,7 @@ techdesign_module_server <- function(id, api_manager, group) {
     observeEvent(input$preview, {
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("The text box is empty.", type = "warning"); return() }
       tryCatch({
-        d <- parse_techdesign_text(td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic()))
+        d <- parse_techdesign_text(td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic(), gt$category()))
         draw(d)
         set_status("status-success", "fa fa-check-circle",
                    sprintf("Parsed %d components, %d connections, %d steps.", nrow(d$components), nrow(d$connections), nrow(d$steps)), warn_ui(d))
@@ -357,17 +358,18 @@ techdesign_module_server <- function(id, api_manager, group) {
     })
 
     # ---------------- Save ----------------
-    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, handler = function() {
+    bq_gate_observe(input, output, session, "save", source = function() input$gen_text, suite = NULL, cut_text = NULL, auto = list(show = function(cap) invisible(), target = session$ns("export_target")),   # drawn by the save itself
+    handler = function() {
       if (!api_manager$bq_authenticated) { showNotification("Please authenticate with BigQuery first!", type = "error"); return() }
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to save - generate a design first.", type = "warning"); return() }
       tryCatch({
         eid <- editing_id()
-        txt <- if (is.null(eid) && !identical(group, "algorithms") && !is.null(chosen_type()) && nzchar(chosen_type())) td_force_header(input$gen_text, group, chosen_type(), gt$genre(), gt$topic())
-               else td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic())
+        txt <- if (is.null(eid) && !identical(group, "algorithms") && !is.null(chosen_type()) && nzchar(chosen_type())) td_force_header(input$gen_text, group, chosen_type(), gt$genre(), gt$topic(), gt$category())
+               else td_force_header(input$gen_text, group, NULL, gt$genre(), gt$topic(), gt$category())
         d <- parse_techdesign_text(txt)
-        if (!nzchar(td_na(d$meta$genre)) || !nzchar(td_na(d$meta$topic))) {
-          set_status("status-error", "fa fa-times-circle", "Choose the Genre and the Topic (under \"File this design under\") before saving.")
-          showNotification("Choose a Genre and a Topic first.", type = "warning"); return()
+        if (!nzchar(td_na(d$meta$category)) || !nzchar(td_na(d$meta$genre)) || !nzchar(td_na(d$meta$topic))) {
+          set_status("status-error", "fa fa-times-circle", "Choose the Category, Domain and Topic (under \"File this design under\") before saving.")
+          showNotification("Choose a Category, Domain and Topic first.", type = "warning"); return()
         }
         design_id <- eid %||% generate_new_design_id(d$meta$design_type)
         row <- techdesign_to_row(d, design_id, td_design_name(group, d$meta$design_type, chosen_label()),
@@ -376,7 +378,7 @@ techdesign_module_server <- function(id, api_manager, group) {
         editing_id(design_id)
         draw(d)
         set_status("status-success", "fa fa-check-circle",
-                   sprintf("Saved '%s' (design_id: %s) under %s / %s. It now appears under 'Saved Designs' and in the Design Library.", d$meta$title, design_id, d$meta$genre, d$meta$topic), warn_ui(d))
+                   sprintf("Saved '%s' (design_id: %s) under %s / %s / %s. It now appears under 'Saved Designs' and in the Design Library.", d$meta$title, design_id, d$meta$category, d$meta$genre, d$meta$topic), warn_ui(d))
         showNotification("Design saved", type = "message")
       }, error = function(e) {
         set_status("status-error", "fa fa-times-circle", paste("Save failed:", app_err_text(e)))
@@ -407,7 +409,7 @@ techdesign_module_server <- function(id, api_manager, group) {
     observeEvent(input$load_edit, {
       sel <- fetch_selected(); if (is.null(sel)) return()
       updateTextAreaInput(session, "gen_text", value = techdesign_to_text(sel$design))
-      gt$set(td_na(sel$design$meta$genre), td_na(sel$design$meta$topic))
+      gt$set(td_na(sel$design$meta$category), td_na(sel$design$meta$domain %|d|% sel$design$meta$genre), td_na(sel$design$meta$topic))
       editing_id(sel$id)
       draw(sel$design)
       set_status("status-info", "fa fa-info-circle", "Loaded into the editor. Saving now adds a NEW VERSION of this same design.")
@@ -449,66 +451,101 @@ techdesign_module_server <- function(id, api_manager, group) {
   })
 }
 
-# ---- Genre / Topic / Title drop-downs (14 Dec 2026, same as the phone app) ---------------------------------------
-# Library, Saved Designs, Editor and Compare pick a saved design with Genre -> Topic -> Title (inside one group).
-td_chain_ui <- function(ns, prefix = "td") {
+
+# ==== Category -> Domain -> Topic drop-downs, the same everywhere (owner, 20 Dec 2026) ===========================
+# cdt_new_*: the three choices for NEW content: pick one used before or "+ Add New ..." and type it (like the
+# Generate tabs of Strategic Analysis, Six Sigma, Sankey ...). cdt_pick_*: find SAVED content with
+# Category -> Domain -> Topic -> item. rows(): a data.frame with columns category, domain, topic (and id, label).
+CDT_NEW <- c(category = "__ADD_NEW_CATEGORY__", domain = "__ADD_NEW_DOMAIN__", topic = "__ADD_NEW_TOPIC__")
+cdt_new_ui <- function(ns, prefix = "cdt") {
+  one <- function(k, lab, ph) tagList(
+    selectInput(ns(paste0(prefix, "_", k)), paste0(lab, ": *"), choices = setNames(CDT_NEW[[k]], paste0("+ Add New ", lab))),
+    conditionalPanel(sprintf("input['%s'] == '%s'", ns(paste0(prefix, "_", k)), CDT_NEW[[k]]),
+                     textInput(ns(paste0(prefix, "_new_", k)), paste0("New ", lab, " Name:"), placeholder = ph)))
+  fluidRow(column(4, one("category", "Category", "e.g., Finance")), column(4, one("domain", "Domain", "e.g., LAT Trading")),
+           column(4, one("topic", "Topic", "e.g., 3 FX participants")))
+}
+cdt_clean <- function(x) { x <- trimws(as.character(x)); sort(unique(x[!is.na(x) & nzchar(x) & toupper(x) != "N/A"])) }
+cdt_new_server <- function(input, session, rows, prefix = "cdt") {
+  id <- function(k) paste0(prefix, "_", k)
+  pref <- reactiveValues(category = NULL, domain = NULL, topic = NULL)   # values set by cdt$set() (a loaded item)
+  ch <- function(k, vals) c(setNames(CDT_NEW[[k]], paste0("+ Add New ", tools::toTitleCase(k))), setNames(vals, vals))
+  pick <- function(k, vals) { cur <- pref[[k]] %||% isolate(input[[id(k)]]); if (!is.null(cur) && cur %in% vals) cur else if (length(vals)) vals[[1]] else CDT_NEW[[k]] }
+  df <- reactive({ d <- tryCatch(rows(), error = function(e) NULL); if (is.data.frame(d) && nrow(d) && all(c("category", "domain", "topic") %in% names(d))) d else data.frame(category = character(0), domain = character(0), topic = character(0)) })
+  observe({ v <- cdt_clean(df()$category); updateSelectInput(session, id("category"), choices = ch("category", v), selected = pick("category", v)) })
+  observe({ d <- df(); c0 <- input[[id("category")]] %||% ""; v <- cdt_clean(d$domain[d$category == c0])
+            updateSelectInput(session, id("domain"), choices = ch("domain", v), selected = pick("domain", v)) })
+  observe({ d <- df(); c0 <- input[[id("category")]] %||% ""; d0 <- input[[id("domain")]] %||% ""; v <- cdt_clean(d$topic[d$category == c0 & d$domain == d0])
+            updateSelectInput(session, id("topic"), choices = ch("topic", v), selected = pick("topic", v)) })
+  val <- function(k) reactive({ v <- input[[id(k)]] %||% ""; if (identical(v, CDT_NEW[[k]])) trimws(input[[paste0(prefix, "_new_", k)]] %||% "") else trimws(v) })
+  out <- list(category = val("category"), domain = val("domain"), topic = val("topic"))
+  out$missing <- function() { m <- c(Category = isolate(out$category()), Domain = isolate(out$domain()), Topic = isolate(out$topic())); names(m)[!nzchar(m)] }
+  out$set <- function(category, domain, topic) {
+    for (k in c("category", "domain", "topic")) {
+      v <- list(category = category, domain = domain, topic = topic)[[k]]; v <- if (is.null(v) || is.na(v)) "" else trimws(as.character(v))
+      if (!nzchar(v) || v %in% c("General", "(not set)")) next
+      pref[[k]] <- v
+      updateSelectInput(session, id(k), choices = ch(k, unique(c(v, cdt_clean(isolate(df())[[k]])))), selected = v)
+    }
+  }
+  out
+}
+cdt_pick_ui <- function(ns, prefix = "pick", item_label = "Title") {
   fluidRow(
-    column(4, selectInput(ns(paste0(prefix, "_genre")), "Genre:", choices = c("(no designs yet)" = ""))),
-    column(4, selectInput(ns(paste0(prefix, "_topic")), "Topic:", choices = c("(no topics for this genre)" = ""))),
-    column(4, selectInput(ns(paste0(prefix, "_title")), "Title:", choices = c("(no designs for this topic)" = ""))))
+    column(3, selectInput(ns(paste0(prefix, "_category")), "Category:", choices = c("(nothing saved yet)" = ""))),
+    column(3, selectInput(ns(paste0(prefix, "_domain")), "Domain:", choices = c("(choose a category)" = ""))),
+    column(3, selectInput(ns(paste0(prefix, "_topic")), "Topic:", choices = c("(choose a domain)" = ""))),
+    column(3, selectInput(ns(paste0(prefix, "_item")), paste0(item_label, ":"), choices = c("(choose a topic)" = ""))))
+}
+# rows(): data.frame with category, domain, topic, id, label. Returns a reactive with the chosen id ("" when none);
+# $select(id) jumps the four drop-downs to one item (after a save).
+cdt_pick_server <- function(input, session, rows, prefix = "pick") {
+  id <- function(k) paste0(prefix, "_", k)
+  want <- reactiveVal(NULL)
+  keep <- function(sel, vals) if (!is.null(sel) && sel %in% vals) sel else if (length(vals)) vals[[1]] else ""
+  df <- reactive({ d <- tryCatch(rows(), error = function(e) NULL); if (is.data.frame(d) && nrow(d)) d else NULL })
+  wrow <- function(d) { w <- want(); if (is.null(w) || is.null(d)) NULL else d[d$id == w, , drop = FALSE][1, , drop = FALSE] }
+  observe({ d <- df(); v <- if (is.null(d)) character(0) else cdt_clean(d$category); w <- wrow(d)
+            updateSelectInput(session, id("category"), choices = if (length(v)) v else c("(nothing saved yet)" = ""), selected = keep(if (!is.null(w) && nrow(w)) w$category else isolate(input[[id("category")]]), v)) })
+  observe({ d <- df(); c0 <- input[[id("category")]] %||% ""; v <- if (is.null(d)) character(0) else cdt_clean(d$domain[d$category == c0]); w <- wrow(d)
+            updateSelectInput(session, id("domain"), choices = if (length(v)) v else c("(choose a category)" = ""), selected = keep(if (!is.null(w) && nrow(w)) w$domain else isolate(input[[id("domain")]]), v)) })
+  observe({ d <- df(); c0 <- input[[id("category")]] %||% ""; d0 <- input[[id("domain")]] %||% ""
+            v <- if (is.null(d)) character(0) else cdt_clean(d$topic[d$category == c0 & d$domain == d0]); w <- wrow(d)
+            updateSelectInput(session, id("topic"), choices = if (length(v)) v else c("(choose a domain)" = ""), selected = keep(if (!is.null(w) && nrow(w)) w$topic else isolate(input[[id("topic")]]), v)) })
+  observe({ d <- df(); c0 <- input[[id("category")]] %||% ""; d0 <- input[[id("domain")]] %||% ""; t0 <- input[[id("topic")]] %||% ""
+            s <- if (is.null(d)) NULL else d[d$category == c0 & d$domain == d0 & d$topic == t0, , drop = FALSE]
+            chs <- if (!is.null(s) && nrow(s)) setNames(s$id, s$label) else c("(choose a topic)" = "")
+            w <- want(); sel <- keep(w %||% isolate(input[[id("item")]]), unname(chs))
+            updateSelectInput(session, id("item"), choices = chs, selected = sel)
+            if (!is.null(w) && w %in% unname(chs)) want(NULL) })   # jumped to the saved item: the user is free to choose again
+  r <- reactive(input[[id("item")]] %||% "")
+  attr(r, "select") <- function(x) want(x)
+  r
 }
 
+# ---- Genre / Topic / Title drop-downs (14 Dec 2026, same as the phone app) ---------------------------------------
+# Library, Saved Designs, Editor and Compare pick a saved design with Genre -> Topic -> Title (inside one group).
+td_chain_ui <- function(ns, prefix = "td") cdt_pick_ui(ns, prefix, "Title")
+
 # rows: a reactive data.frame of saved designs (bq_get_techdesign_list, already filtered to one group).
-# Returns a reactive with the chosen design_id ("" when none).
+# Returns a reactive with the chosen design_id ("" when none). Category -> Domain -> Topic -> Title (20 Dec 2026).
 td_chain_server <- function(input, session, rows, prefix = "td") {
-  nm <- function(x) paste0(prefix, "_", x)
-  keep <- function(sel, ch) if (!is.null(sel) && sel %in% ch) sel else if (length(ch)) ch[[1]] else ""
-  tagged <- reactive({
-    df <- rows()
-    if (is.null(df) || !nrow(df)) return(data.frame())
-    df$x_genre <- td_genre_of(df); df$x_topic <- td_topic_of(df); df$x_title <- td_title_label(df)
-    df
-  })
-  observe({
-    df <- tagged(); g <- if (nrow(df)) sort(unique(df$x_genre)) else character(0)
-    updateSelectInput(session, nm("genre"), choices = if (length(g)) g else c("(no designs yet)" = ""), selected = keep(isolate(input[[nm("genre")]]), g))
-  })
-  observe({
-    df <- tagged(); gs <- input[[nm("genre")]] %||% ""
-    t <- if (nrow(df)) sort(unique(df$x_topic[df$x_genre == gs])) else character(0)
-    updateSelectInput(session, nm("topic"), choices = if (length(t)) t else c("(no topics for this genre)" = ""), selected = keep(isolate(input[[nm("topic")]]), t))
-  })
-  observe({
-    df <- tagged(); gs <- input[[nm("genre")]] %||% ""; ts <- input[[nm("topic")]] %||% ""
-    d <- if (nrow(df)) df[df$x_genre == gs & df$x_topic == ts, , drop = FALSE] else df
-    ch <- if (nrow(d)) setNames(d$design_id, d$x_title) else c("(no designs for this topic)" = "")
-    updateSelectInput(session, nm("title"), choices = ch, selected = keep(isolate(input[[nm("title")]]), unname(ch)))
-  })
-  reactive(input[[nm("title")]] %||% "")
+  cdt_pick_server(input, session, reactive({
+    df <- rows(); if (is.null(df) || !nrow(df)) return(NULL)
+    t <- td_cdt_of(df)
+    data.frame(category = t$category, domain = t$domain, topic = t$topic, id = df$design_id, label = td_title_label(df), stringsAsFactors = FALSE)
+  }), prefix)
 }
 
 # Genre and Topic for a NEW design: pick one used before in this group or type a new one.
-td_genre_topic_ui <- function(ns) {
-  fluidRow(
-    column(6, selectizeInput(ns("td_new_genre"), "Genre: *", choices = NULL, options = list(create = TRUE, placeholder = "Pick or type a new genre (e.g., Healthcare AI)"))),
-    column(6, selectizeInput(ns("td_new_topic"), "Topic: *", choices = NULL, options = list(create = TRUE, placeholder = "Pick or type a new topic (e.g., Maternal mental health)"))))
-}
+td_genre_topic_ui <- function(ns) cdt_new_ui(ns, "td_new")
 td_genre_topic_server <- function(input, session, rows) {
-  clean <- function(x) { x <- trimws(as.character(x)); x <- x[!is.na(x) & nzchar(x) & toupper(x) != "N/A"]; sort(unique(x)) }
-  observe({
-    df <- rows(); g <- if (nrow(df) && "genre" %in% names(df)) clean(df$genre) else character(0)
-    updateSelectizeInput(session, "td_new_genre", choices = g, selected = isolate(input$td_new_genre) %||% character(0), server = FALSE)
-  })
-  observe({
-    df <- rows(); gs <- input$td_new_genre %||% ""
-    t <- if (nrow(df) && all(c("genre", "topic") %in% names(df))) clean(df$topic[!is.na(df$genre) & df$genre == gs]) else character(0)
-    updateSelectizeInput(session, "td_new_topic", choices = t, selected = isolate(input$td_new_topic) %||% character(0), server = FALSE)
-  })
-  list(genre = reactive(trimws(input$td_new_genre %||% "")), topic = reactive(trimws(input$td_new_topic %||% "")),
-       set = function(genre, topic) {
-         updateSelectizeInput(session, "td_new_genre", choices = unique(c(genre, isolate(input$td_new_genre))), selected = genre)
-         updateSelectizeInput(session, "td_new_topic", choices = unique(c(topic)), selected = topic)
-       })
+  g <- cdt_new_server(input, session, reactive({
+    df <- rows(); if (is.null(df) || !nrow(df)) return(NULL)
+    t <- td_cdt_of(df); data.frame(category = t$category, domain = t$domain, topic = t$topic, stringsAsFactors = FALSE)
+  }), "td_new")
+  g$genre <- g$domain   # older code paths read genre: it is the Domain
+  g
 }
 
 # One design for the Editor and Compare tabs: Group -> (Saved) Genre -> Topic -> Title, or a starter design of the

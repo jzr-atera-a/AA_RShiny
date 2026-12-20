@@ -12,9 +12,9 @@ de_roadmap_generate_ui <- function(id) {
           h4("AI-Powered Disciplined Entrepreneurship Roadmap Generation"),
           p("Provide your business details and let Claude generate all 24 steps of the Disciplined Entrepreneurship Roadmap."),
           fluidRow(
-            column(3, textInput(ns("roadmap_business_area"), "Business Area (max 80 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
-            column(3, textInput(ns("roadmap_project"), "Project (max 80 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
-            column(3, textInput(ns("roadmap_business_focus"), "Business Focus (max 80 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
+            column(3, textInput(ns("roadmap_business_area"), "Category - Business Area (max 80 chars):", placeholder = "e.g., Technology, Healthcare", width = "100%")),
+            column(3, textInput(ns("roadmap_project"), "Domain - Project (max 80 chars):", placeholder = "e.g., Mobile App Development", width = "100%")),
+            column(3, textInput(ns("roadmap_business_focus"), "Topic - Business Focus (max 80 chars):", placeholder = "e.g., B2B SaaS", width = "100%")),
             column(3, br(), actionButton(ns("generate_roadmap"), "Generate with Claude", class = "btn btn-warning btn-lg", icon = icon("magic"), width = "100%"))
           ),
           fluidRow(column(12, textAreaInput(ns("roadmap_business_description"), "Business Idea Description:", height = "150px", width = "100%",
@@ -142,9 +142,9 @@ de_roadmap_generate_server <- function(id, api_manager) {
                                                         tags$small("Business Focus: ", result$business_focus)))
 
         output$roadmapParseInfo <- renderUI(tags$p(tags$strong("Parsed Roadmap Summary:"), br(),
-                                                    paste("Business Area:", result$business_area), br(),
-                                                    paste("Project:", result$project), br(),
-                                                    paste("Business Focus:", result$business_focus), br(),
+                                                    paste("Category - Business Area:", result$business_area), br(),
+                                                    paste("Domain - Project:", result$project), br(),
+                                                    paste("Topic - Business Focus:", result$business_focus), br(),
                                                     "All 24 steps successfully parsed"))
 
         output$roadmapParsedPreview <- renderText({
@@ -162,7 +162,7 @@ de_roadmap_generate_server <- function(id, api_manager) {
       })
     })
 
-    observeEvent(input$submitRoadmap, {
+    submit_now <- function() {   # the Submit button and "Save, draw & export" (R/utils_upload_gate.R)
       if (!api_manager$bq_authenticated) {
         output$roadmapBulkStatus <- renderUI(tags$div(class = "status-error", tags$i(class = "fa fa-exclamation-triangle"),
                                                         " Please authenticate first in API Settings > BigQuery Config"))
@@ -186,7 +186,9 @@ de_roadmap_generate_server <- function(id, api_manager) {
         output$roadmapBulkStatus <- renderUI(tags$div(class = "status-error", tags$i(class = "fa fa-times-circle"), " Error submitting to BigQuery: ", br(), tags$small(e$message)))
         showNotification(paste("Error:", e$message), type = "error")
       })
-    })
+    }
+    observeEvent(input$submitRoadmap, submit_now())
+    auto_pipe_wire(input, session, "submitRoadmap", submit_now, list(group = "de_roadmap", tab = "de_roadmap_view"))
 
     observeEvent(input$clearRoadmap, {
       updateTextInput(session, "roadmap_business_area", value = "")

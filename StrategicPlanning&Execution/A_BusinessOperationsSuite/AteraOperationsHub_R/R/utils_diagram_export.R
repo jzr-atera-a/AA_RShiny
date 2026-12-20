@@ -112,7 +112,16 @@ diagram_image_page <- function(title, subtitle, png, data = NULL) {
          'img{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:8px}table{border-collapse:collapse;margin-top:20px;font-size:13px}',
          'th,td{border:1px solid #dde2ea;padding:5px 9px;text-align:left;vertical-align:top}th{background:#f2f4f8}footer{margin-top:20px;color:#8a93a5;font-size:12px}</style></head><body>',
          '<h1>', htmltools::htmlEscape(title), '</h1>', if (nzchar(subtitle %|g|% "")) paste0('<p>', htmltools::htmlEscape(subtitle), '</p>') else "",
-         '<img alt="', htmltools::htmlEscape(title), '" src="data:image/png;base64,', openssl::base64_encode(png), '">', tbl,
+         # the saved picture page has the same left-right slider as every saved page (owner, 20 Dec 2026), plus a size control
+         '<div class="bos-ctl" style="position:sticky;top:0;z-index:50;display:flex;gap:18px;align-items:center;margin:0 0 12px;padding:10px 14px;background:#f2f8f8;border:1px solid #d7e5e5;border-radius:10px;font:13px system-ui,Segoe UI,Roboto,sans-serif;color:#002C3C">',
+         '<label style="display:flex;gap:8px;align-items:center;font-weight:600">Size <input id="bosZ" type="range" min="50" max="300" step="10" value="100" style="width:200px;accent-color:#008A82"><output id="bosZv">fit</output></label>',
+         '<label style="display:flex;gap:8px;align-items:center;font-weight:600">Scroll left - right <input id="bosSx" type="range" min="0" max="100" value="0" style="width:230px;accent-color:#008A82"></label></div>',
+         '<style>@media print{.bos-ctl{display:none}#bosScroll{overflow:visible}}</style>',
+         '<div id="bosScroll" style="overflow-x:auto;max-width:100%"><img id="bosImg" alt="', htmltools::htmlEscape(title), '" src="data:image/png;base64,', openssl::base64_encode(png), '"></div>', tbl,
+         '<script>(function(){var z=document.getElementById("bosZ"),zv=document.getElementById("bosZv"),sx=document.getElementById("bosSx"),b=document.getElementById("bosScroll"),im=document.getElementById("bosImg");',
+         'function sync(){var m=Math.max(0,b.scrollWidth-b.clientWidth);sx.max=m;sx.disabled=m<1;b.scrollLeft=+sx.value;}',
+         'function size(){if(+z.value===100){im.style.maxWidth="100%";im.style.width="";zv.textContent="fit";}else{im.style.maxWidth="none";im.style.width=(b.clientWidth*z.value/100)+"px";zv.textContent=z.value+"%";}setTimeout(sync,0);}',
+         'z.addEventListener("input",size);sx.addEventListener("input",function(){b.scrollLeft=+sx.value;});b.addEventListener("scroll",function(){sx.value=b.scrollLeft;});window.addEventListener("resize",size);im.addEventListener("load",size);size();})();</script>',
          '</body></html>')   # no "Atera Operations Hub - <date>" line (owner, 14 Dec 2026): only the chosen footer
 }
 
@@ -183,13 +192,15 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
     status <- function(cls, txt, link = "") output$status <- renderUI(tagList(tags$div(class = paste("bos-ds-status", cls), txt),
       if (nzchar(link %||% "")) tags$div(class = "bos-ds-link", tags$a(href = link, target = "_blank", icon("external-link-alt"), " Open in Drive"))))
 
-    start <- function(action) {
+    # formats / done: used by "Save, draw & export" (R/utils_upload_gate.R) - fixed formats, and done(ok, text) at the end
+    start <- function(action, formats = NULL, done = NULL) {
+      fail <- function(txt) { status("bos-ds-err", txt); if (is.function(done)) done(FALSE, txt); invisible() }
       sp <- tryCatch(spec(), error = function(e) list(ready = FALSE, why = conditionMessage(e)))
-      if (isFALSE(sp$ready)) return(status("bos-ds-err", sp$why %|g|% "Nothing to save yet."))
-      fm <- intersect(input$formats %|g|% character(0), std_available(sp))
-      if (!length(fm)) return(status("bos-ds-err", "Choose at least one format."))
+      if (isFALSE(sp$ready)) return(fail(sp$why %|g|% "Nothing to save yet."))
+      fm <- intersect(formats %||% input$formats %|g|% character(0), std_available(sp))
+      if (!length(fm)) return(fail("Choose at least one format."))
       need_png <- any(fm %in% STD_PICTURE_FORMATS) || ("html" %in% fm && is.null(sp$html) && is.null(sp$plot))
-      job <- list(action = action, nonce = paste0(as.numeric(Sys.time()), sample.int(1e6, 1)), formats = fm, spec = sp, page = input$page %|g|% "A4")
+      job <- list(action = action, nonce = paste0(as.numeric(Sys.time()), sample.int(1e6, 1)), formats = fm, spec = sp, page = input$page %|g|% "A4", done = done)
       if (need_png) {
         pending(job)
         status("bos-ds-busy", "Taking the picture of the whole diagram...")
@@ -199,12 +210,14 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
 
     finish <- function(job, png, brand = NULL) {
       b <- tryCatch(std_build_files(job$spec, job$formats, png, job$page, brand = brand), error = function(e) e)
-      if (inherits(b, "error")) return(status("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
+      if (inherits(b, "error")) { txt <- paste("The files could not be made:", conditionMessage(b)); status("bos-ds-err", txt); if (is.function(job$done)) job$done(FALSE, txt); return() }
       where <- diagram_placement(tab_id, job$spec$title, path = job$spec$folders %||% character(0))
-      r <- std_deliver(session, b$files, where, job$action, drive_kind = "hub", also = also)
+      r <- tryCatch(std_deliver(session, b$files, where, job$action, drive_kind = "hub", also = also),
+                    error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
       if (isTRUE(r$choose)) session$sendCustomMessage("bos-choose-folder", list())
       if (!is.null(r$zip)) { zip_file(r$zip); session$sendCustomMessage("bos-download", list(id = session$ns("dl"))) }
       status(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$link)
+      if (is.function(job$done)) job$done(isTRUE(r$ok), paste(c(r$text, b$notes), collapse = "\n"))
     }
 
     observeEvent(input$to_folder, start("folder"))
@@ -214,7 +227,7 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
       job <- pending(); m <- input$captured
       if (is.null(job) || !identical(m$nonce, job$nonce)) return()
       pending(NULL)
-      if (!is.null(m$error)) return(status("bos-ds-err", paste("The picture could not be taken:", m$error)))
+      if (!is.null(m$error)) { txt <- paste("The picture could not be taken:", m$error); status("bos-ds-err", txt); if (is.function(job$done)) job$done(FALSE, txt); return() }
       status("bos-ds-busy", if (job$action == "drive") "Uploading to Google Drive..." else "Preparing the files...")
       br <- m$brand %||% list()
       brand <- if (length(br)) list(logo = isTRUE(br$logo), name = isTRUE(br$name), pages = !identical(br$pages, FALSE), bg = "#FFFFFF", fg = "#555E6B",
@@ -227,6 +240,8 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
       content = function(file) file.copy(zip_file(), file, overwrite = TRUE),
       contentType = "application/zip")
     outputOptions(output, "dl", suspendWhenHidden = FALSE)   # the link sits in a hidden div
+    # "Save, draw & export": save the current diagram as HTML, PDF and SVG into the save folder, then done(ok, text)
+    invisible(list(auto_save = function(done) start("folder", AUTO_PIPE_FORMATS, done)))
   })
 }
 
@@ -267,4 +282,108 @@ diagram_plain <- function(x) {
   x <- gsub("<[^>]+>", "", x)
   x <- gsub("&nbsp;", " ", gsub("&amp;", "&", gsub("&lt;", "<", gsub("&gt;", ">", gsub("&quot;", "\"", gsub("&#39;", "'", x))))))
   trimws(gsub("\n{2,}", "\n", gsub("[ \t]+", " ", x)))
+}
+
+# ---- Funding & Projects diagrams: Category > Domain > Topic, kept in the Knowledge BigQuery table (20 Dec 2026) ----
+# Claude Diagrams and Diagram Generator file each diagram like every other visual tab: the user picks (or adds) a
+# Category, Domain and Topic, saves it to technical_designs (design_group "pa_diagram"), finds it again through the same
+# four drop-downs, and the Save bar files it in Drive under <Group>/<Section>/<Category>/<Domain>/<Topic>.
+PA_DIAGRAM_GROUP <- "pa_diagram"
+
+pa_store_ui <- function(ns) {
+  E <- BNS_ENV
+  box(title = "File and keep this diagram", status = "primary", solidHeader = TRUE, width = 12, collapsible = TRUE,
+      p(style = "color:#7f8c8d;font-size:12px;", "Category > Domain > Topic: used for the saved list below, the BigQuery row and the Drive folder."),
+      E$cdt_new_ui(ns, "pa"),
+      actionButton(ns("pa_save"), "Save to BigQuery", icon = icon("database"), class = "btn-success"),
+      tags$hr(),
+      tags$h5(style = "font-weight:700;color:#002C3C;", "Saved diagrams"),
+      E$cdt_pick_ui(ns, "pas", "Diagram"),
+      fluidRow(
+        column(4, actionButton(ns("pa_show"), "Show Diagram", icon = icon("eye"), class = "btn-primary", style = "width:100%;")),
+        column(4, actionButton(ns("pa_delete"), "Delete", icon = icon("trash"), class = "btn-danger", style = "width:100%;")),
+        column(4, actionButton(ns("pa_refresh"), "Refresh List", icon = icon("sync"), class = "btn-default", style = "width:100%;"))),
+      uiOutput(ns("pa_status")))
+}
+
+# values: reactiveValues with diagram_code / diagram_type; kind_label(), instructions(): current inputs;
+# show(code, type, row): draws a loaded diagram. Returns list(folders = reactive Category/Domain/Topic for the Save bar).
+pa_store_server <- function(input, output, session, values, kind_label, instructions, who, show, auto_save = NULL) {
+  E <- BNS_ENV
+  api <- function() session$userData$bns$api
+  tick <- reactiveVal(0)
+  msg <- function(ok, txt) output$pa_status <- renderUI(create_status_ui(ok, paste0(" ", txt)))
+  ready <- function() { a <- api(); !is.null(a) && isTRUE(a$bq_authenticated) && !is.null(a$bq_full_table_techdesign) }
+  open <- function() { a <- api(); tryCatch(a$bq_open_group("techdesign"), error = function(e) NULL); a }
+  saved <- reactive({
+    tick(); input$pa_refresh
+    a <- api(); if (!is.null(a$state_trigger_techdesign)) a$state_trigger_techdesign()
+    if (!ready()) return(data.frame())
+    tryCatch(open()$bq_get_techdesign_list(PA_DIAGRAM_GROUP), error = function(e) data.frame())
+  })
+  rows <- reactive({
+    lst <- saved(); if (!is.data.frame(lst) || !nrow(lst)) return(NULL); t <- E$td_cdt_of(lst)
+    data.frame(category = t$category, domain = t$domain, topic = t$topic, id = lst$design_id,
+               label = sprintf("%s  [%s]", lst$title, format(lst$created_at, "%Y-%m-%d %H:%M")), stringsAsFactors = FALSE)
+  })
+  cdt <- E$cdt_new_server(input, session, rows, "pa")
+  pick <- E$cdt_pick_server(input, session, rows, "pas")
+
+  save_now <- function() {
+    code <- values$diagram_code
+    if (is.null(code) || !nzchar(code)) return(msg(FALSE, "Generate a diagram first."))
+    miss <- c(Category = cdt$category(), Domain = cdt$domain(), Topic = cdt$topic()); miss <- names(miss)[!nzchar(miss)]
+    if (length(miss)) return(msg(FALSE, paste0("Choose the ", paste(miss, collapse = ", "), " first.")))
+    if (!ready()) return(msg(FALSE, "Connect the Knowledge BigQuery first (API Settings > BigQuery)."))
+    sp <- diagram_code_spec(code, values$diagram_type, kind_label(), instructions(), who)
+    did <- E$generate_new_design_id(PA_DIAGRAM_GROUP)
+    row <- data.frame(design_id = did, design_group = PA_DIAGRAM_GROUP, design_type = values$diagram_type %||% "svg",
+                      category = cdt$category(), domain = cdt$domain(), genre = cdt$domain(), topic = cdt$topic(),
+                      name = sp$title, variant = kind_label() %||% "", title = sp$title, summary = substr(instructions() %||% "", 1, 2000),
+                      when_to_use = sp$subtitle, when_not_to_use = "", complexity_level = "", tags = paste("funding-diagram", who, sep = ","),
+                      diagram_kind = values$diagram_type %||% "svg", components_json = "[]", connections_json = "[]", flow_steps_json = "[]",
+                      tradeoffs_json = "[]", references_json = "[]", extras_json = code, schema_version = 1L,
+                      change_type = "create", created_by = "user", stringsAsFactors = FALSE)
+    r <- tryCatch({ open()$bq_insert_techdesign(row); TRUE }, error = function(e) e)
+    if (inherits(r, "error")) return(msg(FALSE, paste("Save failed:", conditionMessage(r))))
+    tick(tick() + 1); attr(pick, "select")(did)
+    msg(TRUE, sprintf("Saved '%s' under %s > %s > %s (design_id %s).", sp$title, cdt$category(), cdt$domain(), cdt$topic(), did))
+  }
+  observeEvent(input$pa_save, save_now())
+  # "Save, draw & export" (R/utils_upload_gate.R): the diagram is already drawn above; the Save bar saves HTML, PDF, SVG
+  if (is.function(auto_save)) auto_pipe_wire(input, session, "pa_save", save_now, list(show = function(cap) invisible(), save = auto_save))
+  fetch <- function() {
+    sid <- pick() %||% ""
+    if (!nzchar(sid)) { msg(FALSE, "Choose a saved diagram first."); return(NULL) }
+    row <- tryCatch(open()$bq_get_techdesign(sid), error = function(e) data.frame())
+    if (!nrow(row)) { msg(FALSE, "Could not load that diagram."); return(NULL) }
+    row
+  }
+  observeEvent(input$pa_show, {
+    row <- fetch(); if (is.null(row)) return()
+    code <- as.character(row$extras_json[1]); type <- as.character(row$diagram_kind[1] %||% row$design_type[1])
+    values$diagram_code <- code; values$diagram_type <- type
+    cdt$set(as.character(row$category[1]), as.character(row$domain[1] %||% row$genre[1]), as.character(row$topic[1]))
+    show(code, type, row)
+    msg(TRUE, sprintf("Showing '%s'.", row$title[1]))
+  })
+  observeEvent(input$pa_delete, {
+    if (!nzchar(pick() %||% "")) return(msg(FALSE, "Choose a saved diagram first."))
+    showModal(modalDialog(title = "Delete this diagram?", "It will be hidden from the lists (a 'delete' version is added; nothing is removed from BigQuery).",
+                          footer = tagList(modalButton("Cancel"), actionButton(session$ns("pa_confirm_delete"), "Delete", class = "btn-danger"))))
+  })
+  observeEvent(input$pa_confirm_delete, {
+    removeModal(); row <- fetch(); if (is.null(row)) return()
+    row$change_type <- "delete"; row$id <- NULL; row$created_at <- NULL
+    r <- tryCatch({ open()$bq_insert_techdesign(row); TRUE }, error = function(e) e)
+    if (inherits(r, "error")) msg(FALSE, paste("Delete failed:", conditionMessage(r))) else { tick(tick() + 1); msg(TRUE, "Diagram deleted.") }
+  })
+  list(folders = reactive({ f <- c(cdt$category(), cdt$domain(), cdt$topic()); if (all(nzchar(f))) f else character(0) }))
+}
+
+# The on-screen preview of a generated (or saved) Funding diagram
+pa_preview_ui <- function(code, type) {
+  if (identical(type, "svg")) tags$div(style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px; overflow:auto;", HTML(code))
+  else if (identical(type, "html")) tags$iframe(srcdoc = code, width = "100%", height = "600px", style = "border: 2px solid #00A39A; border-radius: 8px;")
+  else diagram_mermaid_ui(code)
 }

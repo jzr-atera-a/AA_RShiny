@@ -23,7 +23,7 @@ APIManager <- R6::R6Class(
     claude_api_key      = NULL,
     claude_model        = "claude-sonnet-5-5",
     claude_max_tokens   = 8000,
-    claude_timeout      = 180,
+    claude_timeout      = 600,
     claude_authenticated = FALSE,
     claude_tested       = NA,        # NA = key loaded but never tested; TRUE/FALSE after Test Connection
 

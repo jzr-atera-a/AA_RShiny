@@ -323,7 +323,7 @@ create_ics_download <- function(events_list, output_file) {
 create_html_download <- function(title, data_rows, columns, output_file) {
   result <- generate_html_file(title, data_rows, columns, basename(output_file))
   if (result$success) {
-    writeLines(result$content, output_file)
+    writeLines(std_add_page_controls(paste(result$content, collapse = "\n")), output_file)
     cat("✅", result$message, "\n")
   } else {
     cat("❌", result$message, "\n")

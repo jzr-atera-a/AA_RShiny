@@ -1,0 +1,178 @@
+# modules/_module_registry.yml
+# Atera AV Suite -- one registry for the combined app.
+#
+# Format: `groups` defines the sidebar sections in display order; every
+# module names its `group` and is ordered inside it by `priority`.
+# To disable a module set `enabled: false` and restart. The loader also
+# accepts the older Atera list format (modules as a list with `id:` and a
+# `menu:` block) so modules from that suite can be dropped in unchanged.
+
+app:
+  name: "Atera AV Suite"
+  version: "6.0.0"
+  description: "EV routing, CAV route risk and Isaac Sim AV simulation in one app, publishing to the Atera mobile app and Meta Quest 3"
+  author: "Atera Analytics"
+  project: "Innovate UK 10153306 - CAM Pathfinder One"
+  updated: "2026-12-13"
+
+groups:
+  - id: data_network
+    label: "Data & Network"
+    icon: "database"
+    colour: "#3D7EA6"
+  - id: ev_routing
+    label: "EV Routing"
+    icon: "charging-station"
+    colour: "#2E9E5B"
+  - id: cav_risk
+    label: "CAV Risk"
+    icon: "shield-alt"
+    colour: "#00A39A"
+  - id: av_simulation
+    label: "AV Simulation"
+    icon: "cube"
+    colour: "#6C5CE7"
+  - id: system
+    label: "System"
+    icon: "cogs"
+    colour: "#5D6D7E"
+
+modules:
+  # ---- Data & Network ----------------------------------------------------
+  charging_data:
+    enabled: true
+    group: data_network
+    priority: 10
+    name: "Charging Points"
+    description: "Load EV charging points from OpenStreetMap, a CSV file or BigQuery"
+    icon: "plug"
+  road_network:
+    enabled: true
+    group: data_network
+    priority: 20
+    name: "Road Network"
+    description: "OSM road network (dodgr graph) and 8-category AV feature selection"
+    icon: "project-diagram"
+
+  # ---- EV Routing --------------------------------------------------------
+  route_optimizer:
+    enabled: true
+    group: ev_routing
+    priority: 10
+    name: "EV Route Planner"
+    description: "Battery-aware route with automatic charging stops"
+    icon: "route"
+  route_map:
+    enabled: true
+    group: ev_routing
+    priority: 20
+    name: "EV Route Map"
+    description: "Route coloured by state of charge, with charging stops"
+    icon: "map-marked-alt"
+  ev_publisher:
+    enabled: true
+    group: ev_routing
+    priority: 30
+    name: "Publish EV Route"
+    description: "Publish the planned route to the mobile app and Quest 3"
+    icon: "paper-plane"
+
+  # ---- CAV Risk ----------------------------------------------------------
+  cav_route_sampler:
+    enabled: true
+    group: cav_risk
+    priority: 10
+    name: "Route Sampler"
+    description: "Google Maps routing & waypoint generation"
+    icon: "route"
+  feature_detector:
+    enabled: true
+    group: cav_risk
+    priority: 20
+    name: "Feature Detector"
+    description: "OSM-based feature detection"
+    icon: "search-location"
+  streetview_capture:
+    enabled: true
+    group: cav_risk
+    priority: 30
+    name: "Street View"
+    description: "Street View image download via Python"
+    icon: "camera"
+  yolo_detector:
+    enabled: true
+    group: cav_risk
+    priority: 40
+    name: "YOLO Detector"
+    description: "YOLO ML inference via Python"
+    icon: "brain"
+  risk_map:
+    enabled: true
+    group: cav_risk
+    priority: 50
+    name: "Risk Map"
+    description: "Interactive risk visualization"
+    icon: "map-marked-alt"
+  scenario_exporter:
+    enabled: true
+    group: cav_risk
+    priority: 60
+    name: "Mobile Export"
+    description: "Package route + risk data for the mobile app"
+    icon: "mobile-alt"
+
+  # ---- AV Simulation -----------------------------------------------------
+  omniverse_connection:
+    enabled: true
+    group: av_simulation
+    priority: 10
+    name: "Isaac Sim"
+    description: "Run dual-vehicle PhysX scenarios on the Isaac Sim server"
+    icon: "cube"
+  scenario_manager:
+    enabled: true
+    group: av_simulation
+    priority: 20
+    name: "Scenarios"
+    description: "Browse simulated scenarios and send one to Quest 3"
+    icon: "road"
+  route_preview:
+    enabled: true
+    group: av_simulation
+    priority: 30
+    name: "Route Preview"
+    description: "Map of a scenario with per-point sensor data"
+    icon: "map"
+  advanced_viz:
+    enabled: true
+    group: av_simulation
+    priority: 40
+    name: "Analytics"
+    description: "Plotly charts of sensor and physics data"
+    icon: "chart-bar"
+  metrics_statistics:
+    enabled: true
+    group: av_simulation
+    priority: 50
+    name: "Metrics"
+    description: "Statistics, scenario comparison, braking distance"
+    icon: "table"
+  sim_publisher:
+    enabled: true
+    group: av_simulation
+    priority: 60
+    name: "Publish & Quest"
+    description: "Publish scenarios to the mobile app and send them to Quest 3"
+    icon: "paper-plane"
+
+  # ---- System ------------------------------------------------------------
+  suite_settings:
+    enabled: true
+    group: system
+    priority: 10
+    name: "Settings"
+    description: "Server addresses and connection checks"
+    icon: "sliders-h"
+
+settings:
+  verbose: true

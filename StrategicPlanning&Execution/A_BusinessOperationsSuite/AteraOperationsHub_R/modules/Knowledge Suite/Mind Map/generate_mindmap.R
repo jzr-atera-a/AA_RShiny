@@ -75,7 +75,7 @@ generate_mindmap_ui <- function(id) {
           ),
           column(4,
                  sliderInput(ns("words_per_node"), "Max Words per Node:",
-                            min = 20, max = 200, value = 40, step = 20)
+                            min = 20, max = 200, value = 40, step = 10)
           )
         ),
         p(style = "color: #7f8c8d; font-size: 12px;",

@@ -14,8 +14,12 @@ titan_auth_ui <- function(id) {
   tagList(
     fluidRow(
       box(title = "Titan Calendar Authentication", status = "primary", solidHeader = TRUE, width = 12,
-          p("Sign in to your Titan calendar by loading a small text file named ",
-            tags$code("authenticateT.R"), ". The file is read as plain text (it is never run) and ",
+          p(tags$strong("You should not need this tab."), " Since 18 Dec 2026 the app signs in to Titan by itself at ",
+            "every start, reading ", tags$code("authenticateT.R"), " from your keys folder (on Windows ",
+            tags$code("C:/111_SecA/_q_api"), "), the same way the Claude and BigQuery keys load. The same ",
+            "sign-in covers Titan email, so Send Email is ready too. Use the Browse button below only to sign in ",
+            "with a different mailbox, or if the automatic sign-in reports a problem."),
+          p("The file is read as plain text (it is never run) and ",
             "must contain two separate lines, the prefix first and then the value:"),
           tags$pre(style = "background: #f8f9fa; border-left: 4px solid #008A82; padding: 10px;",
                    "e:your.name@yourdomain.com\np:your-mailbox-password"),
@@ -104,7 +108,9 @@ titan_auth_server <- function(id, api_manager) {
       parsed(res)
       auth_msg(NULL)
       api_manager$titan_log_add(if (isTRUE(res$ok))
-        paste0("authenticateT.R loaded for ", res$email) else paste0("authenticateT.R problem: ", res$msg))
+        paste0(basename(f$name %||% "the file"), " loaded for ", res$email) else paste0("sign-in file problem: ", res$msg))
+      # ... and sign in straight away, so loading the file is the whole job (owner, 18 Dec 2026).
+      if (isTRUE(res$ok)) do_authenticate(res)
     })
 
     output$file_status <- renderUI({
@@ -115,16 +121,26 @@ titan_auth_server <- function(id, api_manager) {
       if (!isTRUE(p$ok)) {
         return(div(class = "status-error", icon("exclamation-triangle"), " ", p$msg))
       }
-      div(class = "status-success", icon("check-circle"), " File read. Email: ",
-          tags$strong(p$email), ". Password: found (hidden). Now choose a server and press ",
-          tags$strong("Authenticate with Titan"), ".")
+      # The file being read is NOT the same as being signed in: say so plainly, and let the sign-in message
+      # below (auth_msg) be the one that reports success or failure (owner, 18 Dec 2026).
+      st <- api_manager$titan_state()
+      if (isTRUE(st$ok))
+        div(class = "status-success", icon("check-circle"), " File read and signed in as ", tags$strong(st$email),
+            " on ", tags$strong(sub("^https://", "", st$server %||% "")), ".")
+      else
+        div(class = "status-info", icon("hourglass-half"), " File read (email ", tags$strong(p$email),
+            ", password found). ", tags$strong("Signing in..."), " If it does not finish, choose a server below and press ",
+            tags$strong("Authenticate with Titan"), " - the message under that button says what happened.")
     })
 
     # ---- authenticate ----
-    observeEvent(input$authenticate, {
-      p <- parsed()
+    # Reading the file is only half the job: the sign-in itself happens here. Until 18 Dec 2026 the two were
+    # separate, and the green "File read ... Password: found (hidden)" message looked like success, so it was
+    # easy to stop there and then find every Titan tab still saying "not signed in". do_authenticate() is now
+    # run automatically as soon as a good file is read, and the button simply runs it again.
+    do_authenticate <- function(p) {
       if (is.null(p) || !isTRUE(p$ok)) {
-        auth_msg(list(ok = FALSE, msg = "Load a valid authenticateT.R file first."))
+        auth_msg(list(ok = FALSE, msg = "Load a valid sign-in file first (authenticateT.R / athenticateT.R)."))
         return()
       }
       if (is.null(p$pass)) {
@@ -165,7 +181,10 @@ titan_auth_server <- function(id, api_manager) {
         api_manager$titan_log_add(paste0("Authenticated as ", p$email, " on ", res$server,
                                          "; calendars: ", paste(res$calendars$name, collapse = ", ")))
       }
-    })
+      invisible(NULL)
+    }
+
+    observeEvent(input$authenticate, do_authenticate(parsed()))
 
     observeEvent(input$use_manual, {
       u <- trimws(titan_or(input$manual_url, ""))

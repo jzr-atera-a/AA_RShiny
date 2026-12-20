@@ -47,7 +47,7 @@ message_hierarchy_ui <- function(id) {
           column(4, sliderInput(ns("evidence_per_point"), "Evidence items per point:",
                                 min = 1, max = 4, value = 2, step = 1)),
           column(4, sliderInput(ns("words_per_node"), "Max words per node:",
-                                min = 20, max = 120, value = 40, step = 20))
+                                min = 20, max = 120, value = 40, step = 10))
         ),
 
         fluidRow(

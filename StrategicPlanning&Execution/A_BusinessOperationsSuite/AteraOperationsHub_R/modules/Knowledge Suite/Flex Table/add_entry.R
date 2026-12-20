@@ -28,9 +28,9 @@ add_entry_ui <- function(id) {
         category_topic_dropdown_ui(ns),
 
         fluidRow(
-          column(6, textInput(ns("table_title"), "Table Title:", placeholder = "e.g., ML Models for Forecasting Asset Class Prices")),
-          column(3, textInput(ns("row_dimension_label"), "Row Dimension Label:", placeholder = "e.g., Financial Asset Class")),
-          column(3, textInput(ns("column_dimension_label"), "Column Dimension Label:", placeholder = "e.g., Machine Learning Model"))
+          column(6, textInput(ns("table_title"), "Table Title: *", placeholder = "e.g., ML Models for Forecasting Asset Class Prices")),
+          column(3, textInput(ns("row_dimension_label"), "Row Dimension Label:", placeholder = "optional - e.g., Financial Asset Class")),
+          column(3, textInput(ns("column_dimension_label"), "Column Dimension Label:", placeholder = "optional - e.g., Machine Learning Model"))
         ),
 
         textInput(ns("row_index"), "Row Label (row_index): *", placeholder = "e.g., Equities"),
@@ -135,7 +135,13 @@ add_entry_server <- function(id, api_manager) {
       })
 
       tryCatch({
-        table_title <- if (nchar(trimws(input$table_title)) > 0) trimws(input$table_title) else ct$topic
+        # The title is required (18 Dec 2026): the Table Viewer finds a table by Category + Topic + Title,
+        # and saved files go into that folder, so an untitled row could not be found again.
+        if (nchar(trimws(input$table_title %||% "")) == 0) {
+          showNotification("Please give the table a title: it is how you find it again and the folder its files are saved in.", type = "error")
+          return()
+        }
+        table_title <- trimws(input$table_title)
 
         df <- data.frame(
           category = ct$category,

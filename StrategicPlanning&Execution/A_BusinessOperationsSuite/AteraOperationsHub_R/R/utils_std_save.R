@@ -74,17 +74,17 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL
   order <- unique(c(names(STD_VISUAL_FORMATS), names(STD_TEXT_FORMATS)))
   for (f in intersect(order, formats)) {
     bytes <- switch(f,
-      html = enc(std_brand_html(if (isTRUE(spec$text_only)) save_table_html(title, sub, text, data)
+      html = enc(std_brand_html(std_add_page_controls(if (isTRUE(spec$text_only)) save_table_html(title, sub, text, data)
                  else if (!is.null(spec$html) && nzchar(spec$html)) spec$html
                  else if (!is.null(spec$plot)) plotly_page_html(spec$plot, title)
-                 else diagram_image_page(title, sub, png, data), brand)),
-      pdf = if (length(spec$tables)) {   # tables: rebuilt as real tables (R/utils_table_rich.R), not a shrunk picture
+                 else diagram_image_page(title, sub, png, data)), brand)),
+      pdf = if (length(spec$tables) && !isTRUE(spec$graphics)) {   # tables: rebuilt as real tables (R/utils_table_rich.R), not a shrunk picture
               o <- file.path(tmp, "o.pdf"); n <- rt_pdf(spec$tables, o, page, title, footer = pdf_footer)
               notes <- c(notes, sprintf("PDF: %s, %d page%s - the table as text in its own colours (header repeated on every page).", page, n, if (n == 1) "" else "s")); rd(o)
             } else { o <- file.path(tmp, "o.pdf"); n <- save_paged_pdf(png_file, o, page, title, footer = pdf_footer, one_page = isTRUE(spec$one_page))
               notes <- c(notes, sprintf("PDF: %s, %d page%s (%d x %d px picture of the whole content).", page, n, if (n == 1) "" else "s",
                                         magick::image_info(img)$width, magick::image_info(img)$height)); rd(o) },
-      pptx = if (length(spec$tables)) { o <- file.path(tmp, "o.pptx"); rt_pptx(spec$tables, o, title, footer = pdf_footer); rd(o) } else { o <- file.path(tmp, "o.pptx"); save_paged_pptx(png_file, o, title, footer = pdf_footer, one_page = isTRUE(spec$one_page)); rd(o) },
+      pptx = if (length(spec$tables) && !isTRUE(spec$graphics)) { o <- file.path(tmp, "o.pptx"); rt_pptx(spec$tables, o, title, footer = pdf_footer); rd(o) } else { o <- file.path(tmp, "o.pptx"); save_paged_pptx(png_file, o, title, footer = pdf_footer, one_page = isTRUE(spec$one_page)); rd(o) },
       png = png,
       jpg = magick::image_write(pic, format = "jpeg", quality = 92),
       gif = magick::image_write(pic, format = "gif"),
@@ -112,6 +112,44 @@ std_brand_logo_file <- function() {
   k <- tryCatch(file.path(cred_dir(), "logo_atera.png"), error = function(e) "")
   if (nzchar(k) && file.exists(k)) k else "www/brand_logo_atera.png"
 }
+# Every saved HTML page gets the left-right slider; pages with tables or grids also get a Column width control
+# (owner, 20 Dec 2026). Pages made by bosSnapshot already carry them (www/js/bos_save.js); any other saved page
+# (picture pages, tables saved as text, charts, Funding and Project Application pages) gets them here, added by a
+# small script that runs when the file is opened, so the file stays self-contained and still prints without them.
+STD_PAGE_CONTROLS <- paste0(
+  '<script data-bos-controls="1">(function(){function go(){if(document.querySelector(".bos-ctl"))return;var B=document.body;',
+  'var st=document.createElement("style");st.textContent=".bos-ctl{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin:0 0 12px;padding:10px 14px;background:#f2f8f8;border:1px solid #d7e5e5;border-radius:10px;font:13px system-ui,Segoe UI,Roboto,sans-serif;color:#002C3C}.bos-ctl label{display:flex;gap:8px;align-items:center;font-weight:600}.bos-ctl input[type=range]{width:230px;accent-color:#008A82}#bosScroll{overflow-x:auto;max-width:100%}.bos-cwon table td,.bos-cwon table th{min-width:var(--bos-cw)}@media print{.bos-ctl{display:none}#bosScroll{overflow:visible}}";document.head.appendChild(st);',
+  'var box=document.createElement("div");box.id="bosScroll";var keep=[].slice.call(B.childNodes).filter(function(n){return !(n.tagName==="SCRIPT"||n.tagName==="FOOTER");});',
+  'keep.forEach(function(n){box.appendChild(n);});B.insertBefore(box,B.firstChild);',
+  'var cols=!!box.querySelector("table,.diagram-grid,[data-bos-grid]");var bar=document.createElement("div");bar.className="bos-ctl";',
+  'bar.innerHTML=(cols?\'<label>Column width <input id="bosCw" type="range" min="10" max="200" step="10" value="30"><output id="bosCwV">30ch</output></label>\':"")+',
+  '\'<label>Scroll left - right <input id="bosSx" type="range" min="0" max="100" value="0"></label><span id="bosHint" style="color:#5b7577"></span>\';B.insertBefore(bar,box);',
+  'var sx=document.getElementById("bosSx"),cw=document.getElementById("bosCw"),hint=document.getElementById("bosHint");',
+  'function can(e){var o=getComputedStyle(e).overflowX;return (o==="auto"||o==="scroll")&&e.scrollWidth-e.clientWidth>1;}',
+  'function sc(){var c=[].slice.call(box.querySelectorAll(".flex-table-scroll,.dt-scroll,.ss-scroll"));c.push(box);for(var i=0;i<c.length;i++)if(can(c[i]))return c[i];return box;}',
+  'var s=box;function sync(){s=sc();var m=Math.max(0,s.scrollWidth-s.clientWidth);sx.max=m;sx.disabled=m<1;s.scrollLeft=+sx.value;hint.textContent=m<1?"everything fits the width":"drag to see the rest";}',
+  'var grids=[].slice.call(box.querySelectorAll(".diagram-grid,[data-bos-grid]")).map(function(g){return {g:g,n:Math.max(1,getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length)};});',
+  'if(cw)cw.addEventListener("input",function(){var w=cw.value+"ch";document.documentElement.style.setProperty("--bos-cw",w);document.documentElement.style.setProperty("--flex-col-width",w);B.classList.add("bos-cwon");',
+  'grids.forEach(function(x){x.g.style.gridTemplateColumns="repeat("+x.n+",minmax("+w+",1fr))";});document.getElementById("bosCwV").textContent=w;setTimeout(sync,0);});',
+  'sx.addEventListener("input",function(){s.scrollLeft=+sx.value;});document.addEventListener("scroll",function(e){if(e.target===s)sx.value=s.scrollLeft;},true);',
+  'window.addEventListener("resize",sync);window.addEventListener("load",sync);sync();}',
+  'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",go);else go();})();</script>')
+# A Project Application diagram (SVG, a whole HTML page, or Mermaid code) as a page that opens in any browser.
+pa_diagram_page <- function(code, title = "Diagram") {
+  code <- paste(code, collapse = "\n")
+  if (grepl("<html", code, ignore.case = TRUE)) return(std_add_page_controls(code))
+  body <- if (grepl("^\\s*<svg", code, ignore.case = TRUE)) code else
+    paste0('<pre class="mermaid">', htmltools::htmlEscape(code), '</pre><script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>',
+           '<script>mermaid.initialize({startOnLoad:true,theme:"base",themeVariables:{primaryColor:"#E6F4F3",primaryBorderColor:"#008A82",lineColor:"#002C3C"}});</script>')
+  std_add_page_controls(paste0('<!DOCTYPE html><html><head><meta charset="utf-8"><title>', htmltools::htmlEscape(title),
+    '</title><style>body{font-family:system-ui,Segoe UI,Roboto,sans-serif;margin:20px;color:#1d2433}</style></head><body>', body, '</body></html>'))
+}
+std_add_page_controls <- function(html) {
+  if (!nzchar(html %|g|% "") || grepl('class="bos-ctl"', html, fixed = TRUE) || grepl("data-bos-controls", html, fixed = TRUE)) return(html)
+  i <- regexpr("</body>", html, fixed = TRUE)
+  if (i > 0) paste0(substr(html, 1, i - 1), STD_PAGE_CONTROLS, substr(html, i, nchar(html))) else paste0(html, STD_PAGE_CONTROLS)
+}
+
 std_brand_html <- function(html, brand) {
   if (is.null(brand) || (!isTRUE(brand$logo) && !isTRUE(brand$name)) || !nzchar(html %|g|% "")) return(html)
   b64 <- function(f) if (file.exists(f)) openssl::base64_encode(readBin(f, "raw", file.size(f))) else ""
@@ -136,6 +174,28 @@ std_available <- function(spec) {
 
 # ------------------------------------------------------------------ out: folder / Google Drive / zip
 
+# Windows refuses a path longer than 260 characters (it then says "No such file or directory" although the folders
+# exist). STD_PATH_MAX keeps every saved path under that: first the file name is shortened, then the deepest folder names.
+STD_PATH_MAX <- 250L
+std_fit_name <- function(dir, name, max = STD_PATH_MAX) {
+  room <- max - nchar(dir) - 1L
+  if (nchar(name) <= room) return(name)
+  ext <- sub(".*(\\.[^.]+)$", "\\1", name); stem <- substr(name, 1, nchar(name) - nchar(ext))
+  stamp <- regmatches(stem, regexpr("_[0-9]{8}_[0-9]{6}$", stem)); if (!length(stamp)) stamp <- ""
+  keep <- max(8L, room - nchar(ext) - nchar(stamp))
+  paste0(sub("[_ -]+$", "", substr(substr(stem, 1, nchar(stem) - nchar(stamp)), 1, keep)), stamp, ext)
+}
+std_fit_dir <- function(root, folders, max = STD_PATH_MAX, room = 70L) {
+  dir <- do.call(file.path, as.list(c(root, folders)))
+  i <- length(folders)
+  while (nchar(dir) > max - room && i >= 1) {            # shorten the deepest folder names first (title, then topic ...)
+    over <- nchar(dir) - (max - room)
+    folders[i] <- sub("[ ._-]+$", "", substr(folders[i], 1, max(12L, nchar(folders[i]) - over)))
+    dir <- do.call(file.path, as.list(c(root, folders))); i <- i - 1L
+  }
+  dir
+}
+
 # dest: "folder", "drive", "zip". drive_kind: "hub" (API Settings > Google Drive) or "bns" (Drive - Knowledge Saves).
 # Returns list(ok, text, link, zip) - zip: the path of the zip to download.
 std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_meta = NULL, also = NULL) {
@@ -146,16 +206,18 @@ std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_met
       root <- std_default_folder(); std_set_save_folder(root)
       try(session$sendCustomMessage("bos-save-folder", list(path = root)), silent = TRUE)
     }
-    dir <- do.call(file.path, as.list(c(root, gd_local_folders(where))))
+    fold <- gd_local_folders(where)
+    dir <- std_fit_dir(root, fold)                          # Windows refuses paths over 260 characters: keep room for the file name
     ok <- dir.create(dir, recursive = TRUE, showWarnings = FALSE) || dir.exists(dir)
     if (!ok) return(list(ok = FALSE, text = paste("The folder could not be made:", dir)))
     # a file of the same name: overwritten (the Look bar's tick box, on by default) or saved as "name (1).ext"
     over <- !identical(session$input$bos_overwrite, FALSE)
-    paths <- vapply(files, function(f) {
-      p <- file.path(dir, gd_file_name(where, f$ext))
+    paths <- tryCatch(vapply(files, function(f) {
+      p <- file.path(dir, std_fit_name(dir, gd_file_name(where, f$ext)))
       if (!over && file.exists(p)) p <- file.path(dir, gd_free_name(basename(p), function(n) file.exists(file.path(dir, n))))
       writeBin(f$bytes, p); p
-    }, "")
+    }, ""), error = function(e) e)
+    if (inherits(paths, "error")) return(list(ok = FALSE, text = paste0("The file could not be written in\n", dir, "\n", conditionMessage(paths))))
     for (p in paths) cat(sprintf("[Save] %s (%d bytes)\n", p, file.size(p)))
     return(list(ok = TRUE, text = sprintf("✓ Saved %d file(s) in\n%s\n%s", length(paths), dir, paste0("• ", basename(paths), collapse = "\n"))))
   }
@@ -235,8 +297,9 @@ text_save_server <- function(id, tab_id, spec, drive = "hub") {
       b <- tryCatch(std_build_files(sp, fm), error = function(e) e)
       if (inherits(b, "error")) return(status("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
       where <- diagram_placement(tab_id, sp$title %|g|% "text", path = sp$folders %||% character(0))
-      r <- std_deliver(session, b$files, where, dest, drive_kind = drive,
-                       bns_meta = if (drive == "bns") list(group = where$group, tab = where$tab, title = sp$title %|g|% "text") else NULL)
+      r <- tryCatch(std_deliver(session, b$files, where, dest, drive_kind = drive,
+                       bns_meta = if (drive == "bns") list(group = where$group, tab = where$tab, title = sp$title %|g|% "text") else NULL),
+                    error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
       if (isTRUE(r$choose)) session$sendCustomMessage("bos-choose-folder", list())
       if (!is.null(r$zip)) { zip_file(r$zip); session$sendCustomMessage("bos-download", list(id = session$ns("dl"))) }
       status(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$link %||% "")
@@ -315,6 +378,7 @@ std_bar_ui0 <- function(target_id, title = "Save visualisation") {
 std_save_head <- function() tagList(
   tags$script(src = "js/palette.js"),
   tags$script(src = "js/bos_save.js"),
+  tags$script(src = "js/bos_kg_live.js"),
   tags$script(src = "js/bos_visualbox.js"),   # three-finger page scroll and the narrow-box button
   tags$style(HTML("
     .bos-std-folder { font-size: 12.5px; color: #5b6475; margin: 4px 0 6px; }
@@ -345,9 +409,22 @@ std_save_wire <- function(input, output, session) {
                                        content = function(file) file.copy(std_zip(), file, overwrite = TRUE), contentType = "application/zip")
   outputOptions(output, "bos_std_dl", suspendWhenHidden = FALSE)
   # the Knowledge pages' bars (bosStdSave in www/js/bos_save.js)
+  # "Save, draw & export": a step that stopped in the browser (drawing never appeared, picture failed)
+  observeEvent(input$bos_auto_fail, {
+    f <- input$bos_auto_fail
+    if (exists("auto_pipe_fail", mode = "function")) auto_pipe_fail(session, as.integer(f$step %||% 3), f$msg %||% "The browser could not finish this step.")
+  })
   observeEvent(input$bos_std_job, {
     j <- input$bos_std_job
-    say <- function(cls, txt) session$sendCustomMessage("bos-std-status", list(bar = j$bar, cls = cls, text = txt))
+    auto <- nzchar(j$auto %||% "")
+    say <- function(cls, txt) {
+      session$sendCustomMessage("bos-std-status", list(bar = j$bar, cls = cls, text = txt))
+      if (auto) {   # the last step of "Save, draw & export": say how it ended
+        if (identical(cls, "bos-ds-err")) auto_pipe_fail(session, 3, txt)
+        else auto_pipe_say(session, paste0("Save, draw & export finished: saved to BigQuery, drawn, and saved as ", paste(toupper(unlist(j$formats)), collapse = ", "), ".
+", txt), stay = TRUE)
+      }
+    }
     png <- if (nzchar(j$png %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$png)) else NULL
     folders <- strsplit(j$path %||% "", "|", fixed = TRUE)[[1]]
     br <- j$brand %||% list()
@@ -355,14 +432,15 @@ std_save_wire <- function(input, output, session) {
                   nameText = br$nameText %|g|% "Jose-F. Zubizarreta",
                   footer = if (nzchar(j$footer %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$footer)) else NULL)
     spec <- list(title = j$title %|g|% "Visualisation", html = j$html %||% "", text = j$md %||% "", bg = brand$bg,
-                 tables = tryCatch(rt_parse(j$tables %||% ""), error = function(e) NULL))   # tables cell by cell (rich PDF / PowerPoint / Excel)
+                 tables = tryCatch(rt_parse(j$tables %||% ""), error = function(e) NULL),   # tables cell by cell (rich PDF / PowerPoint / Excel)
+                 graphics = isTRUE(j$graphics))   # a diagram besides the tables: PDF / PowerPoint keep the whole content as shown
     b <- tryCatch(std_build_files(spec, unlist(j$formats), png, j$page %|g|% "A4", brand = brand), error = function(e) e)
     if (inherits(b, "error")) return(say("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
     where <- diagram_placement(j$module %|g|% "knowledge", spec$title, path = folders[nzchar(trimws(folders))])
     meta <- j$meta %||% list(); meta$title <- spec$title
     if (!nzchar(meta$group %||% "")) meta$group <- where$group
     if (!nzchar(meta$tab %||% "")) meta$tab <- where$tab
-    r <- std_deliver(session, b$files, where, j$dest, drive_kind = "bns", bns_meta = meta)
+    r <- tryCatch(std_deliver(session, b$files, where, j$dest, drive_kind = "bns", bns_meta = meta), error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
     if (isTRUE(r$choose)) session$sendCustomMessage("bos-choose-folder", list())
     if (!is.null(r$zip)) { std_zip(r$zip); session$sendCustomMessage("bos-download", list(id = "bos_std_dl")) }
     say(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"))

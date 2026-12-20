@@ -71,7 +71,7 @@ generate_kg_ui <- function(id) {
           ),
           column(4,
                  sliderInput(ns("words_per_relationship"), "Max Words per Relationship Description:",
-                            min = 20, max = 200, value = 25, step = 10)
+                            min = 20, max = 200, value = 30, step = 10)
           ),
           column(4,
                  radioButtons(ns("include_latex"), "Include LaTeX in descriptions?",

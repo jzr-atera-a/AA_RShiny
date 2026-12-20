@@ -87,7 +87,7 @@ business_consulting_ui <- function(id) {
           fluidRow(
             column(4, numericInput(ns("expected_rows"), "Expected Rows (approx.):", value = 5, min = 1, max = 30)),
             column(4, numericInput(ns("expected_columns"), "Expected Columns (approx.):", value = 4, min = 1, max = 15)),
-            column(4, sliderInput(ns("words_per_cell"), "Max Words per Cell:", min = 10, max = 100, value = 40, step = 5))
+            column(4, sliderInput(ns("words_per_cell"), "Max Words per Cell:", min = 10, max = 100, value = 40, step = 10))
           ),
 
           actionButton(ns("generate"), "Generate Business Consulting Case", icon = icon("magic"),

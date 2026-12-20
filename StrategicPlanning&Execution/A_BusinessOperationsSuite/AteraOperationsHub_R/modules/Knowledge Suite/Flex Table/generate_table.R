@@ -32,12 +32,15 @@ generate_table_ui <- function(id) {
                  category_topic_dropdown_ui(ns)
           ),
           column(6,
-                 textInput(ns("table_title"), "Table Title:",
+                 # The title is how a table is found again (Table Viewer) and the folder saved files go
+                 # into (Category / Topic / Table Title), so it is required. The two axis labels only
+                 # describe the grid, so they are optional (18 Dec 2026).
+                 textInput(ns("table_title"), "Table Title: *",
                            placeholder = "e.g., ML Models for Forecasting Asset Class Prices"),
-                 textInput(ns("row_dimension_label"), "What do the ROWS represent? *",
-                           placeholder = "e.g., Financial Asset Class"),
-                 textInput(ns("column_dimension_label"), "What do the COLUMNS represent? *",
-                           placeholder = "e.g., Machine Learning Model")
+                 textInput(ns("row_dimension_label"), "What do the ROWS represent?",
+                           placeholder = "optional - e.g., Financial Asset Class"),
+                 textInput(ns("column_dimension_label"), "What do the COLUMNS represent?",
+                           placeholder = "optional - e.g., Machine Learning Model")
           )
         ),
 
@@ -71,7 +74,7 @@ generate_table_ui <- function(id) {
           ),
           column(3,
                  sliderInput(ns("words_per_cell"), "Max Words per Cell:",
-                            min = 20, max = 200, value = 40, step = 20)
+                            min = 20, max = 200, value = 40, step = 10)
           )
         ),
 
@@ -170,8 +173,8 @@ generate_table_server <- function(id, api_manager) {
         return()
       }
 
-      if (nchar(trimws(input$row_dimension_label)) == 0 || nchar(trimws(input$column_dimension_label)) == 0) {
-        showNotification("Please describe what the ROWS and COLUMNS represent!", type = "error")
+      if (nchar(trimws(input$table_title %||% "")) == 0) {
+        showNotification("Please give the table a title: it is how you find it again and the folder its files are saved in.", type = "error")
         return()
       }
 
@@ -180,7 +183,10 @@ generate_table_server <- function(id, api_manager) {
         return()
       }
 
-      table_title <- if (nchar(trimws(input$table_title)) > 0) trimws(input$table_title) else ct$topic
+      table_title <- trimws(input$table_title)
+      # Optional since 18 Dec 2026: left empty, the Table Viewer shows "Rows" / "Columns" as the axis headings.
+      row_dim_in <- trimws(input$row_dimension_label %||% "")
+      col_dim_in <- trimws(input$column_dimension_label %||% "")
 
       include_latex <- identical(input$include_latex, "yes")
       words_per_cell <- input$words_per_cell %||% 40
@@ -209,8 +215,8 @@ generate_table_server <- function(id, api_manager) {
           category = ct$category,
           topic = ct$topic,
           table_title = table_title,
-          row_dimension_label = trimws(input$row_dimension_label),
-          column_dimension_label = trimws(input$column_dimension_label),
+          row_dimension_label = if (nzchar(row_dim_in)) row_dim_in else "Rows",
+          column_dimension_label = if (nzchar(col_dim_in)) col_dim_in else "Columns",
           request_description = trimws(input$request_description),
           include_latex = include_latex,
           words_per_cell = words_per_cell,
