@@ -1,0 +1,1278 @@
+{
+ "course": "MR00022",
+ "overview": {
+  "lead": "El control por computadora: muestreo, transformada z, funciones de transferencia discretas, discretizaci\u00f3n de controladores, estabilidad en tiempo discreto y espacio de estados.",
+  "paras": [
+   "Hoy casi todos los controladores son digitales: un microcontrolador o un PLC mide cada cierto tiempo, calcula y actualiza la salida. Muestrear tiene ventajas (flexibilidad, l\u00f3gica, comunicaci\u00f3n) y l\u00edmites (retardos, aliasing, cuantizaci\u00f3n).",
+   "El curso traslada lo aprendido en Ingenier\u00eda de control al mundo discreto con la transformada z, y presenta el espacio de estados, la base del control moderno (controlabilidad, observabilidad)."
+  ],
+  "outcomes": [
+   "Explicar el muestreo y la retenci\u00f3n de orden cero.",
+   "Usar la transformada z y la funci\u00f3n de transferencia discreta.",
+   "Discretizar filtros y controladores PID.",
+   "Analizar la estabilidad en el plano z (Jury).",
+   "Modelar sistemas en espacio de estados y evaluar controlabilidad y observabilidad."
+  ],
+  "themes": [
+   "Muestreo",
+   "Transformada z",
+   "PID digital",
+   "Estabilidad discreta",
+   "Espacio de estados"
+  ],
+  "headline": [
+   {
+    "value": "10",
+    "label": "temas"
+   },
+   {
+    "value": "z = e^(sT)",
+    "label": "del plano s al plano z"
+   },
+   {
+    "value": "Requisito de",
+    "label": "Laboratorio de control autom\u00e1tico"
+   }
+  ],
+  "visuals": []
+ },
+ "tabs": [
+  {
+   "id": "muestreo",
+   "kind": "unit",
+   "n": 1,
+   "title": "Muestreo, transformada z y funci\u00f3n de transferencia discreta",
+   "tagline": "Controlar cada T segundos.",
+   "topics": [
+    "Muestreador",
+    "Retenedor",
+    "Transformada z",
+    "Plano s y plano z"
+   ],
+   "lead": "Un controlador digital ve la se\u00f1al solo en los instantes de muestreo y mantiene su salida constante entre ellos. La transformada z es al tiempo discreto lo que Laplace al continuo.",
+   "sections": [
+    {
+     "h": "El muestreador y el aliasing",
+     "p": [
+      "Teorema de Nyquist: hay que muestrear a m\u00e1s del doble de la frecuencia m\u00e1xima de la se\u00f1al; si no, las frecuencias altas aparecen como falsas frecuencias bajas (aliasing). En control se muestrea de 10 a 30 veces m\u00e1s r\u00e1pido que el ancho de banda del lazo."
+     ]
+    },
+    {
+     "h": "Retenedor de orden cero",
+     "p": [
+      "Mantiene la salida del controlador constante durante un periodo T; equivale aproximadamente a un retardo de T/2, que reduce el margen de fase."
+     ]
+    },
+    {
+     "h": "Transformada z",
+     "p": [
+      "X(z) = \u03a3 x(k)\u00b7z\u207b\u1d4f. Un retardo de una muestra es z\u207b\u00b9. Las ecuaciones en diferencias se convierten en \u00e1lgebra, igual que con Laplace."
+     ]
+    },
+    {
+     "h": "Del plano s al plano z",
+     "p": [
+      "Con z = e^(sT), el semiplano izquierdo (estable) se convierte en el interior del c\u00edrculo unitario. Un polo en s = \u2212a se convierte en z = e^(\u2212aT)."
+     ]
+    },
+    {
+     "h": "Discretizar una planta",
+     "p": [
+      "G(z) = (1 \u2212 z\u207b\u00b9)\u00b7Z{G(s)/s} incluye el retenedor de orden cero; la transformada z modificada considera un tiempo muerto que no es m\u00faltiplo de T."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Periodo de muestreo",
+     "def": "T: tiempo entre dos muestras."
+    },
+    {
+     "term": "Aliasing",
+     "def": "Frecuencia alta que aparece como baja por muestreo insuficiente."
+    },
+    {
+     "term": "Retenedor de orden cero",
+     "def": "Mantiene constante la salida durante T."
+    },
+    {
+     "term": "C\u00edrculo unitario",
+     "def": "Frontera de estabilidad en el plano z."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Nyquist",
+     "expr": "fs > 2\u00b7f_m\u00e1x",
+     "note": null
+    },
+    {
+     "name": "Mapeo",
+     "expr": "z = e^(s\u00b7T)",
+     "note": null
+    },
+    {
+     "name": "Primer orden con ZOH",
+     "expr": "G(z) = K(1 \u2212 e^(\u2212T/\u03c4)) / (z \u2212 e^(\u2212T/\u03c4))",
+     "note": null
+    }
+   ],
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Respuesta continua y muestreada del motor (T = 0.05 s)",
+     "x": [
+      0.0,
+      0.01,
+      0.02,
+      0.03,
+      0.04,
+      0.05,
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1,
+      0.11,
+      0.12,
+      0.13,
+      0.14,
+      0.15,
+      0.16,
+      0.17,
+      0.18,
+      0.19,
+      0.2,
+      0.21,
+      0.22,
+      0.23,
+      0.24,
+      0.25,
+      0.26,
+      0.27,
+      0.28,
+      0.29,
+      0.3,
+      0.31,
+      0.32,
+      0.33,
+      0.34,
+      0.35,
+      0.36,
+      0.37,
+      0.38,
+      0.39,
+      0.4,
+      0.41,
+      0.42,
+      0.43,
+      0.44,
+      0.45,
+      0.46,
+      0.47,
+      0.48,
+      0.49,
+      0.5,
+      0.51,
+      0.52,
+      0.53,
+      0.54,
+      0.55,
+      0.56,
+      0.57,
+      0.58,
+      0.59,
+      0.6,
+      0.61,
+      0.62,
+      0.63,
+      0.64,
+      0.65,
+      0.66,
+      0.67,
+      0.68,
+      0.69,
+      0.7,
+      0.71,
+      0.72,
+      0.73,
+      0.74,
+      0.75,
+      0.76,
+      0.77,
+      0.78,
+      0.79,
+      0.8,
+      0.81,
+      0.82,
+      0.83,
+      0.84,
+      0.85,
+      0.86,
+      0.87,
+      0.88,
+      0.89,
+      0.9,
+      0.91,
+      0.92,
+      0.93,
+      0.94,
+      0.95,
+      0.96,
+      0.97,
+      0.98,
+      0.99,
+      1.0
+     ],
+     "xlab": "t (s)",
+     "ylab": "Velocidad (rpm)",
+     "series": [
+      {
+       "name": "Continua",
+       "values": [
+        0.0,
+        47.0527,
+        92.2604,
+        135.6955,
+        177.4275,
+        217.5231,
+        256.0466,
+        293.0595,
+        328.6212,
+        362.7884,
+        395.6159,
+        427.1563,
+        457.4599,
+        486.5753,
+        514.5491,
+        541.426,
+        567.2491,
+        592.0596,
+        615.8973,
+        638.8003,
+        660.8052,
+        681.9474,
+        702.2605,
+        721.7772,
+        740.5285,
+        758.5447,
+        775.8544,
+        792.4854,
+        808.4642,
+        823.8166,
+        838.5669,
+        852.7389,
+        866.3552,
+        879.4376,
+        892.0071,
+        904.0836,
+        915.6867,
+        926.8348,
+        937.5457,
+        947.8367,
+        957.7242,
+        967.2239,
+        976.3512,
+        985.1206,
+        993.5462,
+        1001.6413,
+        1009.4191,
+        1016.8919,
+        1024.0716,
+        1030.9699,
+        1037.5977,
+        1043.9655,
+        1050.0837,
+        1055.962,
+        1061.6099,
+        1067.0362,
+        1072.2498,
+        1077.259,
+        1082.0717,
+        1086.6957,
+        1091.1385,
+        1095.407,
+        1099.5081,
+        1103.4485,
+        1107.2343,
+        1110.8717,
+        1114.3665,
+        1117.7242,
+        1120.9503,
+        1124.0499,
+        1127.0279,
+        1129.8892,
+        1132.6383,
+        1135.2796,
+        1137.8173,
+        1140.2555,
+        1142.5981,
+        1144.8489,
+        1147.0114,
+        1149.0891,
+        1151.0854,
+        1153.0033,
+        1154.8461,
+        1156.6166,
+        1158.3177,
+        1159.9521,
+        1161.5224,
+        1163.0311,
+        1164.4807,
+        1165.8734,
+        1167.2115,
+        1168.4972,
+        1169.7324,
+        1170.9192,
+        1172.0595,
+        1173.1551,
+        1174.2077,
+        1175.219,
+        1176.1907,
+        1177.1243,
+        1178.0212
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "Muestras con retenedor",
+       "values": [
+        0.0,
+        217.56,
+        395.6764,
+        541.5002,
+        660.8863,
+        758.6276,
+        838.6484,
+        904.1614,
+        957.797,
+        1001.7084,
+        1037.6587,
+        1067.0911,
+        1091.1875,
+        1110.9152,
+        1127.0663,
+        1140.2892,
+        1151.1147,
+        1159.9776,
+        1167.2337,
+        1173.1742,
+        1178.0377
+       ],
+       "color": "#2563EB",
+       "x": [
+        0.0,
+        0.05,
+        0.1,
+        0.15,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4,
+        0.45,
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0
+       ],
+       "markers": true,
+       "shape": "hv"
+      }
+     ],
+     "takeaway": "El controlador solo ve la escalera: con T peque\u00f1o la diferencia es m\u00ednima; con T grande se pierde informaci\u00f3n."
+    },
+    {
+     "type": "line",
+     "title": "Aliasing: una se\u00f1al de 9 Hz muestreada a 10 Hz parece de 1 Hz",
+     "x": [
+      0.0,
+      0.005,
+      0.01,
+      0.015,
+      0.02,
+      0.025,
+      0.03,
+      0.035,
+      0.04,
+      0.045,
+      0.05,
+      0.055,
+      0.06,
+      0.065,
+      0.07,
+      0.075,
+      0.08,
+      0.085,
+      0.09,
+      0.095,
+      0.1,
+      0.105,
+      0.11,
+      0.115,
+      0.12,
+      0.125,
+      0.13,
+      0.135,
+      0.14,
+      0.145,
+      0.15,
+      0.155,
+      0.16,
+      0.165,
+      0.17,
+      0.175,
+      0.18,
+      0.185,
+      0.19,
+      0.195,
+      0.2,
+      0.205,
+      0.21,
+      0.215,
+      0.22,
+      0.225,
+      0.23,
+      0.235,
+      0.24,
+      0.245,
+      0.25,
+      0.255,
+      0.26,
+      0.265,
+      0.27,
+      0.275,
+      0.28,
+      0.285,
+      0.29,
+      0.295,
+      0.3,
+      0.305,
+      0.31,
+      0.315,
+      0.32,
+      0.325,
+      0.33,
+      0.335,
+      0.34,
+      0.345,
+      0.35,
+      0.355,
+      0.36,
+      0.365,
+      0.37,
+      0.375,
+      0.38,
+      0.385,
+      0.39,
+      0.395,
+      0.4,
+      0.405,
+      0.41,
+      0.415,
+      0.42,
+      0.425,
+      0.43,
+      0.435,
+      0.44,
+      0.445,
+      0.45,
+      0.455,
+      0.46,
+      0.465,
+      0.47,
+      0.475,
+      0.48,
+      0.485,
+      0.49,
+      0.495,
+      0.5,
+      0.505,
+      0.51,
+      0.515,
+      0.52,
+      0.525,
+      0.53,
+      0.535,
+      0.54,
+      0.545,
+      0.55,
+      0.555,
+      0.56,
+      0.565,
+      0.57,
+      0.575,
+      0.58,
+      0.585,
+      0.59,
+      0.595,
+      0.6,
+      0.605,
+      0.61,
+      0.615,
+      0.62,
+      0.625,
+      0.63,
+      0.635,
+      0.64,
+      0.645,
+      0.65,
+      0.655,
+      0.66,
+      0.665,
+      0.67,
+      0.675,
+      0.68,
+      0.685,
+      0.69,
+      0.695,
+      0.7,
+      0.705,
+      0.71,
+      0.715,
+      0.72,
+      0.725,
+      0.73,
+      0.735,
+      0.74,
+      0.745,
+      0.75,
+      0.755,
+      0.76,
+      0.765,
+      0.77,
+      0.775,
+      0.78,
+      0.785,
+      0.79,
+      0.795,
+      0.8,
+      0.805,
+      0.81,
+      0.815,
+      0.82,
+      0.825,
+      0.83,
+      0.835,
+      0.84,
+      0.845,
+      0.85,
+      0.855,
+      0.86,
+      0.865,
+      0.87,
+      0.875,
+      0.88,
+      0.885,
+      0.89,
+      0.895,
+      0.9,
+      0.905,
+      0.91,
+      0.915,
+      0.92,
+      0.925,
+      0.93,
+      0.935,
+      0.94,
+      0.945,
+      0.95,
+      0.955,
+      0.96,
+      0.965,
+      0.97,
+      0.975,
+      0.98,
+      0.985,
+      0.99,
+      0.995,
+      1.0
+     ],
+     "xlab": "t (s)",
+     "ylab": "Amplitud",
+     "series": [
+      {
+       "name": "Se\u00f1al real de 9 Hz",
+       "values": [
+        0.0,
+        0.279,
+        0.5358,
+        0.7501,
+        0.9048,
+        0.9877,
+        0.9921,
+        0.9178,
+        0.7705,
+        0.5621,
+        0.309,
+        0.0314,
+        -0.2487,
+        -0.509,
+        -0.729,
+        -0.891,
+        -0.9823,
+        -0.9956,
+        -0.9298,
+        -0.7902,
+        -0.5878,
+        -0.3387,
+        -0.0628,
+        0.2181,
+        0.4818,
+        0.7071,
+        0.8763,
+        0.9759,
+        0.998,
+        0.9409,
+        0.809,
+        0.6129,
+        0.3681,
+        0.0941,
+        -0.1874,
+        -0.454,
+        -0.6845,
+        -0.8607,
+        -0.9686,
+        -0.9995,
+        -0.9511,
+        -0.8271,
+        -0.6374,
+        -0.3971,
+        -0.1253,
+        0.1564,
+        0.4258,
+        0.6613,
+        0.8443,
+        0.9603,
+        1.0,
+        0.9603,
+        0.8443,
+        0.6613,
+        0.4258,
+        0.1564,
+        -0.1253,
+        -0.3971,
+        -0.6374,
+        -0.8271,
+        -0.9511,
+        -0.9995,
+        -0.9686,
+        -0.8607,
+        -0.6845,
+        -0.454,
+        -0.1874,
+        0.0941,
+        0.3681,
+        0.6129,
+        0.809,
+        0.9409,
+        0.998,
+        0.9759,
+        0.8763,
+        0.7071,
+        0.4818,
+        0.2181,
+        -0.0628,
+        -0.3387,
+        -0.5878,
+        -0.7902,
+        -0.9298,
+        -0.9956,
+        -0.9823,
+        -0.891,
+        -0.729,
+        -0.509,
+        -0.2487,
+        0.0314,
+        0.309,
+        0.5621,
+        0.7705,
+        0.9178,
+        0.9921,
+        0.9877,
+        0.9048,
+        0.7501,
+        0.5358,
+        0.279,
+        0.0,
+        -0.279,
+        -0.5358,
+        -0.7501,
+        -0.9048,
+        -0.9877,
+        -0.9921,
+        -0.9178,
+        -0.7705,
+        -0.5621,
+        -0.309,
+        -0.0314,
+        0.2487,
+        0.509,
+        0.729,
+        0.891,
+        0.9823,
+        0.9956,
+        0.9298,
+        0.7902,
+        0.5878,
+        0.3387,
+        0.0628,
+        -0.2181,
+        -0.4818,
+        -0.7071,
+        -0.8763,
+        -0.9759,
+        -0.998,
+        -0.9409,
+        -0.809,
+        -0.6129,
+        -0.3681,
+        -0.0941,
+        0.1874,
+        0.454,
+        0.6845,
+        0.8607,
+        0.9686,
+        0.9995,
+        0.9511,
+        0.8271,
+        0.6374,
+        0.3971,
+        0.1253,
+        -0.1564,
+        -0.4258,
+        -0.6613,
+        -0.8443,
+        -0.9603,
+        -1.0,
+        -0.9603,
+        -0.8443,
+        -0.6613,
+        -0.4258,
+        -0.1564,
+        0.1253,
+        0.3971,
+        0.6374,
+        0.8271,
+        0.9511,
+        0.9995,
+        0.9686,
+        0.8607,
+        0.6845,
+        0.454,
+        0.1874,
+        -0.0941,
+        -0.3681,
+        -0.6129,
+        -0.809,
+        -0.9409,
+        -0.998,
+        -0.9759,
+        -0.8763,
+        -0.7071,
+        -0.4818,
+        -0.2181,
+        0.0628,
+        0.3387,
+        0.5878,
+        0.7902,
+        0.9298,
+        0.9956,
+        0.9823,
+        0.891,
+        0.729,
+        0.509,
+        0.2487,
+        -0.0314,
+        -0.309,
+        -0.5621,
+        -0.7705,
+        -0.9178,
+        -0.9921,
+        -0.9877,
+        -0.9048,
+        -0.7501,
+        -0.5358,
+        -0.279,
+        -0.0
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "Lo que ve el muestreo (10 Hz)",
+       "values": [
+        0.0,
+        -0.5878,
+        -0.9511,
+        -0.9511,
+        -0.5878,
+        0.0,
+        0.5878,
+        0.9511,
+        0.9511,
+        0.5878,
+        -0.0
+       ],
+       "color": "#2563EB",
+       "x": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+       ],
+       "markers": true
+      }
+     ],
+     "takeaway": "Con fs < 2f la se\u00f1al reconstruida es falsa: por eso se filtra antes de muestrear."
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Muestreo, transformada z y funci\u00f3n de transferencia discreta: el recorrido del tema",
+     "subtitle": "Tema 1 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "El muestreador y el aliasing",
+       "text": "Teorema de Nyquist: hay que muestrear a m\u00e1s del doble de la frecuencia m\u00e1xima de la se\u00f1al; si no\u2026"
+      },
+      {
+       "label": "Retenedor de orden cero",
+       "text": "Mantiene la salida del controlador constante durante un periodo T; equivale aproximadamente a un\u2026"
+      },
+      {
+       "label": "Transformada z",
+       "text": "X(z) = \u03a3 x(k)\u00b7z\u207b\u1d4f. Un retardo de una muestra es z\u207b\u00b9."
+      },
+      {
+       "label": "Del plano s al plano z",
+       "text": "Con z = e^(sT), el semiplano izquierdo (estable) se convierte en el interior del c\u00edrculo unitario."
+      },
+      {
+       "label": "Discretizar una planta",
+       "text": "G(z) = (1 \u2212 z\u207b\u00b9)\u00b7Z{G(s)/s} incluye el retenedor de orden cero; la transformada z modificada\u2026"
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Muestreo, transformada z y funci\u00f3n de transferencia discreta",
+     "subtitle": "4 conceptos clave",
+     "centre": "Muestreo, transformada z y funci\u00f3n de\u2026",
+     "items": [
+      {
+       "label": "Periodo de muestreo",
+       "text": "T: tiempo entre dos muestras."
+      },
+      {
+       "label": "Aliasing",
+       "text": "Frecuencia alta que aparece como baja por muestreo insuficiente."
+      },
+      {
+       "label": "Retenedor de orden cero",
+       "text": "Mantiene constante la salida durante T."
+      },
+      {
+       "label": "C\u00edrculo unitario",
+       "text": "Frontera de estabilidad en el plano z."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Muestrea de 10 a 30 veces el ancho de banda del lazo.",
+    "Filtra antes del ADC para evitar aliasing.",
+    "Estable si los polos est\u00e1n dentro del c\u00edrculo unitario."
+   ],
+   "check": [
+    {
+     "q": "\u00bfD\u00f3nde queda en z un polo s = \u221210 con T = 0.1 s?",
+     "a": "z = e^(\u22121) = 0.368: dentro del c\u00edrculo, estable."
+    },
+    {
+     "q": "\u00bfQu\u00e9 efecto tiene el retenedor de orden cero en el lazo?",
+     "a": "Un retardo de unos T/2 que reduce el margen de fase."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Discretizar un motor",
+    "setup": "G(s) = 100/(0.25s + 1) con T = 0.05 s.",
+    "steps": [
+     "a = e^(\u2212T/\u03c4) = e^(\u22120.2) = 0.8187.",
+     "G(z) = 100\u00b7(1 \u2212 0.8187)/(z \u2212 0.8187) = 18.13/(z \u2212 0.8187).",
+     "Ecuaci\u00f3n en diferencias: y(k) = 0.8187\u00b7y(k\u22121) + 18.13\u00b7u(k\u22121)."
+    ],
+    "result": "El microcontrolador simula o predice el motor con una sola l\u00ednea de c\u00f3digo."
+   },
+   "tab": "Tema 1"
+  },
+  {
+   "id": "controldigital",
+   "kind": "unit",
+   "n": 2,
+   "title": "PID digital, estabilidad discreta y espacio de estados",
+   "tagline": "Del algoritmo al c\u00f3digo.",
+   "topics": [
+    "Discretizaci\u00f3n",
+    "PID discreto",
+    "Jury",
+    "Espacio de estados",
+    "Controlabilidad y observabilidad"
+   ],
+   "lead": "Un PID digital es una ecuaci\u00f3n en diferencias que el microcontrolador ejecuta en cada periodo; su dise\u00f1o debe considerar el muestreo, la saturaci\u00f3n del actuador y la estabilidad en el plano z.",
+   "sections": [
+    {
+     "h": "Discretizar filtros y controladores",
+     "p": [
+      "Por Euler hacia atr\u00e1s (s \u2248 (1 \u2212 z\u207b\u00b9)/T) o Tustin (s \u2248 (2/T)(1 \u2212 z\u207b\u00b9)/(1 + z\u207b\u00b9)). Tustin conserva la estabilidad y se aproxima mejor en frecuencia."
+     ]
+    },
+    {
+     "h": "PID discreto en forma de velocidad",
+     "p": [
+      "\u0394u(k) = Kp\u00b7[e(k) \u2212 e(k\u22121)] + Ki\u00b7T\u00b7e(k) + (Kd/T)\u00b7[e(k) \u2212 2e(k\u22121) + e(k\u22122)]; u(k) = u(k\u22121) + \u0394u(k). Evita saltos al cambiar par\u00e1metros y facilita el antiwindup."
+     ]
+    },
+    {
+     "h": "Estabilidad en tiempo discreto",
+     "p": [
+      "Polos dentro del c\u00edrculo unitario. El criterio de Jury (o Routh modificado con la transformaci\u00f3n bilineal) lo decide desde los coeficientes. Aumentar T puede inestabilizar un lazo que era estable en continuo."
+     ]
+    },
+    {
+     "h": "Ajuste de controladores digitales",
+     "p": [
+      "Se parte de la sinton\u00eda continua y se verifica con el modelo discreto; m\u00e9todos como deadbeat colocan todos los polos en z = 0 para asentarse en el m\u00ednimo de muestras."
+     ]
+    },
+    {
+     "h": "Espacio de estados",
+     "p": [
+      "x(k+1) = A\u00b7x(k) + B\u00b7u(k), y(k) = C\u00b7x(k). El sistema es controlable si se puede llevar a cualquier estado (rango de [B AB \u2026]) y observable si los estados se pueden reconstruir con la salida (rango de [C; CA; \u2026])."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Tustin",
+     "def": "Transformaci\u00f3n bilineal entre s y z."
+    },
+    {
+     "term": "Antiwindup",
+     "def": "Evita que el integrador crezca cuando el actuador est\u00e1 saturado."
+    },
+    {
+     "term": "Deadbeat",
+     "def": "Control que lleva el error a cero en un n\u00famero finito de muestras."
+    },
+    {
+     "term": "Controlabilidad",
+     "def": "Capacidad de llevar el estado a cualquier valor con la entrada."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tustin",
+     "expr": "s \u2248 (2/T)\u00b7(z \u2212 1)/(z + 1)",
+     "note": null
+    },
+    {
+     "name": "PID en velocidad",
+     "expr": "\u0394u(k) = Kp\u00b7\u0394e(k) + Ki\u00b7T\u00b7e(k) + (Kd/T)\u00b7\u0394\u00b2e(k)",
+     "note": null
+    },
+    {
+     "name": "Matriz de controlabilidad",
+     "expr": "Mc = [B  AB  A\u00b2B \u2026 A\u207f\u207b\u00b9B]",
+     "note": "Controlable si rango(Mc) = n."
+    }
+   ],
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Control P discreto: respuesta seg\u00fan la ganancia",
+     "x": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+     ],
+     "xlab": "Muestra k",
+     "ylab": "Salida / referencia",
+     "series": [
+      {
+       "name": "Kp = 0.02",
+       "values": [
+        0.0,
+        0.3626,
+        0.528,
+        0.6034,
+        0.6378,
+        0.6535,
+        0.6607,
+        0.6639,
+        0.6654,
+        0.6661,
+        0.6664,
+        0.6665,
+        0.6666,
+        0.6666,
+        0.6667,
+        0.6667,
+        0.6667,
+        0.6667,
+        0.6667,
+        0.6667,
+        0.6667
+       ],
+       "color": "#8E99AB",
+       "markers": true
+      },
+      {
+       "name": "Kp = 0.045",
+       "values": [
+        0.0,
+        0.8158,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182,
+        0.8182
+       ],
+       "color": "#2563EB",
+       "markers": true
+      },
+      {
+       "name": "Kp = 0.08",
+       "values": [
+        0.0,
+        1.4504,
+        0.5342,
+        1.113,
+        0.7473,
+        0.9783,
+        0.8324,
+        0.9246,
+        0.8663,
+        0.9031,
+        0.8799,
+        0.8946,
+        0.8853,
+        0.8912,
+        0.8875,
+        0.8898,
+        0.8883,
+        0.8892,
+        0.8887,
+        0.889,
+        0.8888
+       ],
+       "color": "#111827",
+       "markers": true
+      },
+      {
+       "name": "Kp = 0.098",
+       "values": [
+        0.0,
+        1.7767,
+        0.0746,
+        1.7053,
+        0.143,
+        1.6398,
+        0.2058,
+        1.5796,
+        0.2634,
+        1.5244,
+        0.3163,
+        1.4737,
+        0.3649,
+        1.4272,
+        0.4095,
+        1.3844,
+        0.4504,
+        1.3453,
+        0.4879,
+        1.3093,
+        0.5224
+       ],
+       "color": "#7FA2F7",
+       "markers": true
+      }
+     ],
+     "takeaway": "Con Kp = 0.045 el polo est\u00e1 en z = 0 y llega en un paso (deadbeat); al acercarse a 0.1 el polo se acerca a \u22121 y la salida oscila entre muestras.",
+     "yrange": [
+      0,
+      1.6
+     ]
+    },
+    {
+     "type": "steps",
+     "title": "Implementar un PID en un microcontrolador",
+     "items": [
+      {
+       "title": "Base de tiempo",
+       "text": "Interrupci\u00f3n peri\u00f3dica cada T."
+      },
+      {
+       "title": "Medir",
+       "text": "Leer y filtrar el sensor."
+      },
+      {
+       "title": "Calcular",
+       "text": "\u0394u(k) en forma de velocidad."
+      },
+      {
+       "title": "Saturar y antiwindup",
+       "text": "Limitar u y detener la integraci\u00f3n."
+      },
+      {
+       "title": "Actuar",
+       "text": "Actualizar el PWM o la salida anal\u00f3gica."
+      }
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "PID digital, estabilidad discreta y espacio de estados: el recorrido del tema",
+     "subtitle": "Tema 2 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Discretizar filtros y\u2026",
+       "text": "Por Euler hacia atr\u00e1s (s \u2248 (1 \u2212 z\u207b\u00b9)/T) o Tustin (s \u2248 (2/T)(1 \u2212 z\u207b\u00b9)/(1 + z\u207b\u00b9))."
+      },
+      {
+       "label": "PID discreto en forma de velocidad",
+       "text": "\u0394u(k) = Kp\u00b7[e(k) \u2212 e(k\u22121)] + Ki\u00b7T\u00b7e(k) + (Kd/T)\u00b7[e(k) \u2212 2e(k\u22121) + e(k\u22122)]; u(k) = u(k\u22121) + \u0394u(k)."
+      },
+      {
+       "label": "Estabilidad en tiempo discreto",
+       "text": "Polos dentro del c\u00edrculo unitario."
+      },
+      {
+       "label": "Ajuste de controladores digitales",
+       "text": "Se parte de la sinton\u00eda continua y se verifica con el modelo discreto; m\u00e9todos como deadbeat\u2026"
+      },
+      {
+       "label": "Espacio de estados",
+       "text": "x(k+1) = A\u00b7x(k) + B\u00b7u(k), y(k) = C\u00b7x(k)."
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: PID digital, estabilidad discreta y espacio de estados",
+     "subtitle": "4 conceptos clave",
+     "centre": "PID digital, estabilidad discreta y\u2026",
+     "items": [
+      {
+       "label": "Tustin",
+       "text": "Transformaci\u00f3n bilineal entre s y z."
+      },
+      {
+       "label": "Antiwindup",
+       "text": "Evita que el integrador crezca cuando el actuador est\u00e1 saturado."
+      },
+      {
+       "label": "Deadbeat",
+       "text": "Control que lleva el error a cero en un n\u00famero finito de muestras."
+      },
+      {
+       "label": "Controlabilidad",
+       "text": "Capacidad de llevar el estado a cualquier valor con la entrada."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Tustin para discretizar conservando la estabilidad.",
+    "PID en forma de velocidad con antiwindup.",
+    "T grande reduce el rango de ganancias estables."
+   ],
+   "check": [
+    {
+     "q": "\u00bfPor qu\u00e9 un lazo estable en continuo puede inestabilizarse al digitalizarlo?",
+     "a": "Por el retardo del muestreo y del retenedor, que reduce el margen de fase."
+    },
+    {
+     "q": "\u00bfQu\u00e9 es el windup del integrador?",
+     "a": "El crecimiento del t\u00e9rmino integral mientras el actuador est\u00e1 saturado, que causa grandes sobrepasos al salir de la saturaci\u00f3n."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Control P discreto de un primer orden",
+    "setup": "Planta y(k+1) = 0.8187\u00b7y(k) + 18.13\u00b7u(k) con u(k) = Kp\u00b7(r \u2212 y(k)).",
+    "steps": [
+     "Lazo cerrado: y(k+1) = (0.8187 \u2212 18.13\u00b7Kp)\u00b7y(k) + 18.13\u00b7Kp\u00b7r.",
+     "Polo: z = 0.8187 \u2212 18.13\u00b7Kp.",
+     "Estable si |z| < 1 \u2192 \u22120.010 < Kp < 0.1003.",
+     "Con Kp = 0.045 el polo queda en 0: respuesta deadbeat (un solo periodo)."
+    ],
+    "result": "El rango estable de Kp est\u00e1 limitado por el muestreo; Kp = 0.045 da la respuesta m\u00e1s r\u00e1pida."
+   },
+   "tab": "Tema 2"
+  }
+ ]
+}

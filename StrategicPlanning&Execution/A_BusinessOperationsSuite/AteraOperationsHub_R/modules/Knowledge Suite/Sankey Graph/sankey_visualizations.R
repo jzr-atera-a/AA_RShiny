@@ -107,7 +107,7 @@ sankey_visualizations_server <- function(id, api_manager) {
 
       # ---- Category ----
       categories <- sort(unique(tax$category[nchar(trimws(tax$category)) > 0]))
-      cur_cat <- isolate(input$viz_category)
+      cur_cat <- input$viz_category   # 1.4.34: read live, so changing this dropdown re-runs the cascade (it was isolate(): the lower dropdowns never followed)
       target_cat <- if (is_new_upload) {
         newest_row$category
       } else if (!is.null(cur_cat) && cur_cat %in% categories) {
@@ -125,7 +125,7 @@ sankey_visualizations_server <- function(id, api_manager) {
         updateSelectInput(session, "viz_sankey_id", choices = c("(select a topic first)" = ""))
         return()
       }
-      cur_dom <- isolate(input$viz_domain)
+      cur_dom <- input$viz_domain   # 1.4.34: read live, so changing this dropdown re-runs the cascade (it was isolate(): the lower dropdowns never followed)
       target_dom <- if (is_new_upload) {
         newest_row$domain
       } else if (!is.null(cur_dom) && cur_dom %in% domains) {
@@ -142,7 +142,7 @@ sankey_visualizations_server <- function(id, api_manager) {
         updateSelectInput(session, "viz_sankey_id", choices = c("(select a topic first)" = ""))
         return()
       }
-      cur_top <- isolate(input$viz_topic)
+      cur_top <- input$viz_topic   # 1.4.34: read live, so changing this dropdown re-runs the cascade (it was isolate(): the lower dropdowns never followed)
       target_top <- if (is_new_upload) {
         newest_row$topic
       } else if (!is.null(cur_top) && cur_top %in% topics) {

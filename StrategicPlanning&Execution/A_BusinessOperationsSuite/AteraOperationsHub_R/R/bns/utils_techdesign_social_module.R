@@ -11,13 +11,13 @@ social_tab_ui <- function(id, aud) {
     fluidRow(box(
       title = paste("Social Dynamics:", SOC_AUDIENCES[[aud]]), status = "danger", solidHeader = TRUE, width = 12,
       div(class = "alert alert-info", style = "color:#0c4a5a;", sprintf("%d of the top 36 algorithms apply to this audience. Pick one: the procedure is drawn at once (no API needed) as a network of boxes with a step-by-step player. Honest intent, mutual benefit and consent apply to all of them; each design has an ethical guardrail box.", length(specs))),
+      p(style = "color:#7f8c8d;font-size:12px;margin-bottom:0", sprintf('File it under (optional - empty = "%s" / the algorithm\'s name):', SOC_AUDIENCES[[aud]])),
+      td_genre_topic_ui(ns),
       selectInput(ns("algo"), "Algorithm:", choices = ch, width = "100%"),
       uiOutput(ns("blurb")),
       hr(),
       textAreaInput(ns("context"), "Optional: your specific situation (the Editing Tool tailors the boxes to it):", rows = 3, width = "100%",
                     placeholder = "e.g., Seed round pitch to a climate fund that has backed two battery start-ups; my BATNA is a smaller angel round."),
-      p(style = "color:#7f8c8d;font-size:12px;margin-bottom:0", sprintf('File it under (optional - empty = "%s" / the algorithm\'s name):', SOC_AUDIENCES[[aud]])),
-      td_genre_topic_ui(ns),
       fluidRow(
         column(4, actionButton(ns("tailor"), "Tailor with the Editing Tool", icon = icon("magic"), class = "btn-primary", style = "width:100%;")),
         column(4, actionButton(ns("reset"), "Back to the built-in design", icon = icon("undo"), class = "btn-default", style = "width:100%;")),
@@ -97,7 +97,7 @@ social_tab_server <- function(id, api_manager, aud) {
 
 social_guide_ui <- function(id) {
   ns <- NS(id)
-  tagList(fluidRow(box(title = "Top 36 Social Dynamics Algorithms", status = "danger", solidHeader = TRUE, width = 12,
+  tagList(if (exists("hub_card_filter_ui")) hub_card_filter_ui(ns("ov_filter")), fluidRow(box(title = "Top 36 Social Dynamics Algorithms", status = "danger", solidHeader = TRUE, width = 12,
     p("Distilled from Games People Play, How to Win Friends and Influence People, Influence, Getting to Yes, Thinking in Bets, Algorithms to Live By, How Life Imitates Chess, Captivate, The Rational Male, The Game, the film Limitless and the series Elementary. Concept-level summaries in plain words; four start-up funding algorithms (narrative, traction ladder, fundraising sprint, investor fit) were added. Each expressed as an inputs - state - procedure - check - outcome algorithm."),
     div(class = "alert alert-warning", style = "color:#7a4b00;", tags$b("Ethics: "), "every algorithm assumes honest intent, mutual benefit and consent. Where a source is manipulative or contested (pickup tactics, the sexual-marketplace model), the design keeps the useful skill and states the limit."),
     fluidRow(column(4, selectInput(ns("aud"), "Audience:", choices = c("All" = "", setNames(names(SOC_AUDIENCES), unlist(SOC_AUDIENCES))))),

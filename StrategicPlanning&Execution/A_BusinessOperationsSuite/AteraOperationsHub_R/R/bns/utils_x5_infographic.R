@@ -176,6 +176,7 @@ parse_infographic_text <- function(text) {
   if (identical(d$meta$theme, "custom") && length(d$meta$palette) == 0) { d$meta$theme <- "sky"; warn <- c(warn, "Custom theme needs four valid hex colours; the Sky theme is used instead.") }
   st <- Filter(is.list, m$slide_titles %||% list()); d$meta$slide_titles <- unname(lapply(st[seq_len(min(8, length(st)))], function(z) list(title = ig_str(z$title, 70), kicker = ig_str(z$kicker, 40), subtitle = ig_str(z$subtitle, 160))))
   d$meta$facts <- tdm_chr(m$facts); d$meta$requirements <- tdm_chr(m$requirements)   # stored in full (no length limit)
+  d$meta$sections_asked <- suppressWarnings(as.integer(tdm_chr(m$sections_asked))); if (is.na(d$meta$sections_asked)) d$meta$sections_asked <- NULL   # Hub WP9: kept so an incomplete infographic stays marked
   if (!nzchar(d$meta$title)) stop("The spec has no title.")
   src <- tdm_list_to_df(j$sources, c("id", "title", "publisher", "url", "in_search_results", "reachable"))
   src$id <- trimws(src$id); src <- src[nzchar(src$id) & !duplicated(src$id), , drop = FALSE]; src$url[!grepl("^https?://", src$url)] <- ""
@@ -417,12 +418,33 @@ ig_run_pipeline <- function(api, topic, n_sections = 8, allowed = IG_ALL_TYPES, 
     take_blocks(r$sections %||% list())
     for (id in names(filled)) { filled[[id]]$items <- lapply(filled[[id]]$items %||% list(), function(it) { if (is.list(it) && !is.null(it$confidence) && !identical(it$confidence, "applicant")) { it$confidence <- "judgment"; it$source_ids <- list() }; it }) }
   }
+  # Hub (WP9): every requested section is produced or retried - a missing section gets up to two focused retries
+  for (attempt in 1:2) {
+    missing <- Filter(function(s) is.null(filled[[s$id]]) || !ig_block_ok(filled[[s$id]], s$type), plan)
+    if (!length(missing)) break
+    progress(sprintf("Step 3b: %d section(s) missing or empty - writing them again (attempt %d of 2) ...", length(missing), attempt))
+    r <- tryCatch(tdm_extract_json(hub_quiet(api$call_claude(paste0(generate_ig_content_prompt(d$meta, missing, !research),
+           "\n\nIMPORTANT: return EVERY one of these ", length(missing), " section(s) with the exact id given and at least the minimum number of items for its type; ",
+           "nothing else."), max_tokens = 7000))), error = function(e) NULL)
+    if (!is.null(r)) take_blocks(r$sections %||% list())
+  }
   secs <- list()
   for (s in plan) { b <- filled[[s$id]]; if (is.null(b)) { warn <- c(warn, sprintf("Section '%s' is missing.", s$heading)); next }; b$id <- s$id; b$type <- s$type; if (!is.na(s$slide)) b$slide <- s$slide; if (!nzchar(tdm_chr(b$heading))) b$heading <- s$heading; if (!nzchar(tdm_chr(b$intro))) b$intro <- s$intro; secs[[length(secs) + 1]] <- b }
   d$sections <- secs
   d <- parse_infographic_text(infographic_to_text(d))   # normalise + validate
   if (research && verify && nrow(d$sources) > 0) { d <- ig_verify(d, fetcher, function(m) progress(paste("Step 4:", m))); d <- parse_infographic_text(infographic_to_text(d)) }
+  got <- vapply(d$sections, function(z) z$id %||% "", ""); lost <- Filter(function(s) !(s$id %in% got), plan)
+  if (length(lost)) warn <- c(warn, sprintf("Only %d of the %d sections asked for could be produced (missing: %s). The infographic is marked incomplete and cannot be saved until it is generated again or edited.",
+                                            length(plan) - length(lost), length(plan), paste(vapply(lost, function(z) z$heading, ""), collapse = "; ")))
+  d$meta$incomplete <- length(lost) > 0; d$meta$sections_asked <- length(plan)
   d$warnings <- unique(c(warn, d$warnings)); d
+}
+# A filled block is usable when it has content for its type (items, text, zones, columns, sides).
+ig_block_ok <- function(b, type) {
+  if (!is.list(b)) return(FALSE)
+  n <- function(x) length(Filter(is.list, x %||% list()))
+  switch(type, callout = nzchar(tdm_chr(b$text)), branch_tree = (n(b$left$items) + n(b$right$items)) > 0, radial_zones = n(b$zones) >= 2,
+         compare_matrix = n(b$columns) >= 2 && n(b$items) >= 1, n(b$items) >= 2)
 }
 
 # ---- download bar ---------------------------------------------------------------------

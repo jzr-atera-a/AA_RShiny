@@ -271,7 +271,7 @@ techdesign_editor_server <- function(id, api_manager) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(if (isTRUE(rv$loaded)) snapshot_text() else "", collapse = "\n")
-      list(title = "Design", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Design")
     }, drive = "bns")
 
     td_actions_server(input, session, api_manager, function() {

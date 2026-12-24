@@ -397,10 +397,11 @@ gd_save_export <- function(bytes, meta, saved_by = "") {
   ext <- tolower(sub("^.*\\.", "", meta$file_name %||% "file.bin"))
   if (identical(ext, "jpeg")) ext <- "jpg"
   mime <- unname(GD_MIME[ext]); if (is.na(mime)) mime <- "application/octet-stream"
-  group <- gd_safe_name(meta$group, empty = "Other")
-  seg <- c(group, gd_safe_name(meta$category), gd_safe_name(meta$domain), gd_safe_name(meta$topic), gd_safe_name(meta$title, empty = "Untitled"))
-  stamp <- format(Sys.time(), "%Y%m%d-%H%M%S")
-  fname <- sprintf("%s__%s__%s.%s", gd_safe_name(meta$title, 60, "Untitled"), gd_safe_name(meta$tab, 60, "Export"), stamp, ext)
+  # 21 Dec 2026: the same layout and name as "Save to folder": <Main tab group>\<Section>\Category\Domain\Topic\Title\
+  # "<Diagram type> - <Title>.<ext>" (no tab name, no time stamp) - R/hub_content.R
+  seg <- if (length(meta$folders)) as.character(meta$folders) else
+    content_folders(meta$group %||% "Other", meta$section %||% "", c(meta$category %||% "", meta$domain %||% "", meta$topic %||% ""), meta$title %||% "")
+  fname <- content_file_name(meta$type %||% "", meta$title %||% "Untitled", ext)
   app_id <- gd_app_folder()
   folder_id <- gd_ensure_path(app_id, seg)
   props <- list(app = "BooksNetworksStrategySixS", group = group, tab = meta$tab %||% "", category = seg[2], domain = seg[3], topic = seg[4],
@@ -457,6 +458,11 @@ gd_tab_context <- function(tab_id) {
     reg <- tryCatch(yaml::read_yaml("modules/_module_registry.yml"), error = function(e) list())
     grp_of <- list()
     for (g in reg$groups %||% list()) for (m in unlist(g$modules)) grp_of[[m]] <- g$label
+    # 1.4.24: tabs drawn inside a combined tab (Strategy Canvases > Generate, Mind Maps & Knowledge Graphs) keep their group
+    inner <- list(canvas_generate = c("bm_canvas_generate", "de_canvas_generate", "de_roadmap_generate"),
+                  maps_generate = c("generate_mindmap", "message_hierarchy", "generate_kg"), maps_edit = c("edit_mindmap", "edit_kg"), maps_view = c("visualize_mindmap", "visualize_kg_d3", "visualize_kg_cytoscape"),
+                  maps_browse = c("mindmap_browse", "kg_browse"), maps_about = c("mindmap_about", "kg_about"))
+    for (w in names(inner)) if (!is.null(grp_of[[w]])) for (m in inner[[w]]) if (is.null(grp_of[[m]])) grp_of[[m]] <- grp_of[[w]]
     lab_of <- list()
     if (exists("TD_HUBS")) for (h in names(TD_HUBS)) for (ch in TD_HUBS[[h]]$children) lab_of[[ch$id]] <- ch$label
     .gd$tab_ctx <- list(grp_of = grp_of, lab_of = lab_of)
@@ -486,8 +492,9 @@ gd_meta_of <- function(x) {
   if (is.list(x) && is.list(x$meta)) {
     m <- x$meta
     # 20 Dec 2026: designs, Market Matrix and Infographics carry the user's Category / Domain / Topic like every suite
-    if (nzchar(pick(m$category)) && nzchar(pick(c(m$domain, m$genre))))
-      return(list(category = pick(m$category), domain = pick(c(m$domain, m$genre)), topic = pick(c(m$tax_topic, if (is.null(m$format) && is.null(m$row_axis)) m$topic, m$title)), source_id = pick(c(m$design_id, m$id))))
+    # 21 Dec 2026: the person's own Category / Domain / Topic whenever any is set (never the design family)
+    if (nzchar(pick(c(m$category, m$domain, m$genre, m$tax_topic))))
+      return(list(category = pick(m$category), domain = pick(c(m$domain, m$genre)), topic = pick(c(m$tax_topic, if (is.null(m$format) && is.null(m$row_axis)) m$topic)), source_id = pick(c(m$design_id, m$id))))
     grp <- pick(m$design_group)
     cat_lab <- if (nzchar(grp) && exists("TD_GROUP_LABELS") && grp %in% names(TD_GROUP_LABELS)) TD_GROUP_LABELS[[grp]] else grp
     if (!nzchar(cat_lab) && !is.null(m$format)) cat_lab <- "Infographics"
@@ -510,17 +517,16 @@ gd_meta_of <- function(x) {
 # The saved item's own folders (Save to folder): books Genre / Topic / Book; the other suites Category / Domain / Topic /
 # Title (empty parts skipped). Empty when the data has no such labels (the file then goes in the Group / Section
 # folder - the tab's name is never a folder).
+# The item's folders below <Main tab group>\<Section>: Category \ Domain \ Topic, only the levels chosen
+# (1.4.21; was four fixed levels with "_Unfiled"), the same for every suite (R/hub_content.R content_folders(); 21 Dec 2026).
+# Books: Genre \ Author \ Topic \ Book. Technical designs: the person's own Category / Domain / Topic, never the design family.
 gd_save_path <- function(meta, title = "") {
-  first <- function(v) { v <- trimws(as.character(v %||% "")); v <- v[!is.na(v) & nzchar(v) & !toupper(v) %in% c("N/A", "NA")]; if (length(v)) v[1] else "" }
-  if (is.data.frame(meta) && nrow(meta) && "book_name" %in% names(meta)) {
-    x <- c(first(meta$genre), first(meta$topic), first(meta$book_name)); return(x[nzchar(x)])
-  }
   m <- gd_meta_of(meta)
-  x <- c(m$category %||% "", m$domain %||% "", m$topic %||% ""); x <- trimws(x[nzchar(trimws(x))])
-  x <- x[c(TRUE, x[-1] != x[-length(x)])]
-  if (!length(x)) return(character(0))
-  if (nzchar(trimws(title)) && (!length(x) || !identical(x[length(x)], trimws(title)))) x <- c(x, trimws(title))
-  x
+  if (is.data.frame(meta) && nrow(meta) && "book_name" %in% names(meta)) title <- m$source_id %||% title
+  lv <- c(m$category %||% "", m$domain %||% "", m$topic %||% "")
+  # 1.4.21: only the levels actually chosen, no "_Unfiled", no Title folder (the title is in the file name)
+  lv <- trimws(lv); lv <- lv[nzchar(lv) & !lv %in% c("(not set)", "N/A")]
+  lv[c(TRUE, tolower(lv[-1]) != tolower(lv[-length(lv)]))[seq_along(lv)]]
 }
 
 gd_target_attrs <- function(ns, meta = NULL) {

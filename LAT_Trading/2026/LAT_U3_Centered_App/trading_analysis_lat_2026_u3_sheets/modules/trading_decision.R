@@ -40,7 +40,7 @@ trading_decision_ui <- function(id) {
         fluidRow(column(12, uiOutput(ns("cards")))),
         fluidRow(
           box(width = 7, title = "15-minute chart with the reference levels", status = "primary", plotly::plotlyOutput(ns("chart"), height = "430px")),
-          box(width = 5, title = "Reference levels (IG points)", status = "primary", DT::DTOutput(ns("levels_tbl")))),
+          box(width = 5, title = "Reference levels (IG points)", status = "primary", save_DTOutput(ns("levels_tbl")))),
         fluidRow(
           box(width = 12, title = "My decision (your own words: the app never suggests a trade)", status = "warning", solidHeader = TRUE,
             fluidRow(
@@ -70,7 +70,7 @@ trading_decision_ui <- function(id) {
             actionButton(ns("save"), "Save decision snapshot → BigQuery only", icon = icon("lock"), class = "btn-primary"),
             tags$span(style = "font-size:12px; color:#64748b; margin-left:10px;", "Saved with the time and the facts shown above. It cannot be changed later without an amendment note.")))),
       tabPanel("2. Decision journal",
-        fluidRow(box(width = 12, title = "Saved decisions", status = "primary", DT::DTOutput(ns("dec_tbl")))),
+        fluidRow(box(width = 12, title = "Saved decisions", status = "primary", save_DTOutput(ns("dec_tbl")))),
         fluidRow(
           box(width = 6, title = "Selected decision", status = "primary", uiOutput(ns("dec_view"))),
           box(width = 6, title = "What happened to it", status = "warning",
@@ -87,9 +87,9 @@ trading_decision_ui <- function(id) {
             actionButton(ns("amend"), "Save the form above as an amendment → BigQuery only", icon = icon("pen")),
             actionButton(ns("cancel"), "Cancel this decision → BigQuery", icon = icon("ban"))))),
       tabPanel("3. Track record & follow-through",
-        fluidRow(box(width = 12, title = "Your closed trades, grouped (facts from your records)", status = "primary", uiOutput(ns("track_head")), DT::DTOutput(ns("track_tbl")))),
+        fluidRow(box(width = 12, title = "Your closed trades, grouped (facts from your records)", status = "primary", uiOutput(ns("track_head")), save_DTOutput(ns("track_tbl")))),
         fluidRow(box(width = 12, title = "After each exit: did price reach the target or the stop? (Yahoo bars aligned to each trade's own IG prices)", status = "primary",
-                     DT::DTOutput(ns("follow_tbl")))))
+                     save_DTOutput(ns("follow_tbl")))))
     )
   )
 }
@@ -251,7 +251,7 @@ trading_decision_server <- function(id, api_manager = NULL, store = NULL, bus = 
           tags$div(class = "sub", sprintf("%d closed trade(s), %d won, net £%.2f; average win £%s, average loss £%s. Grouped figures in tab 3.", trk$n, trk$wins, trk$net,
                                           tr_or(sprintf("%.2f", trk$avg_win), "-"), tr_or(sprintf("%.2f", trk$avg_loss), "-"))))))
     })
-    output$levels_tbl <- DT::renderDT({
+    output$levels_tbl <- save_renderDT({
       lv <- levels(); px <- price_now()
       if (is.null(lv) || !nrow(lv)) return(DT::datatable(data.frame(Message = "No levels yet."), rownames = FALSE, options = list(dom = "t")))
       DT::datatable(data.frame(Level = lv$name, Price = round(lv$level, 1), `Distance (pts)` = if (is.finite(px)) round(lv$level - px, 1) else NA, From = lv$group, check.names = FALSE),
@@ -318,7 +318,7 @@ trading_decision_server <- function(id, api_manager = NULL, store = NULL, bus = 
 
     # ---- journal -------------------------------------------------------------------------------------------
     decisions <- reactive(tr_dec_from_evidence(evidence_df()))
-    output$dec_tbl <- DT::renderDT({
+    output$dec_tbl <- save_renderDT({
       d <- decisions(); if (!nrow(d)) return(DT::datatable(data.frame(Message = "No decisions saved yet."), rownames = FALSE, options = list(dom = "t")))
       DT::datatable(data.frame(Saved = d$first_saved_uk, Market = d$asset, Decision = c(B = "Buy", S = "Sell", N = "No trade")[d$direction], Order = d$order_type,
                                Entry = d$entry, Stop = d$stop, Target = d$target, Size = d$size, `Good till` = d$expiry, Status = d$status, Trade = d$trade_id,
@@ -413,9 +413,9 @@ trading_decision_server <- function(id, api_manager = NULL, store = NULL, bus = 
     track <- reactive({ c0 <- closed(); if (!nrow(c0)) NULL else tr_dec_track(c0, raw15(), tr_or(al15()$k, tr_dec_default_scale(asset()))) })
     output$track_head <- renderUI({ t <- track(); if (is.null(t)) return(tags$div(style = "color:#64748b;", sprintf("No closed %s trades yet.", asset())))
       tags$div(style = "font-size:12.5px; margin-bottom:6px;", sprintf("%d closed %s trade(s): %d won, net £%.2f.", t$n, asset(), t$wins, t$net)) })
-    output$track_tbl <- DT::renderDT({ t <- track(); if (is.null(t)) return(NULL)
+    output$track_tbl <- save_renderDT({ t <- track(); if (is.null(t)) return(NULL)
       DT::datatable(t$by, rownames = FALSE, options = list(dom = "t", pageLength = 50, ordering = FALSE)) })
-    output$follow_tbl <- DT::renderDT({
+    output$follow_tbl <- save_renderDT({
       c0 <- closed(); if (!nrow(c0)) return(DT::datatable(data.frame(Message = "No closed trades yet."), rownames = FALSE, options = list(dom = "t")))
       k <- tr_or(al15()$k, tr_dec_default_scale(asset())); p <- raw15()
       rows <- lapply(seq_len(nrow(c0)), function(i) { r <- c0[i, ]; f <- tr_dec_follow(r, p, k, now = now_fn())

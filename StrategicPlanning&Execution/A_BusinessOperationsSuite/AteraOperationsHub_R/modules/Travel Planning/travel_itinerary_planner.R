@@ -298,13 +298,17 @@ travel_itinerary_planner_ui <- function(id) {
         hr(),
 
         fluidRow(
-          column(6,
+          column(4,
                  actionButton(ns("share_itinerary"), "Share Itinerary", icon = icon("share-alt"),
                              class = "btn-info", style = "width: 100%;")
           ),
-          column(6,
+          column(4,
                  actionButton(ns("refine_itinerary"), "Refine Plan", icon = icon("edit"),
                              class = "btn-primary", style = "width: 100%;")
+          ),
+          column(4,
+                 actionButton(ns("save_itinerary_bq"), "Save itinerary (BigQuery)", icon = icon("database"),
+                             class = "btn-success", style = "width: 100%;")
           )
         )
       )
@@ -1301,6 +1305,17 @@ travel_itinerary_planner_server <- function(id, api_manager) {
     # DOWNLOADS - HIGH QUALITY HTML
     # ==================
     
+
+    # 1.4.30: keep the itinerary (BigQuery plan_items + local log); it then shows as a fixed point in Generate Schedule
+    observeEvent(input$save_itinerary_bq, {
+      if (is.null(rv$itinerary_data) && is.null(rv$generated_itinerary)) { showNotification("Generate an itinerary first.", type = "warning"); return() }
+      txt <- if (is.character(rv$generated_itinerary)) paste(rv$generated_itinerary, collapse = "\n") else ""
+      pay <- tryCatch(as.character(jsonlite::toJSON(rv$itinerary_data, auto_unbox = TRUE, null = "null")), error = function(e) "")
+      r <- hub_plan_save(api_manager, "travel", paste0("Trip: ", input$destination %||% ""), input$trip_start_date %||% "", "",
+                         paste(format(input$trip_start_date %||% Sys.Date()), "to", format(input$trip_end_date %||% Sys.Date())), txt, pay)
+      showNotification(if (isTRUE(r$bigquery)) "Itinerary saved to BigQuery (plan_items) and the app log." else
+                       "Itinerary saved in the app log. BigQuery is not connected, so it was not stored there.", type = "message", duration = 7)
+    })
 
     output$download_html <- downloadHandler(
       filename = function() { paste0(input$destination, "_itinerary.html") },

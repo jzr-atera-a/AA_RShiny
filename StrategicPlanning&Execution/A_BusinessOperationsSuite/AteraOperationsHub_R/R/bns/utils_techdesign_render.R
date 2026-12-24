@@ -27,6 +27,8 @@ TD_EDGE_STYLE <- list(
   control    = list(color = "#8E44AD", dash = "7,4",     label = "Control / trigger"),
   event      = list(color = "#E67E22", dash = "2,4",     label = "Event / message"),
   feedback   = list(color = "#C0392B", dash = "7,4",     label = "Feedback loop"),
+  sync       = list(color = "#2C3E50", dash = "",        label = "Request / response"),
+  async      = list(color = "#E67E22", dash = "2,4",     label = "Asynchronous"),
   inherit    = list(color = "#34495E", dash = "",        label = "Inheritance"),
   implements = list(color = "#34495E", dash = "6,4",     label = "Implements"),
   composition= list(color = "#34495E", dash = "",        label = "Composition"),
@@ -38,7 +40,10 @@ TD_EDGE_STYLE <- list(
 
 td_esc <- function(x) htmltools::htmlEscape(as.character(x %||% ""))
 td_num <- function(x) formatC(x, format = "f", digits = 1)
-td_style <- function(kind) TD_KIND_STYLE[[kind]] %||% TD_KIND_STYLE$service
+TD_KIND_ALIAS <- c(datastore = "store", database = "store", db = "store", storage = "store", warehouse = "store", llm = "model", ml_model = "model",
+                   api = "gateway", user = "actor", person = "actor", worker = "process", job = "process", stream = "queue", topic = "queue", bus = "queue")
+td_kind <- function(kind) { k <- tolower(as.character(kind)); if (!length(k)) return(""); k[is.na(k)] <- ""; ifelse(k %in% names(TD_KIND_ALIAS), unname(TD_KIND_ALIAS[k]), k) }
+td_style <- function(kind) TD_KIND_STYLE[[td_kind(kind)]] %||% TD_KIND_STYLE$service
 td_wrap <- function(text, width, max_lines = 4) {
   text <- td_clean(text)
   if (text == "") return(character(0))
@@ -321,6 +326,12 @@ td_layout_layered <- function(d, wid) {
   for (i in seq_len(nrow(comps))) {
     svg <- c(svg, td_node_svg(comps[i, ], comps$x[i], comps$y[i], BW, comps$h[i], comps$lines[[i]], comps$tech[[i]], wid))
   }
+  # Hub (WP8): number each box with the first flow step that uses it, so the saved picture reads in order
+  if (nrow(d$steps) > 0) { seen <- character(0)
+    for (k in seq_len(nrow(d$steps))) for (cid in trimws(strsplit(d$steps$components[k] %||% "", ",")[[1]])) if (nzchar(cid) && !(cid %in% seen) && cid %in% comps$id) {
+      seen <- c(seen, cid); i <- match(cid, comps$id)
+      svg <- c(svg, sprintf('<g class="td-stepbadge"><circle cx="%s" cy="%s" r="10" fill="#002C3C" stroke="#fff" stroke-width="2"/><text x="%s" y="%s" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">%d</text></g>',
+                            td_num(comps$x[i] + BW - 4), td_num(comps$y[i] + 4), td_num(comps$x[i] + BW - 4), td_num(comps$y[i] + 8), k)) } }
   list(svg = paste(svg, collapse = "\n"), W = W, H = H)
 }
 
@@ -538,11 +549,17 @@ render_techdesign <- function(d) {
     steps_html <- paste0(
       '<div class="td-section"><h4><i class="fa fa-play-circle"></i> Flow (click a step, or press Play)</h4>',
       '<div class="td-steps-controls"><button type="button" class="btn btn-xs btn-primary td-play">&#9654; Play</button> ',
-      '<button type="button" class="btn btn-xs btn-default td-reset">Reset</button></div><ol class="td-steps">',
+      '<button type="button" class="btn btn-xs btn-default td-reset">Reset</button> ',
+      # 1.4.22: play speed (1x = one step every 1.9 s, as before)
+      '<label style="margin-left:8px;font-weight:600;font-size:12px;color:#002C3C;">Speed ',
+      # 1.4.32: one speed control everywhere - a slider with four stops (0.25x, 0.5x, 1x, 2x)
+      '<input type="range" class="td-speed" min="0" max="3" step="1" value="2" style="width:110px;vertical-align:middle;accent-color:#008A82;"> <span class="td-speed-lab" style="font-weight:700;">1x</span></label></div><ol class="td-steps">',
       paste0(sprintf('<li data-comps="%s"><span>%s</span></li>', td_esc(gsub("\\s+", "", d$steps$components)), td_esc(d$steps$text)), collapse = ""),
       '</ol></div>')
   }
 
+  story <- if (exists("td_story_html")) tryCatch(td_story_html(d, wid), error = function(e) list(html = "", js = "")) else list(html = "", js = "")   # 1.4.31 Story mode
+  comp_html <- td_components_table(d)
   tr <- d$tradeoffs
   kind_label <- c(pro = "Advantages", con = "Drawbacks", risk = "Risks", cost = "Cost", scaling = "Scaling")
   trade_html <- ""
@@ -585,7 +602,7 @@ render_techdesign <- function(d) {
     if (nzchar(m$when_to_use)) paste0('<div class="td-use"><h5><i class="fa fa-check-circle"></i> When to use</h5><p>', td_esc(m$when_to_use), '</p></div>') else "",
     if (nzchar(m$when_not_to_use)) paste0('<div class="td-avoid"><h5><i class="fa fa-times-circle"></i> When not to use</h5><p>', td_esc(m$when_not_to_use), '</p></div>') else "",
     '</div>',
-    steps_html, trade_html, refs_html,
+    steps_html, story$html, comp_html, trade_html, refs_html,
     '</div>')
 
   js <- r"---(
@@ -644,16 +661,41 @@ render_techdesign <- function(d) {
   }
   function stop() { if (timer) { clearInterval(timer); timer = null; } lis.forEach(function(l) { l.classList.remove("td-active"); }); }
   lis.forEach(function(l, i) { l.addEventListener("click", function() { stop(); selected = null; showStep(i); }); });
-  var play = root.querySelector(".td-play"), reset = root.querySelector(".td-reset");
-  if (play) play.addEventListener("click", function() {
-    stop(); selected = null; var i = 0; showStep(0);
-    timer = setInterval(function() { i++; if (i >= lis.length) { stop(); clearHL(); return; } showStep(i); }, 1900);
-  });
+  var play = root.querySelector(".td-play"), reset = root.querySelector(".td-reset"), speed = root.querySelector(".td-speed"), at = 0;
+  var SPEEDS = [0.25, 0.5, 1, 2];
+  function stepMs() { var k = SPEEDS[+(speed && speed.value)] || 1; return Math.round(1900 / k); }
+  if (speed) speed.addEventListener("input", function() { var l = root.querySelector(".td-speed-lab"); if (l) l.textContent = (SPEEDS[+speed.value] || 1) + "x"; });
+  function run() { timer = setInterval(function() { at++; if (at >= lis.length) { stop(); clearHL(); return; } showStep(at); }, stepMs()); }
+  if (play) play.addEventListener("click", function() { stop(); selected = null; at = 0; showStep(0); run(); });
+  // a new speed while playing: carry on from the current step at the new pace
+  if (speed) speed.addEventListener("change", function() { if (timer) { clearInterval(timer); timer = null; run(); } });
+  if (speed) speed.addEventListener("input", function() { if (timer) { clearInterval(timer); timer = null; run(); } });
   if (reset) reset.addEventListener("click", function() { stop(); selected = null; clearHL(); detail.innerHTML = "<em>Hover a box to highlight its connections. Click it to see details here.</em>"; });
 })();
 )---"
   js <- gsub("__WID__", wid, js, fixed = TRUE)
   js <- gsub("__DATA__", data_json, js, fixed = TRUE)
 
-  htmltools::tagList(htmltools::HTML(html), htmltools::tags$script(htmltools::HTML(js)))
+  htmltools::tagList(htmltools::HTML(html), htmltools::tags$script(htmltools::HTML(js)),
+                     if (nzchar(story$js)) htmltools::tags$script(`data-bos-keep` = "1", htmltools::HTML(story$js)))
+}
+
+# Hub (WP8): the component notes in every saved file (not only on click), plus structure computed from the links:
+# hops on the longest path, the busiest components (fan-in + fan-out) and the lanes crossed.
+td_components_table <- function(d) {
+  cm <- d$components; cn <- d$connections; if (!nrow(cm)) return("")
+  deg <- vapply(cm$id, function(i) sum(cn$from == i) + sum(cn$to == i), 0L)
+  adj <- split(cn$to, cn$from); memo <- list()
+  longest <- function(v, path = character(0)) { if (v %in% path) return(0L); nx <- adj[[v]] %||% character(0); if (!length(nx)) return(0L); 1L + max(vapply(nx, function(w) longest(w, c(path, v)), 0L)) }
+  lp <- if (nrow(cn)) max(vapply(cm$id, longest, 0L)) else 0L
+  busy <- cm$label[order(-deg)][seq_len(min(3, nrow(cm)))]
+  cross <- if (nrow(cn)) sum(cm$lane[match(cn$from, cm$id)] != cm$lane[match(cn$to, cm$id)], na.rm = TRUE) else 0L
+  rows <- paste(sprintf('<tr><td style="padding:5px 8px;font-weight:700;color:#002C3C;">%s</td><td style="padding:5px 8px;color:#4A5A63;">%s</td><td style="padding:5px 8px;color:#4A5A63;">%s</td><td style="padding:5px 8px;">%s</td><td style="padding:5px 8px;color:#4A5A63;">%s</td><td style="padding:5px 8px;text-align:center;">%d</td></tr>',
+                        td_esc(cm$label), td_esc(td_kind(cm$kind)), td_esc(cm$lane), td_esc(cm$description), td_esc(cm$technologies), deg), collapse = "")
+  paste0('<div class="td-section"><h4><i class="fa fa-cubes"></i> Components</h4>',
+         '<div style="background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:13px;color:#002C3C;"><b>Computed by the app:</b> ',
+         sprintf('%d components in %d lanes, %d connections (%d cross a lane); longest path %d hops; busiest: %s.', nrow(cm), length(unique(cm$lane)), nrow(cn), cross, lp, td_esc(paste(busy, collapse = ", "))), '</div>',
+         '<table data-no-colwidth="1" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px;white-space:normal;overflow-wrap:anywhere;">',   # 1.4.22: fixed columns, text wraps
+         '<colgroup><col style="width:14%"><col style="width:8%"><col style="width:11%"><col style="width:37%"><col style="width:22%"><col style="width:8%"></colgroup><thead><tr style="background:#002C3C;color:#fff;"><th style="padding:6px 8px;text-align:left;">Component</th><th style="padding:6px 8px;text-align:left;">Kind</th><th style="padding:6px 8px;text-align:left;">Lane</th><th style="padding:6px 8px;text-align:left;">What it does</th><th style="padding:6px 8px;text-align:left;">Technology</th><th style="padding:6px 8px;">Links</th></tr></thead><tbody>',
+         rows, '</tbody></table></div>')
 }

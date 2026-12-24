@@ -80,14 +80,16 @@ app_log_while <- function(expr, tag = "App") {
 # owner's log for the same reason. Each entry is a short piece of text that only the CURRENT version of that
 # file contains. Cheap (a handful of small reads) and it runs once, at start.
 APP_FILE_MARKS <- list(
-  "R/bns/utils_common.R"                             = "ss_flow_svg <- function",
+  "R/hub_content.R"                                  = "hub_effort_for <- function",
+  "R/hub_funding.R"                                  = "hub_safe_svg <- function",
+  "R/bns/utils_common.R"                             = "problem_solving         = c(\"issue_tree\"",
   "R/bns/utils_techdesign_module.R"                  = "cdt_pick_server <- function",
   "R/utils_diagram_export.R"                         = "pa_store_server <- function",
-  "R/utils_std_save.R"                               = "std_fit_dir <- function",
+  "R/utils_std_save.R"                               = "background: #F4FAF9",
   "R/utils_upload_gate.R"                            = "auto_pipe_run <- function",
-  "R/bns/utils_render_v2.R"                          = "rv2_vlabel <- function",
+  "R/bns/utils_render_v2.R"                          = "no red/green sliver",
   "www/js/bos_kg_live.js"                            = "BosKGFactory",
-  "www/js/bos_save.js"                               = "bos-auto-save",
+  "www/js/bos_save.js"                               = "fitPage",
   "R/api_manager.R"                                  = "if (is.atomic(v) && length(v) == 1 && (is.na(v)",
   "R/suite_dpet.R"                                   = "dpet_fn <- function",
   "R/utils_auto_keys.R"                              = "dpet_fn(\"titan_parse_auth_file\")",
@@ -99,7 +101,30 @@ APP_FILE_MARKS <- list(
   "www/js/bos_save.js"                               = "savedTableControls",
   "www/js/dropdown_fix.js"                           = "dropdownParent",
   "www/css/global.css"                               = "bos-menu-open",
-  "www/bns/bns.css"                                  = "overflow-wrap: break-word"
+  "www/bns/bns.css"                                  = "svg.ss-spaghetti-svg",
+  "R/bns/utils_api.R"                                = "use_effort",
+  "R/utils_nav.R"                                    = "NAV_WRAPPED",
+  "R/bns/utils_render_v3.R"                          = "rv3_spider <- function",
+  "R/hub_outreach.R"                                 = "hub_send_mail <- function",
+  "R/hub_plan_items.R"                               = "hub_day_fixed_points <- function",
+  "R/bns/utils_techdesign_story.R"                   = "td_story_plan <- function",
+  "www/js/hub_anim.js"                               = "RECIPES",
+  "modules/Website Analytics/conversions.R"          = "Enquiries by topic",
+  "modules/Day Planner/generate_schedule.R"          = "auto_include",
+  "modules/Knowledge Suite/Strategic Analysis/diagram_tool_guide.R" = "PROBLEM SOLVING & SYNTHESIS",
+  "modules/Knowledge Suite/Strategic Analysis/generate_diagram.R" = "spider_axes",
+  "R/bns/utils_techdesign_render.R"                  = "td-speed",
+  "R/bns/utils_suite_tabs.R"                         = "parsed_text(",
+  "R/utils_gcp.R"                                    = "check run:",
+  "modules/Strategy Canvases/canvas_generate.R"      = "status = \"roadmapBulkStatus\"",
+  "modules/_module_registry.yml"                     = "maps_view: \"View\"",
+  "modules/Knowledge Suite/Mind Map/maps_view.R"     = "MAPS_VIEW_KINDS",
+  "modules/Knowledge Suite/Mind Map/maps_generate.R" = "MAPS_GENERATE_KINDS",
+  "modules/Strategy Canvases/de_roadmap_view.R"      = "canvas_view_actions_server",
+  "modules/Knowledge Suite/Knowledge Graph/visualize_kg_d3.R" = "kgsrc_ui(ns)",
+  "modules/Knowledge Suite/Knowledge Graph/visualize_kg_cytoscape.R" = "kgsrc_ui(ns)",
+  "R/bns/utils_bq_lazy.R"                            = "visualize_kg_d3 = c(\"kg\", \"mindmap\")",
+  "R/bns/utils_techdesign_social_module.R"           = "td_genre_topic_ui(ns),\n      selectInput(ns(\"algo\")"
 )
 
 app_self_check <- function(version = get0("APP_VERSION", ifnotfound = "")) {

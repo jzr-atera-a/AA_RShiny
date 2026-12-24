@@ -42,11 +42,13 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
         actionButton(ns("ensure"), "Create / verify the cc_ tables", icon = icon("database"), class = "btn-primary", style = "color:#fff; font-weight:700;"),
         actionButton(ns("sync_pending"), "Sync pending records", icon = icon("cloud-arrow-up")),
         actionButton(ns("reload"), "Reload from BigQuery", icon = icon("rotate")), uiOutput(ns("setup_msg")),
+        uiOutput(ns("strict_box")),
+        fluidRow(column(3, num("s_risk", "Risk per trade (% of balance)", 0.25, min = 0.05, max = 2, step = 0.05)), column(3, num("s_cap", "Combined open-risk cap (%)", 1, step = 0.25)),
+                 column(6, tags$div(style = "font-size:12px; color:#475569; margin-top:22px;", "These two decide the size of every trade: size = balance x risk % / (stop distance in money). Every tab uses them."))),
         tags$div(class = "cc-dup", tags$h4("Period and plan (from your own Task 1 plan)"),
         fluidRow(column(3, textInput(ns("s_name"), cc_rec_lab("Your name"), "Jose F Zubizarreta")), column(3, textInput(ns("s_id"), cc_rec_lab("LAT student ID"), "D1005749")),
                  column(3, dateInput(ns("s_start"), cc_rec_lab("Period start"), as.Date("2026-10-12"))), column(3, dateInput(ns("s_end"), cc_rec_lab("Period end"), as.Date("2026-11-06")))),
-        fluidRow(column(3, num("s_risk", "Risk per trade (% of balance)", 1, step = 0.25)), column(3, num("s_cap", "Combined open-risk cap (%)", 2, step = 0.25)),
-                 column(3, num("s_minrrr", "Minimum reward : risk", 1.5, step = 0.25))),
+        fluidRow(column(3, num("s_minrrr", "Minimum reward : risk", 1.5, step = 0.25))),
         fluidRow(column(3, num("s_adx_t", "ADX at or above = trend", 25)), column(3, num("s_adx_r", "ADX at or below = range", 20)))),
         tags$h4("Capital.com analysis"),
         fluidRow(column(3, num("s_balance", "Opening balance (account currency; empty = from the account)", NA, min = 0)),
@@ -60,8 +62,12 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
                       "A deal that breaks a rule can only be sent with a written reason, which is saved with the trade."),
           fluidRow(column(4, textInput(ns("s_pl_markets"), cc_rec_lab("Markets allowed (Capital.com epics, comma separated)"), "OIL_BRENT"),
                           actionButton(ns("s_pl_use_watch"), "Use my markets (B. Analyse & Place, box 1)", class = "btn-xs", icon = icon("list"))),
-                   column(2, textInput(ns("s_pl_from"), cc_rec_lab("Session from (UK)"), "07:00")), column(2, textInput(ns("s_pl_to"), cc_rec_lab("Session to (UK)"), "20:00")), column(2, checkboxInput(ns("s_pl_anyhours"), "Allow deals outside these hours (any hour, e.g. Asia / US sessions) *****", TRUE)),
-                   column(2, num("s_pl_maxday", "Maximum deals per day", 3, min = 1)), column(2, num("s_pl_maxloss", "Daily loss limit (% of balance)", 2, min = 0, step = 0.25))),
+                   column(2, textInput(ns("s_pl_from"), cc_rec_lab("Session from (UK)"), "07:00")), column(2, textInput(ns("s_pl_to"), cc_rec_lab("Session to (UK)"), "20:00")), column(2, checkboxInput(ns("s_pl_anyhours"), "Allow deals outside these hours (any hour, e.g. Asia / US sessions) *****", FALSE)),
+                   column(2, num("s_pl_maxday", "Maximum deals per day", 3, min = 1)), column(2, num("s_pl_maxloss", "Daily loss limit (% of balance)", 0.75, min = 0, step = 0.25))),
+          fluidRow(column(3, num("s_pl_maxweek", "Weekly loss limit (% of balance)", 1.5, min = 0, step = 0.25)), column(3, num("s_pl_maxtot", "Total loss limit of the test (% of balance)", 5, min = 0, step = 0.5)),
+                   column(3, num("s_pl_spread", "Spread at most (% of the stop distance)", 10, min = 0, step = 1)), column(3, num("s_pl_shock", "Shock day: today's range above (x the usual day)", 1.6, min = 1, step = 0.1))),
+          fluidRow(column(6, selectInput(ns("s_mgr"), cc_rec_lab("Trade manager: at +1 R in your favour"), setNames(names(cc_manage_label), paste0(toupper(substr(cc_manage_label, 1, 1)), substring(cc_manage_label, 2))), "be", width = "100%")),
+                   column(6, tags$div(style = "font-size:12px; color:#475569; margin-top:22px;", "The manager watches open trades every minute and offers the move as one button; nothing is sent until you press it. I. Edge Lab shows which of the three did best on past prices."))),
           fluidRow(column(3, num("s_pl_ctr", "Counter-trend: extra R:R needed (or half size)", 0.5, min = 0, step = 0.25)),
                    column(3, num("s_pl_news", "News window: minutes before / after a high-impact release", 30, min = 0, step = 5)),
                    column(6, selectizeInput(ns("s_pl_setups"), cc_rec_lab("Set-ups allowed by the plan * (empty = any)"), cc_setup_choices, multiple = TRUE))),
@@ -70,7 +76,7 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
                    column(3, num("s_pl_filt_n", "Break filter: candles held beyond it **", 1, min = 1)),
                    column(3, textInput(ns("s_rel_epics"), cc_rec_lab("Related markets (epics) **"), "OIL_CRUDE, DXY"))),
           tags$div(style = "font-weight:700; margin-top:6px;", "How each plan rule acts on the order ******* (Block = the order is refused; Warn = shown in amber, the order is allowed and the trade is marked as a deviation; Off = not checked). Daily loss, deals per day, size and the open-risk cap always block."),
-          fluidRow(lapply(names(cc_plan_mode_rules), function(k) column(4, selectInput(ns(paste0("s_pm_", k)), cc_rec_lab(cc_plan_mode_rules[[k]]), cc_plan_mode_choices, if (k %in% c("ms", "sizecons")) "warn" else "block")))),
+          fluidRow(lapply(names(cc_plan_mode_rules), function(k) column(4, selectInput(ns(paste0("s_pm_", k)), cc_rec_lab(cc_plan_mode_rules[[k]]), cc_plan_mode_choices, if (k %in% cc_warn_default) "warn" else "block")))),
           tags$div(style = "font-weight:700; margin-top:6px;", "Minimum Reward:Risk per set-up ******** (empty = the general minimum of box 2 / Setup). Scenarios move their target out to it; the ticket refuses less."),
           fluidRow(lapply(seq_along(cc_setup_choices), function(i) column(2, num(paste0("s_rr_", tolower(cc_setup_choices[[i]])), names(cc_setup_choices)[i], NA, min = 1, step = 0.25)))),
           fluidRow(column(4, num("s_pl_stopatr_max", "Entry close to the set-up: stop at most this far (x ATR) ********", 2.5, min = 0, step = 0.25)),
@@ -107,10 +113,11 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
           tags$div(style = "background:#fff7ed; border:2px solid #ea580c; border-radius:10px; padding:10px 14px; margin:4px 0 10px;",   # ********************
             tags$div(style = "font-weight:800; font-size:15px; color:#9a3412;", "One click: find the best trade ********************"),
             tags$div(style = "font-size:12.5px; color:#334155; margin:2px 0 6px;", "For every market listed: reads Capital.com prices, loads the chart and its patterns, works out the scenarios, asks the Claude API for its trades with today's Morning Sheet, ",
-              "saves all of it to BigQuery, then picks the scenario with the highest score and fills the ticket. You read the 5 reasons, correct the size if you wish, and approve: nothing is sent before that."),
+              "saves all of it to BigQuery, then picks the best scenario that passes every rule and fills the ticket, or says NO TRADE. You read the 5 reasons and approve: nothing is sent before that."),
             fluidRow(column(6, textInput(ns("one_epics"), cc_rec_lab("Markets (Capital.com epics)"), "OIL_BRENT, OIL_CRUDE, NATURALGAS, EURUSD")),
-                     column(2, numericInput(ns("one_size"), cc_rec_lab("Size (units)"), 2, min = 0)),
+                     column(2, numericInput(ns("one_size"), cc_rec_lab("Size (empty = from my risk)"), NA, min = 0)),
                      column(4, tags$div(style = "margin-top:25px;", actionButton(ns("one_go"), "Find the best trade", icon = icon("bolt"), style = "background:#ea580c; color:#fff; font-weight:800; white-space:normal; width:100%;")))),
+            checkboxInput(ns("one_claude"), cc_rec_lab("Ask the Claude API about every market, also when nothing passes the rules (slower, about a minute a market)"), FALSE),
             uiOutput(ns("one_out"))),
           tags$details(style = "border:1px solid #c4b5fd; border-radius:8px; padding:6px 10px; margin:4px 0 8px; background:#fff;",
             tags$summary(style = "cursor:pointer; font-weight:800; color:#4c1d95;", "Course tools in the analysis *************: choose the pattern groups (each shows its course step)"),
@@ -149,7 +156,10 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
                      downloadButton(ns("c_dl_json"), "Whole scan (JSON)"), downloadButton(ns("c_dl_html"), "Interactive chart (HTML)")),
             fluidRow(column(8, selectInput(ns("c_saved"), cc_rec_lab("Saved scans"), c("(none yet)" = ""), width = "100%")),
                      column(4, tags$div(style = "margin-top:25px;", actionButton(ns("c_open"), "Open saved scan", icon = icon("folder-open")))))),
-          tags$h4("Patterns alive at the last candle"), DT::DTOutput(ns("c_active")),
+          tags$h4("Patterns alive at the last candle"), save_DTOutput(ns("c_active")),
+          tags$h4("Set-up success forecast (chance of target before stop)"),
+          cc_rec_note("Built on this chart's own past cases of each set-up. The model is tested only on later data than it learned from (5 time blocks) and compared with the set-up's simple past rate; it is trusted only as far as it beat that rate on unseen cases. Break-even counts the spread. It is one input, not a signal: use it to skip weak set-ups, not to predict winners."),
+          save_DTOutput(ns("c_score")),
           tags$div(style = "background:#fff; border:1px solid #ddd6fe; border-radius:8px; padding:8px 12px; margin:10px 0;",
             cc_rec_note("Optional: Claude reads the same candles and the R indicators, says whether it agrees with each finding and names anything it thinks the rules missed. Its additions are listed apart, ",
                         "checked (they must reach the last 10 candles with the stop and target on the right sides) and never counted in the facts tally or the records. It is never asked for a side or a probability."),
@@ -160,7 +170,7 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
               actionButton(ns("c_course_all"), "Tick all"), actionButton(ns("c_course_none"), "Clear")),
             actionButton(ns("c_claude"), "Ask Claude for a second reading", icon = icon("robot")), uiOutput(ns("c_claude_out"))),
           tags$details(tags$summary(style = "cursor:pointer; font-weight:800; color:#002C3C;", "All 141 patterns of the matrix: rule, found now?, record on this market"),
-                       downloadButton(ns("c_cov_dl"), "Download (CSV)"), DT::DTOutput(ns("c_cov")))),
+                       downloadButton(ns("c_cov_dl"), "Download (CSV)"), save_DTOutput(ns("c_cov")))),
         cc_rec_box(3, "Profile levels: POC, value area and initial balance **", tint = "#f0f9ff",
           cc_rec_note("Course Week 5. From the previous UK session of the loaded candles (volume when Capital.com gives it, otherwise time at each price = market profile) and today's initial balance (the opening range set in Setup). ",
                       "Drawn on the chart as dotted lines; used in Plan & Order to show whether a stop or target sits at one of them."), uiOutput(ns("c_profile"))),
@@ -179,12 +189,18 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
       # ------------------------------------------------------------------------------------------- 3 PLAN & ORDER
       tabPanel("3. Plan & Order",
         cc_rec_box(1, "Your money: account, currency and open risk", tint = "#ecfeff", uiOutput(ns("p_money"))),
+        cc_rec_box("1b", "This week's trend: the higher time-frame bias (Claude + web search)", tint = "#f5f3ff",
+          cc_rec_note("Last week's and this week's trend per asset class, and a bias (UP / DOWN / NEUTRAL) for each of your markets, with its drivers, the week's key events and what would cancel it. ",
+                      "Scenarios are marked with or against it, Claude's suggestions are given it, and a deal against it is a plan rule (Setup: Warn by default) that asks for the counter-trend extra R:R or half size. Write it once a week (Monday); it is saved to BigQuery."),
+          fluidRow(column(8, textInput(ns("wb_markets"), "Markets to cover (comma separated)", "Brent crude oil, WTI crude oil, Gold, EUR/USD, GBP/USD, USD/JPY, FTSE 100, S&P 500")),
+                   column(4, tags$div(style = "margin-top:25px;", actionButton(ns("wb_go"), "Write this week's summary", icon = icon("globe"), class = "btn-primary", style = "color:#fff; font-weight:700;")))),
+          uiOutput(ns("wb_out"))),
         cc_rec_box(2, "Scenarios: BUY or SELL at the market (a deal, active at once)", tint = "#eef6f5",
-          fluidRow(column(3, num("p_size", "Size you want (Capital.com units)", 2, min = 0)),   # ******************** default 2
+          fluidRow(column(3, num("p_size", "Size you want (empty = from my risk %)", NA, min = 0)),   # 22 Dec 2026: empty by default, the size comes from the risk
                    column(3, num("p_rrr", "Minimum Reward:Risk for these trades", 1.5, min = 0.5, step = 0.1)),
                    column(3, uiOutput(ns("p_size_help"))),
                    column(3, tags$div(style = "margin-top:25px;", actionButton(ns("p_build"), "Work out the scenarios", icon = icon("calculator"), class = "btn-primary", style = "color:#fff; font-weight:700;")))),
-          checkboxInput(ns("p_size_plan"), cc_rec_lab("Only when 'Size you want' is EMPTY: use the size for my plan risk (Setup risk %). A size you type is never changed (only halved when against the trend) *********"), FALSE),
+          checkboxInput(ns("p_size_plan"), cc_rec_lab("Only when 'Size you want' is EMPTY: use the size for my plan risk (Setup risk %). A size you type is never changed (only halved when against the trend) *********"), TRUE),
           tags$div(style = "background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; margin:4px 0; font-size:12.5px;",
             tags$b("How to read the first two columns *************. "),
             tags$span(style = "background:#16a34a; color:#fff; border-radius:6px; padding:0 6px; font-weight:800;", "65-100 strong"), " ",
@@ -195,7 +211,7 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
           tags$details(tags$summary(style = "cursor:pointer; color:#475569; font-size:12.5px;", "How the levels, the evidence and the baseline are worked out"),
           cc_rec_note("Levels come from the patterns alive now (stop beyond the level that cancels the strongest in-regime pattern on that side, target at its measured target), else from the ATR template, which is labelled. ",
                       "Stop and target are shown as prices and as their distance from the price now. Evidence **********: each scenario's own set-up record (cases in this market's history, with its likely range) against the break-even rate for its R:R; PROVEN only when the whole range is above break-even. Baseline: how often, from ANY candle whatever the set-up, price moved the target distance before the stop distance within your holding time (n = cases). Money is in your account currency at today's Capital.com exchange rate.")),
-          uiOutput(ns("p_scen_msg")), checkboxInput(ns("p_show_bad"), "Also show the scenarios that break my plan (red, cannot be used) *****", FALSE), DT::DTOutput(ns("p_scen")),
+          uiOutput(ns("p_scen_msg")), checkboxInput(ns("p_show_bad"), "Also show the scenarios that break my plan (red, cannot be used) *****", FALSE), save_DTOutput(ns("p_scen")),
           fluidRow(column(8, uiOutput(ns("p_pick_ui"))), column(4, tags$div(style = "margin-top:25px;", actionButton(ns("p_use"), "Copy these levels into the order ticket", icon = icon("arrow-down"), class = "btn-success", style = "color:#fff; font-weight:700;")))),
           tags$div(style = "margin-top:8px; background:#faf5ff; border:1px solid #e9d5ff; border-radius:8px; padding:8px 12px;",
             tags$div(style = "font-weight:800; color:#5b21b6;", "Claude's suggested trades"),
@@ -237,16 +253,16 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
           uiOutput(ns("o_result"))),
         cc_rec_box(6, "My deals recorded in BigQuery: open now, and closed today *****", tint = "#ecfdf5",
           cc_rec_note("Every deal sent with the button above is written to BigQuery (cc_trades) as OPEN. Press the button to ask Capital.com about them: a deal that has closed (stop, target or by hand) is updated in BigQuery as CLOSED with its exit, result and code, and shows in the Positions and Statistics tabs. The same check runs from the Positions tab."),
-          actionButton(ns("o_check"), "Check my recorded deals on Capital.com and update BigQuery", icon = icon("rotate")), uiOutput(ns("o_check_out")), DT::DTOutput(ns("o_open_tbl")))),
+          actionButton(ns("o_check"), "Check my recorded deals on Capital.com and update BigQuery", icon = icon("rotate")), uiOutput(ns("o_check_out")), save_DTOutput(ns("o_open_tbl")))),
 
       # ------------------------------------------------------------------------------------------- 4 POSITIONS & ORDERS
       tabPanel("4. Positions & Orders",
         fluidRow(column(4, actionButton(ns("sync"), "Sync with Capital.com now", icon = icon("arrows-rotate"), class = "btn-primary", style = "color:#fff; font-weight:700;")),
-                 column(8, checkboxInput(ns("auto_sync"), cc_rec_lab("Re-read positions and orders every 60 seconds while this tab is open"), FALSE))),
+                 column(8, checkboxInput(ns("auto_sync"), cc_rec_lab("Re-read positions and orders every 60 seconds while the desk is open (needed by the trade manager)"), TRUE))),
         cc_rec_note("Sync reads positions, working orders, the activity history (one day per request, as the API requires) and the transactions (the money Capital.com booked, in your account currency), ",
                     "saves new rows to cc_activity / cc_transactions, and updates your trades: orders that filled, positions that closed (exit level, exit code, P/L), stops moved on the platform, and positions opened on the platform."),
         uiOutput(ns("sync_out")),
-        tags$h4("Open positions"), DT::DTOutput(ns("pos_tbl")),
+        tags$h4("Open positions"), save_DTOutput(ns("pos_tbl")),
         tags$div(style = "background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px 12px; margin:8px 0;",
           tags$div(style = "font-weight:800; color:#111827;", "Trailing stop suggestion: Wilder's Parabolic SAR **"),
           cc_rec_note("Course Week 6. For each open trade, the Parabolic SAR on 15-minute candles; suggested only when it is a better stop than the current one. Copy it into 'New stop' below to apply it."),
@@ -254,7 +270,7 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
         fluidRow(column(4, selectInput(ns("pos_pick"), cc_rec_lab("Position"), c("(none)" = ""))), column(2, num("pos_stop", "New stop")), column(2, num("pos_tgt", "New target")),
                  column(4, tags$div(style = "margin-top:25px;", actionButton(ns("pos_be"), "Stop to break-even ******", icon = icon("shield")), actionButton(ns("pos_update"), "Change stop / target", icon = icon("pen")), actionButton(ns("pos_close"), "Close position", icon = icon("xmark"), class = "btn-warning")))),
         textInput(ns("pos_why"), cc_rec_lab("Why (your words, saved with the change)"), "", width = "100%"),
-        tags$h4("Closed trades (last 14 days): open the trade in C. Review for its sheet"), DT::DTOutput(ns("closed_tbl")),
+        tags$h4("Closed trades (last 14 days): open the trade in C. Review for its sheet"), save_DTOutput(ns("closed_tbl")),
         tags$div(style = "background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:8px 12px; margin:8px 0;",
           tags$div(style = "font-weight:800; color:#111827;", "Post-trade reflection ****"),
           cc_rec_note("Course Week 4 (trading psychology). Your own words after a trade closes, saved with the trade (event REFLECTION). Statistics shows results by whether the plan was followed."),
@@ -262,7 +278,7 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
                    column(5, selectInput(ns("rf_feel"), cc_rec_lab("How I felt after"), c("Calm", "Satisfied", "Frustrated", "Anxious", "Want to win it back", "Overconfident")))),
           textAreaInput(ns("rf_lesson"), cc_rec_lab("What I learned / will do differently"), "", width = "100%", rows = 2),
           actionButton(ns("rf_save"), "Save reflection", icon = icon("floppy-disk")), uiOutput(ns("rf_out"))),
-        tags$h4("Working orders"), DT::DTOutput(ns("ord_tbl")),
+        tags$h4("Working orders"), save_DTOutput(ns("ord_tbl")),
         fluidRow(column(4, selectInput(ns("ord_pick"), cc_rec_lab("Order"), c("(none)" = ""))), column(4, tags$div(style = "margin-top:25px;", actionButton(ns("ord_cancel"), "Cancel order", icon = icon("ban"))))),
         uiOutput(ns("act_out"))),
 
@@ -308,18 +324,18 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
             actionButton(ns("j_drop"), "Save the sheet to Dropbox (Word + PDF)", icon = icon("dropbox"), class = "btn-primary", style = "color:#fff; font-weight:700;"),
             uiOutput(ns("j_dl_ui"), inline = TRUE)),
           uiOutput(ns("j_msg")), uiOutput(ns("j_sheet_out"))),
-        tags$hr(), tags$h4("All trades"), cc_rec_note("The CSV goes to your browser's Downloads folder; it is a copy of cc_trades (latest version of each trade)."), downloadButton(ns("j_dl"), "Download trades (CSV)"), DT::DTOutput(ns("j_tbl"))),
+        tags$hr(), tags$h4("All trades"), cc_rec_note("The CSV goes to your browser's Downloads folder; it is a copy of cc_trades (latest version of each trade)."), downloadButton(ns("j_dl"), "Download trades (CSV)"), save_DTOutput(ns("j_tbl"))),
 
       # ------------------------------------------------------------------------------------------- 6 STATISTICS
       tabPanel("6. Statistics",
         fluidRow(column(3, selectInput(ns("st_scope"), cc_rec_lab("Trades"), c("All" = "ALL", "Assessed only" = "ASSESSED", "Practice only" = "PRACTICE")))),
         uiOutput(ns("st_tiles")), plotly::plotlyOutput(ns("st_equity"), height = "300px"),
-        fluidRow(column(4, tags$h4("By direction"), tableOutput(ns("st_dir"))), column(4, tags$h4("By exit code"), tableOutput(ns("st_code"))), column(4, tags$h4("By strategy"), tableOutput(ns("st_strat")))),
+        fluidRow(column(4, tags$h4("By direction"), save_tableOutput(ns("st_dir"))), column(4, tags$h4("By exit code"), save_tableOutput(ns("st_code"))), column(4, tags$h4("By strategy"), save_tableOutput(ns("st_strat")))),
         tags$div(style = "background:#fdf4ff; border:1px solid #f5d0fe; border-radius:8px; padding:8px 12px; margin:8px 0;",
           tags$div(style = "font-weight:800; color:#111827;", "Psychology: results by mood and after a loss **"),
           cc_rec_note("Course Week 4 (trading psychology) and the attitude survey. Mood and confidence are recorded on the ticket; the post-trade reflection **** is saved from the Positions tab (the Journal's lessons box stays yours). The Plan check stops the day after the losses in a row set in Setup."),
-          fluidRow(column(6, tags$b("By mood at entry"), tableOutput(ns("ps_mood"))), column(6, tags$b("After a win / after a loss"), tableOutput(ns("ps_after")))),
-          fluidRow(column(6, tags$b("By plan followed (post-trade reflection) ****"), tableOutput(ns("ps_plan"))), column(6, tags$b("Trading biases in your trades ****"), tableOutput(ns("ps_bias"))))),
+          fluidRow(column(6, tags$b("By mood at entry"), save_tableOutput(ns("ps_mood"))), column(6, tags$b("After a win / after a loss"), save_tableOutput(ns("ps_after")))),
+          fluidRow(column(6, tags$b("By plan followed (post-trade reflection) ****"), save_tableOutput(ns("ps_plan"))), column(6, tags$b("Trading biases in your trades ****"), save_tableOutput(ns("ps_bias"))))),
         tags$div(style = "background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:8px 12px; margin:8px 0;",
           tags$div(style = "font-weight:800; color:#111827;", "Attitude survey ****"),
           cc_rec_note("Course Introduction (attitude survey) and Week 4. A self-assessment on the course's psychology themes: 1 = never, 5 = always. The statements are written by the app, not copied from the LAT form. Each save is kept so you can see the change over the period."),
@@ -327,13 +343,16 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
           actionButton(ns("at_save"), "Save my answers", icon = icon("floppy-disk")), uiOutput(ns("at_out"))),
         tags$h4("Pattern records on the market last loaded (target before stop within your holding time)"),
         cc_rec_note("From tab 3 (Market & Patterns)'s history. Expectancy in R = average result per case where a target is worth its reward:risk and a stop is -1. Small samples mislead: n is shown."),
-        DT::DTOutput(ns("st_pat"))),
+        save_DTOutput(ns("st_pat")),
+        tags$h4("Forecast check: were the set-up forecasts right?"),
+        cc_rec_note("Each deal saves the forecast of its set-up (event ML_SCORE). Once trades close they are compared: a forecast is useful only if its Brier score is lower than the simple win rate's, and its percentages come true."),
+        uiOutput(ns("st_fc"))),
 
       # ------------------------------------------------------------------------------------------- 7 CURRENCY
       tabPanel("7. Currency & Budget",
         uiOutput(ns("fx_explain")),
-        tags$h4("Closed trades: P/L the app estimated vs the amount Capital.com booked"), DT::DTOutput(ns("fx_cmp")),
-        tags$h4("Transactions as booked by Capital.com"), DT::DTOutput(ns("fx_tx")),
+        tags$h4("Closed trades: P/L the app estimated vs the amount Capital.com booked"), save_DTOutput(ns("fx_cmp")),
+        tags$h4("Transactions as booked by Capital.com"), save_DTOutput(ns("fx_tx")),
         tags$h4("Balance snapshots"), plotly::plotlyOutput(ns("fx_bal"), height = "260px")),
 
       # ------------------------------------------------------------------------------------------- 8 SCHEMA
@@ -358,10 +377,10 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
                       "with its own stop and target, counted as target first (+R:R) or stop first (-1R) within your holding time. Trade only what has a positive expectancy over 20 cases or more."),
           uiOutput(ns("bt_sum")),
           tags$div(style = "font-weight:800; margin-top:6px;", "By strategy *"), cc_rec_note("Course strategies (Pivot Point System, Holy Grail, Straddle / opening range) and each family of patterns, all cases together."),
-          DT::DTOutput(ns("bt_fam")), tags$div(style = "font-weight:800; margin-top:6px;", "By pattern"), DT::DTOutput(ns("bt_tbl"))),
+          save_DTOutput(ns("bt_fam")), tags$div(style = "font-weight:800; margin-top:6px;", "By pattern"), save_DTOutput(ns("bt_tbl"))),
         cc_rec_box(2, "Trade blotter (from your synced trades) *", tint = "#ecfeff",
           cc_rec_note("Course: Trade Blotter (Weeks 9-12). Built automatically from cc_trades; R = result divided by the money at risk at the stop."),
-          uiOutput(ns("bl_sum")), downloadButton(ns("bl_xlsx"), "Download the LAT Trade Blotter (Excel, course layout) *"), downloadButton(ns("bl_csv"), "Download the blotter (CSV)"), DT::DTOutput(ns("bl_tbl"))))
+          uiOutput(ns("bl_sum")), downloadButton(ns("bl_xlsx"), "Download the LAT Trade Blotter (Excel, course layout) *"), downloadButton(ns("bl_csv"), "Download the blotter (CSV)"), save_DTOutput(ns("bl_tbl"))))
     )
   )
 }
@@ -374,6 +393,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     if (is.null(vision_fn)) vision_fn <- function(prompt) api_manager$call_claude_vision(list(), prompt, system = "You check chart analysis. Reply with JSON only.")
     # the C analysis is prose, not JSON: same Claude connection, its own instruction (tests pass their own vision_fn)
     c_fn <- if (!is.null(api_manager) && missing_vision) function(prompt) api_manager$call_claude_vision(list(), prompt, system = "You are C, a trading coach in a trading-education app. Reply in plain English prose only, no JSON, no headings.") else vision_fn
+    own_bars <- !is.null(fetch_bars)   # tests give their own candles
     if (is.null(fetch_bars)) fetch_bars <- function(epic, res, from, to) cc_fetch_bars(client, epic, res, from, to)
     if (is.null(yahoo_fn)) yahoo_fn <- function(symbol, range, interval) tr_yahoo_fetch(symbol, range, interval)
     bump <- reactiveVal(0); touch <- function() bump(isolate(bump()) + 1)
@@ -384,11 +404,15 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
 
     # ---- settings ----------------------------------------------------------------------------------------------
     settings_df <- reactive(tbl("settings"))
-    pl_txt <- c("s_pl_markets", "s_pl_from", "s_pl_to", paste0("s_pl_r", 1:5), "s_rel_epics", "s_pl_anyhours"); pl_num <- c("s_pl_maxday", "s_pl_maxloss", "s_pl_ctr", "s_pl_news", "s_pl_lossrow", "s_pl_filt_atr", "s_pl_filt_n", "s_pl_stopatr", "s_pl_stopatr_max", paste0("s_rr_", tolower(cc_setup_choices)))
+    pl_txt <- c("s_pl_markets", "s_pl_from", "s_pl_to", paste0("s_pl_r", 1:5), "s_rel_epics", "s_pl_anyhours"); pl_num <- c("s_pl_maxday", "s_pl_maxloss", "s_pl_maxweek", "s_pl_maxtot", "s_pl_spread", "s_pl_shock", "s_pl_ctr", "s_pl_news", "s_pl_lossrow", "s_pl_filt_atr", "s_pl_filt_n", "s_pl_stopatr", "s_pl_stopatr_max", paste0("s_rr_", tolower(cc_setup_choices)))
     pm_ids <- paste0("s_pm_", names(cc_plan_mode_rules))
-    pm_modes <- function() setNames(lapply(pm_ids, function(k) input[[k]] %||% (if (k %in% c("s_pm_ms", "s_pm_sizecons")) "warn" else "block")), names(cc_plan_mode_rules))
-    sv <- function(k, d = NA) { s <- settings_df(); v <- s$setting_value[s$setting_key == k]; if (length(v) && !is.na(v[1])) v[1] else d }
+    pm_modes <- function() setNames(lapply(pm_ids, function(k) input[[k]] %||% (if (sub("^s_pm_", "", k) %in% cc_warn_default) "warn" else "block")), names(cc_plan_mode_rules))
+    sv0 <- function(k, d = NA) { s <- settings_df(); v <- s$setting_value[s$setting_key == k]; if (length(v) && !is.na(v[1])) v[1] else d }
+    # 22 Dec 2026: the rules of the performance review are in force until you save your own choice (Setup). Your saved values are kept in BigQuery.
+    strict_on <- reactive(is.na(sv0("rec_rules_profile")))
+    sv <- function(k, d = NA) if (k %in% names(cc_strict_rules) && isTRUE(strict_on())) cc_strict_rules[[k]] else sv0(k, d)
     observe({ s <- settings_df(); if (!nrow(s)) return()
+      v <- sv("rec_s_mgr"); if (!is.na(v) && v %in% names(cc_manage_label)) updateSelectInput(session, "s_mgr", selected = v)
       v <- sv("rec_s_pl_anyhours"); if (!is.na(v)) updateCheckboxInput(session, "s_pl_anyhours", value = toupper(v) %in% c("TRUE", "1"))
       for (k in c("s_name", "s_id", "s_on_from", "s_on_to", "s_or_start", setdiff(pl_txt, "s_pl_anyhours"))) { v <- sv(paste0("rec_", k)); if (!is.na(v)) updateTextInput(session, k, value = v) }
       for (k in c("s_balance", "s_risk", "s_cap", "s_minrrr", "s_adx_t", "s_adx_r", "s_hold", "s_hist_days", "s_or_min", pl_num)) { v <- suppressWarnings(as.numeric(sv(paste0("rec_", k)))); if (is.finite(v)) updateNumericInput(session, k, value = v) }
@@ -415,7 +439,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     observeEvent(input$save_settings, withProgress(message = "Saving your settings to BigQuery...", value = 0.3, {
       ks <- c("s_name", "s_id", "s_start", "s_end", "s_balance", "s_risk", "s_cap", "s_minrrr", "s_adx_t", "s_adx_r", "s_hold", "s_hist_days", "s_on_from", "s_on_to", "s_or_start", "s_or_min", pl_txt, pl_num, pm_ids)
       df <- data.frame(setting_key = paste0("rec_", ks), setting_value = vapply(ks, function(k) { v <- input[[k]]; if (is.null(v) || !length(v)) NA_character_ else as.character(v) }, ""), stringsAsFactors = FALSE)
-      df <- rbind(df, data.frame(setting_key = "rec_s_pl_setups", setting_value = paste(input$s_pl_setups %||% character(0), collapse = ","), stringsAsFactors = FALSE))
+      df <- rbind(df, data.frame(setting_key = c("rec_rules_profile", "rec_s_mgr"), setting_value = c("1.11", input$s_mgr %||% "be"), stringsAsFactors = FALSE), data.frame(setting_key = "rec_s_pl_setups", setting_value = paste(input$s_pl_setups %||% character(0), collapse = ","), stringsAsFactors = FALSE))
       w <- store$write("settings", df); touch(); output$settings_msg <- renderUI(tags$div(style = "color:#16a34a; margin-top:6px;", icon("check"), " Settings saved (", w, ")."))
     }))
     plan <- reactive(list(risk = input$s_risk, cap = input$s_cap, min_rrr = input$s_minrrr, adx_t = input$s_adx_t, adx_r = input$s_adx_r, hold = input$s_hold))
@@ -665,14 +689,23 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       w <- cc_chart(s, picks(), title = chart_title(), panel = input$c_panel %||% "auto", show_levels = isTRUE(input$c_levels %||% TRUE))
       ok <- tryCatch({ htmlwidgets::saveWidget(w, f, selfcontained = TRUE); TRUE }, error = function(e) FALSE)
       if (!ok) { d <- tempfile(); dir.create(d); htmlwidgets::saveWidget(w, file.path(d, "chart.html"), selfcontained = FALSE); file.copy(file.path(d, "chart.html"), f, overwrite = TRUE) } })
-    output$c_active <- DT::renderDT({ s <- scan(); if (is.null(s) || !nrow(s$current_df)) return(DT::datatable(data.frame(Note = "No pattern alive at the last candle."), rownames = FALSE, options = list(dom = "t")))
+    score_df <- reactive({ s <- scan(); if (is.null(s)) return(NULL); f <- tryCatch(mkt(), error = function(e) NULL)
+      sp <- if (is.null(f)) 0 else { v <- suppressWarnings(as.numeric(f$offer - f$bid)); if (isTRUE(is.finite(v) && v > 0)) v else 0 }
+      tryCatch(cc_score_setups(s, sp), error = function(e) { cat("[C.C] set-up forecast:", conditionMessage(e), "\n"); NULL }) })
+    output$c_score <- save_renderDT({ d <- score_df(); if (is.null(d) || !nrow(d)) return(DT::datatable(data.frame(Note = "No live set-up with entry, stop and target to score."), rownames = FALSE, options = list(dom = "t")))
+      pc <- function(x) ifelse(is.finite(x), sprintf("%.0f%%", 100 * x), "-")
+      DT::datatable(data.frame(`Set-up` = d$label, Side = ifelse(d$dir > 0, "BUY", "SELL"), Forecast = pc(d$p), Range = ifelse(is.finite(d$p), sprintf("%s-%s", pc(d$lo), pc(d$hi)), "-"),
+        `Past rate` = pc(d$base), `Break-even (with spread)` = pc(d$be), Verdict = d$verdict, `Model trusted` = pc(d$trust),
+        `Skill on unseen cases` = ifelse(is.finite(d$skill), sprintf("%+.2f (n=%d)", d$skill, d$n_oos), "-"), `Cases used` = sprintf("%d of %s", d$n, d$pool), `Calibration (unseen)` = d$calib, check.names = FALSE),
+        rownames = FALSE, options = list(dom = "t", scrollX = TRUE, pageLength = 50)) })
+    output$c_active <- save_renderDT({ s <- scan(); if (is.null(s) || !nrow(s$current_df)) return(DT::datatable(data.frame(Note = "No pattern alive at the last candle."), rownames = FALSE, options = list(dom = "t")))
       d <- s$current_df
       x <- data.frame(Step = d$step, Pattern = d$label, Bias = d$bias, Status = d$status, `Candles ago` = d$candles_ago, `In regime` = ifelse(d$in_regime, "yes", "no"),
                       `Cancels beyond` = round(d$invalid, 4), Target = round(d$target, 4), `ATR template` = ifelse(d$atr_default, "yes", ""),
                       `Record n` = d$hist_n, `Target first %` = round(d$hist_win), `Expectancy R` = round(d$hist_exp_r, 2), Note = d$note, check.names = FALSE)
       DT::datatable(x, rownames = FALSE, options = list(pageLength = 25, scrollX = TRUE, dom = "tp")) })
     cov <- reactive({ s <- scan(); if (is.null(s)) NULL else cc_coverage(s) })
-    output$c_cov <- DT::renderDT({ x <- cov(); if (is.null(x)) return(NULL); DT::datatable(x, rownames = FALSE, options = list(pageLength = 20, scrollX = TRUE)) })
+    output$c_cov <- save_renderDT({ x <- cov(); if (is.null(x)) return(NULL); DT::datatable(x, rownames = FALSE, options = list(pageLength = 20, scrollX = TRUE)) })
     output$c_cov_dl <- downloadHandler(filename = function() sprintf("cc_pattern_coverage_%s.csv", format(Sys.Date())), content = function(f) utils::write.csv(cov(), f, row.names = FALSE))
     claude_read <- reactiveVal(NULL)
     # ***** save everything Claude generates to BigQuery (or queue it until BigQuery is connected)
@@ -694,7 +727,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     save_scenarios <- function(sc, type) tryCatch({ if (is.null(sc) || !nrow(sc)) return(invisible()); bid <- cc_id("SB"); f <- mkt()
       g <- function(k) if (k %in% names(sc)) sc[[k]] else rep(NA, nrow(sc))
       store$write("scenarios", data.frame(row_id = paste0(bid, "_", seq_len(nrow(sc))), build_id = bid, build_type = type, epic = f$epic %||% NA_character_, source = g("source"), scenario_id = g("id"),
-        side = g("side"), entry = g("entry"), stop = g("stop"), target = g("target"), rrr = g("rrr"), size = tr_num0(input$p_size, NA), risk_account = g("risk_acc"), reward_account = g("reward_acc"),
+        side = g("side"), entry = g("entry"), stop = g("stop"), target = g("target"), rrr = g("rrr"), size = suppressWarnings(as.numeric(g("size"))), risk_account = g("risk_acc"), reward_account = g("reward_acc"),
         blocked = g("blocked"), plan = g("plan"), checks = g("checks"), trend = paste(g("htf_d"), g("htf_h4"), g("htf_phase"), sep = " / "), confluence = g("confl"), news = g("news"),
         claude_p = g("claude_p"), meas_p = g("meas_p"), note = g("note"), be_pct = g("be_pct"), setup_p = g("setup_p"), setup_n = g("setup_n"), evidence = g("evidence"), score = g("score"), chance = g("chance"), score_why = g("score_why"), stringsAsFactors = FALSE)) }, error = function(e) cat("[C.C] scenarios NOT saved:", conditionMessage(e), "\n"))
     observeEvent(input$c_course_all, updateCheckboxGroupInput(session, "c_course", selected = cc_course_checks$id))
@@ -771,8 +804,24 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
         tags$div(actionButton(session$ns("p_refresh"), "Refresh balance", icon = icon("rotate")),
                  tags$span(style = "font-size:12px; color:#166534; margin-left:8px; font-weight:700;", sprintf("Read from Capital.com at %s UK", format(a$read_at, "%H:%M:%S", tz = "Europe/London"))))) })
     observeEvent(input$p_refresh, withProgress(message = "Reading the balance from Capital.com...", value = 0.3, { if (is.null(read_account())) note("The balance could not be read: is Capital.com connected?", "error") else note("Balance refreshed from Capital.com."); touch() }))
-    output$p_size_help <- renderUI({ f <- mkt(); if (is.null(f)) return(NULL)
-      tags$div(style = "font-size:12px; color:#475569; margin-top:20px;", sprintf("Minimum %s. Units as Capital.com counts them for %s (lot size %s).", cc_fmt(f$min_size, 2), f$name %||% f$epic, cc_fmt(f$lot_size, 2))) })
+    edge_desk <- cc_edge_desk; environment(edge_desk) <- environment(); edge_desk()   # 22 Dec 2026: verdict bar, trade manager, I. Edge Lab, frozen rules (modules/edge_lab.R)
+    if (is.null(session$userData$ml_ticket)) session$userData$ml_ticket <- reactiveVal(NULL)   # filled by H. Machine Learning ("Send this size to the ticket")
+    output$p_size_help <- renderUI({ f <- mkt(); ml <- session$userData$ml_ticket()
+      tagList(
+        if (!is.null(f)) tags$div(style = "font-size:12px; color:#475569; margin-top:20px;", sprintf("Minimum %s. Units as Capital.com counts them for %s (lot size %s).", cc_fmt(f$min_size, 2), f$name %||% f$epic, cc_fmt(f$lot_size, 2))),
+        if (!is.null(ml)) tags$div(style = "font-size:12px; margin-top:6px; padding:6px 8px; border:1px solid #16a34a; border-radius:8px; background:#f0fdf4;",
+          tags$b(sprintf("Machine-learning size (%s, %s): risk %.2f%% of equity.", ml$side, format(ml$at, "%H:%M"), ml$risk)), " ", ml$why,
+          tags$div(style = "margin-top:4px;", actionButton(session$ns("p_use_ml"), "Use the machine-learning size", icon = icon("robot"), class = "btn-xs btn-success")))) })
+    # the scenarios' risk % was worked out for the size in box 2, and risk grows with size: size = box-2 size x ML risk / scenario risk
+    observeEvent(input$p_use_ml, { ml <- session$userData$ml_ticket(); sc <- scen(); req(ml)
+      k <- if (is.null(sc) || !length(input$p_pick)) NA_integer_ else match(input$p_pick[1], sc$id)
+      if (is.na(k)) return(note("Work out the scenarios and choose one first; then use the machine-learning size.", "warning"))
+      if (!identical(toupper(sc$side[k]), toupper(ml$side))) return(note(sprintf("The machine-learning size is for a %s; the scenario chosen is a %s.", ml$side, sc$side[k]), "warning"))
+      base <- tr_num0(input$p_size, NA); rk <- suppressWarnings(as.numeric(sc$risk_pct[k]))
+      if (!is.finite(base) || base <= 0 || !is.finite(rk) || rk <= 0) return(note("The scenario has no risk % to scale from: type a size in box 2 and work the scenarios out again.", "warning"))
+      sz <- max(1, floor(base * ml$risk / rk))
+      updateNumericInput(session, "p_size", value = sz)
+      note(sprintf("Size set to %d (risk %.2f%% instead of %.2f%% at size %s). Press 'Work out the scenarios' again so the checks use it; nothing is sent until you send the deal.", sz, ml$risk, rk, format(base)), "message") })
     scen <- reactiveVal(NULL); scen_msg <- reactiveVal(NULL)
     # the minimum Reward:Risk for the scenarios and the ticket: box 2's value, which starts at your strategy's (Setup) and can be changed
     last_plan_rrr <- reactiveVal(NA_real_)
@@ -791,12 +840,14 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
           sc$target[k] <- sc$entry[k] + dir * (mrs[k] * rk + 10^-d); sc$note[k] <- paste0(sc$note[k] %||% "", sprintf("; target moved to the %s minimum R:R %.2f ********", names(cc_setup_choices)[match(cc_scen_setup(sc[k, ]), cc_setup_choices)], mrs[k])) } }
       sc$entry <- cc_round_px(sc$entry, d); sc$stop <- cc_round_px(sc$stop, d); sc$target <- cc_round_px(sc$target, d)
       sc$now_px <- ifelse(sc$side == "BUY", f2$offer, f2$bid)
-      bud <- lapply(seq_len(nrow(sc)), function(k) cc_budget(sc$side[k], sc$entry[k], sc$stop[k], sc$target[k], sz, f2$lot_size, fx$rate, a$balance, a$available,
+      szv <- if (isTRUE(is.finite(sz) && sz > 0)) rep(sz, nrow(sc)) else vapply(seq_len(nrow(sc)), function(k) cc_size_step(a$balance * tr_num0(input$s_risk, 0.25) / 100 / (abs(sc$entry[k] - sc$stop[k]) * (if (isTRUE(f2$lot_size > 0)) f2$lot_size else 1) * fx$rate), f2$size_step %||% NA, f2$min_size), 0)   # rounded down: never more than the plan's risk
+      sc$size <- szv
+      bud <- lapply(seq_len(nrow(sc)), function(k) cc_budget(sc$side[k], sc$entry[k], sc$stop[k], sc$target[k], szv[k], f2$lot_size, fx$rate, a$balance, a$available,
                                                             f2$margin_factor, f2$margin_unit, f2$offer - f2$bid, open_risk(), input$s_risk, input$s_cap, rrr_min(), f2$min_size, f2$min_stop_distance))
       g <- function(k) vapply(bud, function(b) as.numeric(b[[k]] %||% NA), 0)
       sc$risk_acc <- g("risk_account"); sc$reward_acc <- g("reward_account"); sc$risk_pct <- g("risk_pct"); sc$rrr <- g("rrr")
       sc$bal_stop <- g("balance_if_stop"); sc$bal_target <- g("balance_if_target"); sc$margin <- g("margin_account"); sc$size_plan <- g("size_for_plan")
-      errs <- lapply(seq_len(nrow(sc)), function(k) { mr <- mrs[k]; e <- c(bud[[k]]$errors, cc_order_problems(sc$side[k], "MARKET", NA, sc$stop[k], sc$target[k], f2$bid, f2$offer, f2$min_stop_distance))
+      errs <- lapply(seq_len(nrow(sc)), function(k) { mr <- mrs[k]; e <- c(if (is.na(szv[k])) sprintf("The smallest deal here (%s) already risks more than your %s%% a trade.", cc_fmt(f2$min_size, 2), format(tr_num0(input$s_risk, 0.25))) else bud[[k]]$errors, cc_order_problems(sc$side[k], "MARKET", NA, sc$stop[k], sc$target[k], f2$bid, f2$offer, f2$min_stop_distance))
         if (is.finite(mr) && is.finite(sc$rrr[k]) && sc$rrr[k] < mr - 1e-6) e <- c(e, sprintf("R:R %.2f is below the minimum %.2f for this set-up.", sc$rrr[k], mr)); unique(e) })
       sc$checks <- vapply(seq_len(nrow(sc)), function(k) paste(c(errs[[k]], bud[[k]]$warnings), collapse = " "), ""); sc$blocked <- vapply(errs, function(e) length(e) > 0, TRUE)
       H <- if (!is.null(s)) s$ctx$horizon else 40L
@@ -809,8 +860,16 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       j <- if (is.null(cd) || !NROW(cd)) rep(NA_integer_, nrow(sc)) else match(k1, cd$key)
       sc$setup_p <- if (is.null(cd)) NA_real_ else suppressWarnings(as.numeric(cd$hist_win[j])); sc$setup_n <- if (is.null(cd)) NA_integer_ else suppressWarnings(as.integer(cd$hist_n[j]))
       sc$in_regime <- if (is.null(cd) || !NROW(cd)) NA else as.logical(cd$in_regime[j])
-      sc$setup_n[is.na(sc$setup_p)] <- NA; ev <- cc_evidence(sc$rrr, sc$setup_p, sc$setup_n)
-      sc$be_pct <- ev$be; sc$evidence <- ev$verdict; sc$ev_record <- ev$record; sc$ev_exp_r <- ev$exp_r; sc$ev_proven <- ev$proven
+      # 22 Dec 2026: the record is now measured by replaying every past case with THIS scenario's stop, target and spread (R/utils_cc_edge.R); the pattern's record at its own target is no longer compared with another target's break-even
+      sc <- cc_edge_scenarios(sc, s, sprd, m = max(4L, nrow(sc)), tested = tested_here(f2$epic), manage = input$s_mgr %||% "none")
+      sc$setup_p <- sc$sim_tgt; sc$setup_n <- ifelse(sc$sim_n > 0, sc$sim_n, NA_integer_); risk_pts <- abs(sc$entry - sc$stop)
+      sc$be_pct <- cc_breakeven(sc$rrr); sc$ev_exp_r <- sc$sim_exp_r; sc$ev_proven <- sc$edge_ok
+      sc$ev_record <- ifelse(sc$sim_n > 0, sprintf("%d separate cases replayed with this stop, target and spread (%s): %s", sc$sim_n, sc$edge_from, ifelse(is.finite(sc$sim_exp_r), sprintf("%+.2f R a trade", sc$sim_exp_r), "-")), "none")
+      sc$spread_pct <- 100 * sprd / risk_pts
+      fc <- if (is.null(s)) NULL else tryCatch(cc_score_setups(s, sprd), error = function(e) { cat("[C.C] set-up forecast:", conditionMessage(e), "\n"); NULL })
+      jf <- if (is.null(fc) || !nrow(fc)) rep(NA_integer_, nrow(sc)) else match(k1, fc$key)
+      sc$ml_p <- if (is.null(fc)) NA_real_ else fc$p[jf]; sc$ml_be <- if (is.null(fc)) NA_real_ else fc$be[jf]; sc$ml_trust <- if (is.null(fc)) NA_real_ else fc$trust[jf]
+      sc$ml_line <- vapply(seq_len(nrow(sc)), function(k) if (is.na(jf[k])) "Set-up forecast: no scored set-up behind this scenario." else cc_score_line(fc[jf[k], , drop = FALSE]), "")
       attr(sc, "ccy") <- a$currency; attr(sc, "d") <- d; attr(sc, "at") <- now_fn(); sc }
     # ---- course improvements: higher time-frame trend, today's news, plan check (R/utils_cc_plan.R) --------------
     htf_cache <- new.env(parent = emptyenv())
@@ -821,6 +880,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       cat(sprintf("[C.C] higher time-frame trend %s: daily %s, 4-hour %s\n", epic, x$d, x$h4)); x }
     add_htf <- function(sc, epic) { if (is.null(sc) || !nrow(sc)) return(sc); t <- htf(epic); a <- attributes(sc)[c("ccy", "d", "at")]
       sc$htf_d <- t$d; sc$htf_h4 <- t$h4; sc$htf_phase <- t$phase %||% "unknown"; sc$fit <- vapply(sc$side, cc_trend_fit, "", d = t$d, h4 = t$h4)
+      f0 <- mkt(); sc$wk_fit <- if (is.null(f0)) "no summary" else vapply(sc$side, function(sd) wk_for(f0, sd)$fit, "")
       s <- scan(); pf <- tryCatch(prof(), error = function(e) NULL); a1 <- if (is.null(s)) NA else s$ctx$a[s$ctx$n]
       sc$confl <- if (is.null(s)) "-" else vapply(sc$side, function(sd) cc_confluence(s$ctx, if (sd == "BUY") 1 else -1)$text, "")
       sc$prof <- vapply(seq_len(nrow(sc)), function(k) cc_profile_near(pf, sc$stop[k], sc$target[k], a1), "")
@@ -832,10 +892,10 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     # ***** every scenario is checked against the trading plan, exactly as the ticket will be: a scenario that breaks a rule is blocked
     #       (the counter-trend rule is the exception: Use scenario halves the size, which is what the plan allows)
     scen_strategy <- function(sc) cc_scen_setup(sc)   # ******** the set-up of each scenario from its pattern keys and name (was: every rule scenario = PATTERN)
-    scen_plan <- function(sc) { f <- mkt(); a <- acct(); if (is.null(f) || is.null(a) || !nrow(sc)) return(sc); st <- scen_strategy(sc); sz <- tr_num0(input$p_size, NA)
+    scen_plan <- function(sc) { f <- mkt(); a <- acct(); if (is.null(f) || is.null(a) || !nrow(sc)) return(sc); st <- scen_strategy(sc); szs <- suppressWarnings(as.numeric(sc$size %||% rep(NA, nrow(sc))))
       res <- lapply(seq_len(nrow(sc)), function(k) tryCatch({ cr <- corr_risk(list(risk_pct = sc$risk_pct[k] %||% NA), f, a)
-        pc <- cc_plan_check(plan_args(sc$side[k], sc$rrr[k], sz, sc$size_plan[k] %||% NA, st[k], f, a, cr, stop_dist = abs(sc$entry[k] - sc$stop[k]), risk_money = (sc$risk_acc[k] %||% NA) * (if (is.finite(sz) && is.finite(tr_num0(input$p_size, NA)) && tr_num0(input$p_size, NA) > 0) sz / tr_num0(input$p_size, NA) else 1))); bad <- pc[cc_plan_hard(pc), , drop = FALSE]
-        hard <- bad[!grepl("^Higher time-frame trend", bad$rule), , drop = FALSE]; list(bad = bad$rule, hard = hard$rule, warn = pc$rule[cc_plan_warn(pc)]) }, error = function(e) list(bad = character(0), hard = character(0), warn = character(0))))
+        pc <- cc_plan_check(plan_args(sc$side[k], sc$rrr[k], szs[k], sc$size_plan[k] %||% NA, st[k], f, a, cr, edge = list(ok = isTRUE(sc$edge_ok[k]), text = sc$evidence[k] %||% ""), breakout = isTRUE(cc_is_breakout(sc[k, , drop = FALSE])), stop_dist = abs(sc$entry[k] - sc$stop[k]), risk_money = sc$risk_acc[k] %||% NA)); bad <- pc[cc_plan_hard(pc), , drop = FALSE]
+        hard <- bad[!grepl("^(Higher time-frame trend|This week's bias)", bad$rule), , drop = FALSE]; list(bad = bad$rule, hard = hard$rule, warn = pc$rule[cc_plan_warn(pc)]) }, error = function(e) list(bad = character(0), hard = character(0), warn = character(0))))
       sc$plan <- vapply(res, function(x) paste0(if (!length(x$bad)) "OK" else paste0(if (length(x$hard)) "BREAKS: " else "half size: ", paste(x$bad, collapse = "; ")),
                                                 if (length(x$warn)) paste0(" | WARN (allowed, Setup): ", paste(x$warn, collapse = "; ")) else ""), "")
       hb <- vapply(res, function(x) length(x$hard) > 0, TRUE)
@@ -872,31 +932,46 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       list(pct = sum(c(me, 100 * hit$risk_account / a$balance), na.rm = TRUE), note = paste(sprintf("%s %s (corr %.2f)", hit$epic, hit$direction, hit$corr), collapse = ", ")) }
     # one builder for the plan check: the ticket and every scenario (*****) are judged by the same rules
     atr_now <- function() tryCatch({ cx <- scan()$ctx; as.numeric(cx$a[cx$n]) }, error = function(e) NA_real_)
+    # Improvements #4 / #8: volatility regime of the chart and volume behind a move
+    vol_now <- function() tryCatch({ cx <- scan()$ctx; cc_vol_regime(data.frame(high = cx$h[seq_len(cx$n)], low = cx$l[seq_len(cx$n)], close = cx$c[seq_len(cx$n)]), as.numeric(cx$a[seq_len(cx$n)])) }, error = function(e) NULL)
+    vol_conf <- function(side) tryCatch({ cx <- scan()$ctx; k <- seq_len(cx$n); cc_vol_confirm(data.frame(close = cx$c[k], volume = if (is.null(cx$b$volume)) rep(NA_real_, length(k)) else cx$b$volume[k]), if (identical(side, "SELL")) -1 else 1) }, error = function(e) NULL)
     usual_risk <- function() tryCatch({ t <- trades(); t <- t[!(t$status %in% c("DUPLICATE", "EXPIRED", "CANCELLED", "REJECTED")) & is.finite(suppressWarnings(as.numeric(t$risk_account))), , drop = FALSE]
       if (NROW(t) < 3) NA_real_ else { t <- t[order(t$saved_at, decreasing = TRUE), , drop = FALSE]; stats::median(utils::head(as.numeric(t$risk_account), 10)) } }, error = function(e) NA_real_)   # **********
-    plan_args <- function(side, rrr, size, plan_size, strategy, f, a, cr, rl = character(0), ticks = logical(0), stop_dist = NA_real_, risk_money = NA_real_) { tr <- htf(f$epic); dt <- deals_today(); ms_reg <- function() tryCatch({ r <- ms_today(); cc_ms_regime(r$text %||% (r$ms %||% list())$text %||% "", f$name %||% f$epic) }, error = function(e) "")
-      list(ms_regime = ms_reg(), usual_risk = usual_risk(), risk_money = risk_money,
+    plan_args <- function(side, rrr, size, plan_size, strategy, f, a, cr, rl = character(0), ticks = logical(0), stop_dist = NA_real_, risk_money = NA_real_, breakout = FALSE, edge = NULL) { tr <- htf(f$epic); dt <- deals_today(); ms_reg <- function() tryCatch({ r <- ms_today(); cc_ms_regime(r$text %||% (r$ms %||% list())$text %||% "", f$name %||% f$epic) }, error = function(e) "")
+      c(plan_extra(f, a, edge), list(ms_regime = ms_reg(), usual_risk = usual_risk(), risk_money = risk_money,
            modes = pm_modes(), max_size = tr_num0(input$p_size, NA), stop_dist = stop_dist, atr = atr_now(), min_stop_atr = tr_num0(input$s_pl_stopatr, 1), max_stop_atr = tr_num0(input$s_pl_stopatr_max, 2.5), epic = f$epic, markets = input$s_pl_markets, from = input$s_pl_from, to = input$s_pl_to, any_hours = isTRUE(input$s_pl_anyhours), now = now_fn(), max_day = input$s_pl_maxday, n_today = dt$n,
-        max_loss_pct = input$s_pl_maxloss, balance = a$balance %||% NA, pnl_today = dt$pnl, side = side, d = tr$d, h4 = tr$h4, fit = cc_trend_fit(side, tr$d, tr$h4),
+        max_loss_pct = input$s_pl_maxloss, balance = a$balance %||% NA, pnl_today = dt$pnl, side = side, d = tr$d, h4 = tr$h4, fit = cc_trend_fit(side, tr$d, tr$h4), wk_fit = wk_for(f, side)$fit, wk_text = wk_for(f, side)$text, vol = vol_now(), breakout = isTRUE(breakout), volc = vol_conf(side),
         min_rrr = rrr_min(), ctr_extra = tr_num0(input$s_pl_ctr, 0.5), rrr = rrr, size = size, plan_size = plan_size, news = news(), rules = rl, ticks = ticks,
         setups = input$s_pl_setups, strategy = strategy, strategy_label = names(cc_setup_choices)[match(strategy, cc_setup_choices)],
         setup_labels = names(cc_setup_choices)[match(input$s_pl_setups, cc_setup_choices)], max_loss_row = input$s_pl_lossrow, loss_row = cc_losses_in_row(trades(), now_fn()),
         corr_risk_pct = cr$pct, cap_pct = input$s_cap, corr_note = cr$note, regime = tryCatch(scan()$regime %||% "", error = function(e) ""),
-        r5 = tryCatch({ r <- r5(); if (is.null(r)) NULL else list(ok = if (is.na(r$major) || r$major == 0) NA else (if (identical(side, "BUY")) 1 else -1) == r$major, text = r$text) }, error = function(e) NULL)) }
+        r5 = tryCatch({ r <- r5(); if (is.null(r)) NULL else list(ok = if (is.na(r$major) || r$major == 0) NA else (if (identical(side, "BUY")) 1 else -1) == r$major, text = r$text) }, error = function(e) NULL))) }
+    # 22 Dec 2026: the review's rules, the same for the scenarios and the ticket
+    plan_extra <- function(f, a, edge = NULL) { t <- tryCatch(trades(), error = function(e) NULL); ts <- test_state()
+      list(energy = tryCatch(hf_energy_near(f$epic, now_fn(), tr_num0(input$s_pl_news, 30)), error = function(e) NULL), edge = edge, spread = suppressWarnings(as.numeric(f$offer - f$bid)), max_spread_pct = tr_num0(input$s_pl_spread, 10), plan_risk_money = suppressWarnings(as.numeric(a$balance)) * tr_num0(input$s_risk, 0.25) / 100,
+           shock = tryCatch({ s <- scan(); if (is.null(s)) NULL else cc_day_shock(s$ctx, tr_num0(input$s_pl_shock, 1.6)) }, error = function(e) NULL), max_week_pct = input$s_pl_maxweek, max_tot_pct = if (is.null(ts)) NA else input$s_pl_maxtot,
+           period_pnl = tryCatch(cc_period_pnl(t, now_fn(), if (is.null(ts)) NULL else ts$at), error = function(e) NULL), frozen = frozen_check()) }
     plan_chk <- reactive({ t <- ticket(); f <- mkt(); a <- acct(); if (is.null(f)) return(NULL); cr <- corr_risk(t, f, a)
       tr <- htf(f$epic); dt <- deals_today(); rl <- plan_rules()
-      cc_plan_check(list(ms_regime = tryCatch({ r <- ms_today(); cc_ms_regime(r$text %||% (r$ms %||% list())$text %||% "", f$name %||% f$epic) }, error = function(e) ""), usual_risk = usual_risk(), risk_money = tryCatch(as.numeric(t$budget$risk_account %||% t$risk_account %||% NA)[1], error = function(e) NA_real_),
+      cc_plan_check(c(plan_extra(f, a, ticket_edge(t, f)), list(ms_regime = tryCatch({ r <- ms_today(); cc_ms_regime(r$text %||% (r$ms %||% list())$text %||% "", f$name %||% f$epic) }, error = function(e) ""), usual_risk = usual_risk(), risk_money = tryCatch(as.numeric(t$budget$risk_account %||% t$risk_account %||% NA)[1], error = function(e) NA_real_),
         modes = pm_modes(), max_size = tr_num0(input$p_size, NA), atr = atr_now(), min_stop_atr = tr_num0(input$s_pl_stopatr, 1), max_stop_atr = tr_num0(input$s_pl_stopatr_max, 2.5),
         stop_dist = if (is.finite(t$entry %||% NA)) abs(t$entry - (t$stop %||% tr_num0(input$o_stop, NA))) else { e0 <- if (identical(input$o_dir, "SELL")) f$bid else f$offer; abs(e0 - tr_num0(input$o_stop, NA)) },
         epic = f$epic, markets = input$s_pl_markets, from = input$s_pl_from, to = input$s_pl_to, any_hours = isTRUE(input$s_pl_anyhours), now = now_fn(), max_day = input$s_pl_maxday, n_today = dt$n,
-        max_loss_pct = input$s_pl_maxloss, balance = a$balance %||% NA, pnl_today = dt$pnl, side = input$o_dir, d = tr$d, h4 = tr$h4, fit = cc_trend_fit(input$o_dir, tr$d, tr$h4),
+        max_loss_pct = input$s_pl_maxloss, balance = a$balance %||% NA, pnl_today = dt$pnl, side = input$o_dir, d = tr$d, h4 = tr$h4, fit = cc_trend_fit(input$o_dir, tr$d, tr$h4), wk_fit = wk_for(f, input$o_dir)$fit, wk_text = wk_for(f, input$o_dir)$text, vol = vol_now(), breakout = isTRUE(cc_is_breakout(list(strategy = input$o_strategy, id = t$id %||% "", basis = t$basis %||% ""))), volc = vol_conf(input$o_dir),
         min_rrr = rrr_min(), ctr_extra = tr_num0(input$s_pl_ctr, 0.5), rrr = t$rrr %||% NA, size = tr_num0(input$o_size, NA), plan_size = t$size_for_plan %||% NA,
         news = news(), rules = rl, ticks = vapply(seq_along(rl), function(i) isTRUE(input[[paste0("o_r", i)]]), TRUE),
         setups = input$s_pl_setups, strategy = input$o_strategy, strategy_label = names(cc_setup_choices)[match(input$o_strategy, cc_setup_choices)],
         setup_labels = names(cc_setup_choices)[match(input$s_pl_setups, cc_setup_choices)],
         max_loss_row = input$s_pl_lossrow, loss_row = cc_losses_in_row(trades(), now_fn()),
         corr_risk_pct = cr$pct, cap_pct = input$s_cap, corr_note = cr$note, regime = tryCatch(scan()$regime %||% "", error = function(e) ""),
-        r5 = tryCatch({ r <- r5(); if (is.null(r)) NULL else list(ok = if (is.na(r$major) || r$major == 0) NA else (if (identical(input$o_dir %||% "BUY", "BUY")) 1 else -1) == r$major, text = r$text) }, error = function(e) NULL))) })
+        r5 = tryCatch({ r <- r5(); if (is.null(r)) NULL else list(ok = if (is.na(r$major) || r$major == 0) NA else (if (identical(input$o_dir %||% "BUY", "BUY")) 1 else -1) == r$major, text = r$text) }, error = function(e) NULL)))) })
+    # the ticket's own stop and target replayed on the past cases of the chosen scenario's set-up
+    ticket_edge <- function(t, f) { s <- scan(); sc <- scen(); k <- if (is.null(sc) || !length(input$p_pick)) NA_integer_ else match(input$p_pick[1], sc$id)
+      if (is.na(k) || !identical(sc$side[k], input$o_dir)) return(list(ok = FALSE, text = "this deal does not come from a scenario, so nothing has been measured for it: choose a scenario"))
+      e <- t$entry %||% NA; st <- t$stop %||% NA; tg <- t$target %||% NA; if (!isTRUE(is.finite(e) && is.finite(st) && is.finite(tg))) return(NULL)
+      x <- data.frame(id = "ticket", side = input$o_dir, entry = e, stop = st, target = tg, keys = sc$keys[k] %||% "", stringsAsFactors = FALSE)
+      same <- abs(abs(e - st) / abs(sc$entry[k] - sc$stop[k]) - 1) < 0.02 && abs(abs(tg - e) / abs(sc$target[k] - sc$entry[k]) - 1) < 0.02
+      if (isTRUE(same)) return(list(ok = isTRUE(sc$edge_ok[k]), text = sc$evidence[k])); y <- cc_edge_scenarios(x, s, f$offer - f$bid, m = max(4L, nrow(sc)), tested = tested_here(f$epic), manage = input$s_mgr %||% "none"); list(ok = isTRUE(y$edge_ok), text = y$evidence) }
     output$o_plan <- renderUI({ rl <- plan_rules(); pc <- plan_chk()
       ticks <- lapply(which(nzchar(rl)), function(i) checkboxInput(session$ns(paste0("o_r", i)), cc_rec_lab(paste0("Plan point ", i, ": ", rl[i])), isolate(input[[paste0("o_r", i)]]) %||% FALSE))
       tagList(if (!any(nzchar(rl))) tags$div(style = "font-size:12px; color:#64748b;", "Type your plan points in 1. Setup to get its tick boxes here."), ticks,
@@ -905,16 +980,16 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
           if (isTRUE(pc$ok[i])) icon("check") else if (w) icon("triangle-exclamation") else if (isFALSE(pc$ok[i])) icon("xmark") else icon("minus"), " ", tags$b(pc$rule[i]), ": ", pc$detail[i],
           if (w) tags$i(" (Warn in Setup: the order is allowed and marked as a deviation)") else if (identical(pc$mode[i], "off")) tags$i(" (Off in Setup)")) }))) })
     # ---- 9. Backtest & Blotter ------------------------------------------------------------------------------------
-    bt <- reactive({ s <- scan(); if (is.null(s)) NULL else cc_backtest(s) })
+    bt <- reactive({ s <- scan(); f <- mkt(); if (is.null(s)) NULL else cc_backtest(s, if (is.null(f)) 0 else suppressWarnings(as.numeric(f$offer - f$bid))) })
     output$bt_sum <- renderUI({ s <- scan(); b <- bt(); m <- scan_meta()
       if (is.null(s)) return(cc_rec_note("Load a chart in B. Analyse & Place first: the backtest uses its market, candles and history."))
       if (is.null(b)) return(cc_rec_note("No past case with a target and a stop was found on this chart."))
-      al <- attr(b, "all"); ok <- b[b$n >= 20 & b$exp_r > 0.05, , drop = FALSE]
+      al <- attr(b, "all"); ok <- b[b$verdict == "positive: tradeable", , drop = FALSE]
       tags$div(style = "font-size:13px; margin:4px 0;", tags$b(sprintf("%s, %s candles, %d candles of history: ", m$epic %||% "", m$res %||% "", s$n)),
         sprintf("%d past cases, %d targets first (%.0f%%), expectancy %+.2f R per trade, worst run %.1f R. ", al$n, al$wins, al$win_pct, al$exp_r, al$max_dd_r),
         tags$span(style = sprintf("font-weight:800; color:%s;", if (nrow(ok)) "#166534" else "#b91c1c"),
-                  if (nrow(ok)) paste0("Tradeable on this market (positive over 20+ cases): ", paste(ok$pattern, collapse = ", "), ".") else "No pattern has a positive expectancy over 20 cases or more on this market.")) })
-    output$bt_tbl <- DT::renderDT({ b <- bt(); if (is.null(b)) return(NULL)
+                  if (nrow(ok)) paste0("Positive after the spread over 100+ cases, beyond chance: ", paste(ok$pattern, collapse = ", "), ".") else "No pattern makes money here beyond what chance gives (100 cases needed). See I. Edge Lab for the long test.")) })
+    output$bt_tbl <- save_renderDT({ b <- bt(); if (is.null(b)) return(NULL)
       x <- data.frame(Pattern = b$pattern, Bias = b$bias, Cases = b$n, `Target first` = b$wins, `Win %` = round(b$win_pct), `Expectancy (R per trade)` = round(b$exp_r, 2),
                       `Total R` = round(b$total_r, 1), `Worst run (R)` = round(b$max_dd_r, 1), Verdict = b$verdict, check.names = FALSE)
       DT::formatStyle(DT::datatable(x, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE)), "Verdict",
@@ -924,7 +999,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       cy <- acct()$currency %||% "GBP"
       tags$div(style = "font-size:13px; margin:4px 0;", sprintf("%d closed trades: %d wins (%.0f%%), net %s, average win %s, average loss %s, expectancy %s R, largest drawdown %s.",
         sm$n, sm$wins, sm$win_pct, cc_money(sm$net, cy), cc_money(sm$avg_win, cy), cc_money(sm$avg_loss, cy), if (is.finite(sm$exp_r)) sprintf("%+.2f", sm$exp_r) else "-", cc_money(sm$max_dd, cy))) })
-    output$bl_tbl <- DT::renderDT({ b <- blot(); if (is.null(b)) return(NULL); DT::datatable(b, rownames = FALSE, options = list(pageLength = 20, scrollX = TRUE, order = list(list(0, "desc")))) })
+    output$bl_tbl <- save_renderDT({ b <- blot(); if (is.null(b)) return(NULL); DT::datatable(b, rownames = FALSE, options = list(pageLength = 20, scrollX = TRUE, order = list(list(0, "desc")))) })
     output$bl_csv <- downloadHandler(filename = function() paste0("LAT_trade_blotter_", format(Sys.Date(), "%Y%m%d"), ".csv"),
       content = function(f) { b <- blot(); utils::write.csv(if (is.null(b)) data.frame(Note = "No trades yet") else b, f, row.names = FALSE) }, contentType = "text/csv")
     # ---- #7 profile levels (previous session POC / value area, today's initial balance) ------------------------------
@@ -961,10 +1036,10 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       tags$table(class = "table table-condensed", style = "font-size:13px;", tags$tr(tags$th("Trade"), tags$th("Side"), tags$th("Stop now"), tags$th("Price"), tags$th("SAR suggestion")), rows) })
     # ---- #9 psychology tables -------------------------------------------------------------------------------------------
     psy <- reactive(cc_psych(trades()))
-    output$ps_mood <- renderTable({ p <- psy(); if (is.null(p)) data.frame(Note = "No closed trade yet.") else p$mood })
-    output$ps_after <- renderTable({ p <- psy(); if (is.null(p)) data.frame(Note = "No closed trade yet.") else p$after })
+    output$ps_mood <- save_renderTable({ p <- psy(); if (is.null(p)) data.frame(Note = "No closed trade yet.") else p$mood })
+    output$ps_after <- save_renderTable({ p <- psy(); if (is.null(p)) data.frame(Note = "No closed trade yet.") else p$after })
     # ---- * backtest by strategy / family, LAT blotter (Excel), Trading Plan (Word) ------------------------------------------
-    output$bt_fam <- DT::renderDT({ s <- scan(); if (is.null(s) || is.null(s$hist)) return(NULL); h <- s$hist[s$hist$outcome %in% c("target", "stop"), , drop = FALSE]; if (!nrow(h)) return(NULL)
+    output$bt_fam <- save_renderDT({ s <- scan(); if (is.null(s) || is.null(s$hist)) return(NULL); h <- s$hist[s$hist$outcome %in% c("target", "stop"), , drop = FALSE]; if (!nrow(h)) return(NULL)
       h$family <- cc_catalog$family[match(h$key, cc_catalog$key)]; h$group <- ifelse(h$key %in% cc_course_keys, paste0("COURSE: ", c(pivot = "Pivot Point System", holy_grail = "Holy Grail", straddle = "Straddle (overnight range)", orb = "Opening-range breakout")[h$family]), h$family)
       h$r <- ifelse(h$outcome == "target", h$rr, -1); h <- h[order(h$i1), , drop = FALSE]
       x <- do.call(rbind, lapply(split(h, h$group), function(d) { eq <- cumsum(d$r); data.frame(Strategy = d$group[1], Cases = nrow(d), `Win %` = round(100 * mean(d$outcome == "target")),
@@ -1027,6 +1102,10 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
         lapply(seq_len(nrow(r)), function(i) tags$tr(tags$td(r$risk[i]), tags$td(style = paste0("font-weight:700; color:", col(r$level[i]), ";"), r$level[i]), tags$td(r$detail[i])))) })
     # Post-trade reflection, biases, attitude survey (Week 4, Introduction)
     events_t <- reactive(tbl("events"))
+    output$st_fc <- renderUI({ x <- tryCatch(cc_score_check(trades(), events_t()), error = function(e) NULL)
+      if (is.null(x)) return(cc_rec_note("No closed trade with a saved forecast yet."))
+      tags$p(sprintf("%d closed trade(s): forecast said %.0f%% on average, %.0f%% won. Brier %.3f against %.3f for the simple win rate (%s). %s", x$n, 100 * x$said, 100 * x$happened, x$brier, x$brier_base,
+                     if (x$brier < x$brier_base) "the forecast helped" else "the forecast did not help yet", x$calib)) })
     observe({ t <- trades(); c0 <- t[t$status %in% "CLOSED", , drop = FALSE]; c0 <- c0[order(c0$exit_ts, decreasing = TRUE), , drop = FALSE]
       updateSelectInput(session, "rf_pick", choices = if (nrow(c0)) setNames(c0$trade_id, sprintf("%s %s %s, closed %s", c0$trade_id, c0$direction, c0$epic, format(c0$exit_ts, "%d/%m %H:%M", tz = "Europe/London"))) else c("(none)" = "")) })
     observeEvent(input$rf_save, withProgress(message = "Saving your reflection to BigQuery...", value = 0.3, { id <- input$rf_pick; if (!nzchar(id %||% "")) { note("Choose a closed trade.", "warning"); return() }
@@ -1037,11 +1116,11 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     refl <- reactive({ e <- events_t(); e <- e[e$event_type %in% "REFLECTION", , drop = FALSE]; if (!nrow(e)) return(NULL)
       e <- e[order(e$saved_at), , drop = FALSE]; e <- e[!duplicated(e$trade_id, fromLast = TRUE), , drop = FALSE]
       e$plan <- vapply(e$response_json, function(j) tryCatch(jsonlite::fromJSON(j)$plan %||% NA_character_, error = function(x) NA_character_), ""); e })
-    output$ps_plan <- renderTable({ r <- refl(); t <- trades(); if (is.null(r)) return(data.frame(Note = "No reflection saved yet (Positions tab)."))
+    output$ps_plan <- save_renderTable({ r <- refl(); t <- trades(); if (is.null(r)) return(data.frame(Note = "No reflection saved yet (Positions tab)."))
       t <- t[t$status %in% "CLOSED", , drop = FALSE]; t$plan <- r$plan[match(t$trade_id, r$trade_id)]; t <- t[!is.na(t$plan), , drop = FALSE]; if (!nrow(t)) return(data.frame(Note = "No reflection on a closed trade."))
       pl <- ifelse(is.finite(t$pnl_account_booked), t$pnl_account_booked, t$pnl_account_est)
       do.call(rbind, lapply(split(seq_len(nrow(t)), t$plan), function(i) data.frame(`Plan followed` = t$plan[i[1]], Trades = length(i), `Win %` = round(100 * mean(pl[i] > 0)), `Net P/L` = round(sum(pl[i], na.rm = TRUE), 2), check.names = FALSE))) })
-    output$ps_bias <- renderTable({ b <- cc_bias_checks(trades()); if (is.null(b)) data.frame(Note = "Needs at least 2 closed trades.") else setNames(b, c("Bias", "In your trades?", "Detail")) })
+    output$ps_bias <- save_renderTable({ b <- cc_bias_checks(trades()); if (is.null(b)) data.frame(Note = "Needs at least 2 closed trades.") else setNames(b, c("Bias", "In your trades?", "Detail")) })
     attitude <- reactive({ e <- events_t(); e <- e[e$event_type %in% "ATTITUDE", , drop = FALSE]; if (!nrow(e)) return(NULL); e[order(e$saved_at), , drop = FALSE] })
     observeEvent(input$at_save, withProgress(message = "Saving the attitude survey to BigQuery...", value = 0.3, { x <- vapply(seq_along(cc_attitude_items), function(i) as.numeric(input[[paste0("at_", i)]] %||% NA), 0); sc <- cc_attitude_score(x)
       store$write("events", data.frame(event_id = cc_id("EV"), trade_id = NA_character_, event_type = "ATTITUDE", note = sprintf("Attitude survey %d / %d (%d%%): %s", sc$score, sc$max, sc$pct, sc$band),
@@ -1055,24 +1134,26 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       if (is.null(s) || is.null(f)) { fail("Load the market and its chart in B. Analyse & Place first."); return() }
       if (isTRUE(scan_meta()$restored)) { fail("B shows a saved scan: press 'Analyse' for live prices first."); return() }
       if (is.null(a)) { fail("The account could not be read from Capital.com (see the log)."); return() }
-      sz <- if (!is.null(size) && isTRUE(is.finite(size)) && size > 0) size else tr_num0(input$p_size, NA); if (!is.finite(sz) || sz <= 0) { fail("Type the size you want first."); return() }
+      sz <- if (!is.null(size) && isTRUE(is.finite(size)) && size > 0) size else tr_num0(input$p_size, NA); if ((!is.finite(sz) || sz <= 0) && !isTRUE(input$p_size_plan)) { fail("Type the size you want, or tick the box to use the size from your risk."); return() }
       res <- tryCatch({
         f2 <- tryCatch(cc_market_facts(client$market(f$epic)), error = function(e) f); mkt(f2)   # fresh bid / offer
         flt <- list(frac = tr_num0(input$s_pl_filt_atr, 0.1), n = tr_num0(input$s_pl_filt_n, 1))
         sc <- cc_scenarios(s, f2$bid, f2$offer, f2$min_stop_distance, rrr_min(), cc_px_decimals(f2), filt = flt); sc$source <- "Rules"
         cs <- cc_course_scenarios(s, f2$bid, f2$offer, f2$min_stop_distance, rrr_min(), cc_px_decimals(f2))   # #5 course strategies found live
         if (!is.null(cs)) { cs$source <- "Course **"; sc <- rbind(sc[, names(cs)], cs) }
+        ct <- cc_tested_scenarios(s, tested_here(f2$epic), f2$bid, f2$offer, cc_px_decimals(f2), min_stop_distance = f2$min_stop_distance %||% NA)   # rules that passed the long test, with their exact stop and target
+        if (!is.null(ct)) { ct$source <- "Tested rule"; cm <- intersect(names(sc), names(ct)); sc <- rbind(sc[, cm, drop = FALSE], ct[, cm, drop = FALSE]) }
         sc$note <- paste0(sc$note, sprintf("; break filter **: close %.2f ATR beyond the level for %d candle(s)", flt$frac, as.integer(flt$n)))
         sc$claude_p <- NA_real_; sc$horizon_h <- NA_real_
         add_facts(sc, f2, a, sz) }, error = function(e) { cat("[C.C] scenarios failed:", conditionMessage(e), "\n"); fail(paste("The scenarios could not be worked out:", conditionMessage(e))); NULL })
       if (is.null(res)) return(); res <- add_htf(res, f$epic); scen(res); claude_info(NULL); save_scenarios(res, "BUILD")
       d <- attr(res, "d")
       scen_msg(list(TRUE, sprintf("%d market scenarios (deals) worked out at %s UK for size %s and a minimum Reward:Risk of %s, from the price then (bid %s / offer %s). Each is sent at the price of the moment you press Send; its stop and target keep their distances, so its R:R stays. %d blocked by a check.",
-                                  nrow(res), format(now_fn(), "%H:%M:%S", tz = "Europe/London"), sz, cc_fmt(rrr_min(), 2), cc_fmt_px(mkt()$bid, d), cc_fmt_px(mkt()$offer, d), sum(res$blocked))))
-      cat(sprintf("[C.C] scenarios: size %s, %d of %d blocked\n", sz, sum(res$blocked), nrow(res))) }
+                                  nrow(res), format(now_fn(), "%H:%M:%S", tz = "Europe/London"), if (isTRUE(is.finite(sz))) format(sz) else sprintf("from your risk (%s%% of the balance each)", format(tr_num0(input$s_risk, 0.25))), cc_fmt(rrr_min(), 2), cc_fmt_px(mkt()$bid, d), cc_fmt_px(mkt()$offer, d), sum(res$blocked))))
+      cat(sprintf("[C.C] scenarios: size %s, %d of %d blocked\n", format(sz), sum(res$blocked), nrow(res))) }
     observeEvent(input$p_build, withProgress(message = "Working out the scenarios: prices, records and evidence...", value = 0.3, do_build()))
     scen_view <- reactive({ sc <- scen(); if (is.null(sc) || isTRUE(input$p_show_bad)) return(sc); a <- attributes(sc)[c("ccy", "d", "at")]; x <- sc[!sc$blocked, , drop = FALSE]; for (k in names(a)) attr(x, k) <- a[[k]]; x })
-    output$p_scen <- DT::renderDT({ sc <- scen_view(); if (!is.null(sc) && !nrow(sc)) return(DT::datatable(data.frame(Note = "No scenario fits your trading plan right now (see the red line above). Tick 'Also show the scenarios that break my plan' to see them and why."), rownames = FALSE, options = list(dom = "t")))
+    output$p_scen <- save_renderDT({ sc <- scen_view(); if (!is.null(sc) && !nrow(sc)) return(DT::datatable(data.frame(Note = "No scenario fits your trading plan right now (see the red line above). Tick 'Also show the scenarios that break my plan' to see them and why."), rownames = FALSE, options = list(dom = "t")))
       if (is.null(sc)) return(DT::datatable(data.frame(Note = "Type a size and press 'Work out the scenarios'."), rownames = FALSE, options = list(dom = "t")))
       cy <- attr(sc, "ccy"); d <- attr(sc, "d") %||% 4; hh <- hold_h()
       x <- data.frame(`Score 0-100` = if (is.null(sc$score)) NA_integer_ else sc$score, `Chance of target first` = if (is.null(sc$chance)) "-" else sprintf("%.0f%%", sc$chance),
@@ -1081,15 +1162,16 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
                       Stop = cc_fmt_px(sc$stop, d), `Stop vs now` = cc_vs_now(sc$stop, sc$now_px, d), Target = cc_fmt_px(sc$target, d), `Target vs now` = cc_vs_now(sc$target, sc$now_px, d),
                       `R:R` = round(sc$rrr, 2), `Plan *****` = sc$plan %||% "-", `Trend daily / 4h *` = if (is.null(sc$htf_d)) "-" else paste0(sc$htf_d, " / ", sc$htf_h4, "; phase: ", sc$htf_phase %||% "-"),
                       `With the trend? *` = if (is.null(sc$fit)) "-" else ifelse(sc$fit == "against", sprintf("AGAINST: needs R:R %.2f+ or half size", rrr_min() + tr_num0(input$s_pl_ctr, 0.5)), sc$fit),
-                      `Confluence **` = sc$confl %||% "-", `Profile levels **` = sc$prof %||% "-", `News in holding time *` = sc$news %||% "-",
+                      `Volatility` = { v <- vol_now(); if (is.null(v)) "-" else paste0(v$regime, if (isTRUE(v$spike)) " + SPIKE: wait" else "", if (v$regime == "HIGH") sprintf(" (size x %.2f)", v$factor) else "") }, `Volume (breakouts)` = vapply(seq_len(nrow(sc)), function(k) if (!isTRUE(cc_is_breakout(sc[k, , drop = FALSE]))) "not a breakout" else { vc <- vol_conf(sc$side[k]); if (is.null(vc) || is.na(vc$ok)) "no volume data" else if (vc$ok) "confirmed" else "NOT confirmed" }, ""), `This week's bias` = if (is.null(sc$wk_fit)) "-" else ifelse(sc$wk_fit == "against", sprintf("AGAINST: needs R:R %.2f+ or half size", rrr_min() + tr_num0(input$s_pl_ctr, 0.5)), sc$wk_fit), `Confluence **` = sc$confl %||% "-", `Profile levels **` = sc$prof %||% "-", `News in holding time *` = sc$news %||% "-",
+                      `Set-up forecast (walk-forward tested)` = sc$ml_line %||% "-",
                       `Evidence **********` = sc$evidence %||% "-", `This set-up's own record` = sc$ev_record %||% "-", `Break-even needed` = ifelse(is.finite(sc$be_pct %||% NA), sprintf("%.0f%%", sc$be_pct), "-"),
                       `Expected per trade if the record holds` = ifelse(is.finite(sc$ev_exp_r %||% NA), sprintf("%+.2f R", sc$ev_exp_r), "-"),
                       `Baseline: any moment, after spread (not a forecast)` = cc_prob_text(sc$meas_p, sc$meas_n, sc$meas_und, round(hh, 1)),
                       `Chance: Claude's estimate` = ifelse(is.finite(sc$claude_p), sprintf("%.0f%% (estimate, not measured)", sc$claude_p), "-"),
-                      `Risk` = cc_money(sc$risk_acc, cy), `% of balance` = round(sc$risk_pct, 2), Reward = cc_money(sc$reward_acc, cy),
+                      Size = if (is.null(sc$size)) NA else sc$size, `Spread, % of the stop` = if (is.null(sc$spread_pct)) NA else round(sc$spread_pct), `Risk` = cc_money(sc$risk_acc, cy), `% of balance` = round(sc$risk_pct, 2), Reward = cc_money(sc$reward_acc, cy),
                       `Balance if stop` = cc_money(sc$bal_stop, cy), `Balance if target` = cc_money(sc$bal_target, cy), Margin = cc_money(sc$margin, cy),
                       `Size for your plan risk` = round(sc$size_plan, 2), Checks = sc$checks, How = sc$note, `Patterns / reasons` = sc$basis, check.names = FALSE)
-      first <- c("Score 0-100", "Chance of target first", "From", "Scenario", "Course set-up (Week 6)", "R:R", "Evidence **********", "This set-up's own record", "Break-even needed", "Plan *****", "With the trend? *", "Entry", "Stop", "Target", "Risk", "Reward", "Why this score", "Chance from")   # *********** what decides the trade first
+      first <- c("Score 0-100", "Chance of target first", "From", "Scenario", "Course set-up (Week 6)", "R:R", "Evidence **********", "This set-up's own record", "Break-even needed", "Plan *****", "With the trend? *", "Entry", "Stop", "Target", "Size", "Risk", "Reward", "Why this score", "Chance from")   # *********** what decides the trade first
       x <- x[, c(intersect(first, names(x)), setdiff(names(x), first)), drop = FALSE]
       dt <- DT::datatable(x, rownames = FALSE, options = list(dom = "t", scrollX = TRUE, pageLength = 12, order = list(list(0, "desc"))))
       dt <- DT::formatStyle(dt, "Score 0-100", fontWeight = "800", fontSize = "17px", textAlign = "center", color = "#fff",
@@ -1121,9 +1203,9 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       need <- rrr_min() + tr_num0(input$s_pl_ctr, 0.5); half <- isTRUE(identical(r$fit, "against") && is.finite(r$rrr) && is.finite(need) && r$rrr < need - 1e-9)
       # ********* the size YOU typed is used, never replaced. Only when 'Size you want' is empty is your plan-risk size used (box ticked).
       typed <- if (!is.null(size) && is.finite(size)) size else tr_num0(input$p_size, NA); plan_sz <- suppressWarnings(as.numeric(r$size_plan %||% NA))
-      base <- if (is.finite(typed) && typed > 0) typed else if (isTRUE(input$p_size_plan) && isTRUE(is.finite(plan_sz) && plan_sz >= 1)) floor(plan_sz) else NA
+      base <- if (is.finite(typed) && typed > 0) typed else if (isTRUE(input$p_size_plan) && isTRUE(is.finite(suppressWarnings(as.numeric(r$size %||% NA))))) as.numeric(r$size) else NA
       if (!is.finite(base)) { note("Type the size you want in box 2 first.", "warning"); return() }
-      sz <- if (half) max(1, floor(base * 0.5)) else base
+      sz <- if (half) (cc_size_step(base * 0.5, mkt()$size_step %||% NA, mkt()$min_size %||% NA)) else base; if (is.na(sz)) { note("Half of this size is below the smallest deal: skip this trade.", "warning"); return() }
       updateNumericInput(session, "o_size", value = sz)
       updateSelectInput(session, "o_strategy", selected = cc_scen_setup(r))                                         # ******** set-up of the chosen scenario
       m <- scan_meta(); if (!is.null(m$res)) updateTextInput(session, "o_chart", value = cc_chart_label(m$res))
@@ -1144,6 +1226,25 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
                      error = function(e) { cat("[C.C] Morning Sheet found but not read:", conditionMessage(e), "\n"); list(error = conditionMessage(e)) })
       if (!is.null(ms$error)) list(ok = FALSE, why = sprintf("Today's Morning Sheet IS in BigQuery but the app could not read it (%s). Please report this.", ms$error), missing = FALSE)
       else c(list(ok = TRUE), ms) }
+    # ---- Improvement #3: this week's trend summary (Claude + web search), saved as a WEEK_BIAS event -----------------------
+    wk <- reactiveVal(NULL); wk_loaded <- reactiveVal(FALSE)
+    observe({ if (isTRUE(wk_loaded())) return(); ev <- tryCatch(events_t(), error = function(e) NULL); if (is.null(ev)) return(); wk_loaded(TRUE); w <- tryCatch(wb_from_events(ev, now_fn()), error = function(e) NULL); if (!is.null(w)) wk(w) })
+    wk_for <- function(f, side) { w <- wk(); if (is.null(w)) return(list(fit = "no summary", text = "")); r <- wb_market_row(w, f$epic %||% "", f$name %||% ""); list(fit = wb_fit(side, r), text = wb_line(r), row = r) }
+    observeEvent(input$wb_go, { mk <- trimws(strsplit(input$wb_markets %||% "", ",")[[1]]); f <- mkt(); if (!is.null(f)) mk <- unique(c(mk, f$name %||% f$epic))
+      if (!length(mk[nzchar(mk)])) { note("Type at least one market.", "warning"); return() }
+      res <- withProgress(message = "Claude is searching the web for last week's and this week's trend (1-3 minutes)...", value = 0.4, tryCatch({
+        x <- api_manager$call_claude_web(wb_prompt(mk, now_fn()), max_tokens = 6000, max_searches = 8); w <- wb_parse(x$text, x$sources); if (is.null(w) || !nrow(w$markets)) stop("the reply had no market biases")
+        store$write("events", wb_event_row(w, cc_id("EV"))); w$saved_at <- Sys.time(); w }, error = function(e) { note(paste("The weekly summary could not be written:", conditionMessage(e)), "error"); cat("[C.C] weekly summary failed:", conditionMessage(e), "\n"); NULL }))
+      if (!is.null(res)) { wk(res); cat(sprintf("[C.C] weekly summary saved: %s\n", paste(sprintf("%s %s", res$markets$market, res$markets$bias), collapse = ", "))); note("This week's summary is saved to BigQuery and used by the scenarios and the plan check.", "message") } })
+    output$wb_out <- renderUI({ w <- wk(); if (is.null(w)) return(cc_rec_note("No summary for this week yet."))
+      f <- mkt(); r <- if (is.null(f)) NULL else wb_market_row(w, f$epic %||% "", f$name %||% "")
+      col <- function(b) switch(b, UP = "#15803d", DOWN = "#b91c1c", "#475569")
+      tagList(tags$div(style = "font-size:12.5px; margin:6px 0;", tags$b(sprintf("Week of %s", w$week_of)), if (!is.null(w$saved_at)) sprintf(" (written %s UK)", format(as.POSIXct(w$saved_at, tz = "UTC"), "%a %d/%m %H:%M", tz = "Europe/London"))),
+        tags$p(style = "font-size:12.5px;", tags$b("Last week: "), w$last_week), tags$p(style = "font-size:12.5px;", tags$b("This week: "), w$this_week),
+        if (!is.null(r)) tags$div(style = sprintf("border-left:4px solid %s; background:#fff; padding:6px 10px; margin:6px 0; font-size:13px;", col(r$bias[1])), tags$b("This market: "), wb_line(r)),
+        tags$table(class = "table table-condensed", style = "font-size:12px; background:#fff;", tags$tr(tags$th("Market"), tags$th("Bias"), tags$th("Conf."), tags$th("Drivers"), tags$th("Key events"), tags$th("Cancels if")),
+          lapply(seq_len(nrow(w$markets)), function(i) { m <- w$markets[i, ]; tags$tr(tags$td(m$market), tags$td(style = sprintf("color:%s; font-weight:800;", col(m$bias)), m$bias), tags$td(m$confidence), tags$td(m$drivers), tags$td(m$key_events), tags$td(m$cancel_if)) })),
+        if (NROW(w$sources)) tags$details(tags$summary(style = "cursor:pointer; font-size:12px;", sprintf("Sources (%d)", nrow(w$sources))), tags$ul(style = "font-size:11.5px;", lapply(seq_len(nrow(w$sources)), function(i) tags$li(tags$a(href = w$sources$url[i], target = "_blank", w$sources$title[i] %||% w$sources$url[i])))))) })
     ms_today <- reactiveVal(NULL)
     load_ms <- function() { day <- as.Date(format(now_fn(), "%Y-%m-%d", tz = "Europe/London"))
       r <- tryCatch(morning_fn(day), error = function(e) list(ok = FALSE, why = paste("Could not read it:", conditionMessage(e)), missing = FALSE))
@@ -1173,7 +1274,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
         rules_text <- if (is.null(pc)) "" else paste(sprintf("- [%s] %s: %s (%s)", pc$side, pc$rule, ifelse(is.na(pc$ok), ifelse(pc$mode %in% "off", "switched off by the trader", "not set / no limit"), ifelse(pc$ok, "OK now", ifelse(pc$mode %in% "warn", "FAILS now (warning only: allowed by the trader)", "FAILS now"))), pc$detail), collapse = "\n")
         plan <- list(min_rrr = rrr_min(), risk_pct = input$s_risk, hold_h = round(hold_h(), 1), rules_text = rules_text)
         rules <- sc[sc$source != "Claude", , drop = FALSE]
-        p <- cc_suggest_prompt(s, f2, rules, plan, if (use) r$text else NULL, now_fn(), history = h_txt)
+        p <- cc_suggest_prompt(s, f2, rules, plan, if (use) r$text else NULL, now_fn(), history = h_txt, week = tryCatch(wb_prompt_text(wk(), f2$epic %||% "", f2$name %||% ""), error = function(e) NULL))
         cat(sprintf("[C.C] asking Claude for suggested trades %s (prompt %d characters)\n", if (use) "WITH the Morning Sheet" else "without the Morning Sheet", nchar(p)))
         x <- withProgress(message = sprintf("Claude is working out suggested trades%s...", if (use) " with the Morning Sheet" else ""), value = 0.5, vision_fn(p))
         tx <- if (is.list(x)) x$text else x; out <- cc_suggest_parse(tx, f2, rrr_min())
@@ -1208,13 +1309,13 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       now <- if (is.null(f)) NA else if (x$side == "BUY") f$offer else f$bid
       lv <- function(v) if (is.finite(now) && is.finite(v)) sprintf("%s (%+.*f from now)", cc_fmt_px(v, d), d, v - now) else cc_fmt_px(v, d)
       tags$div(style = sprintf("border:2px solid %s; background:#fff; border-radius:8px; padding:6px 10px; margin:4px 0 6px;", if (isTRUE(rc$fits)) "#16a34a" else "#dc2626"),
-        tags$div(style = "font-size:14px; font-weight:800;", sprintf("Recommended trade: %s", if (startsWith(x$id, x$side)) x$id else paste(x$side, x$id))),
+        tags$div(style = "font-size:14px; font-weight:800;", if (isTRUE(rc$fits)) sprintf("Recommended trade: %s", if (startsWith(x$id, x$side)) x$id else paste(x$side, x$id)) else sprintf("NO TRADE now. Closest scenario, for information: %s", if (startsWith(x$id, x$side)) x$id else paste(x$side, x$id))),
         tags$div(sprintf("Entry %s | Stop %s | Target %s | R:R %.2f", lv(x$entry), lv(x$stop), lv(x$target), as.numeric(x$rrr %||% NA))),
         if (!is.null(x$score) && is.finite(x$score)) tags$div(tags$span(style = sprintf("background:%s; color:#fff; border-radius:6px; padding:1px 8px; font-weight:800;", if (x$score >= 65) "#16a34a" else if (x$score >= 50) "#d97706" else "#dc2626"), sprintf("Score %d / 100 (%s)", as.integer(x$score), cc_score_band(x$score))),
           sprintf(" Chance of target first %.0f%% against a break-even of %.0f%%. %s", x$chance, as.numeric(x$be_pct %||% NA), x$score_why %||% "")),
         tags$div(sprintf("Evidence: %s | break-even %s", x$evidence %||% "-", if (is.finite(as.numeric(x$be_pct %||% NA))) sprintf("%.0f%%", as.numeric(x$be_pct)) else "-")),
         tags$div(style = sprintf("font-weight:700; color:%s;", if (isTRUE(rc$fits)) "#166534" else "#b91c1c"), rc$why,
-          if (isTRUE(rc$fits)) " It is selected in Your choice and the ticket is filled: check it and press Send." else " To send it, switch that rule to Warn in Setup, or choose a scenario that fits.")) }
+          if (isTRUE(rc$fits)) " It is selected in Your choice and the ticket is filled: check it and press Send." else " Wait and analyse again when that changes.")) }
     output$p_claude_out <- renderUI({ r <- claude_info(); if (is.null(r)) return(NULL)
       ms <- if (isTRUE(r$asked) && !isTRUE(r$used)) tags$div(style = "color:#b45309; font-weight:700;", "Morning Sheet asked for but NOT loaded (", r$ms_why, "): Claude worked without it.") else NULL
       if (isTRUE(r$h_asked)) ms <- tagList(ms, if (isTRUE(r$h_n > 0)) tags$div(style = "background:#ecfeff; border:1px solid #a5f3fc; border-radius:6px; padding:4px 8px; margin-bottom:4px;",
@@ -1223,7 +1324,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       if (!isTRUE(r$ok)) return(tags$div(style = "color:#b91c1c; font-weight:700; margin-top:6px;", ms, "Claude could not suggest trades: ", r$text, sprintf(" (after %.0f s). The call is saved in cc_claude_suggestions.", r$secs %||% NA)))
       rb <- rec_box(r$rec)
       if (!isTRUE(r$n > 0)) return(tags$div(style = "font-size:12.5px; margin-top:6px; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; padding:6px 10px;", ms, rb,
-        if (nzchar(r$stand %||% "")) tags$div(tags$b("Cautions: "), r$stand), r$text, tags$div(style = "color:#64748b;", sprintf("Claude returned no trade of its own, so the recommendation is the app's best scenario. Answer in %.0f s; saved in cc_claude_suggestions.", r$secs %||% NA))))
+        if (nzchar(r$stand %||% "")) tags$div(tags$b("Cautions: "), r$stand), r$text, tags$div(style = "color:#64748b;", sprintf("Claude sees no trade worth taking now. Answer in %.0f s; saved in cc_claude_suggestions.", r$secs %||% NA))))
       tags$div(style = "font-size:12.5px; margin-top:6px; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:6px 10px;",
         ms, rb, tags$b(sprintf("Claude suggested %d trade(s) %s; %d fit your plan (rows marked Claude in the table). ", r$n, if (isTRUE(r$used)) "using today's Morning Sheet" else "WITHOUT the Morning Sheet", r$fit)),
         r$text, if (nzchar(r$stand %||% "")) tags$div(tags$b("Cautions: "), r$stand), tags$div(style = "color:#64748b; margin-top:3px;", "Claude's chance is an estimate; the baseline comes from this market's candles and is not a forecast; see Evidence for what is proven. Nothing Claude writes is copied into your reasoning boxes.")) })
@@ -1310,7 +1411,8 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
         purpose = input$o_purpose, strategy = input$o_strategy, chart_period = if (nzchar(input$o_chart %||% "")) input$o_chart else "15 Min", expected_hours = { h <- tr_num0(input$o_hours, NA); if (is.finite(h)) h else tr_num0(input$s_hold, NA) },   # ******************
         setup_fund = input$o_fund, setup_tech = input$o_tech, trigger_text = input$o_trigger, execution_text = input$o_exec, stop_reason = input$o_stopwhy, target_reason = input$o_tgtwhy,
         mood_entry = input$o_mood, scan_id = scan_id, scenario_json = cc_scenario_snapshot(scen(), input$p_pick, isTRUE(input$o_c_incl), claude_info(), hold_h()),
-        warnings = paste(c(t$warnings, { w <- tryCatch({ q <- isolate(plan_chk()); q$rule[cc_plan_warn(q)] }, error = function(e) character(0)); if (length(w)) paste0("Plan deviation (rule on Warn): ", paste(w, collapse = "; "), ".") }), collapse = " "), notes = if (accepted) NA else paste("Not accepted:", res$reason %||% res$dealStatus), stringsAsFactors = FALSE)
+        warnings = paste(c(t$warnings, { w <- tryCatch({ q <- isolate(plan_chk()); q$rule[cc_plan_warn(q)] }, error = function(e) character(0)); if (length(w)) paste0("Plan deviation (rule on Warn): ", paste(w, collapse = "; "), ".") }), collapse = " "), rules_version = rules_now(), edge_code = tryCatch({ k9 <- match(input$p_pick, scen()$id); scen()$edge_code[k9] }, error = function(e) NA_character_) %||% NA_character_, edge_exp_r = tryCatch({ k9 <- match(input$p_pick, scen()$id); as.numeric(scen()$sim_exp_r[k9]) }, error = function(e) NA_real_) %||% NA_real_, spread_entry = suppressWarnings(as.numeric(f$offer - f$bid)),
+        notes = if (accepted) NA else paste("Not accepted:", res$reason %||% res$dealStatus), stringsAsFactors = FALSE)
       if (accepted && TRUE && is.finite(row$entry_level)) {   # the money at risk from the real fill
         b2 <- cc_budget(input$o_dir, row$entry_level, stp, tgt, input$o_size, f$lot_size, t$fx$rate, a$balance, a$available)
         row$risk_account <- b2$risk_account; row$reward_account <- b2$reward_account }
@@ -1319,6 +1421,9 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "ORDER_MARKET", deal_reference = row$deal_reference, deal_id = res$dealId %||% NA,
                                        deal_status = res$dealStatus %||% NA, level = cc_num(res$level), stop_level = stp, target_level = tgt,
                                        request_json = cc_json(res$request %||% list()), response_json = cc_json(res[setdiff(names(res), "request")]), note = res$reason %||% NA))
+      fs <- tryCatch({ sc0 <- scen(); k0 <- if (is.null(sc0)) NA_integer_ else match(input$p_pick %||% "", sc0$id); if (is.na(k0)) NULL else sc0[k0, , drop = FALSE] }, error = function(e) NULL)
+      if (!is.null(fs) && is.finite(fs$ml_p %||% NA)) store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "ML_SCORE", note = fs$ml_line,
+                                       response_json = cc_json(list(p = fs$ml_p, be = fs$ml_be, trust = fs$ml_trust)), stringsAsFactors = FALSE))
       store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "PRE_TRADE", note = sprintf("Mood %s, confidence %s (1-5)", input$o_mood, input$o_conf %||% NA),
                                        response_json = cc_json(list(mood = input$o_mood, confidence = input$o_conf)), stringsAsFactors = FALSE))
       pc <- isolate(plan_chk()); if (!is.null(pc)) { bad <- pc[cc_plan_hard(pc), , drop = FALSE]; wr <- pc$rule[cc_plan_warn(pc)]
@@ -1337,7 +1442,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     read_live <- function() { if (!client$connected()) return(invisible(NULL))
       p <- tryCatch(cc_positions_df(client$positions()), error = function(e) { note(conditionMessage(e), "error"); data.frame() })
       o <- tryCatch(cc_orders_df(client$working_orders()), error = function(e) data.frame()); live(list(pos = p, ord = o, at = now_fn())); invisible(TRUE) }
-    output$closed_tbl <- DT::renderDT({ t <- trades(); t <- t[t$status %in% "CLOSED", , drop = FALSE]
+    output$closed_tbl <- save_renderDT({ t <- trades(); t <- t[t$status %in% "CLOSED", , drop = FALSE]
       if (nrow(t)) t <- t[is.na(t$exit_ts) | t$exit_ts >= now_fn() - 14 * 86400, , drop = FALSE]
       if (!nrow(t)) return(DT::datatable(data.frame(Note = "No closed trades in the last 14 days (press Sync)."), rownames = FALSE, options = list(dom = "t")))
       t <- t[order(t$exit_ts, decreasing = TRUE), , drop = FALSE]
@@ -1365,7 +1470,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       touch(); output$sync_out <- renderUI(tags$div(style = "font-size:12.5px; margin:6px 0;", tags$b(sprintf("Synced at %s UK. ", format(now_fn(), "%H:%M:%S", tz = "Europe/London"))),
         if (length(rc$messages)) tags$ul(lapply(rc$messages, tags$li)) else "No changes needed.", tags$div(style = "margin-top:4px;", cc_trades_state(tbl("trades"))))) }
     # ***** recorded deals in Plan & Order: open ones from BigQuery, closed today; the check runs the same sync as Positions
-    output$o_open_tbl <- DT::renderDT({ tr <- trades(); now <- now_fn(); day <- format(now, "%Y-%m-%d", tz = "Europe/London")
+    output$o_open_tbl <- save_renderDT({ tr <- trades(); now <- now_fn(); day <- format(now, "%Y-%m-%d", tz = "Europe/London")
       x <- tr[tr$status %in% c("OPEN", "ORDER_WORKING") | (tr$status %in% "CLOSED" & format(tr$exit_ts, "%Y-%m-%d", tz = "Europe/London") %in% day), , drop = FALSE]
       if (!nrow(x)) return(DT::datatable(data.frame(Note = "No deal recorded as open, and none closed today."), rownames = FALSE, options = list(dom = "t")))
       x <- x[order(x$status != "OPEN", -as.numeric(x$placed_ts)), , drop = FALSE]; pl <- ifelse(is.finite(x$pnl_account_booked), x$pnl_account_booked, x$pnl_account_est)
@@ -1389,13 +1494,13 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       if (length(rc$messages)) { touch(); note(paste(rc$messages, collapse = " "), "message")
         output$sync_out <- renderUI(tags$div(style = "font-size:12.5px; margin:6px 0;", tags$b("Records check (from the saved history): "), tags$ul(lapply(rc$messages, tags$li)))) } })
     observe({ if (!isTRUE(input$auto_sync)) return(); invalidateLater(60000); isolate(if (client$connected()) read_live()) })
-    output$pos_tbl <- DT::renderDT({ p <- live()$pos; if (!nrow(p)) return(DT::datatable(data.frame(Note = "No open positions (press Sync)."), rownames = FALSE, options = list(dom = "t")))
+    output$pos_tbl <- save_renderDT({ p <- live()$pos; if (!nrow(p)) return(DT::datatable(data.frame(Note = "No open positions (press Sync)."), rownames = FALSE, options = list(dom = "t")))
       a <- acct(); cy <- a$currency %||% ""; fx <- vapply(p$currency, function(z) fx_info(z, cy)$rate, 0)
       DT::datatable(data.frame(Market = p$name, Epic = p$epic, Direction = p$direction, Size = p$size, Entry = p$level, Stop = p$stop_level, Target = p$profit_level,
                                `Open P/L` = cc_money(p$upl, p$currency), `Open P/L (account)` = cc_money(p$upl * fx, cy), Opened = p$created_utc, `Deal ID` = p$deal_id, check.names = FALSE),
                     rownames = FALSE, options = list(dom = "t", scrollX = TRUE)) })
     observe({ p <- live()$pos; updateSelectInput(session, "pos_pick", choices = if (nrow(p)) setNames(p$deal_id, sprintf("%s %s %s @ %s", p$direction, p$size, p$epic, p$level)) else c("(none)" = "")) })
-    output$ord_tbl <- DT::renderDT({ o <- live()$ord; if (!nrow(o)) return(DT::datatable(data.frame(Note = "No working orders."), rownames = FALSE, options = list(dom = "t")))
+    output$ord_tbl <- save_renderDT({ o <- live()$ord; if (!nrow(o)) return(DT::datatable(data.frame(Note = "No working orders."), rownames = FALSE, options = list(dom = "t")))
       DT::datatable(o[, c("name", "epic", "direction", "type", "size", "level", "stop_distance", "profit_distance", "good_till", "deal_id")], rownames = FALSE, options = list(dom = "t", scrollX = TRUE)) })
     observe({ o <- live()$ord; updateSelectInput(session, "ord_pick", choices = if (nrow(o)) setNames(o$deal_id, sprintf("%s %s %s %s @ %s", o$type, o$direction, o$size, o$epic, o$level)) else c("(none)" = "")) })
     trade_of <- function(deal_id) { t <- trades(); if (!nrow(t)) return(NULL); t <- t[!(t$status %in% "DUPLICATE"), , drop = FALSE]
@@ -1605,7 +1710,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     observeEvent(input$one_go, withProgress(message = "One click: preparing...", value = 0.02, {
       if (!ready()) return(); eps <- unique(toupper(trimws(unlist(strsplit(input$one_epics %||% "", "[,; ]+"))))); eps <- eps[nzchar(eps)]
       if (!length(eps)) { note("Type at least one market (epic).", "warning"); return() }
-      sz <- tr_num0(input$one_size, NA); if (is.finite(sz) && sz > 0) updateNumericInput(session, "p_size", value = sz)
+      sz <- tr_num0(input$one_size, NA); updateNumericInput(session, "p_size", value = if (is.finite(sz) && sz > 0) sz else NA)
       a <- read_account(); res <- list(); skipped <- character(0); run_id <- cc_id("OC")
       for (i in seq_along(eps)) { ep <- eps[i]; part <- function(v, m) setProgress((i - 1 + v) / (length(eps) + 0.3), message = sprintf("One click, market %d of %d (%s): %s", i, length(eps), ep, m))
         part(0.05, "reading Capital.com prices...")
@@ -1614,19 +1719,19 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
         part(0.15, "chart and patterns..."); do_load(); if (is.null(scan())) { skipped <- c(skipped, sprintf("%s: no chart", ep)); next }
         sid <- tryCatch(save_scan(note = paste("one click", run_id)), error = function(e) NA_character_)
         part(0.45, "working out the scenarios..."); do_build(size = sz); if (is.null(scen())) { skipped <- c(skipped, sprintf("%s: no scenario", ep)); next }
-        part(0.6, "the Claude API with the Morning Sheet..."); tryCatch(do_suggest(), error = function(e) cat("[C.C] one click, Claude:", conditionMessage(e), "\n"))
+        if (any(!(scen()$blocked %in% TRUE)) || isTRUE(input$one_claude)) { part(0.6, "the Claude API with the Morning Sheet..."); tryCatch(do_suggest(), error = function(e) cat("[C.C] one click, Claude:", conditionMessage(e), "\n")) }
         res[[ep]] <- list(f = f, scan = scan(), meta = scan_meta(), scen = scen(), claude = claude_info(), scan_id = sid) }
       if (!length(res)) { one_res(list(ok = FALSE, text = paste("No market could be analysed.", paste(skipped, collapse = "; ")))); return() }
       setProgress(0.9, message = "One click: choosing the best scenario and saving the run to BigQuery...")
       all <- do.call(rbind, lapply(names(res), function(ep) { sc <- res[[ep]]$scen; f <- res[[ep]]$f; d <- attr(sc, "d") %||% 3; ccy <- attr(sc, "ccy") %||% ""; g <- function(k) if (k %in% names(sc)) as.character(sc[[k]]) else rep("", nrow(sc))
         data.frame(epic = ep, market = f$name %||% ep, id = sc$id, source = g("source"), side = sc$side, entry = cc_fmt_px(sc$entry, d), stop = cc_fmt_px(sc$stop, d), target = cc_fmt_px(sc$target, d), rrr = sc$rrr,
-          score = suppressWarnings(as.numeric(g("score"))), chance = suppressWarnings(as.numeric(g("chance"))), be_pct = suppressWarnings(as.numeric(g("be_pct"))), evidence = g("evidence"), setup_rec = g("ev_record"),
+          size = suppressWarnings(as.numeric(g("size"))), score = suppressWarnings(as.numeric(g("score"))), chance = suppressWarnings(as.numeric(g("chance"))), be_pct = suppressWarnings(as.numeric(g("be_pct"))), evidence = g("evidence"), setup_rec = g("ev_record"),
           fit = g("fit"), htf = if ("htf_d" %in% names(sc)) paste0("daily ", sc$htf_d, ", 4-hour ", sc$htf_h4) else "", regime = res[[ep]]$scan$regime %||% "", news = g("news"), score_why = g("score_why"), blocked = as.logical(sc$blocked) %in% TRUE, checks = g("checks"),
           risk_txt = if ("risk_acc" %in% names(sc)) sprintf("%s %.2f", ccy, as.numeric(sc$risk_acc)) else "-", reward_txt = if ("reward_acc" %in% names(sc)) sprintf("%s %.2f", ccy, as.numeric(sc$reward_acc)) else "-", stringsAsFactors = FALSE) }))
       pk <- cc_oneclick_pick(all); b <- all[pk$k, ]; best <- res[[b$epic]]
       mkt(best$f); scan(best$scan); scan_meta(best$meta); scen(best$scen); claude_info(best$claude); rec_pending(b$id)
       updateRadioButtons(session, "p_pick", selected = b$id); if (pk$fits) do_use(quiet = TRUE, pick = b$id, size = sz)
-      ms_used <- isTRUE(best$claude$used); why <- cc_oneclick_reasons(all, pk$k, length(res), sz, ms_used = ms_used)
+      ms_used <- isTRUE(best$claude$used); why <- cc_oneclick_reasons(all, pk$k, length(res), if (is.finite(sz)) sz else b$size, ms_used = ms_used)
       tryCatch({ store$write("events", data.frame(event_id = run_id, trade_id = NA_character_, event_type = "ONE_CLICK", note = sprintf("Best: %s %s, score %s", b$epic, b$id, b$score),
         request_json = cc_json(list(markets = eps, size = sz, skipped = skipped, scans = vapply(res, function(z) z$scan_id %||% NA_character_, ""))),
         response_json = cc_json(list(best = as.list(b), reasons = why, scenarios = all[, c("epic", "id", "side", "score", "chance", "rrr", "evidence", "blocked")])), stringsAsFactors = FALSE)); touch() },
@@ -1636,14 +1741,14 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     output$one_out <- renderUI({ r <- one_res(); if (is.null(r)) return(NULL); if (!isTRUE(r$ok)) return(tags$div(style = "color:#b91c1c; font-weight:700; margin-top:6px;", r$text))
       b <- r$best; col <- if (isTRUE(r$fits)) "#166534" else "#b91c1c"
       tags$div(style = sprintf("border:2px solid %s; background:#fff; border-radius:10px; padding:8px 12px; margin-top:8px;", col),
-        tags$div(style = "font-size:15px; font-weight:800;", sprintf("Best trade: %s on %s, score %s/100", if (startsWith(b$id, b$side)) b$id else paste(b$side, b$id), b$market, b$score)),
+        tags$div(style = "font-size:15px; font-weight:800;", sprintf(if (isTRUE(r$fits)) "Best trade: %s on %s, score %s/100" else "NO TRADE now. Closest: %s on %s, score %s/100", if (startsWith(b$id, b$side)) b$id else paste(b$side, b$id), b$market, b$score)),
         tags$div(style = "font-size:12.5px;", sprintf("Entry about %s, stop %s, target %s, R:R %.2f. Markets analysed: %s.%s", b$entry, b$stop, b$target, b$rrr, paste(r$markets, collapse = ", "), if (length(r$skipped)) paste0(" Skipped: ", paste(r$skipped, collapse = "; "), ".") else "")),
         tags$ol(style = "font-size:12.5px; margin:6px 0; padding-left:20px;", lapply(r$why, tags$li)),
         if (isTRUE(r$fits)) tagList(
           tags$div(style = "font-size:12.5px; color:#334155;", "The ticket below is filled with this trade (size from the box above; change it there or in the ticket). Approving opens the usual confirmation with your plan check; the deal is sent only when you confirm there."),
           tags$button(type = "button", class = "btn", style = "background:#16a34a; color:#fff; font-weight:800; margin-top:6px;", onclick = sprintf("var c=document.getElementById('%s'); if(c && !c.checked){c.checked=true; $(c).trigger('change');} setTimeout(function(){document.getElementById('%s').click();}, 400);", session$ns("o_ok"), session$ns("o_send")), icon("check"), " Approve and place on Capital.com (DEMO)"))
-        else tags$div(style = "color:#b91c1c; font-weight:700;", "Every scenario breaks a rule set to Block in Setup, so nothing can be sent. The best of them is shown; switch that rule to Warn in Setup if you want to trade it."),
-        tags$details(tags$summary(style = "cursor:pointer; font-size:12.5px;", sprintf("All %d scenarios, best first", r$n)), DT::renderDT(DT::datatable(transform(r$all, rrr = round(rrr, 2)), rownames = FALSE, options = list(dom = "t", pageLength = 40))))) })
+        else tags$div(style = "color:#b91c1c; font-weight:700;", "Nothing passes your rules on these markets, so nothing can be sent. Standing aside costs nothing: run it again later in the session."),
+        tags$details(tags$summary(style = "cursor:pointer; font-size:12.5px;", sprintf("All %d scenarios, best first", r$n)), save_renderDT(DT::datatable(transform(r$all, rrr = round(rrr, 2)), rownames = FALSE, options = list(dom = "t", pageLength = 40))))) })
     # ********************* Weeks 7-8: trade plan check-up (shown in Setup)
     output$plan_checkup <- renderUI({ ids <- c("risk", "cap", "minrrr", "adx_t", "adx_r", "hold", "pl_markets", "pl_setups", paste0("pl_r", 1:5), "pl_stopatr", "pl_stopatr_max", "pl_maxloss", "pl_maxday", "pl_lossrow", "pl_news", "pl_ctr", "pl_from", "pl_to", "pl_anyhours")
       x <- stats::setNames(lapply(ids, function(k) input[[paste0("s_", k)]]), ids); t <- cc_plan_checkup(x); n_ok <- sum(t$Status == "OK")
@@ -1704,7 +1809,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
           tags$li(tags$b("Save the sheet to Dropbox: "), "writes Word + PDF to ", if (nzchar(tg$local)) tags$code(tg$local) else "no folder on this PC (the LAT Dropbox folder was not found)",
                   if (tok) tagList(" and uploads to ", tags$code(tg$api)) else " (Dropbox upload off: no token set)", ". Nothing is saved to BigQuery."),
           tags$li(tags$b("Download Word / Download PDF: "), "builds the sheet and downloads it straight away; nothing is saved anywhere else."))) })
-    output$j_tbl <- DT::renderDT({ t <- trades(); if (!nrow(t)) return(NULL)
+    output$j_tbl <- save_renderDT({ t <- trades(); if (!nrow(t)) return(NULL)
       DT::datatable(t[order(t$placed_ts, decreasing = TRUE), c("trade_id", "status", "purpose", "market_name", "direction", "size", "order_type", "entry_level", "stop_initial", "target_level", "exit_level", "exit_code",
                                                               "pnl_instrument", "instrument_currency", "pnl_account_est", "pnl_account_booked", "account_currency", "record_version")], rownames = FALSE, options = list(scrollX = TRUE, pageLength = 15)) })
     output$j_dl <- downloadHandler(filename = function() sprintf("cc_trades_%s.csv", format(Sys.Date())), content = function(f) utils::write.csv(trades(), f, row.names = FALSE))
@@ -1721,8 +1826,8 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
                      xaxis = list(title = "Trade", dtick = 1), yaxis = list(title = s$trades$account_currency[1] %||% "")) })
     grp <- function(by) { s <- stats(); if (is.null(s)) return(NULL); d <- s$trades; g <- d[[by]]; g[is.na(g) | !nzchar(g)] <- "(not set)"
       do.call(rbind, lapply(split(d, g), function(x) data.frame(Group = x[[by]][1] %||% "(not set)", Trades = nrow(x), Won = sum(x$pnl > 0, na.rm = TRUE), Net = round(sum(x$pnl, na.rm = TRUE), 2), `Avg R` = round(mean(x$real_r, na.rm = TRUE), 2), check.names = FALSE))) }
-    output$st_dir <- renderTable(grp("direction")); output$st_code <- renderTable(grp("exit_code")); output$st_strat <- renderTable(grp("strategy"))
-    output$st_pat <- DT::renderDT({ s <- scan(); if (is.null(s) || !nrow(s$stats)) return(DT::datatable(data.frame(Note = "Load a chart in B. Analyse & Place to measure the patterns."), rownames = FALSE, options = list(dom = "t")))
+    output$st_dir <- save_renderTable(grp("direction")); output$st_code <- save_renderTable(grp("exit_code")); output$st_strat <- save_renderTable(grp("strategy"))
+    output$st_pat <- save_renderDT({ s <- scan(); if (is.null(s) || !nrow(s$stats)) return(DT::datatable(data.frame(Note = "Load a chart in B. Analyse & Place to measure the patterns."), rownames = FALSE, options = list(dom = "t")))
       x <- merge(s$stats, cc_catalog[, c("key", "label", "step", "bias", "regime")], by = "key"); x <- x[order(-(x$targets + x$stops)), ]
       DT::datatable(data.frame(Step = x$step, Pattern = x$label, Bias = x$bias, Regime = x$regime, Found = x$n, `Target first` = x$targets, `Stop first` = x$stops, `Neither in time` = x$timeouts,
                                `Target first %` = round(x$win_pct), `Expectancy R` = round(x$exp_r, 2), check.names = FALSE), rownames = FALSE, options = list(pageLength = 20, scrollX = TRUE)) })
@@ -1743,13 +1848,13 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
                   "Spread is paid when you open (you buy at the offer and sell at the bid); funding for positions held overnight is charged separately by Capital.com and appears in the transactions.")),
         if (is.finite(vpp)) tags$div(style = "background:#ecfeff; border-radius:8px; padding:8px 10px;", tags$b("Worked example: "),
           sprintf("size %s of %s: a move of 1.00 in price = %s = %s at %s.", ex_size, f$name %||% f$epic, cc_money(vpp, ic, 3), cc_money(vpp * fx$rate, cy, 3), if (is.finite(fx$rate)) sprintf("1 %s = %.5f %s", ic, fx$rate, cy) else "an unknown rate"))) })
-    output$fx_cmp <- DT::renderDT({ t <- trades(); t <- t[t$status %in% "CLOSED", , drop = FALSE]; if (!nrow(t)) return(DT::datatable(data.frame(Note = "No closed trades yet."), rownames = FALSE, options = list(dom = "t")))
+    output$fx_cmp <- save_renderDT({ t <- trades(); t <- t[t$status %in% "CLOSED", , drop = FALSE]; if (!nrow(t)) return(DT::datatable(data.frame(Note = "No closed trades yet."), rownames = FALSE, options = list(dom = "t")))
       DT::datatable(data.frame(Trade = t$trade_id, Market = t$market_name, `P/L (market currency)` = cc_money(t$pnl_instrument, t$instrument_currency), `Rate used` = round(t$fx_rate, 5),
                                `Estimate (account)` = cc_money(t$pnl_account_est, t$account_currency), `Booked by Capital.com` = cc_money(t$pnl_account_booked, t$account_currency),
                                `Difference` = cc_money(t$pnl_account_booked - t$pnl_account_est, t$account_currency),
                                `Difference %` = ifelse(is.finite(t$pnl_account_booked) & abs(t$pnl_account_est) > 0, round(100 * (t$pnl_account_booked - t$pnl_account_est) / abs(t$pnl_account_est), 2), NA), check.names = FALSE),
                     rownames = FALSE, options = list(dom = "tp", scrollX = TRUE)) })
-    output$fx_tx <- DT::renderDT({ x <- tbl("transactions"); if (!nrow(x)) return(DT::datatable(data.frame(Note = "Press Sync on tab 5 (Positions & Sync) to read the transactions."), rownames = FALSE, options = list(dom = "t")))
+    output$fx_tx <- save_renderDT({ x <- tbl("transactions"); if (!nrow(x)) return(DT::datatable(data.frame(Note = "Press Sync on tab 5 (Positions & Sync) to read the transactions."), rownames = FALSE, options = list(dom = "t")))
       DT::datatable(x[order(x$date_utc, decreasing = TRUE), c("date_utc", "instrument", "type", "amount", "currency", "reference", "note")], rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE)) })
     output$fx_bal <- plotly::renderPlotly({ x <- tbl("account"); if (!nrow(x)) return(plotly::plotly_empty(type = "scatter", mode = "markers")); x <- x[order(x$saved_at), ]
       plotly::layout(plotly::plot_ly(x = x$saved_at, y = x$balance, type = "scatter", mode = "lines+markers", name = "Balance"), yaxis = list(title = x$currency[1]), xaxis = list(title = "")) })

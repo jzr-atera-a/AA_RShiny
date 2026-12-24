@@ -1,0 +1,180 @@
+@diagram
+id: evidence
+title: The evidence chain
+subtitle: Why a detection can be trusted later, by anyone
+where: M2 > Evidence log
+
+@component
+id: C1
+name: Detection
+tech: track, class, time
+kind: edge
+col: 0
+row: 1
+
+@component
+id: C2
+name: Image crop
+tech: frame region, JPEG
+kind: edge
+col: 1
+row: 0
+
+@component
+id: C3
+name: Evidence item
+tech: time, track, sensor, image hash
+kind: edge
+col: 1
+row: 1
+
+@component
+id: C4
+name: Hash chain
+tech: SHA-256 of item and previous
+kind: store
+col: 2
+row: 1
+
+@component
+id: C5
+name: Live feed
+tech: new items to every screen
+kind: hub
+col: 3
+row: 0
+
+@component
+id: C6
+name: Console evidence log
+tech: verifies on arrival
+kind: client
+col: 4
+row: 0
+
+@component
+id: C7
+name: Evidence pack
+tech: zip with manifest
+kind: store
+col: 3
+row: 2
+
+@component
+id: C8
+name: Investigator
+tech: checks the pack
+kind: person
+col: 4
+row: 2
+
+@connection
+from: C1
+to: C2
+type: creates
+label: crop
+
+@connection
+from: C1
+to: C3
+type: creates
+label: item
+
+@connection
+from: C2
+to: C3
+type: data
+label: image hash
+
+@connection
+from: C3
+to: C4
+type: data
+label: append
+
+@connection
+from: C4
+to: C5
+type: event
+label: new item
+
+@connection
+from: C5
+to: C6
+type: event
+label: item
+
+@connection
+from: C4
+to: C7
+type: creates
+label: export
+
+@connection
+from: C7
+to: C8
+type: data
+label: pack
+
+@scene
+order: 1
+move: build
+caption: From one detection to a record that cannot be quietly changed
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Every detection becomes a time-stamped evidence item
+components: N/A
+flow: C1>C3>C4
+packet: evidence item
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: The image belongs to the record, through its hash
+components: N/A
+flow: C1>C2>C3
+packet: image crop
+detail: N/A
+
+@scene
+order: 4
+move: drill
+caption: Each item locks the one before it
+components: C4
+flow: N/A
+packet: N/A
+detail: Item as canonical JSON; Previous item hash; SHA-256; Next item links back
+
+@scene
+order: 5
+move: flow
+caption: The console checks the chain as items arrive
+components: N/A
+flow: C4>C5>C6
+packet: new item
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: A pack verifies anywhere: phone, console or investigator
+components: N/A
+flow: C4>C7>C8
+packet: evidence pack
+detail: N/A
+
+@scene
+order: 7
+move: result
+caption: Change one item and the chain shows it
+components: N/A
+flow: N/A
+packet: N/A
+detail: Tamper-evident evidence for every alert

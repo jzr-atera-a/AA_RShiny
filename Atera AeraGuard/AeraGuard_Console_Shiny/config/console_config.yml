@@ -1,0 +1,40 @@
+# config/console_config.yml -- AeraGuard Console settings.
+# Each value can be overridden with the environment variable in the comment,
+# and changed for the running console on Connections > Hub / Google.
+# Never put tokens or keys in this file if it goes into git: use the
+# environment variables instead.
+
+demo_mode: true                          # AERAGUARD_DEMO (true/false) - built-in demo hub, no hardware
+site_id: "hurn_test_range"               # AERAGUARD_SITE - see R/utils_site.R SITES
+hub_url: "wss://192.168.100.30:8444/live" # AERAGUARD_HUB_URL - hub live feed (same as the phones)
+hub_token: ""                            # AERAGUARD_HUB_TOKEN - X-Atera-Token header
+hub_cert_sha256: ""                      # AERAGUARD_HUB_CERT_SHA256 - pin: SHA-256 of the hub's certificate (as the phone)
+hub_cert_pem: ""                         # or the path of the hub's certificate (PEM) to pin
+fixed_level: null                        # null = auto (0.2 s to 5 s by activity), or 1..8
+person_name: ""                          # AERAGUARD_PERSON - recorded on acknowledgements and ticks
+alert_sound: false                       # beep on a new alert (also in Connections > Settings)
+
+google:
+  project: ""                            # AERAGUARD_GCP_PROJECT - Atera Analytics' project
+  dataset: "aeraguard"                   # AERAGUARD_BQ_DATASET
+  location: "europe-west2"
+  drive_root_id: ""                      # AERAGUARD_DRIVE_ROOT - shared AeraGuard folder
+  maps_api_key: ""                       # AERAGUARD_MAPS_KEY - Google Map Tiles API (else Esri/OSM tiles)
+  map_type: "satellite"                  # satellite | roadmap
+
+ai:
+  python_path: ""                        # AERAGUARD_PYTHON - Python with python_backend/requirements.txt
+  base_model: "yolo11n.pt"               # pretrained start for training (downloads on first use)
+
+auth:
+  enabled: false                         # AERAGUARD_AUTH (true/false) - sign-in before the console opens
+  # users: name -> SHA-256 of the password. Make one with:
+  #   Rscript -e 'cat(digest::digest("the password", algo = "sha256", serialize = FALSE))'
+  # or set AERAGUARD_USERS="alice:<hash>,bob:<hash>" (better: keeps hashes out of git)
+  users: {}
+
+uploads:
+  auto_bigquery: false                   # AERAGUARD_AUTO_BQ - send alerts, evidence and evaluations every minute
+  interval_s: 60
+
+quest_server_url: ""                     # AERAGUARD_QUEST_URL - the phone's Quest 3 server, e.g. https://192.168.100.10:8443 (empty: not used)

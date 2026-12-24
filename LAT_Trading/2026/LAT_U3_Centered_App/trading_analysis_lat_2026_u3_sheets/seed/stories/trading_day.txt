@@ -1,0 +1,203 @@
+@design
+id: trading_day
+name: Your trading day
+where: Start here
+
+@component
+id: C1
+title: Overnight levels
+tech: Yahoo and your IG screenshot
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: A. Morning Sheet
+tech: Bias, releases, levels
+col: 2
+row: 1
+kind: process
+
+@component
+id: C3
+title: Your view
+tech: Trade or no trade today
+col: 3
+row: 1
+kind: you
+
+@component
+id: C4
+title: B. Analyse and Place
+tech: Verdict and ticket
+col: 4
+row: 1
+kind: process
+
+@component
+id: C5
+title: Capital.com DEMO
+tech: Open deals
+col: 5
+row: 1
+kind: source
+
+@component
+id: C6
+title: C. Review
+tech: Result, mistakes, lessons
+col: 4
+row: 2
+kind: you
+
+@component
+id: C7
+title: Word and PDF sheets
+tech: Sent to Dropbox
+col: 2
+row: 2
+kind: store
+
+@component
+id: C8
+title: BigQuery
+tech: Every sheet and trade
+col: 3
+row: 2
+kind: store
+
+@connection
+from: C1
+to: C2
+type: data
+label: levels
+route: auto
+
+@connection
+from: C2
+to: C3
+type: data
+label: sheet
+route: auto
+
+@connection
+from: C3
+to: C4
+type: control
+label: bias
+route: auto
+
+@connection
+from: C4
+to: C5
+type: sync
+label: order
+route: auto
+
+@connection
+from: C5
+to: C6
+type: data
+label: closed trade
+route: auto
+
+@connection
+from: C6
+to: C8
+type: creates
+label: review
+route: auto
+
+@connection
+from: C8
+to: C7
+type: creates
+label: documents
+route: auto
+
+@connection
+from: C8
+to: C3
+type: feedback
+label: what you learned
+route: auto
+
+@connection
+from: C2
+to: C7
+type: creates
+label: sheet
+route: auto
+
+@scene
+order: 1
+move: build
+caption: One loop, repeated every trading day
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Before 07:00: the levels fill your Morning Sheet
+components: C1,C2,C3
+flow: C1>C2>C3
+packet: overnight levels
+detail: N/A
+
+@scene
+order: 3
+move: spotlight
+caption: You decide first, before any chart tempts you
+components: C3
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 4
+move: flow
+caption: During the session: one verdict, one ticket
+components: C3,C4,C5
+flow: C3>C4>C5
+packet: your bias
+detail: N/A
+
+@scene
+order: 5
+move: overload
+caption: Without a review, the same mistake comes back
+components: C6
+flow: C4>C5>C6
+packet: closed trade
+detail: trades pile up unread
+
+@scene
+order: 6
+move: scale
+caption: Review them one by one, the same day
+components: C6
+flow: N/A
+packet: N/A
+detail: 3
+
+@scene
+order: 7
+move: flow
+caption: Your lessons shape tomorrow's view
+components: C6,C8,C3,C7
+flow: C6>C8>C3, C8>C7
+packet: lesson
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: Each day leaves a record you can learn from
+components: N/A
+flow: N/A
+packet: N/A
+detail: Sheets for the LAT, evidence for you

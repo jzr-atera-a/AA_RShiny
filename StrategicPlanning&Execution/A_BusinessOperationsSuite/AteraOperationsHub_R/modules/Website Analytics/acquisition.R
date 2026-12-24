@@ -2,7 +2,7 @@
 # id:          acquisition
 # tab label:   Acquisition
 # main group:  Audience   (sidebar; see modules/_module_registry.yml)
-# description: where visitors come from and which sources are worth it
+# description: where visitors come from and which sources are worth it; 1.4.30: Outreach impact (campaign tags added by the app's emails, LinkedIn posts, Slack messages and invites)
 # functions:   acquisition_ui(id), acquisition_server(id, ...)
 # --------------------------------------------------------------------
 
@@ -15,6 +15,8 @@ acquisition_ui <- function(id) {
       column(5, card("Volume vs quality", sub = "Right = more sessions, up = more engaged. Top-right channels deserve more investment.",
                      plotlyOutput(ns("quality"), height = "320px")))
     ),
+    card("Outreach impact", sub = "Visits and enquiries from links the app sent (Outreach, Online Collaboration and Events & Invites add utm_campaign = <channel>-<yyyy-mm> or your own campaign name). 'Sent' = messages logged in the app with that campaign.",
+         right = dl_link(ns("dl_outreach")), DT::DTOutput(ns("outreach"))),
     card("Channels", right = dl_link(ns("dl_channels")), DT::DTOutput(ns("chan_table"))),
     fluidRow(
       column(6, card("Source / medium", right = dl_link(ns("dl_sources")), DT::DTOutput(ns("sources")))),
@@ -93,6 +95,28 @@ acquisition_server <- function(id, ctx) {
                  averageSessionDuration = "Avg. session (s)", keyEvents = "Key events"),
                int = c("sessions", "averageSessionDuration", "keyEvents"), pct = "engagementRate")
     })
+    # ---- 1.4.30: Outreach impact ------------------------------------------------------------
+    outreach <- reactive({
+      d <- ctx$q("sessionCampaignName", c("sessions", "engagedSessions", "keyEvents"), limit = 500)
+      if (is.null(d) || nrow(d) == 0) return(NULL)
+      d <- d[!grepl("^\\(", d$sessionCampaignName), , drop = FALSE]   # drop GA's (direct) / (organic) / (referral) / (not set)
+      if (nrow(d) == 0) return(NULL)
+      sent <- tryCatch(if (exists("comms_sent_by_campaign", mode = "function")) comms_sent_by_campaign() else NULL, error = function(e) NULL)
+      d$sent <- if (is.null(sent) || !nrow(sent)) NA_real_ else as.numeric(sent$n[match(d$sessionCampaignName, sent$campaign)])
+      d$channel <- sub("-.*$", "", d$sessionCampaignName)
+      d$visits_per_msg <- ifelse(is.na(d$sent) | d$sent == 0, NA, d$sessions / d$sent)
+      d$engaged <- d$engagedSessions / pmax(1, d$sessions)
+      d[order(-d$keyEvents, -d$sessions), c("sessionCampaignName", "channel", "sent", "sessions", "engaged", "keyEvents", "visits_per_msg")]
+    })
+    output$outreach <- DT::renderDT({
+      d <- outreach()
+      validate(need(!is.null(d) && nrow(d) > 0, "No tagged campaigns in this period yet. Links sent from Outreach > Send Email / LinkedIn Post, Online Collaboration and Events & Invites carry campaign tags from 1.4.30 on."))
+      tbl <- ga_table(d, labels = c(sessionCampaignName = "Campaign", channel = "Channel", sent = "Sent", sessions = "Visits",
+                        engaged = "Engaged", keyEvents = "Key events (enquiries)", visits_per_msg = "Visits per message"),
+                      int = c("sent", "sessions", "keyEvents"), pct = "engaged", dec = "visits_per_msg", search = FALSE)
+      tbl
+    })
+    output$dl_outreach <- csv_handler(outreach, "outreach_impact")
     output$dl_channels <- csv_handler(channels, "channels")
     output$dl_sources  <- csv_handler(sources, "sources")
     output$dl_landing  <- csv_handler(landing, "landing_pages")

@@ -56,7 +56,7 @@ de_canvas_view_ui <- function(id) {
              tags$div(id = ns("canvas_area"), class = "canvas-sheet",
              h2("The Disciplined Entrepreneurship Canvas", style = "text-align: center; color: white; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);"),
              div(class = "de-canvas-grid", lapply(DE_BOX_META, box_div))),
-             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
+             canvas_view_actions_ui(ns), diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
   )
 }
@@ -120,5 +120,6 @@ de_canvas_view_server <- function(id, api_manager) {
         showNotification(paste("Error loading DE Canvas:", e$message), type = "error")
       })
     }, ignoreInit = TRUE)   # list(): the Load button or "Save, draw & export"
+    canvas_view_actions_server(input, session, api_manager, loaded, function(f) api_manager$bq_insert_de_canvas(f), canvas_saver)   # 1.4.24
   })
 }

@@ -36,7 +36,7 @@ econ_bigquery_auth_ui <- function(id) {
       box(title = "Test Query", status = "info", solidHeader = TRUE, width = 7,
           actionButton(ns("test_query"), "Run Test Query (SELECT * LIMIT 5)", icon = icon("play")),
           uiOutput(ns("test_status")),
-          DT::dataTableOutput(ns("test_table"))
+          save_dataTableOutput(ns("test_table"))
       )
     )
   )
@@ -85,7 +85,7 @@ econ_bigquery_auth_server <- function(id, api_manager) {
       tryCatch({
         d <- api_manager$bq_query(sprintf("SELECT * FROM `%s` LIMIT 5", api_manager$bq_full_table_economic_calendar))
         output$test_status <- renderUI(tags$div(style="color:#27ae60;", sprintf("Retrieved %d row(s)", nrow(d))))
-        output$test_table <- DT::renderDataTable(DT::datatable(d, options = list(scrollX = TRUE, pageLength = 5), rownames = FALSE))
+        output$test_table <- save_renderDataTable(DT::datatable(d, options = list(scrollX = TRUE, pageLength = 5), rownames = FALSE))
       }, error = function(e) {
         output$test_status <- renderUI(tags$div(style="color:#c0392b;", "Query failed: ", e$message))
       })
@@ -93,7 +93,7 @@ econ_bigquery_auth_server <- function(id, api_manager) {
 
     output$auth_status <- renderUI(tags$div())
     output$test_status <- renderUI(tags$div())
-    output$test_table  <- DT::renderDataTable(DT::datatable(data.frame(), options = list(dom = 't'), rownames = FALSE))
+    output$test_table  <- save_renderDataTable(DT::datatable(data.frame(), options = list(dom = 't'), rownames = FALSE))
   })
 }
 
@@ -110,10 +110,9 @@ econ_claude_config_ui <- function(id) {
           selectInput(ns("model"), "Model:", choices = c(
             "claude-sonnet-5-5 (default: best at reading IG screenshots)" = "claude-sonnet-5-5",
             "claude-haiku-5-5 (cheaper and faster; less reliable on busy screenshots)" = "claude-haiku-5-5",
-            "claude-sonnet-4-6 (previous default)" = "claude-sonnet-4-6",
             "claude-opus-5-5 (most capable, most expensive)" = "claude-opus-5-5",
-            "claude-opus-5" = "claude-opus-5", "claude-haiku-4-5-20251001" = "claude-haiku-4-5-20251001"),
-            selected = if (nzchar(Sys.getenv("CLAUDE_MODEL"))) Sys.getenv("CLAUDE_MODEL") else "claude-sonnet-5-5"),
+            "claude-fable-5-2 (Mythos class)" = "claude-fable-5-2"),
+            selected = live_claude_model(Sys.getenv("CLAUDE_MODEL"))),
           numericInput(ns("max_tokens"), "Max Tokens:", value = 8000, min = 1000, max = 64000, step = 500),
           numericInput(ns("timeout"), "Timeout (seconds, up to 3000):", value = 3000, min = 30, max = 3000),
           actionButton(ns("test_connection"), "Test Connection", icon = icon("plug")),
@@ -196,7 +195,7 @@ cc_api_config_ui <- function(id) {
         uiOutput(ns("status")),
         tags$hr(),
         tags$div(style = "font-weight:700; color:#002C3C; margin-bottom:4px;", "Accounts on this login"),
-        DT::DTOutput(ns("accounts")),
+        save_DTOutput(ns("accounts")),
         fluidRow(column(8, selectInput(ns("account"), "Account used by the app:", choices = c("(connect first)" = ""))),
                  column(4, tags$div(style = "margin-top:25px;", actionButton(ns("use_account"), "Use this account", icon = icon("check"))))),
         tags$hr(),
@@ -249,7 +248,7 @@ cc_api_config_server <- function(id, client, store = NULL) {
     observe({ a <- acc(); if (!nrow(a)) return()
       ch <- setNames(a$account_id, sprintf("%s (%s, %s %s)", a$name, a$account_id, a$currency, format(round(a$balance, 2), big.mark = ",")))
       updateSelectInput(session, "account", choices = ch, selected = client$account_id() %||% a$account_id[1]) })
-    output$accounts <- DT::renderDT({ a <- acc(); if (!nrow(a)) return(DT::datatable(data.frame(Note = "Connect to list the accounts."), rownames = FALSE, options = list(dom = "t")))
+    output$accounts <- save_renderDT({ a <- acc(); if (!nrow(a)) return(DT::datatable(data.frame(Note = "Connect to list the accounts."), rownames = FALSE, options = list(dom = "t")))
       DT::datatable(a[, c("name", "account_id", "type", "currency", "balance", "available", "profit_loss", "preferred")], rownames = FALSE, options = list(dom = "t", scrollX = TRUE)) })
     observeEvent(input$use_account, { id <- input$account; if (!nzchar(id %||% "")) return()
       ok <- tryCatch({ client$switch_account(id); TRUE }, error = function(e) { msg(list(ok = FALSE, text = conditionMessage(e))); FALSE })

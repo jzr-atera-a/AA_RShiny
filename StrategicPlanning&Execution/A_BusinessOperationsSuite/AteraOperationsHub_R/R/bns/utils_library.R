@@ -215,25 +215,40 @@ lib_link_obj <- function(a, b, note = "") list(kind = "link", title = paste(a$ti
 lib_item_key <- function(x) paste(x$suite, x$ref, sep = "::")
 
 # SVG of the links: items on a circle, one line per link (no JavaScript needed, exports like the other diagrams)
-lib_links_svg <- function(links, width = 760) {
+lib_links_svg <- function(links, width = 1100) {   # Hub (WP6): grouped by suite, curved labelled links, legend, computed facts
   if (!length(links)) return(htmltools::HTML("<p style='color:#7f8c8d'>No links yet. Link two items in Search and Ask.</p>"))
-  nodes <- list()
-  for (l in links) for (e in list(l$a, l$b)) nodes[[lib_item_key(e)]] <- e
-  n <- length(nodes); keys <- names(nodes)
-  h <- max(360, min(760, 220 + n * 22)); cx <- width / 2; cy <- h / 2; r <- min(cx, cy) - 90
-  pos <- lapply(seq_len(n), function(i) { a <- 2 * pi * (i - 1) / n - pi / 2; c(cx + r * cos(a), cy + r * sin(a)) }); names(pos) <- keys
-  col <- c(books = "#8E44AD", flex = "#2980B9", mindmap = "#16A085", kg = "#D35400", sankey = "#2C3E50", diagram = "#008A82", sixsigma = "#C0392B",
-           techdesign = "#7F8C8D", drive = "#F39C12", library_decision = "#00A39A", library_deck = "#27AE60")
+  nodes <- list(); for (l in links) for (e in list(l$a, l$b)) nodes[[lib_item_key(e)]] <- e
+  keys <- names(nodes); suites <- vapply(nodes, function(e) lib_chr(e$suite), ""); o <- order(suites, vapply(nodes, function(e) lib_chr(e$title), "")); keys <- keys[o]; n <- length(keys)
+  deg <- setNames(rep(0L, n), keys); for (l in links) { deg[lib_item_key(l$a)] <- deg[lib_item_key(l$a)] + 1L; deg[lib_item_key(l$b)] <- deg[lib_item_key(l$b)] + 1L }
+  h <- max(460, min(900, 300 + n * 18)); cx <- width / 2; cy <- h / 2; r <- min(cx - 230, cy - 50)
+  us <- unique(suites[o]); gap <- if (length(us) > 1) 0.18 else 0; tot <- 2 * pi - gap * length(us); step <- tot / max(1, n)
+  pos <- list(); a <- -pi / 2; prev <- NULL
+  for (k in keys) { s0 <- lib_chr(nodes[[k]]$suite); if (!is.null(prev) && s0 != prev) a <- a + gap; pos[[k]] <- c(cx + r * cos(a), cy + r * sin(a), a); a <- a + step; prev <- s0 }
+  pal <- if (exists("HUB_PAL")) unname(HUB_PAL) else c("#008A82", "#2E86C1", "#8E44AD", "#E67E22", "#27AE60", "#C0392B", "#B7950B", "#2C3E50")
+  scol <- setNames(pal[(seq_along(us) - 1) %% length(pal) + 1], us)
   esc <- function(x) htmltools::htmlEscape(lib_chr(x))
-  lines <- vapply(links, function(l) { p <- pos[[lib_item_key(l$a)]]; q <- pos[[lib_item_key(l$b)]]
-    sprintf("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#9fb8bd' stroke-width='2'><title>%s</title></line>", p[1], p[2], q[1], q[2], esc(l$note)) }, "")
-  dots <- vapply(keys, function(k) { p <- pos[[k]]; e <- nodes[[k]]; c0 <- col[[e$suite]] %||% "#008A82"
-    lab <- substr(lib_chr(e$title), 1, 34); anchor <- if (p[1] < cx - 5) "end" else if (p[1] > cx + 5) "start" else "middle"
-    dx <- if (anchor == "end") -12 else if (anchor == "start") 12 else 0
-    sprintf("<g><circle cx='%.1f' cy='%.1f' r='9' fill='%s'><title>%s</title></circle><text x='%.1f' y='%.1f' font-size='12' text-anchor='%s' fill='currentColor'>%s</text></g>",
-            p[1], p[2], c0, esc(paste(lib_suite_label(e$suite), "-", e$title)), p[1] + dx, p[2] + 4, anchor, esc(lab)) }, "")
-  htmltools::HTML(sprintf("<svg viewBox='0 0 %d %d' width='100%%' role='img' aria-label='%s' style='max-width:%dpx;font-family:sans-serif'>%s%s</svg>",
-                          width, h, esc(sprintf("Links map: %d items, %d links", n, length(links))), width, paste(lines, collapse = ""), paste(dots, collapse = "")))
+  mids <- t(vapply(links, function(l) { p <- pos[[lib_item_key(l$a)]]; q <- pos[[lib_item_key(l$b)]]; mx <- (p[1] + q[1]) / 2 * 0.8 + cx * 0.2; my <- (p[2] + q[2]) / 2 * 0.8 + cy * 0.2
+    c((p[1] + q[1]) / 4 + mx / 2, (p[2] + q[2]) / 4 + my / 2) }, c(0, 0)))
+  if (exists("hc_place") && nrow(mids) > 1) mids[, 2] <- hc_place(mids[, 1], mids[, 2], 15, 90)
+  li <- 0
+  lines <- vapply(links, function(l) { li <<- li + 1; p <- pos[[lib_item_key(l$a)]]; q <- pos[[lib_item_key(l$b)]]; mx <- (p[1] + q[1]) / 2 * 0.8 + cx * 0.2; my <- (p[2] + q[2]) / 2 * 0.8 + cy * 0.2
+    same <- identical(lib_chr(l$a$suite), lib_chr(l$b$suite)); c0 <- if (same) scol[[lib_chr(l$a$suite)]] else "#4A5A63"
+    note <- substr(lib_chr(l$note), 1, 28)
+    paste0(sprintf("<path d='M%.1f,%.1f Q%.1f,%.1f %.1f,%.1f' fill='none' stroke='%s' stroke-opacity='0.55' stroke-width='2'%s><title>%s</title></path>", p[1], p[2], mx, my, q[1], q[2], c0, if (same) "" else " stroke-dasharray='5 4'", esc(l$note)),
+           if (nzchar(note)) sprintf("<text x='%.1f' y='%.1f' font-size='10.5' text-anchor='middle' fill='#4A5A63' style='paint-order:stroke' stroke='#fff' stroke-width='3'>%s</text>", mids[li, 1], mids[li, 2], esc(note)) else "") }, "")
+  dots <- vapply(keys, function(k) { p <- pos[[k]]; e <- nodes[[k]]; c0 <- scol[[lib_chr(e$suite)]]; ang <- p[3]
+    right <- cos(ang) >= 0; lab <- lib_chr(e$title); lab <- if (nchar(lab) > 36) paste0(substr(lab, 1, 35), "\u2026") else lab
+    sprintf("<g><circle cx='%.1f' cy='%.1f' r='%.1f' fill='%s' stroke='#fff' stroke-width='2'><title>%s</title></circle><text x='%.1f' y='%.1f' font-size='12' text-anchor='%s' fill='#002C3C'>%s</text></g>",
+            p[1], p[2], 6 + 2 * min(5, deg[[k]]), c0, esc(paste(lib_suite_label(e$suite), "-", e$title)), p[1] + (if (right) 14 else -14) , p[2] + 4, if (right) "start" else "end", esc(lab)) }, "")
+  leg <- paste(vapply(us, function(u) sprintf("<span style='display:inline-flex;align-items:center;gap:6px;margin-right:14px'><span style='width:12px;height:12px;border-radius:6px;background:%s;display:inline-block'></span>%s (%d)</span>",
+                                             scol[[u]], esc(lib_suite_label(u)), sum(suites == u)), ""), collapse = "")
+  cross <- sum(vapply(links, function(l) !identical(lib_chr(l$a$suite), lib_chr(l$b$suite)), TRUE)); top <- head(sort(deg, decreasing = TRUE), 3)
+  stats <- c(sprintf("%d items in %d suites, %d links (%d connect different suites, dashed)", n, length(us), length(links), cross),
+             sprintf("Most connected: %s", paste(sprintf("%s (%d)", vapply(names(top), function(k) esc(nodes[[k]]$title), ""), top), collapse = "; ")),
+             sprintf("%d item(s) have a single link; dot size grows with the number of links", sum(deg == 1)))
+  svg <- sprintf("<svg viewBox='0 0 %d %d' width='100%%' role='img' aria-label='%s' style='display:block;max-width:%dpx;font-family:Segoe UI,Arial,sans-serif'>%s%s</svg>",
+                 width, h, esc(sprintf("Links map: %d items, %d links", n, length(links))), width, paste(lines, collapse = ""), paste(dots, collapse = ""))
+  htmltools::HTML(if (exists("hc_card")) hc_card("Library links", svg, paste0("<div style='font-size:12px;color:#002C3C;margin:2px 0 6px'>", leg, "</div>"), stats) else svg)
 }
 
 # ---- review cards (SM-2) ------------------------------------------------------------------------------

@@ -122,7 +122,15 @@ techdesign_library_server <- function(id, api_manager) {
       did <- chosen(); if (nzchar(did)) load_versions(did)
     }, ignoreInit = TRUE)
 
-    td_actions_server(input, session, api_manager, function() current_design())
+    td_actions_server(input, session, api_manager, function() current_design(), on_story = function(d) {
+      draw(d)
+      # 1.4.31: a saved design keeps its storyboard (BigQuery extras_json; the design itself is unchanged)
+      did <- current_id()
+      if (!is.null(did) && nzchar(did) && isTRUE(api_manager$bq_authenticated)) tryCatch({
+        api_manager$bq_insert_techdesign(techdesign_to_row(d, did, td_design_name(d$meta$design_group, d$meta$design_type, d$meta$title), change_type = "update"))
+        showNotification("Storyboard saved with the design.", type = "message")
+      }, error = function(e) showNotification(paste("Story shown but not saved:", conditionMessage(e)), type = "warning"))
+    })
 
     observeEvent(input$open_editor, {
       did <- selected_id(); if (is.null(did)) return()

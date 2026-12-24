@@ -23,11 +23,11 @@ generate_summary_ui <- function(id) {
 
         fluidRow(
           column(6,
-                 textInput(ns("book_title"), "Book Title:", placeholder = "e.g., Super Founders"),
-                 textInput(ns("book_author"), "Author Name:", placeholder = "e.g., Ali Tamaseb")
+                 genre_topic_dropdown_ui(ns)            # 1.4.22: drop-downs first
           ),
           column(6,
-                 genre_topic_dropdown_ui(ns)
+                 textInput(ns("book_title"), "Book Title:", placeholder = "e.g., Super Founders"),
+                 textInput(ns("book_author"), "Author Name:", placeholder = "e.g., Ali Tamaseb")
           )
         ),
 
@@ -219,6 +219,7 @@ generate_summary_server <- function(id, api_manager) {
             progress_msg(msg)
           }
         )
+        if (exists("hub_gate")) summary_text <- hub_gate(summary_text, "summary", prompt, function(pr) api_manager$call_claude(prompt = pr, attachments = if (is.null(att)) NULL else att$blocks), function(msg) progress_msg(msg))   # Hub R11
 
         cat("✓ [generate_summary] call_claude() returned", nchar(summary_text), "characters\n")
 
@@ -376,7 +377,7 @@ generate_summary_server <- function(id, api_manager) {
     # Download summary
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(summary_data(), collapse = "\n")
-      list(title = "Book summary", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Book summary")
     }, drive = "bns")
 
     # Default outputs

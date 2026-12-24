@@ -113,12 +113,12 @@ dt_clean_nodes <- function(nodes) {
   for (col in names(dt_empty_nodes())) if (!col %in% names(nodes)) nodes[[col]] <- NA
   n <- data.frame(
     node_id = trimws(as.character(nodes$node_id)),
-    parent_id = vapply(nodes$parent_id, function(v) if (dt_blank(v)) "" else trimws(as.character(v)), ""),
+    parent_id = vapply(nodes$parent_id, function(v) if (dt_blank(v)) "" else trimws(as.character(v)), "", USE.NAMES = FALSE),
     type = dt_norm_type(nodes$type),
-    label = vapply(nodes$label, function(v) if (dt_blank(v)) "" else as.character(v), ""),
-    branch = vapply(nodes$branch, function(v) if (dt_blank(v)) "" else as.character(v), ""),
+    label = vapply(nodes$label, function(v) if (dt_blank(v)) "" else as.character(v), "", USE.NAMES = FALSE),
+    branch = vapply(nodes$branch, function(v) if (dt_blank(v)) "" else as.character(v), "", USE.NAMES = FALSE),
     probability = dt_num(nodes$probability), cash_flow = dt_num(nodes$cash_flow), payoff = dt_num(nodes$payoff),
-    notes = vapply(nodes$notes, function(v) if (dt_blank(v)) "" else as.character(v), ""),
+    notes = vapply(nodes$notes, function(v) if (dt_blank(v)) "" else as.character(v), "", USE.NAMES = FALSE),
     stringsAsFactors = FALSE)
   n$node_id[is.na(n$node_id)] <- ""
   rownames(n) <- NULL
@@ -583,8 +583,8 @@ dt_wrap <- function(s, width = 26, lines = 2) {
 }
 dt_esc <- function(s) htmltools::htmlEscape(s %dt||% "")
 
-DT_COL <- list(teal = "#00897b", teal_bg = "#e0f2f1", grey = "#a7b4c2", ink = "#12303a", sub = "#4b6470", pos = "#00796b", neg = "#c62828",
-               dec_fill = "#004d5a", dec_line = "#002c3c", ch_fill = "#f6b93b", ch_line = "#b7791f", end_fill = "#e0f2f1", end_line = "#00897b")
+DT_COL <- list(teal = "#008A82", teal_bg = "#e0f2f1", grey = "#a7b4c2", ink = "#12303a", sub = "#4b6470", pos = "#00796b", neg = "#c62828",
+               dec_fill = "#004d5a", dec_line = "#002c3c", ch_fill = "#f6b93b", ch_line = "#b7791f", end_fill = "#e0f2f1", end_line = "#008A82")
 
 dt_svg <- function(nodes, meta, sol = NULL) {
   nodes <- dt_sort_nodes(dt_clean_nodes(nodes))
@@ -623,7 +623,7 @@ dt_svg <- function(nodes, meta, sol = NULL) {
   rejected <- if (!is.null(ev)) vapply(seq_len(n), function(i) { p <- pr$par[i]; !is.na(p) && pr$type[p] == "decision" && !is.na(ev$best[p]) && ev$best[p] != i }, TRUE) else rep(FALSE, n)
   half <- function(i) if (isend[i] && pr$type[i] == "end") 12 else 13
   parts <- character(0); add <- function(...) parts <<- c(parts, paste0(...))
-  add(sprintf("<svg xmlns='http://www.w3.org/2000/svg' class='dt-svg' width='%d' height='%d' viewBox='0 0 %d %d' style='width:100%%;max-width:%dpx;height:auto' font-family='Segoe UI, Helvetica, Arial, sans-serif'>", W, H, W, H, W))
+  add(sprintf("<svg xmlns='http://www.w3.org/2000/svg' class='dt-svg' width='%d' height='%d' viewBox='0 0 %d %d' style='width:90%%;max-width:none;min-width:min(100%%,%dpx);height:auto;max-height:none !important;display:block;margin:0 auto' font-family='Segoe UI, Helvetica, Arial, sans-serif'>", W, H, W, H, round(W * 0.6)))
   add(sprintf("<rect x='0' y='0' width='%d' height='%d' fill='#ffffff'/>", W, H))
   add(sprintf("<text x='16' y='28' font-size='18' font-weight='700' fill='%s'>%s</text>", DT_COL$ink, dt_esc(meta$title %dt||% "Decision tree")))
   q <- dt_wrap(meta$question, 120, 1)
@@ -645,7 +645,7 @@ dt_svg <- function(nodes, meta, sol = NULL) {
     col <- if (onplan[i]) DT_COL$teal else DT_COL$grey
     sw <- if (onplan[i]) 3.5 else 1.6
     dash <- if (rejected[i]) " stroke-dasharray='6 4'" else ""
-    add(sprintf("<path d='M%.1f,%.1f H%.1f V%.1f H%.1f' fill='none' stroke='%s' stroke-width='%.1f'%s/>", x0, y0, xm, y1, x1, col, sw, dash))
+    add(sprintf("<path data-anim-flow='1' d='M%.1f,%.1f H%.1f V%.1f H%.1f' fill='none' stroke='%s' stroke-width='%.1f'%s/>", x0, y0, xm, y1, x1, col, sw, dash))   # 1.4.32: Animate sends packets from the decision to the outcomes
     add(sprintf("<polygon points='%.1f,%.1f %.1f,%.1f %.1f,%.1f' fill='%s'/>", x1, y1, x1 - 8, y1 - 4, x1 - 8, y1 + 4, col))
     if (rejected[i]) for (o in c(0, 6)) add(sprintf("<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='%s' stroke-width='2'/>", xm + 22 + o, y1 + 7, xm + 28 + o, y1 - 7, DT_COL$neg))
     bl <- dt_wrap(pr$branch[i], 30, 2)
@@ -703,7 +703,7 @@ dt_curve_svg <- function(curve, base_p, crit = numeric(0), currency = "", xlab =
   yr <- range(m, na.rm = TRUE); if (diff(yr) == 0) yr <- yr + c(-1, 1)
   yr <- yr + c(-1, 1) * diff(yr) * 0.06
   sx <- function(q) L + q * (W - L - R); sy <- function(v) T + (1 - (v - yr[1]) / diff(yr)) * (H - T - B)
-  pal <- c("#00897b", "#e08e45", "#3b6fb6", "#8e5ea2", "#c0392b", "#5d7b89", "#2bb3a3", "#b7791f")
+  pal <- c("#008A82", "#E67E22", "#3b6fb6", "#8e5ea2", "#c0392b", "#5d7b89", "#2bb3a3", "#b7791f")
   parts <- c(sprintf("<svg xmlns='http://www.w3.org/2000/svg' width='%d' height='%d' viewBox='0 0 %d %d' font-family='Segoe UI, Helvetica, Arial, sans-serif' style='max-width:100%%;height:auto'>", W, H, W, H),
              sprintf("<rect width='%d' height='%d' fill='#fff'/>", W, H))
   ticks <- pretty(yr, 5); ticks <- ticks[ticks >= yr[1] & ticks <= yr[2]]
@@ -718,7 +718,7 @@ dt_curve_svg <- function(curve, base_p, crit = numeric(0), currency = "", xlab =
                sprintf("<rect x='%d' y='%d' width='12' height='12' fill='%s'/><text x='%d' y='%d' font-size='11.5' fill='#1f2937'>%s</text>", W - R + 14, T + 6 + (k - 1) * 20, pal[(k - 1) %% length(pal) + 1], W - R + 32, T + 16 + (k - 1) * 20, dt_esc(dt_wrap(colnames(m)[k], 24, 1))))
   }
   parts <- c(parts, sprintf("<line x1='%.1f' x2='%.1f' y1='%d' y2='%d' stroke='#1f2937' stroke-width='1.5'/><text x='%.1f' y='%d' font-size='11' fill='#1f2937'>now %s</text>", sx(base_p), sx(base_p), T, H - B, sx(base_p) + 4, T + 12, dt_p(base_p)))
-  for (cv in crit) parts <- c(parts, sprintf("<line x1='%.1f' x2='%.1f' y1='%d' y2='%d' stroke='#b91c1c' stroke-dasharray='5 4' stroke-width='1.5'/><text x='%.1f' y='%d' font-size='11' fill='#b91c1c'>switch %s</text>", sx(cv), sx(cv), T, H - B, sx(cv) + 4, T + 28, dt_p(cv)))
+  for (cv in crit) parts <- c(parts, sprintf("<line x1='%.1f' x2='%.1f' y1='%d' y2='%d' stroke='#C0392B' stroke-dasharray='5 4' stroke-width='1.5'/><text x='%.1f' y='%d' font-size='11' fill='#C0392B'>switch %s</text>", sx(cv), sx(cv), T, H - B, sx(cv) + 4, T + 28, dt_p(cv)))
   htmltools::HTML(paste(c(parts, "</svg>"), collapse = "\n"))
 }
 

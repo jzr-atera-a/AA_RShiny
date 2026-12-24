@@ -88,7 +88,7 @@ gdrive_config_ui <- function(id) {
             "# pictures: drive_download(as_id(id), path = tempfile(fileext = \".png\"))"))),
         tags$hr(),
         tags$div(style = "font-weight:700; color:#002C3C; margin-bottom:4px;", "Latest files saved"),
-        DT::DTOutput(ns("recent"))))
+        save_DTOutput(ns("recent"))))
   )
 }
 
@@ -167,7 +167,7 @@ gdrive_config_server <- function(id, gd = gd_client, store = NULL) {
     output$scheme <- renderUI({ tick(); d <- gd_folder_parts(c("Trade Journal", "Trading Desk", "B. Analyse & Place"), Sys.time(), input$dates %||% "year_date")
       tags$div(class = "gdx-path", paste(c(gd$root_name, d, paste0(gd_file_base("Price chart with patterns"), ".png")), collapse = " / "), tags$br(),
                paste(c(gd$root_name, "_index", gd_index_name), collapse = " / ")) })
-    output$recent <- DT::renderDT({ tick(); x <- gd$index
+    output$recent <- save_renderDT({ tick(); x <- gd$index
       if (is.null(x) || !nrow(x)) return(DT::datatable(data.frame(Note = "Nothing saved yet."), rownames = FALSE, options = list(dom = "t")))
       x <- utils::tail(x, 60); x <- x[rev(seq_len(nrow(x))), , drop = FALSE]
       lk <- ifelse(grepl("^https?://", x$link), sprintf("<a href='%s' target='_blank'>open</a>", x$link), htmltools::htmlEscape(x$link))

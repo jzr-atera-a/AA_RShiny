@@ -1,0 +1,233 @@
+@design
+id: hedge_fund
+name: How the six portfolios are built
+where: Hedge Fund, Method and limits
+
+@component
+id: C1
+title: Yahoo prices
+tech: Five years, daily
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: CoinGecko
+tech: Largest coins today
+col: 1
+row: 2
+kind: source
+
+@component
+id: C3
+title: Candidates
+tech: Lists you can edit
+col: 2
+row: 1
+kind: store
+
+@component
+id: C4
+title: Ranking
+tech: Return over your period
+col: 3
+row: 1
+kind: process
+
+@component
+id: C5
+title: The ten
+tech: One theme, ten names
+col: 4
+row: 1
+kind: gate
+
+@component
+id: C6
+title: Weights
+tech: Equal, risk parity and more
+col: 5
+row: 1
+kind: process
+
+@component
+id: C7
+title: Honest test
+tech: Chosen without the future
+col: 3
+row: 2
+kind: gate
+
+@component
+id: C8
+title: Signal
+tech: Five plain checks
+col: 4
+row: 2
+kind: gate
+
+@component
+id: C9
+title: Fund split
+tech: Money, cash and limits
+col: 5
+row: 2
+kind: process
+
+@component
+id: C10
+title: Buy and sell list
+tech: For you to decide
+col: 5
+row: 3
+kind: you
+
+@connection
+from: C1
+to: C3
+type: data
+label: prices
+route: auto
+
+@connection
+from: C2
+to: C3
+type: data
+label: size
+route: auto
+
+@connection
+from: C3
+to: C4
+type: data
+label: who is in
+route: auto
+
+@connection
+from: C4
+to: C5
+type: control
+label: best ten
+route: auto
+
+@connection
+from: C5
+to: C6
+type: data
+label: ten names
+route: auto
+
+@connection
+from: C3
+to: C7
+type: data
+label: every quarter
+route: auto
+
+@connection
+from: C7
+to: C8
+type: control
+label: held up?
+route: auto
+
+@connection
+from: C5
+to: C8
+type: data
+label: trend
+route: auto
+
+@connection
+from: C8
+to: C9
+type: control
+label: tilt
+route: auto
+
+@connection
+from: C6
+to: C9
+type: data
+label: weights
+route: auto
+
+@connection
+from: C9
+to: C10
+type: creates
+label: orders
+route: auto
+
+@scene
+order: 1
+move: build
+caption: Six portfolios, one method
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Live prices rank every candidate
+components: C1,C2,C3,C4
+flow: C1>C3>C4, C2>C3
+packet: prices
+detail: N/A
+
+@scene
+order: 3
+move: drill
+caption: Ten names make one portfolio
+components: C5
+flow: N/A
+packet: N/A
+detail: Name 1; Name 2; Name 3; Name 4; and six more
+
+@scene
+order: 4
+move: overload
+caption: Past winners always look good looking back
+components: C5
+flow: C3>C4>C5
+packet: winners
+detail: flattering chart
+
+@scene
+order: 5
+move: spotlight
+caption: The honest test chooses without knowing the future
+components: C3,C7,C8
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: A theme earns money only if its checks hold
+components: C7,C8,C9,C6
+flow: C7>C8>C9, C6>C9
+packet: checks
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: You get a list, and you decide
+components: C9,C10
+flow: C9>C10
+packet: orders
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: Compare on what held up, not on what shone
+components: N/A
+flow: N/A
+packet: N/A
+detail: Nothing here is sent to a broker

@@ -2,23 +2,26 @@
 # id:          site_events
 # tab label:   Website Events
 # main group:  Conversions & Actions   (sidebar; see modules/_module_registry.yml)
-# description: the events sent by the Atera WordPress theme (v5.3.0+): CTA clicks, navigation, contact form, FAQ, scroll depth, architecture diagram and live-platform opens. Includes a tracking-health check and one-click registration of the custom dimensions and key event in GA4.
+# description: the events sent by the Atera WordPress theme (v5.3.0+; v6.0 adds demo_interact and the booking button): CTA clicks, navigation, contact form, FAQ, scroll depth, architecture diagram, interactive demos, call bookings and live-platform opens. Includes a tracking-health check and one-click registration of the custom dimensions and key event in GA4.
 # functions:   site_events_ui(id), site_events_server(id, ...)
 # --------------------------------------------------------------------
 
 THEME_EVENTS <- data.frame(
   event = c("generate_lead", "contact_form_start", "form_error", "cta_click", "navigation_click",
             "app_open", "architecture_view", "architecture_select", "architecture_open_full",
-            "faq_open", "scroll_depth"),
+            "faq_open", "scroll_depth", "demo_interact"),
   meaning = c("Contact form sent (an enquiry)", "Started filling in the contact form",
               "Contact form submission failed", "Call-to-action button clicked",
               "Menu, logo, footer or quick link clicked", "Live analytics platform opened",
               "Architecture diagram scrolled into view", "Box in the architecture diagram opened",
               "Architecture diagram opened full size", "FAQ question opened",
-              "Page scrolled to 25 / 50 / 75 / 100%"),
+              "Page scrolled to 25 / 50 / 75 / 100%", "Interactive demo used (theme 6.0+)"),
   parameter = c("form_id", "form_id", "form_id", "cta_location", "nav_location", "app_name", "",
-                "architecture_component", "", "faq_question", "percent_scrolled"),
+                "architecture_component", "", "faq_question", "percent_scrolled", "demo_name"),
   stringsAsFactors = FALSE)
+
+# 1.4.30: the theme's booking button ("Book a 20-minute call", theme 6.0) is a cta_click with this text
+is_booking_text <- function(x) grepl("book a 20-minute call|book a call|book a 20 minute call", tolower(as.character(x)))
 
 site_events_ui <- function(id) {
   ns <- NS(id)
@@ -48,6 +51,12 @@ site_events_ui <- function(id) {
                      plotlyOutput(ns("arch"), height = "240px")))
     ),
     fluidRow(
+      column(6, card("Interactive demos used", sub = "demo_interact by demo (theme 6.0+): scenario lab, architecture tour, security scene",
+                     plotlyOutput(ns("demos"), height = "240px"))),
+      column(6, card("'Book a 20-minute call' clicks per day", sub = "The booking button (Customizer booking link) - the strongest sign of intent",
+                     plotlyOutput(ns("booking"), height = "240px")))
+    ),
+    fluidRow(
       column(6, card("How far visitors scroll", sub = "Share of page views that reached each depth",
                      plotlyOutput(ns("scroll"), height = "260px"))),
       column(6, card("FAQ questions opened", plotlyOutput(ns("faq"), height = "260px")))
@@ -58,7 +67,7 @@ site_events_ui <- function(id) {
       column(6, card("Navigation clicks", right = dl_link(ns("dl_nav")), DT::DTOutput(ns("nav"))))
     ),
     note_box(icon("info-circle"),
-      " These events come from the Atera WordPress theme (version 5.3.0 or later) through the Site Kit Google tag. ",
+      " These events come from the Atera WordPress theme (version 5.3.0 or later; 6.0 adds the interactive demos and the booking button) through the Site Kit Google tag. ",
       "To watch them live, open any page of the site with ", tags$code("?ga_debug=1"),
       " added to the address and look at Google Analytics > Admin > DebugView. Visitors who decline cookies are only ",
       "partly counted by Google, so these numbers are lower than true traffic.")
@@ -98,6 +107,17 @@ site_events_server <- function(id, ctx, app) {
     pv_tot  <- reactive(totals_list(ctx$q(mets = c("screenPageViews", "sessions")), c("screenPageViews", "sessions")))
     count_of <- function(d, ev, col = "eventCount") if (is.null(d) || nrow(d) == 0) 0 else sum(d[[col]][d$eventName %in% ev])
 
+    # ---- 1.4.30: the booking button (theme 6.0) - a cta_click whose button text is the booking label ----
+    book_day <- reactive({
+      d <- ctx$q(c("date", "eventName", "linkText"), "eventCount", limit = 100000,
+                 filter = list(field = "eventName", match = "EXACT", value = "cta_click"))
+      if (is.null(d) || nrow(d) == 0) return(NULL)
+      d <- d[is_booking_text(d$linkText), , drop = FALSE]
+      if (nrow(d) == 0) return(NULL)
+      a <- stats::aggregate(eventCount ~ date, data = d, FUN = sum); a$date <- as.Date(a$date); a
+    })
+    book_n <- reactive({ d <- book_day(); if (is.null(d)) 0 else sum(d$eventCount) })
+
     # ---- KPIs ------------------------------------------------------------------
     output$kpis <- renderUI({
       cur <- ev_now(); prev <- ev_prev(); p <- ctx$period()
@@ -113,7 +133,9 @@ site_events_server <- function(id, ctx, app) {
         kpi_tile("CTA clicks", fmt_int(cta), dl("cta_click"), sub = sub),
         kpi_tile("CTA clicks per 100 page views", if (views > 0) formatC(100 * cta / views, format = "f", digits = 1) else "-"),
         kpi_tile("Live platform opens", fmt_int(count_of(cur, "app_open")), dl("app_open"), sub = sub),
-        kpi_tile("Diagram boxes opened", fmt_int(count_of(cur, "architecture_select")), dl("architecture_select"), sub = sub)
+        kpi_tile("Diagram boxes opened", fmt_int(count_of(cur, "architecture_select")), dl("architecture_select"), sub = sub),
+        kpi_tile("Interactive demos used", fmt_int(count_of(cur, "demo_interact")), dl("demo_interact"), sub = sub),
+        kpi_tile("Call bookings started", fmt_int(book_n()), sub = "'Book a 20-minute call' clicks")
       )
     })
 
@@ -217,6 +239,17 @@ site_events_server <- function(id, ctx, app) {
     output$faq <- renderPlotly({
       validate(need_dim("faq_question", "FAQ question"))
       bar_of(one_event("faq_open", "customEvent:faq_question"), "customEvent:faq_question", "No FAQ questions opened in this period.")
+    })
+    output$demos <- renderPlotly({
+      validate(need_dim("demo_name", "Interactive demo"))
+      bar_of(one_event("demo_interact", "customEvent:demo_name"), "customEvent:demo_name",
+             "No interactive demo was used in this period (needs theme 6.0 or later).")
+    })
+    output$booking <- renderPlotly({
+      d <- book_day(); p <- ctx$period()
+      validate(need(!is.null(d), "No 'Book a 20-minute call' clicks in this period (the booking link is set in WordPress > Customize > Atera Engagement)."))
+      days <- seq(p$start, p$end, by = "day")
+      line_chart(days, list("Booking clicks" = complete_days(d, p$start, p$end, "eventCount")$eventCount), ytitle = "Clicks")
     })
     output$scroll <- renderPlotly({
       validate(need_dim("percent_scrolled", "Scroll depth (%)"))

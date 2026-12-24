@@ -1,0 +1,17 @@
+dir.create("tests/hub/gallery", recursive = TRUE, showWarnings = FALSE)   # 1.4.21: the folder is not in the zip
+# Renders an A4 and a poster infographic from a mocked pipeline run (long texts on purpose) for screenshots.
+Sys.setenv(HUB_ROOT = getwd()); source("tests/hub/load_bns.R"); e <- BNS_ENV
+plan <- '{"title":"The Bull-Bear Market Cycle","subtitle":"Four Wyckoff phases, what retail and professional traders do in each, and how the market leads the economy.","kicker":"Market cycle guide","theme":"sky","sections":[{"type":"steps","heading":"Four phases, two crowds"},{"type":"timeline","heading":"Market leads the economy"},{"type":"stat_row","heading":"The cycle in numbers"},{"type":"compare_matrix","heading":"Retail versus professional"},{"type":"callout","heading":"The one rule"}]}'
+secs <- '{"sections":[
+{"id":"s1","type":"steps","heading":"Four phases, two crowds","items":[{"label":"Accumulation","text":"Bear market ends. Value buyers absorb supply at lows. Retail: fearful, stays out. Professionals: buy quietly and build positions."},{"label":"Mark-up","text":"Bull market. Earnings and confidence improve. Retail joins late and chases. Professionals hold the trend and trail stops."},{"label":"Distribution","text":"Market top. Demand fades, prices stall. Retail buys the hype and holds. Professionals sell into strength and watch volume."},{"label":"Mark-down","text":"Bear market. Supply beats demand as the economy weakens. Retail panic-sells late. Professionals cut losses, go defensive or short."}]},
+{"id":"s2","type":"timeline","heading":"Market leads the economy","items":[{"date":"Mar 2009","label":"Market bottom","text":"S&P 500 low on 9 March while the recession continued until June","state":"done"},{"date":"Jun 2009","label":"Recession ends","text":"NBER dates the trough about three months after the market low","state":"done"},{"date":"Oct 2007","label":"Market peak","text":"S&P 500 peaked on 9 October, two months before the recession began","state":"done"}]},
+{"id":"s3","type":"stat_row","heading":"The cycle in numbers","items":[{"value":"6","unit":"months","label":"Average market lead over the economy","confidence":"judgment"},{"value":"57","unit":"%","label":"Fall in the S&P 500 from 2007 to 2009","confidence":"judgment"},{"value":"4","unit":"","label":"Wyckoff phases in every cycle","confidence":"judgment"}]},
+{"id":"s4","type":"compare_matrix","heading":"Retail versus professional","columns":[{"label":"Retail trader"},{"label":"Professional","ours":true}],"items":[{"label":"Buys in accumulation","cells":[{"score":1},{"score":4}]},{"label":"Uses stops","cells":[{"score":1},{"score":4}]},{"label":"Sells into strength","cells":[{"score":0},{"score":3}]}]},
+{"id":"s5","type":"callout","heading":"The one rule","text":"Trade the phase the market is in, not the one the news describes: price turns before the economy does."}]}'
+calls <- 0; api <- list(call_claude = function(prompt, ...) { calls <<- calls + 1; if (calls == 1) plan else secs })
+for (fmt in c("a4", "poster")) {
+  d <- e$ig_run_pipeline(api, "bull bear cycle", n_sections = 5, research = FALSE, allowed = e$IG_ALL_TYPES, format = fmt, slides = 1L); calls <- 0
+  v <- e$render_infographic(d)
+  writeLines(c('<html><body style="margin:10px;width:1000px;font-family:Segoe UI,Arial">', as.character(v), '</body></html>'), sprintf("tests/hub/gallery/ig_%s.html", fmt))
+  cat(fmt, length(d$sections), "sections;", paste(d$warnings, collapse = " | "), "\n")
+}

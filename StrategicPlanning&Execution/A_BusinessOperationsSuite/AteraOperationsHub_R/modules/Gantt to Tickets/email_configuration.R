@@ -79,6 +79,11 @@ email_configuration_server <- function(id, api_manager) {
       }
     })
 
+    # 1.4.30: start from the one saved mail setting (Communications > SMTP Settings writes the same one)
+    local({ ms <- hub_mail_settings()
+      if (nzchar(ms$user %||% "")) { updateTextInput(session, "smtp_server", value = ms$host); updateNumericInput(session, "smtp_port", value = as.numeric(ms$port))
+        updateTextInput(session, "smtp_username", value = ms$user) } })
+
     observeEvent(input$test_email, {
       req(input$smtp_server, input$smtp_port, input$smtp_username, input$smtp_password)
 
@@ -86,6 +91,13 @@ email_configuration_server <- function(id, api_manager) {
         api_manager$set_gantt_smtp_config(host = input$smtp_server, port = input$smtp_port,
                                            user = input$smtp_username, password = input$smtp_password, use_ssl = input$use_ssl)
         api_manager$test_gantt_email_connection()
+        # 1.4.30: one mail setting for the whole app - remember host/port/address (never the password) and, when the
+        # Communications mailbox is not open yet, open it with the same verified login so every sender uses it.
+        hub_mail_settings_save(input$smtp_server, input$smtp_port, input$smtp_username, input$email_provider)
+        if (!isTRUE(api_manager$smtp_connected)) tryCatch({
+          api_manager$smtp_tested <- TRUE
+          api_manager$smtp_open_connection(input$smtp_server, input$smtp_port, input$smtp_username, input$smtp_password)
+        }, error = function(e) NULL)
 
         output$email_status <- renderUI(tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),
                                                    " ✓ Email configuration successful! Test email sent to your address."))

@@ -30,7 +30,7 @@ diagram_about_ui <- function(id) {
             tags$thead(tags$tr(tags$th("Column"), tags$th("Purpose"))),
             tags$tbody(
               tags$tr(tags$td("diagram_id"), tags$td("Slug + timestamp id shared by every component row of one diagram")),
-              tags$tr(tags$td("diagram_name / diagram_type / diagram_group"), tags$td("Human label + one of the 32 named framework ids (e.g. \"swot\", \"bcg_matrix\", \"decision_questions_wheel\") + which of the 8 strategic-lens groups it belongs to")),
+              tags$tr(tags$td("diagram_name / diagram_type / diagram_group"), tags$td("Human label + one of the 42 named framework ids (e.g. \"swot\", \"bcg_matrix\", \"decision_questions_wheel\") + which of the 11 strategic-lens groups it belongs to")),
               tags$tr(tags$td("category / topic / title"), tags$td("Indexing/search fields, denormalized per row")),
               tags$tr(tags$td("is_template / source_diagram_id"), tags$td("TRUE = reusable reference framework; generated instances point back to the template they were based on")),
               tags$tr(tags$td("component_type / layout_role"), tags$td("What kind of element this row is, and how the renderer should treat it")),

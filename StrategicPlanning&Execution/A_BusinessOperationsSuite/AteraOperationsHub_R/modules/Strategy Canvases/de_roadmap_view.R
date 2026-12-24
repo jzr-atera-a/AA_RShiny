@@ -57,7 +57,7 @@ de_roadmap_view_ui <- function(id) {
                  tags$svg(class = "rm-loops", xmlns = "http://www.w3.org/2000/svg")),
              tags$script(HTML(sprintf("setTimeout(function(){ if (window.bosRoadmapLoops) bosRoadmapLoops('%s'); }, 300);", ns("canvas_area"))))
       ),
-             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
+             canvas_view_actions_ui(ns), diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
   )
 }
@@ -152,5 +152,6 @@ de_roadmap_view_server <- function(id, api_manager) {
         showNotification(paste("Error loading roadmap:", e$message), type = "error")
       })
     }, ignoreInit = TRUE)   # list(): the Load button or "Save, draw & export"
+    canvas_view_actions_server(input, session, api_manager, loaded, function(f) api_manager$bq_insert_de_roadmap(f), canvas_saver)   # 1.4.24
   })
 }

@@ -17,11 +17,12 @@ visualize_kg_cytoscape_ui <- function(id) {
   tagList(
     fluidRow(
       box(
-        title = "Select Knowledge Graph to View",
+        title = "Select a Knowledge Graph or a Mind Map to view",
         status = "primary",
         solidHeader = TRUE,
         width = 12,
 
+        kgsrc_ui(ns),   # 1.4.23: Knowledge Graph or Mind Map
         fluidRow(
           column(3, selectInput(ns("viz_category"), "Category: *", choices = NULL)),
           column(3, selectInput(ns("viz_domain"), "Domain: *", choices = NULL)),
@@ -46,7 +47,7 @@ visualize_kg_cytoscape_ui <- function(id) {
 
     fluidRow(
       box(
-        title = "Knowledge Graph (Cytoscape)",
+        title = "Network graph - Cytoscape (knowledge graph, or a mind map as a network)",
         status = "success",
         solidHeader = TRUE,
         width = 8,
@@ -108,7 +109,7 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
     viz_taxonomy <- reactive({
       api_manager$state_trigger_kg()
       if (!api_manager$bq_authenticated) return(api_manager$empty_kg_taxonomy())
-      tryCatch(api_manager$bq_get_kg_taxonomy(), error = function(e) api_manager$empty_kg_taxonomy())
+      tryCatch(kgsrc_taxonomy(api_manager, input), error = function(e) api_manager$empty_kg_taxonomy())
     })
 
     observe({
@@ -172,7 +173,7 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
       }
 
       tryCatch({
-        graphs <- api_manager$bq_get_graph_ids_for_topic(cat_val, dom_val, top_val)
+        graphs <- kgsrc_ids(api_manager, input, cat_val, dom_val, top_val)
         if (nrow(graphs) == 0) {
           updateSelectInput(session, "viz_graph_id", choices = c("(no graphs found)" = ""))
         } else {
@@ -215,7 +216,7 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
   container.innerHTML = "";
   container.style.height = "620px";
 
-  var palette = ["#008A82","#3498db","#9b59b6","#e67e22","#27ae60","#e74c3c","#16a085","#2980b9","#8e44ad","#d35400","#2c3e50","#f39c12"];
+  var palette = ["#008A82","#2E86C1","#8E44AD","#E67E22","#27AE60","#C0392B","#B7950B","#2C3E50","#16A085","#D35400","#5D6D7E","#A93226"];   // Hub tokens first
   var typeColor = new Map();
   var colorIdx = 0;
   elements.forEach(function(el) {
@@ -254,8 +255,8 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
           "label": "data(label)",
           "width": "data(nodeSize)",
           "height": "data(nodeSize)",
-          "font-size": 11,
-          "color": "#2c3e50",
+          "font-size": 13,
+          "color": "#002C3C",
           "text-valign": "center",
           "text-halign": "right",
           "text-margin-x": 4,
@@ -269,12 +270,12 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
         selector: "edge",
         style: {
           "width": 1.5,
-          "line-color": "#aaaaaa",
-          "target-arrow-color": "#aaaaaa",
+          "line-color": "#9FB3B8",
+          "target-arrow-color": "#9FB3B8",
           "target-arrow-shape": "triangle",
           "curve-style": "bezier",
           "label": showLabels ? "data(predicate)" : "",
-          "font-size": 9,
+          "font-size": 10.5,
           "color": "#666666",
           "text-outline-width": 2,
           "text-outline-color": "#ffffff",
@@ -289,10 +290,15 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
     layout: {
       name: "cose",
       animate: false,
-      nodeRepulsion: 8000,
-      idealEdgeLength: 120,
-      gravity: 0.3,
-      numIter: 1500
+      randomize: true,
+      boundingBox: { x1: 0, y1: 0, w: (container.clientWidth || 1000), h: (container.clientHeight || 600) },   // keep the container's shape
+      nodeDimensionsIncludeLabels: true,   // Hub (WP6): labels count as part of each node, so they do not overlap
+      nodeRepulsion: function() { return 9000; },
+      idealEdgeLength: function() { return 90; },
+      edgeElasticity: function() { return 120; },
+      gravity: 1.2,
+      componentSpacing: 60,
+      numIter: 2500
     },
     wheelSensitivity: 0.3
   });
@@ -316,7 +322,7 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
   container.parentNode.insertBefore(tools, container);
   tools.querySelector(".kg-untangle").onclick = untangleNow;
   tools.querySelector(".kg-fit").onclick = function() { cy.fit(undefined, 30); };
-  untangleNow();
+  // Hub (WP6): no automatic untangle on start - the label-aware cose layout reads better; the button still untangles
   container.setAttribute("data-kg-live", "1");
   container.setAttribute("data-kg-ready", "1");
   container._kgState = function() {
@@ -383,7 +389,7 @@ visualize_kg_cytoscape_server <- function(id, api_manager) {
       })
 
       tryCatch({
-        state <- api_manager$get_current_graph_state(input$viz_graph_id)
+        state <- kgsrc_state(api_manager, input, input$viz_graph_id)
 
         if (nrow(state$entities) == 0) {
           output$status <- renderUI({

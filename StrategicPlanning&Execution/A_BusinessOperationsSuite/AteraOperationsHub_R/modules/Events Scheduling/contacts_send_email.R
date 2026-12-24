@@ -52,6 +52,7 @@ contacts_send_email_ui <- function(id) {
           ),
 
           fileInput(ns("email_attachments"), "Attachments (optional):", multiple = TRUE),
+          hub_outreach_options_ui(ns, "invite"),
           actionButton(ns("send_email"), "Send Email", class = "btn-success btn-lg", icon = icon("paper-plane")),
           br(), br(),
           htmlOutput(ns("send_status"))
@@ -202,9 +203,18 @@ contacts_send_email_server <- function(id, api_manager) {
           })
         }
 
+        # 1.4.30: campaign tags on website links, then the shared log and follow-up (R/hub_outreach.R)
+        ch <- if (invite) "invite" else "email"
+        body <- if (isTRUE(input$ob_tag)) hub_utm_tag(input$email_body, ch, input$ob_campaign %||% "") else input$email_body
         titan_send_mail(user = st$email, pass = api_manager$titan_pass, host = sm$host, port = sm$port,
-                        to = to_list, subject = input$email_subject, body = input$email_body,
+                        to = to_list, subject = input$email_subject, body = body,
                         cc = cc_list, attachments = attachments, calendar = calendar)
+        fu <- input$ob_follow; fu <- if (length(fu) && !is.na(fu[1]) && nzchar(as.character(fu[1]))) as.Date(fu[1]) else NA
+        camp <- hub_campaign_clean(input$ob_campaign %||% ""); if (!nzchar(camp)) camp <- hub_campaign_default(ch)
+        am <- api_manager    # the helpers find the main manager (contacts, communications) themselves
+        cid <- tryCatch(hub_follow_up(am, fu, paste(to_list, collapse = ", "), input$email_subject, ch), error = function(e) "")
+        tryCatch(hub_comms_log(am, ch, body, input$email_subject, c(to_list, cc_list), tryCatch(hub_contact_for(am, to_list), error = function(e) ""),
+                               camp, fu, cid), error = function(e) cat("[COMMS] log failed:", conditionMessage(e), "\n"))
         api_manager$titan_log_add(sprintf("%s sent to %d recipient(s) via %s",
                                           if (invite) "Calendar invite" else "Email", length(c(to_list, cc_list)), sm$host))
         if (invite && !is.null(current_uid())) {          # this invite is done

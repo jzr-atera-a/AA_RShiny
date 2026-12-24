@@ -672,7 +672,7 @@ APIManager <- R6::R6Class(
 
     authenticate_bigquery = function(json_path = NULL, json_text = NULL) {
       tryCatch({
-        tryCatch({ bq_deauth() }, error = function(e) {})
+        tryCatch({ bigrquery::bq_deauth() }, error = function(e) {})
         Sys.unsetenv("GOOGLE_APPLICATION_CREDENTIALS")
         Sys.unsetenv("GCE_METADATA_HOST")
 
@@ -681,7 +681,7 @@ APIManager <- R6::R6Class(
           required_fields <- c("type", "project_id", "private_key", "client_email")
           missing <- setdiff(required_fields, names(json_content))
           if (length(missing) > 0) stop("Missing JSON fields: ", paste(missing, collapse = ", "))
-          bq_auth(path = json_path, cache = FALSE)
+          bigrquery::bq_auth(path = json_path, cache = FALSE)   # 1.4.34: full name - another bq_auth in the R session cannot take over
           self$bq_key_path <- json_path
 
         } else if (!is.null(json_text)) {
@@ -693,7 +693,7 @@ APIManager <- R6::R6Class(
           writeLines(json_text, temp_file)
           self$bq_temp_file <- temp_file
           self$bq_key_path <- temp_file
-          bq_auth(path = temp_file, cache = FALSE)
+          bigrquery::bq_auth(path = temp_file, cache = FALSE)
 
         } else {
           stop("Provide JSON file path or text")

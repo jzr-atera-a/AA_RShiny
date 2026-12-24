@@ -26,14 +26,17 @@ linkedin_post_ui <- function(id) {
     fluidRow(
       column(6,
         box(title = "Write the Post", status = "info", solidHeader = TRUE, width = 12,
-          textAreaInput(ns("topic"), "What is the post about? (for Claude)", rows = 3, width = "100%",
-                        placeholder = "e.g. Our new comparison of ML models for price forecasting - invite readers to a free call"),
           selectInput(ns("tone"), "Tone", c("Professional and clear", "Thought leadership (insight, an opinion)", "Announcement (news, launch)",
                                              "Educational (how-to, tips)", "Warm and personal")),
-          actionButton(ns("write"), "Write with Claude", icon = icon("wand-magic-sparkles"), class = "btn-info"),
-          br(), br(),
+          textAreaInput(ns("topic"), "What is the post about? (for Claude)", rows = 3, width = "100%",
+                        placeholder = "e.g. Our new comparison of ML models for price forecasting - invite readers to a free call"),
+          actionButton(ns("write"), "Write 3 variants with Claude", icon = icon("wand-magic-sparkles"), class = "btn-info"),
+          p(class = "help-block", "Claude reads the attached pictures and PDF, follows the brand voice (brand_voice.txt in the save folder's _hub_data) and scores each variant."),
+          uiOutput(ns("variants")),
+          br(),
           textAreaInput(ns("text"), "Post text", rows = 12, width = "100%"),
-          uiOutput(ns("count"))),
+          uiOutput(ns("count")),
+          uiOutput(ns("checks"))),
         box(title = "Material", status = "info", solidHeader = TRUE, width = 12,
           p(class = "help-block", "Pictures (PNG, JPG, GIF: one, or up to 20 as a gallery) or one document (PDF, PowerPoint, Word) that readers swipe through. ",
             "Save a visualisation as PNG or PDF with its Save bar first; it is then in the save folder."),
@@ -42,12 +45,14 @@ linkedin_post_ui <- function(id) {
           br(), br(),
           fileInput(ns("upload"), "Add other files", multiple = TRUE, accept = paste0(".", c(LI_IMAGE_EXT, LI_DOC_EXT))),
           uiOutput(ns("material")),
+          uiOutput(ns("alt_ui")),
           textInput(ns("doc_title"), "Document title (shown on a document post)", width = "100%"))),
       column(6,
         box(title = "Preview (as it will look on LinkedIn)", status = "success", solidHeader = TRUE, width = 12,
           uiOutput(ns("preview")),
           p(class = "help-block", "LinkedIn crops and arranges pictures in the feed in its own way; the text, the order of the pictures and the document are as shown.")),
         box(title = "Publish", status = "primary", solidHeader = TRUE, width = 12,
+          hub_outreach_options_ui(ns, "linkedin"),
           actionButton(ns("publish"), "Publish on the company page", icon = icon("linkedin"), class = "btn-primary", style = "background:#0A66C2"),
           uiOutput(ns("result")))))
   )
@@ -90,21 +95,44 @@ linkedin_post_server <- function(id, api_manager) {
     # ---- the text
     output$count <- renderUI(tags$small(style = if (nchar(input$text %||% "") > 3000) "color:#c0392b" else "color:#5b6475",
                                         sprintf("%d / 3,000 characters - the first ~210 show before \"see more\".", nchar(input$text %||% ""))))
+    variants <- reactiveVal(list())
     observeEvent(input$write, {
       if (!nzchar(trimws(input$topic %||% "")) && !nrow(files())) return(showNotification("Say what the post is about, or add the material first.", type = "warning"))
-      nid <- showNotification("Claude is writing the post...", duration = NULL)
-      r <- tryCatch(api_manager$call_claude(paste0(
-        "Write a LinkedIn post for the company page \"", (cred() %||% list())$page_name %|li|% "Atera Analytics Ltd", "\" (a data, analytics and AI consultancy).\n",
-        "Topic / notes: ", trimws(input$topic %||% ""), "\n",
-        if (nrow(files())) paste0("The post carries this material (titles of the attached files): ", paste(files()$name, collapse = ", "), "\n") else "",
-        "Tone: ", input$tone, ". Audience: business decision makers and clients.\n",
-        "Rules: a strong first line (it shows before \"see more\"); short paragraphs; one clear call to action; 3-5 relevant hashtags at the end; ",
-        "no more than 1,300 characters; plain text only (no markdown, no asterisks); British English. Return only the post text."), max_tokens = 2000), error = function(e) e)
+      nid <- showNotification("Claude is reading the material and writing three variants...", duration = NULL)
+      k <- kind(files()); att <- hub_attach_blocks(c(k$img$path, k$doc$path), c(k$img$name, k$doc$name))
+      prompt <- hub_post_prompt((cred() %||% list())$page_name %|li|% "Atera Analytics Ltd", trimws(input$topic %||% ""), input$tone, att$notes, att$n_images)
+      r <- tryCatch(api_manager$call_claude(prompt, max_tokens = 6000, attachments = if (length(att$blocks)) att$blocks else NULL), error = function(e) e)
+      v <- if (inherits(r, "error")) list() else hub_post_parse(r$text)
+      if (!inherits(r, "error") && !length(v)) {   # one repair call
+        r2 <- tryCatch(api_manager$call_claude(paste0(prompt, "\n\nYour previous answer was not the JSON asked for. Return only the JSON."), max_tokens = 6000,
+                                                attachments = if (length(att$blocks)) att$blocks else NULL), error = function(e) e)
+        if (!inherits(r2, "error")) v <- hub_post_parse(r2$text)
+      }
       removeNotification(nid)
       if (inherits(r, "error")) return(showNotification(conditionMessage(r), type = "error", duration = 10))
-      updateTextAreaInput(session, "text", value = trimws(r$text))
-      if (isTRUE(r$truncated)) showNotification("The answer is unfinished - write again.", type = "warning")
+      if (!length(v)) return(showNotification("Claude's answer could not be read - write again.", type = "warning"))
+      v <- v[order(-vapply(v, function(x) as.numeric(x$overall %||% 0), 0))]; variants(v); use_variant(1)
     })
+    use_variant <- function(i) { v <- variants(); if (i > length(v)) return()
+      updateTextAreaInput(session, "text", value = v[[i]]$text)
+      a <- unlist(v[[i]]$alt_text %||% list()); for (j in seq_along(a)) updateTextInput(session, paste0("alt_", j), value = a[j]) }
+    lapply(1:3, function(i) observeEvent(input[[paste0("use_", i)]], use_variant(i), ignoreInit = TRUE))
+    output$variants <- renderUI({
+      v <- variants(); if (!length(v)) return(NULL)
+      tagList(lapply(seq_along(v), function(i) { x <- v[[i]]; sc <- unlist(x$scores %||% list())
+        div(style = sprintf("border:1px solid %s;border-left:4px solid %s;border-radius:8px;padding:8px 10px;margin:6px 0;background:#fff", HUB_LINE, if (i == 1) HUB_HINT[["accent_teal"]] else HUB_LINE),
+          div(style = "display:flex;justify-content:space-between;align-items:center", tags$b(sprintf("Variant %d: %s", i, x$angle %||% "")),
+              tags$span(style = sprintf("background:%s;color:#fff;border-radius:10px;padding:1px 9px;font-weight:700", hub_heat(as.numeric(x$overall %||% 0))), sprintf("%s / 10", x$overall))),
+          tags$div(style = "font-size:12px;color:#4A5A63;margin:3px 0", paste(sprintf("%s %s", names(sc), sc), collapse = " \u00b7 ")),
+          tags$div(style = "font-size:12.5px;white-space:pre-wrap;max-height:90px;overflow:hidden", substr(x$text, 1, 300), if (nchar(x$text) > 300) "\u2026"),
+          actionLink(ns(paste0("use_", i)), if (i == 1) "In the editor (highest score)" else "Use this variant")) }))
+    })
+    output$alt_ui <- renderUI({ k <- kind(files()); if (!nrow(k$img)) return(NULL)
+      tagList(tags$b("Alt text for each picture (required, read by screen readers):"),
+              lapply(seq_len(nrow(k$img)), function(j) textInput(ns(paste0("alt_", j)), k$img$name[j], value = isolate(input[[paste0("alt_", j)]]) %||% "", width = "100%"))) })
+    alt_values <- function() { k <- kind(files()); vapply(seq_len(nrow(k$img)), function(j) trimws(input[[paste0("alt_", j)]] %||% ""), "") }
+    output$checks <- renderUI({ txt <- input$text %||% ""; if (!nzchar(trimws(txt))) return(NULL)
+      hub_post_checks_ui(hub_post_checks(txt, "linkedin_post", nrow(kind(files())$img), alt_values(), link_check = FALSE)) })
 
     # ---- the material
     add <- function(path, name) { d <- rbind(files(), data.frame(path = path, name = name, stringsAsFactors = FALSE)); files(d[!duplicated(d$path), , drop = FALSE]) }
@@ -182,9 +210,14 @@ linkedin_post_server <- function(id, api_manager) {
       if (!nzchar(trimws(input$text %||% ""))) return(say("status-error", "The post has no text."))
       if (nchar(input$text) > 3000) return(say("status-error", "LinkedIn allows 3,000 characters in a post."))
       p <- problem(); if (!is.null(p)) return(say("status-error", p))
+      chk <- hub_post_checks(input$text, "linkedin_post", nrow(kind(files())$img), alt_values(), link_check = TRUE)
+      session$userData$li_checks <- chk
+      if (!hub_post_ok(chk)) return(output$result <- renderUI(hub_post_checks_ui(chk)))
       showModal(modalDialog(title = "Publish on LinkedIn?", sprintf("The post goes to the company page %s at once, visible to everyone.", c0$page_name %|li|% li_author(c0)),
                             footer = tagList(modalButton("Cancel"), actionButton(ns("publish_ok"), "Publish", class = "btn-primary"))))
     })
+    # 1.4.30: the text that is published - links to the website carry campaign tags when ticked
+    post_text <- function() { t <- trimws(input$text %||% ""); if (isTRUE(input$ob_tag)) hub_utm_tag(t, "linkedin", input$ob_campaign %||% "") else t }
     observeEvent(input$publish_ok, {
       removeModal()
       c0 <- cred() %||% list(); k <- kind(files())
@@ -196,11 +229,18 @@ linkedin_post_server <- function(id, api_manager) {
       r <- tryCatch({
         doc <- if (nrow(k$doc)) with_renew(function(cc) li_upload(cc, "documents", readBin(k$doc$path[1], "raw", file.size(k$doc$path[1])))) else NULL
         imgs <- vapply(seq_len(nrow(k$img)), function(i) with_renew(function(cc) li_upload(cc, "images", readBin(k$img$path[i], "raw", file.size(k$img$path[i])))), "")
-        with_renew(function(cc) li_post(cc, trimws(input$text), images = imgs, alt = tools::file_path_sans_ext(k$img$name), document = doc,
+        with_renew(function(cc) li_post(cc, post_text(), images = imgs, alt = alt_values(), document = doc,
                                         document_title = if (nzchar(input$doc_title %||% "")) input$doc_title else if (nrow(k$doc)) k$doc$name[1] else ""))
       }, error = function(e) e)
       removeNotification(nid)
       if (inherits(r, "error")) return(say("status-error", conditionMessage(r)))
+      hub_post_log("linkedin_post", post_text(), if (nzchar(r)) paste0("https://www.linkedin.com/feed/update/", r, "/") else "", alt_values(), session$userData$li_checks %||% list())
+      # 1.4.30: shared log (BigQuery communications + campaign) and optional follow-up
+      fu <- input$ob_follow; fu <- if (length(fu) && !is.na(fu[1]) && nzchar(as.character(fu[1]))) as.Date(fu[1]) else NA
+      camp <- hub_campaign_clean(input$ob_campaign %||% ""); if (!nzchar(camp)) camp <- hub_campaign_default("linkedin")
+      cid <- tryCatch(hub_follow_up(api_manager, fu, "LinkedIn", substr(post_text(), 1, 60), "linkedin"), error = function(e) "")
+      tryCatch(hub_comms_log(api_manager, "linkedin", post_text(), substr(post_text(), 1, 80), character(0), "", camp, fu, cid,
+                             url = if (nzchar(r)) paste0("https://www.linkedin.com/feed/update/", r, "/") else ""), error = function(e) NULL)
       say("status-success", "Published on LinkedIn", if (nzchar(r)) tagList(" (", tags$a(href = paste0("https://www.linkedin.com/feed/update/", r, "/"), target = "_blank", "open the post"), ").") else ".")
     })
   })

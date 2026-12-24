@@ -155,8 +155,15 @@ bq_gate_observe <- function(input, output, session, id, handler, source = NULL, 
       else if (identical(n$type, "warning")) { if (grepl("TRUNCATED|cut off|incomplete", txt, ignore.case = TRUE)) errors <- c(errors, txt) else warnings <- c(warnings, txt) }
     }
     if (!length(errors) && !length(d$inserts) && !length(d$statements)) errors <- c(errors, "Nothing would be stored - the text gave no rows. Check its format and the message above.")
-    g$sig <- src; g$errors <- unique(errors); g$warnings <- unique(warnings); g$dry <- d
-    if (isTRUE(g$auto) && !length(g$errors) && !length(g$warnings)) { g$dry <- NULL; return(auto_pipe_run(session, handler, auto, label)) }
+    # 1.4.21: quality checks of the content (scores, counts, links...), also for pasted replies - a note, not a block
+    quality <- if (!length(errors) && length(d$inserts) && exists("hub_preview_checks"))
+      tryCatch(hub_preview_checks(suite, d$inserts, src), error = function(e) character(0)) else character(0)
+    g$sig <- src; g$errors <- unique(errors); g$warnings <- unique(warnings); g$dry <- d; g$quality <- quality
+    if (isTRUE(g$auto) && !length(g$errors) && !length(g$warnings)) {
+      if (length(quality)) shiny::showNotification(paste0("Quality check (saved anyway): ", paste(head(quality, 3), collapse = " | "),
+                                                         if (length(quality) > 3) sprintf(" ... and %d more", length(quality) - 3) else ""), type = "warning", duration = 15)
+      g$dry <- NULL; return(auto_pipe_run(session, handler, auto, label))
+    }
     if (isTRUE(g$auto) && length(g$errors))
       auto_pipe_fail(session, 1, paste0("The text is not ready to store: ", paste(head(g$errors, 3), collapse = " "), " Fix it, then press 'Save, draw & export' again."))
     show_dialog()
@@ -174,6 +181,9 @@ bq_gate_observe <- function(input, output, session, id, handler, source = NULL, 
     showModal(modalDialog(title = "Parse & Preview - nothing has been stored yet", size = "l", easyClose = TRUE,
       if (length(g$errors)) tags$div(class = "status-error", style = "padding:8px;margin-bottom:8px", tags$b(sprintf("Not ready to upload - %d error(s):", length(g$errors))),
                                      tags$ul(lapply(g$errors, tags$li))),
+      if (length(g$quality)) tags$div(class = "status-info", style = "padding:8px;margin-bottom:8px",
+                                      tags$b(sprintf("Quality check: %d point(s) to improve - they do not block the upload:", length(g$quality))),
+                                      tags$ul(lapply(head(g$quality, 12), tags$li))),
       if (length(g$warnings)) tags$div(class = "status-warning", style = "padding:8px;margin-bottom:8px", tags$b(sprintf("%d warning(s) - upload is allowed after you check them:", length(g$warnings))),
                                        tags$ul(lapply(g$warnings, tags$li))),
       if (ok && length(g$warnings)) checkboxInput(ns(paste0(id, "_gate_ack")), "I checked the warnings - upload anyway", FALSE),
@@ -259,7 +269,7 @@ AUTO_PIPE_FORMATS <- c("html", "pdf", "png")
 AUTO_VIS_TABS <- c(diagram = "diagram_visualizations", sixsigma = "sixsigma_visualizations", sankey = "sankey_visualizations",
                    mindmap = "visualize_mindmap", kg = "visualize_kg_d3", flex = "table_viewer", books = "visualizations")
 AUTO_VIS_NAMES <- c(diagram = "Strategic Analysis > Visualise", sixsigma = "Six Sigma > Visualise", sankey = "Sankey Graph > Visualise",
-                    mindmap = "Mind Map > Visualise", kg = "Knowledge Graph > Visualise (D3)", flex = "Comparison Tables > View Table",
+                    mindmap = "Mind Maps & Knowledge Graphs > View (mind map tree view)", kg = "Mind Maps & Knowledge Graphs > View (D3 network graph)", flex = "Comparison Tables > View Table",
                     books = "Book Summary > Visualisations")
 
 # The button is added in the browser right after the tab's own button (www/js/bos_save.js), so no tab layout changes.

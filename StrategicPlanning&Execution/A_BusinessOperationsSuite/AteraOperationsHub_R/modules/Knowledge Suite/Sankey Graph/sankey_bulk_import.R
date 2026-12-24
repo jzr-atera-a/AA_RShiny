@@ -176,7 +176,7 @@ sankey_bulk_import_server <- function(id, api_manager) {
       if (!length(chk$errors)) return(showNotification("Nothing to repair - every node is linked.", type = "message"))
       if (!isTRUE(api_manager$claude_authenticated)) return(showNotification("Please configure the Editing Tool API first.", type = "error"))
       nid <- showNotification("Asking the Editing Tool to add the missing links...", duration = NULL)
-      r <- tryCatch(api_manager$call_claude(sankey_repair_prompt(txt, chk)), error = function(e) e)
+      r <- tryCatch(hub_quiet(api_manager$call_claude(sankey_repair_prompt(txt, chk))), error = function(e) e)
       removeNotification(nid)
       if (inherits(r, "error")) return(showNotification(paste("Repair failed:", app_err_text(r)), type = "error", duration = 12))
       if (claude_incomplete(r)) return(showNotification(claude_incomplete_note(r), type = "error", duration = 15))

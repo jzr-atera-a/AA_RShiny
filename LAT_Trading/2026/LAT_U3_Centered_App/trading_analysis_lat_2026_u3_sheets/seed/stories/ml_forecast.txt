@@ -1,0 +1,194 @@
+@design
+id: ml_forecast
+name: How the learning models are kept honest
+where: Trading Desk, H. Machine Learning
+
+@component
+id: C1
+title: Candle history
+tech: Your market and related ones
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: Features
+tech: Known at each candle's close
+col: 2
+row: 1
+kind: process
+
+@component
+id: C3
+title: Past block
+tech: Trains the models
+col: 3
+row: 1
+kind: process
+
+@component
+id: C4
+title: Models
+tech: Trees, market states and more
+col: 4
+row: 1
+kind: process
+
+@component
+id: C5
+title: Gap
+tech: The holding time, left out
+col: 3
+row: 2
+kind: gate
+
+@component
+id: C6
+title: Next block
+tech: Forecast before it is seen
+col: 4
+row: 2
+kind: process
+
+@component
+id: C7
+title: Costs
+tech: Spread taken off
+col: 5
+row: 2
+kind: gate
+
+@component
+id: C8
+title: Forecast now
+tech: With size, or no trade
+col: 5
+row: 1
+kind: you
+
+@connection
+from: C1
+to: C2
+type: data
+label: candles
+route: auto
+
+@connection
+from: C2
+to: C3
+type: data
+label: older rows
+route: auto
+
+@connection
+from: C3
+to: C4
+type: data
+label: training
+route: auto
+
+@connection
+from: C3
+to: C5
+type: control
+label: then wait
+route: auto
+
+@connection
+from: C5
+to: C6
+type: control
+label: next
+route: auto
+
+@connection
+from: C4
+to: C6
+type: data
+label: forecast
+route: auto
+
+@connection
+from: C6
+to: C7
+type: data
+label: trades
+route: auto
+
+@connection
+from: C6
+to: C3
+type: feedback
+label: repeat
+route: auto
+
+@connection
+from: C7
+to: C8
+type: control
+label: good enough?
+route: auto
+
+@scene
+order: 1
+move: build
+caption: The models only ever see the past
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Each candle becomes facts known at its close
+components: C1,C2,C3,C4
+flow: C1>C2>C3>C4
+packet: candles
+detail: N/A
+
+@scene
+order: 3
+move: overload
+caption: A model tested on what it learned looks brilliant
+components: C4
+flow: C2>C3>C4
+packet: training rows
+detail: memory, not skill
+
+@scene
+order: 4
+move: swap
+caption: So it is judged only on the block that follows
+components: C4
+flow: N/A
+packet: N/A
+detail: Tested on unseen candles
+
+@scene
+order: 5
+move: flow
+caption: A gap keeps the answer from leaking backwards
+components: C3,C5,C6
+flow: C3>C5>C6
+packet: next test
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: Costs are taken off before anyone is impressed
+components: C6,C7,C8
+flow: C6>C7>C8
+packet: test trades
+detail: N/A
+
+@scene
+order: 7
+move: result
+caption: A forecast you can weigh, not a promise
+components: N/A
+flow: N/A
+packet: N/A
+detail: It can also say: no edge here

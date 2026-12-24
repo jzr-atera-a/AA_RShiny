@@ -1,0 +1,254 @@
+@diagram
+id: jetson
+title: Inside the Jetson node
+subtitle: Everything the edge computer at the fence does, end to end
+where: Jetson · Live > Node health
+
+@component
+id: C1
+name: Cameras
+tech: CSI, USB, RTSP
+kind: sensor
+col: 0
+row: 0
+
+@component
+id: C2
+name: UMA-16 array
+tech: 16 microphones
+kind: sensor
+col: 0
+row: 2
+
+@component
+id: C3
+name: Capture and decode
+tech: GStreamer, hardware decode
+kind: edge
+col: 1
+row: 0
+
+@component
+id: C4
+name: Detector
+tech: TensorRT, onnxruntime or OpenCV
+kind: edge
+col: 2
+row: 0
+
+@component
+id: C5
+name: Sensor geometry
+tech: bearing, elevation, range
+kind: edge
+col: 3
+row: 0
+
+@component
+id: C6
+name: Acoustic
+tech: band energy, SRP-PHAT
+kind: edge
+col: 1
+row: 2
+
+@component
+id: C7
+name: Tracker
+tech: Kalman, gated nearest match
+kind: edge
+col: 4
+row: 1
+
+@component
+id: C8
+name: Alerts
+tech: crossings, predicted drop
+kind: edge
+col: 5
+row: 0
+
+@component
+id: C9
+name: Hub server
+tech: WSS, /health, /api
+kind: hub
+col: 6
+row: 1
+
+@component
+id: C10
+name: SAPIENT client
+tech: one link per sensor
+kind: edge
+col: 5
+row: 2
+
+@component
+id: C11
+name: Health watchdog
+tech: sysfs, systemd notify
+kind: edge
+col: 6
+row: 2
+
+@component
+id: C12
+name: Evidence
+tech: hash chain on disk
+kind: store
+col: 6
+row: 0
+
+@connection
+from: C1
+to: C3
+type: data
+label: frames
+
+@connection
+from: C3
+to: C4
+type: data
+label: images
+
+@connection
+from: C4
+to: C5
+type: data
+label: boxes
+
+@connection
+from: C5
+to: C7
+type: data
+label: measurements
+
+@connection
+from: C2
+to: C6
+type: data
+label: audio
+
+@connection
+from: C6
+to: C7
+type: data
+label: bearings
+
+@connection
+from: C7
+to: C8
+type: data
+label: tracks
+
+@connection
+from: C8
+to: C9
+type: event
+label: alerts
+
+@connection
+from: C7
+to: C9
+type: data
+label: snapshots
+
+@connection
+from: C7
+to: C10
+type: data
+label: detections
+
+@connection
+from: C8
+to: C12
+type: creates
+label: evidence
+
+@connection
+from: C11
+to: C9
+type: data
+label: health
+
+@scene
+order: 1
+move: build
+caption: From cameras and microphones to the hub, on one small board
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: A frame is decoded, detected and turned into a measurement
+components: N/A
+flow: C1>C3>C4>C5>C7
+packet: frame
+detail: N/A
+
+@scene
+order: 3
+move: drill
+caption: The detector reads the model's own class names
+components: C4
+flow: N/A
+packet: N/A
+detail: TensorRT engine; YOLO output decode; Class names from ONNX; Drone and bird classes
+
+@scene
+order: 4
+move: flow
+caption: Sound adds a bearing; it cannot start a track alone
+components: N/A
+flow: C2>C6>C7
+packet: audio block
+detail: N/A
+
+@scene
+order: 5
+move: overload
+caption: A slow detector lets frames go stale
+components: N/A
+flow: C1>C3>C4
+packet: frames
+detail: frame age grows
+
+@scene
+order: 6
+move: swap
+caption: The planned move to the Orin removes the bottleneck
+components: C4
+flow: N/A
+packet: N/A
+detail: Jetson Orin, TensorRT 10
+
+@scene
+order: 7
+move: flow
+caption: Tracks become alerts, SAPIENT messages and evidence
+components: C7,C8,C9,C10,C12
+flow: N/A
+packet: track
+detail: N/A
+
+@scene
+order: 8
+move: spotlight
+caption: The watchdog restarts the node if it hangs
+components: C11,C9
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 9
+move: result
+caption: A self-contained sensor node the console can trust
+components: N/A
+flow: N/A
+packet: N/A
+detail: Health, timing and objectives visible in the console

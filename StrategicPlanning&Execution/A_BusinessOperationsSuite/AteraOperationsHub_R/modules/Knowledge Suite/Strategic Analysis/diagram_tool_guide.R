@@ -413,6 +413,116 @@ diagram_tool_guide_ui <- function(id) {
             "pick the matching Group + Framework from the dropdowns above. The Editing Tool fills in the content; the ",
             "Framework you pick fixes the exact structure.")
       )
+    ),
+
+    # ---- 1.4.28: nine more frameworks, drawn by the app (R/bns/utils_render_v3.R) ----
+    .strategy_group_header("PROBLEM SOLVING & SYNTHESIS", "Breaking a hard question down, testing an answer, and seeing where ideas overlap."),
+    fluidRow(
+      .strategy_tool_card(
+        "Issue Tree (logic tree)",
+        "you face a big, messy question and need to split it into smaller questions you can answer - the way management consultants structure a case. Each layer must be mutually exclusive and collectively exhaustive (MECE).",
+        "a left-to-right tree in 3-4 layers with dashed layer frames, one colour per branch, a status dot and a priority star on each end question, a MECE check, and an analysis plan table ranked by priority.",
+        "\"Build an issue tree for: should the client shut down its only tool manufacturing plant in Bulgaria?\"",
+        "https://en.wikipedia.org/wiki/Issue_tree",
+        "Wikipedia's overview of issue (logic) trees, MECE branches and their use in consulting interviews."
+      ),
+      .strategy_tool_card(
+        "Pyramid Principle (hypothesis / idea validation)",
+        "you have an answer or a hypothesis and need to check, and then show, that it holds: the governing thought on top, the supporting arguments, and the evidence under each.",
+        "a pyramid that widens downwards - the governing thought, the numbered arguments with a status dot, the evidence base - a 'communicate top down' arrow, a computed verdict (validated / partly / not yet) and one card of evidence per argument.",
+        "\"Validate the idea of launching a GBP 9 subscription tier next quarter as a pyramid\"",
+        "https://barbaraminto.com/concept",
+        "Barbara Minto's own page on the Minto Pyramid Principle."
+      )
+    ),
+    fluidRow(
+      .strategy_tool_card(
+        "Venn Diagram (2-8 sets)",
+        "you want to show how several areas overlap - skills, markets, values, requirements - and what sits in each overlap. In Generate you choose 2 to 8 circles with a slider, say what each circle stands for and the criteria for the overlaps.",
+        "coloured circles (2-8) with each set's members outside it, every overlap badged where it really is (the overlap of all sets marked with a target), and a table of each overlap, its criterion and what sits there.",
+        "\"A Venn of Technology (feasibility), Business (viability) and Human values (desirability) for design innovation\"",
+        "https://en.wikipedia.org/wiki/Venn_diagram",
+        "Wikipedia's article on Venn diagrams and how their regions represent every combination of sets."
+      ),
+      box(title = "Problem solving: which one?", status = "info", solidHeader = TRUE, width = 6,
+          p("Start with an ", tags$b("Issue Tree"), " to find what to analyse, use the ", tags$b("Pyramid"), " to test and present the answer, ",
+            "and a ", tags$b("Venn"), " to show where different groups, skills or requirements meet."))
+    ),
+
+    .strategy_group_header("MARKETING & CUSTOMER", "Winning and keeping customers: where they drop out, and the levers you can pull."),
+    fluidRow(
+      .strategy_tool_card(
+        "Customer Acquisition Funnel",
+        "you want to see where prospects drop out between first contact and purchase, and what each customer costs to win.",
+        "a funnel with the number of people at each stage; the app works out step conversion, drop-off, the biggest leak (in red), overall conversion and the customer acquisition cost from the spend per stage.",
+        "\"Build our SaaS acquisition funnel for Q4 from awareness to renewal with the spend per stage\"",
+        "https://en.wikipedia.org/wiki/Purchase_funnel",
+        "Wikipedia's article on the purchase (marketing) funnel and the AIDA model behind it."
+      ),
+      .strategy_tool_card(
+        "Marketing Mix (4Ps / 7Ps)",
+        "you are planning how to take a product or service to market: product, price, place and promotion - plus people, process and physical evidence for a service.",
+        "a radar of each P's strength today against the target, the biggest gap highlighted, and one card per P with the key decision, the actions and a strength bar.",
+        "\"7Ps marketing mix for a boutique gym aimed at busy professionals\"",
+        "https://en.wikipedia.org/wiki/Marketing_mix",
+        "Wikipedia's article on the marketing mix (4Ps and the extended 7Ps for services)."
+      )
+    ),
+
+    .strategy_group_header("SYSTEMS & OPERATIONS", "How a system behaves over time, and how goods flow from raw materials to the customer."),
+    fluidRow(
+      .strategy_tool_card(
+        "Systems Thinking Feedback Loop",
+        "a problem keeps coming back or a fix makes things worse, and you want to see the loop that causes it and where to intervene.",
+        "3-8 stages on a circle joined by arrows marked + (same direction) or \u2212 (opposite) and delay marks; the app decides whether the loop is reinforcing (R) or balancing (B), lists the links and the leverage points.",
+        "\"Feedback loop: how a calls-per-agent target made customer complaints worse\"",
+        "https://en.wikipedia.org/wiki/Causal_loop_diagram",
+        "Wikipedia's article on causal loop diagrams, link polarity and reinforcing / balancing loops."
+      ),
+      .strategy_tool_card(
+        "Supply Chain Map (hexagon flow)",
+        "you want a clear picture of the stages from raw materials to the end customer, how long each takes and where the risk is.",
+        "coloured hexagons joined by a zig-zag path, an icon and a callout per stage, high-risk stages flagged, then the end-to-end lead time as a bar with the longest stage (the bottleneck) outlined, and a stage table.",
+        "\"Supply chain map for our smart kettle, from raw materials in Asia to UK customers, with lead times\"",
+        "https://en.wikipedia.org/wiki/Supply_chain",
+        "Wikipedia's overview of supply chains and their stages."
+      )
+    ),
+
+    .strategy_group_header("ALSO NEW IN EXISTING GROUPS", "Competitive Positioning: the Experience Curve and the Spider / Radar Analysis. Organizational Alignment: the Balanced Scorecard Strategy Map."),
+    fluidRow(
+      .strategy_tool_card(
+        "Experience Curve (Henderson / BCG)",
+        "you want to know how fast unit cost falls as cumulative volume grows - for you and your competitors - and what that means for pricing and market share.",
+        "unit cost against cumulative volume on log-log axes, the fitted line per company (dashed beyond the latest point = forecast); the app computes the progress ratio, the cost cut per doubling, the fit and the forecast cost at 2x and 4x volume.",
+        "\"Experience curve for battery packs: our company vs our main competitor since 2019\"",
+        "https://en.wikipedia.org/wiki/Experience_curve_effect",
+        "Wikipedia's article on experience curve effects, including Bruce Henderson's work at BCG."
+      ),
+      .strategy_tool_card(
+        "Balanced Scorecard Strategy Map",
+        "you need to link strategic objectives across the four perspectives and track the KPI behind each.",
+        "four perspective bands (Financial, Customer, Internal process, Learning & growth), objectives joined by cause-and-effect arrows, a status dot and the KPI in each box, then a scorecard table with % of target and initiatives.",
+        "\"Strategy map for a regional bank growing profitable SME lending\"",
+        "https://en.wikipedia.org/wiki/Balanced_scorecard",
+        "Wikipedia's article on the Balanced Scorecard and strategy maps (Kaplan and Norton)."
+      )
+    ),
+    fluidRow(
+      .strategy_tool_card(
+        "Spider / Radar Analysis (3-16 axes)",
+        "you want to compare yourself with rivals, a benchmark or a target across many criteria at once and see where the gaps are (choose 3 to 16 axes with the slider on the Generate tab).",
+        "a spider web with one shape per profile (yours shaded, the target dashed), axis groups as coloured arcs and the scale of every axis; the app turns each value into 0-100 (reversed where lower is better), weights the axes and works out the overall score, the coverage, the profile shape, your strengths and weaknesses and the gap to the best rival and to the target on each axis.",
+        "\"Spider analysis of our online grocery service against two rivals and our 2027 target on 10 customer criteria\"",
+        "https://en.wikipedia.org/wiki/Radar_chart",
+        "Wikipedia's article on radar (spider) charts and how to read them."
+      )
+    ),
+    fluidRow(
+      box(title = "Looking for the Pareto chart, the histogram or the BCG matrix?", status = "info", solidHeader = TRUE, width = 12,
+          p("The ", tags$b("BCG Growth-Share Matrix"), " is in Competitive Positioning above. The ", tags$b("Pareto chart"), " and the ",
+            tags$b("Histogram"), " are quality tools, so they live in ", tags$b("Six Sigma (Analyse and Measure)"), ", with the Six Sigma ",
+            tags$b("Balanced Scorecard"), " in Control. The Home recommender finds all of them."))
     )
   )
 }

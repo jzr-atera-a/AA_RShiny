@@ -71,6 +71,8 @@ dpet_has <- function(name) exists(name, envir = DPET_ENV, inherits = FALSE)
 # -----------------------------------------------------------------------------
 dpet_bridge_wire <- function(api, session, layout) {
   dp <- dpet_manager(api)
+  session$userData$dpet_api <- dp            # 1.4.34: the sidebar light shows whether Plans & Health reached BigQuery
+  session$userData$hub_api <- api            # 1.4.30: lets shared helpers (R/hub_outreach.R) reach the main manager from a Plans tab
 
   # DPET tabs load their data only once the tab has been opened (their tab_gate / keys_gate read these two)
   session$userData$tabs_opened <- shiny::reactiveVal(character())
@@ -120,16 +122,21 @@ dpet_bridge_wire <- function(api, session, layout) {
 
   # ---- credentials: this app's API Settings -> the DPET manager --------------------------------------------
   last <- new.env()
+  session$userData$dpet_bq_state <- last
   sync <- function() {
     # BigQuery: same service-account key, project and dataset
     if (isTRUE(api$bq_authenticated) && !is.null(api$bq_credentials_path)) {
       want <- paste(api$bq_credentials_path, api$bq_project_id, api$bq_dataset_id)
-      if (!isTRUE(dp$bq_authenticated) || !identical(last$bq, want)) {
+      # 1.4.34: a failed key is retried once a minute, not on every check (it filled the log with the same line)
+      again <- !identical(last$fail_key, want) || difftime(Sys.time(), last$fail_at %||% Sys.time(), units = "secs") >= 60
+      if ((!isTRUE(dp$bq_authenticated) || !identical(last$bq, want)) && again) {
         last$bq <- want
         ok <- tryCatch({
           dp$set_bigquery_credentials(api$bq_project_id, api$bq_dataset_id)
           dp$authenticate_bigquery(json_path = api$bq_credentials_path)
-        }, error = function(e) { cat("[DPET] BigQuery hand-over failed:", conditionMessage(e), "\n"); FALSE })
+        }, error = function(e) { cat("[DPET] BigQuery hand-over failed (next try in 1 minute):", conditionMessage(e), "\n")
+                                 last$fail_key <- want; last$fail_at <- Sys.time(); last$fail_msg <- conditionMessage(e); FALSE })
+        if (isTRUE(ok)) { last$fail_key <- NULL; last$fail_msg <- NULL }
         if (isTRUE(ok)) {
           cat("✓ [DPET] BigQuery connected through API Settings\n")
           for (tab in ls(pending)) { rm(list = tab, envir = pending); open_tab(tab) }

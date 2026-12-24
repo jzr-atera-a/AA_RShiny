@@ -4,9 +4,81 @@
 # this session, and the plain-text Today summary (Today page "Save", weekly summary email).
 # The Android app's App Lock is phone-only (the phone's screen lock); this app has only the Audit list.
 
-APP_VERSION <- "1.4.20"
+APP_VERSION <- "1.4.35"
 
 WHATS_NEW <- list(
+  "1.4.35" = c(
+    "Strategic Analysis > Visualise and Sankey Graph > Visualise: changing Category, Domain or Topic now updates the dropdowns below it. Before, the Topic and Diagram lists stayed on the first domain's choices, so after the first diagram you kept getting the same one. (This bug was in these two tabs before the animation work; Six Sigma, Mind Map and Knowledge Graph were not affected.)"
+  ),
+  "1.4.34" = c(
+    "The left-to-right 'curtain' is gone. Only diagrams with a real animation show a label ('Animation available: step by step' or 'arrow flow') and a Play button; the rest show nothing.",
+    "Animations no longer run for ever: each plays once and ends with Replay, and an animation stops as soon as its diagram is replaced. Switching diagrams no longer leaves old animations running in the background.",
+    "Less work in the browser: the page is no longer rescanned every time anything changes (for example the Debug Console updating every 2 seconds); only newly drawn diagrams are checked.",
+    "BigQuery: the Knowledge tabs and Plans & Health now sign in with BigQuery's own sign-in function by its full name, like API Settings, so nothing else loaded in the R session can take its place. A failed Plans & Health sign-in is retried once a minute instead of every few seconds.",
+    "The sidebar's API CONNECTIONS box no longer shows only the main BigQuery connection: if the Knowledge tabs or Plans & Health are not connected, each gets its own line."
+  ),
+  "1.4.33" = c(
+    "Animate now covers 19 more diagrams, each played in the order that explains it, with a caption from your own content at every step: SIPOC (suppliers to customers, a packet passing column by column), Value Chain (primary activities in order, support across them, margin last), Five Whys (why by why down to the root cause), Frame-Diagnose-Choose-Act, Purpose of Strategy and Six Sigma Roles (top-down cascades), Cost of Quality (prevention to external failure, the packet growing and turning red as the cost rises).",
+    "VRIO (row by row, the questions answered left to right and stopping at the first No, then the implication), SMED (the changeover step by step, then the internal steps that can move outside the stop are marked), Active Waiting (both lines drawn over time, then the crossover).",
+    "Balanced Scorecard (learning, process, customer, financial), BCG (cash flows from the cows to the stars and question marks, then the product life-cycle path), Ansoff (risk rising from penetration to diversification), TOWS (each strategy cell built from its strength or weakness and its opportunity or threat), House of Quality, Five S, Blue Ocean ERRC, Business Model Canvas and Lean Canvas (blocks in the recommended build order).",
+    "Same controls as before: press Animate, Pause / Stop, speed slider 0.25x / 0.5x / 1x / 2x. Tables, grids and checklists without a natural order stay still."
+  ),
+  "1.4.32" = c(
+    "Animate (optional, on every diagram with a flow): press the small Animate button above the picture; Pause / Stop and a speed slider with four stops (0.25x, 0.5x, 1x, 2x). Nothing moves until you press it, and it plays in saved HTML pages too.",
+    "Story-ordered animations with captions: Issue Tree (layer by layer), Pyramid (answer, arguments, evidence, top-down), Feedback Loop (link by link until the loop closes as R or B), Supply Chain (stage by stage with lead times), Customer Funnel (stage by stage with conversion and the biggest leak) and BSC Strategy Map (bottom-up, cause and effect).",
+    "Every other diagram with arrows (Five Forces, Decision Tree, process maps, PDCA, CTQ tree, current reality tree, spaghetti diagram and more): drawn in reading order, then packets travel along the real arrows in their colours. Charts and process sequences without arrows (Pareto, control chart, histogram, lifecycles, DMAIC, fishbone, Venn, spider...) are drawn in reading order. Tables and matrices stay still.",
+    "Technical Designs: the Flow step player and Story mode use the same four-stop speed slider; Story mode now also plays in saved HTML pages."),
+  "1.4.31" = c(
+    "Technical Designs > Story mode: every design can now play as an animated story - blocks appear in the order data reaches them, packets travel only along real links (coloured by link type, one constant speed, splitting where the design fans out), and moves for overload, scale-out, drill-in, swap and result, each with a caption. The camera frames the blocks each scene is about.",
+    "Write story with Claude (Generate, Library): Claude writes the storyboard; the app checks it (unknown ids, hops without a link, missing details) and says what it changed. Designs without a story get one built from their flow steps. Stories are saved with the design.",
+    "Play / Pause / Restart, speeds 0.25x-2x, Wide 16:9 or LinkedIn 4:5 frame, and Record video (MP4 where the browser can, otherwise WebM) with title band, captions, legend and footer."),
+  "1.4.30" = c(
+    "Website (GA4): the app now reads every event the website theme 6.0 sends - Interactive demos used (scenario lab, architecture tour, security scene; 'Set up in GA4' also registers demo_name), 'Book a 20-minute call' clicks as a conversion (Website Events and Contact Funnel), and Enquiries by topic (?about=call / scenario / security / ...) in the Contact Funnel.",
+    "Outreach impact (Website: Audience > Acquisition): links to atera-analytics.co.uk sent from Send Email, Send Invites, LinkedIn Post and Slack get campaign tags (utm_campaign = <channel>-<yyyy-mm> or your own name), so you can see which message brought visits and enquiries.",
+    "One communications backbone: every email, invite, LinkedIn post and Slack message is logged (BigQuery communications + local log), a 'Follow up by' date adds a Commitment, and Explore Contacts shows a Contact timeline (messages, last contacted, open and overdue follow-ups). SMTP Settings and API Settings > Email (SMTP) share one setting (no password on disk) and one open mailbox.",
+    "Plans & Calendar: Generate Schedule includes the day's saved events, due or overdue commitments, follow-ups and saved Zoom / calendar / travel items automatically (tick boxes). Travel itineraries (new Save button), Zoom invites read and events put in the Titan calendar are kept in BigQuery plan_items.",
+    "Plans & Calendar sidebar: 8 sections become 5 with every tab kept - Plan the Day (with Prep Steps and Checklist), Commitments, Events & Invites, Review (day plans and events), Travel Planning."),
+  "1.4.29" = c(
+    "Strategic Analysis > Competitive Positioning: new Spider / Radar Analysis with 3-16 axes (slider on Generate) and up to 5 profiles (you, rivals, a benchmark, a target). Each axis keeps its own scale and direction; the app works out the 0-100 scores, the weighted overall score, coverage, profile shape, strengths, weaknesses and the gaps to the best rival and to the target.",
+    "Bigger diagrams on screen and in the saved HTML / PDF / PNG: the 1.4.28 diagrams and the Decision Tree were held to 520 px high. Now the Venn fills about 70% of the page width and the Issue Tree, Supply Chain, Strategy Map and Decision Tree about 90%; the others 75-85%.",
+    "Issue Tree: long questions use up to 5 lines (no early cut-off). Venn: each member shows on up to 2 lines with a bullet, and cut text keeps every word that fits."),
+  "1.4.28" = c(
+    "Strategic Analysis: 9 new frameworks drawn by the app, in 3 new groups and 2 existing ones - Problem Solving & Synthesis (Issue Tree, Pyramid Principle for hypothesis / idea validation, Venn Diagram with 2-8 circles), Marketing & Customer (Customer Acquisition Funnel, Marketing Mix 4Ps / 7Ps), Systems & Operations (Systems Thinking Feedback Loop, Supply Chain Map with hexagons), Competitive Positioning (Experience Curve) and Organizational Alignment (Balanced Scorecard Strategy Map).",
+    "Venn Diagram: a slider for the number of circles (2-8) and boxes for what each circle represents and the criteria for the overlaps.",
+    "All derived figures (conversion and drop-off, learning rate, loop type, lead-time shares, % of target, verdicts) are worked out by the app, not by Claude. The Tool Guide and both recommenders include the new diagrams."),
+  "1.4.27" = c(
+    "Mind Maps & Knowledge Graphs has 5 tabs: Generate, Edit, View, Browse and About. View has 'Show as': 'Mind map - tree view' (the real mind map: central idea and branches), 'Network graph - D3' or 'Network graph - Cytoscape' (a knowledge graph, or a mind map drawn as a network). Save, draw & export and the Library open the right view by themselves."),
+  "1.4.26" = c(
+    "Mind Maps & Knowledge Graphs > Generate and Edit: the buttons work again (Generate, Parse & Preview, then Upload, and the orange 'Save, draw & export (HTML, PDF, PNG)'). In 1.4.25 the tabs inside the drop-down were started with the wrong ids."),
+  "1.4.25" = c(
+    "Mind Maps & Knowledge Graphs now has 7 tabs instead of 12: Generate and Edit (a drop-down picks Mind Map, Message Hierarchy or Knowledge Graph), Mind Map View, D3 Graph, Cytoscape Graph, Browse and About.",
+    "Strategy Canvases view tabs (Business Model Canvas, DE Canvas, DE Roadmap): 'Save, draw & export (HTML, PDF, PNG)' and 'Save to BigQuery' under the canvas, like the other groups."),
+  "1.4.24" = c(
+    "Mind Maps and Knowledge Graphs are one sidebar item, 'Mind Maps & Knowledge Graphs', with tabs to generate, edit, view and browse both.",
+    "The D3 Graph and Cytoscape Graph tabs show a Knowledge Graph OR a Mind Map (new Source switch); both can be saved as HTML, PDF and PNG from there. Mind maps stay stored in their own BigQuery table.",
+    "Strategy Canvases Generate tab: Generate with Claude, Save, draw & export (HTML, PDF, PNG) and Save to BigQuery on one row, like the other groups. Saving reads the text by itself (no Parse needed).",
+    "The 'Look of the visual and of the saved files' box has a solid light background and dark text again on every tab."),
+  "1.4.23" = c(
+    "Strategy Canvases: one sidebar item with tabs Generate, Business Model Canvas, DE Canvas and DE Roadmap. The Generate tab has a Canvas drop-down (with how many of each are saved) and Category / Domain / Topic drop-downs from BigQuery, or '+ Add New'.",
+    "Every Generate tab now starts with its drop-downs (Category / Domain / Topic, type, format), then the text boxes and the options: Market Matrix, Infographic Studio, Social Dynamics, Business Consulting, Book Summary, Funding diagram tabs and LinkedIn Post were changed."),
+  "1.4.22" = c(
+    "Content options: choose the Model (Opus 5.5, Sonnet 5.5, Haiku 5.5 or the API-settings default) and the Effort (low to max) per tab, with credits and an estimated cost per typical call. Technical Designs start on Opus 5.5. The Debug Console shows the model, effort and cost of each call.",
+    "Every Generate tab has the same layout: drop-downs, a larger 'Describe' box that scrolls, smaller optional boxes, buttons of one size.",
+    "Technical Designs: Play speed 0.125x, 0.25x, 0.5x, 1x or 2x. The saved HTML fits the screen width (the components table wraps its text).",
+    "Spaghetti diagram: places on a ring so no leg crosses a box, labels kept off the boxes, line thickness by distance; nothing cut off in the PDF / PNG.",
+    "Pugh matrix: the baseline shows its real name; no red sliver at a zero count; a net score of 0 is grey.",
+    "Bulk Import: Save, draw & export and Upload read the pasted text themselves - pressing Parse Components first is no longer needed.",
+    "The Debug Console no longer reports the check run of Save, draw & export as a second insert."),
+  "1.4.21" = c(
+    "Technical Designs (all sections, Studio included) now use the stronger Claude model; other tabs keep the model set in API settings.",
+    "Save folders follow your drop-down choices only: Group \\ Section \\ Category \\ Domain \\ Topic. No '_Unfiled' or title folders; the title is in the file name, so the HTML, PDF and PNG of one item sit together.",
+    "Sources and formulas are stored in BigQuery with each item, so saved files show them on any PC.",
+    "Repairs, retries and 'Continue generation' no longer repeat the web search or the content rules (faster, cheaper). Link checks stop after 25 seconds.",
+    "Items are ranked by score only in lists where importance matters (SWOT, PESTEL, Five Forces...); steps, phases and fishbone causes keep their order.",
+    "Bulk Import and Add Single show quality notes in Parse & Preview (they do not block the upload).",
+    "Pugh matrix redesigned: datum column, coloured +/S/- with reasons, counts, net score, best concept and bars. Spaghetti diagram: legs ranked by distance, backtracks and the activity at each stop.",
+    "Sankey: a note when both sliders are still at their starting values.",
+    "Security: SVG and HTML written by the model are cleaned of scripts before they are shown or saved; Mermaid runs in strict mode."),
   "1.4.20" = c(
     "D3 knowledge graph floats again (the classic D3 behaviour: drag a node and its linked neighbours follow). New Layout choice: Floating (D3 force, default), Floating - no overlaps (spacing sized to the labels), Pinned (freeze nodes where you put them). Untangle spreads the nodes and keeps them floating; Re-run forces shakes the layout again. The Cytoscape tab is unchanged."),
   "1.4.19" = c(

@@ -1,0 +1,231 @@
+@diagram
+id: training
+title: Training the drone detector
+subtitle: How the detector is built, measured by condition and shipped to the Jetson
+where: AI · Detector > Training
+
+@component
+id: C1
+name: Synthetic images
+tech: quads, fixed-wing, birds
+kind: store
+col: 0
+row: 0
+
+@component
+id: C2
+name: Open datasets
+tech: commercial-use licences
+kind: external
+col: 0
+row: 1
+
+@component
+id: C3
+name: Our recordings
+tech: Hurn trial footage
+kind: sensor
+col: 0
+row: 2
+
+@component
+id: C4
+name: Labelling
+tech: boxes, classes, conditions
+kind: person
+col: 1
+row: 1
+
+@component
+id: C5
+name: Splits
+tech: stratified train, val, test
+kind: hub
+col: 2
+row: 1
+
+@component
+id: C6
+name: YOLO training
+tech: Ultralytics YOLO11n (AGPL)
+kind: hub
+col: 3
+row: 1
+
+@component
+id: C7
+name: Evaluation by condition
+tech: camera, light, range, angle
+kind: hub
+col: 4
+row: 1
+
+@component
+id: C8
+name: Model registry
+tech: versions and scores
+kind: store
+col: 5
+row: 0
+
+@component
+id: C9
+name: ONNX export
+tech: class names in metadata
+kind: hub
+col: 5
+row: 1
+
+@component
+id: C10
+name: Jetson TensorRT
+tech: engine built on the board
+kind: edge
+col: 6
+row: 1
+
+@component
+id: C11
+name: BigQuery evaluations
+tech: model_evaluations table
+kind: store
+col: 5
+row: 2
+
+@connection
+from: C1
+to: C5
+type: data
+label: images
+
+@connection
+from: C2
+to: C4
+type: data
+label: images
+
+@connection
+from: C3
+to: C4
+type: data
+label: frames
+
+@connection
+from: C4
+to: C5
+type: data
+label: labels
+
+@connection
+from: C5
+to: C6
+type: data
+label: train set
+
+@connection
+from: C6
+to: C7
+type: data
+label: weights
+
+@connection
+from: C7
+to: C8
+type: creates
+label: entry
+
+@connection
+from: C7
+to: C11
+type: data
+label: rows
+
+@connection
+from: C7
+to: C6
+type: feedback
+label: weak conditions
+
+@connection
+from: C8
+to: C9
+type: data
+label: chosen model
+
+@connection
+from: C9
+to: C10
+type: data
+label: model
+
+@scene
+order: 1
+move: build
+caption: Data in, a measured detector out, shipped to the fence
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Real footage, labelled, joins the training set
+components: N/A
+flow: C3>C4>C5>C6
+packet: labelled frame
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: Synthetic images fill gaps like thermal and long range
+components: N/A
+flow: C1>C5>C6
+packet: synthetic image
+detail: N/A
+
+@scene
+order: 4
+move: flow
+caption: Scores by condition show where the model is weak
+components: N/A
+flow: C6>C7>C11
+packet: weights
+detail: N/A
+
+@scene
+order: 5
+move: drill
+caption: Results are split by every condition that matters
+components: C7
+flow: N/A
+packet: N/A
+detail: Camera; Lighting; Distance band; Angle and elevation; Data source
+
+@scene
+order: 6
+move: flow
+caption: Weak conditions shape the next round of data
+components: N/A
+flow: C7>C6
+packet: weak: thermal
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: The chosen model is built for the Jetson on the board
+components: N/A
+flow: C7>C8>C9>C10
+packet: model
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: A loop that measures, fixes and ships the detector
+components: N/A
+flow: N/A
+packet: N/A
+detail: Every model version has scores by condition

@@ -59,7 +59,7 @@ testServer(function(input, output, session) {
         "schedule" %in% session$userData$keys_opened())
   n0 <- length(rec$auth); session$elapse(3200)
   check("no repeated re-login while nothing changes", length(rec$auth) == n0)
-  session$setInputs(sidebar_menu = "sec_ev_review", tabs_sec_ev_review = "browse_events"); session$elapse(100); session$flushReact()
+  session$setInputs(sidebar_menu = "sec_dp_review", tabs_sec_dp_review = "browse_events"); session$elapse(100); session$flushReact()
   check("another DPET tab checks only its own table (city_events)", any(grepl("city_events", rec$sql)) && !any(grepl("diet_log", rec$sql)))
   api$claude_api_key <- "sk-ant-other"; session$elapse(1600)
   check("changing the Claude key in API Settings reaches DPET", identical(dp$claude_api_key, "sk-ant-other"))

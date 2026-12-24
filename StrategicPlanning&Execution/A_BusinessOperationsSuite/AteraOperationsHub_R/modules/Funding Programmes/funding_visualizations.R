@@ -1,3 +1,27 @@
+# Hub (WP10): days to each deadline computed by the app, an urgency badge, and a summary + timeline for the overview.
+fund_days_left <- function(x) { d <- suppressWarnings(as.Date(substr(as.character(x), 1, 10))); as.integer(d - Sys.Date()) }
+fund_deadline_badge <- function(x) { n <- fund_days_left(x); if (is.na(n)) return('<span style="background:#7F8C8D;color:#fff;border-radius:10px;padding:2px 10px;font-size:12px">no date</span>')
+  col <- if (n < 0) "#7F8C8D" else if (n < 14) "#C0392B" else if (n < 45) "#E67E22" else "#27AE60"
+  sprintf('<span style="background:%s;color:#fff;border-radius:10px;padding:2px 10px;font-size:12px;white-space:nowrap">%s</span>', col, if (n < 0) "closed" else if (n == 0) "closes today" else sprintf("%d days left", n)) }
+fund_money <- function(x) { v <- suppressWarnings(as.numeric(gsub("[^0-9.]", "", sub("(?i)\\s*(k|m)\\b.*", "\\1", as.character(x), perl = TRUE))))
+  m <- ifelse(grepl("(?i)\\d\\s*m\\b|million", x, perl = TRUE), 1e6, ifelse(grepl("(?i)\\d\\s*k\\b|thousand", x, perl = TRUE), 1e3, 1)); v * m }
+fund_overview_panel <- function(data) {
+  if (is.null(data) || !nrow(data)) return(NULL)
+  n <- fund_days_left(data$deadline); open <- !is.na(n) & n >= 0; mny <- fund_money(data$amount_of_money)
+  nxt <- if (any(open)) data[open, , drop = FALSE][which.min(n[open]), ] else NULL
+  up <- data[open & n <= 120, , drop = FALSE]; un <- n[open & n <= 120]; o <- order(un); up <- up[o, , drop = FALSE]; un <- un[o]
+  W <- 1000; tl <- if (nrow(up)) paste0('<svg viewBox="0 0 ', W, ' 120" width="100%" style="max-width:1000px;font-family:Segoe UI,Arial"><line x1="20" y1="60" x2="980" y2="60" stroke="#D5E3E2" stroke-width="4"/>',
+    paste(vapply(c(0, 30, 60, 90, 120), function(k) sprintf('<text x="%.0f" y="104" font-size="11" fill="#4A5A63" text-anchor="middle">+%d d</text>', 20 + k * 8, k), ""), collapse = ""),
+    paste(vapply(seq_len(nrow(up)), function(i) { x <- 20 + un[i] * 8; col <- if (un[i] < 14) "#C0392B" else if (un[i] < 45) "#E67E22" else "#27AE60"
+      sprintf('<circle cx="%.0f" cy="60" r="7" fill="%s"/><text x="%.0f" y="%d" font-size="11" fill="#002C3C" text-anchor="middle">%s</text>', x, col, x, if (i %% 2) 40 else 86, htmltools::htmlEscape(substr(as.character(up$programme_name[i]), 1, 26))) }, ""), collapse = ""), '</svg>') else ""
+  htmltools::HTML(paste0('<div style="background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12.5px;color:#002C3C"><b>Computed by the app</b>',
+    sprintf('<div>%d programme(s): %d open, %d closed or undated; %d close within 30 days.</div>', nrow(data), sum(open), sum(!open), sum(open & n <= 30)),
+    if (!is.null(nxt)) sprintf('<div>Next deadline: <b>%s</b> in %d day(s).</div>', htmltools::htmlEscape(as.character(nxt$programme_name)), min(n[open])) else "",
+    if (any(!is.na(mny))) { cur <- ifelse(grepl("\u20ac|EUR", data$amount_of_money), "EUR", ifelse(grepl("\\$|USD", data$amount_of_money), "USD", "GBP")); k <- !is.na(mny)
+      tot <- tapply(mny[k], cur[k], sum); sprintf('<div>Funding stated (per currency, not converted): %s across %d programme(s) that give an amount.</div>',
+        paste(sprintf("%s %s", names(tot), format(tot, big.mark = ",", scientific = FALSE, trim = TRUE)), collapse = "; "), sum(k)) } else "",
+    if (nzchar(tl)) paste0('<div style="margin-top:6px"><b>Deadlines in the next 120 days</b></div>', tl) else "", '</div>'))
+}
 # modules/Funding Programmes/funding_visualizations.R
 # Updated from DaysPlanningFundingTravel (modules/Funding Programmes/funding_visualizations/ui.R + server.R)
 
@@ -55,7 +79,7 @@ funding_visualizations_ui <- function(id) {
             column(3, valueBoxOutput(ns("total_categories"), width = 12)),
             column(3, valueBoxOutput(ns("total_countries"), width = 12)),
             column(3, valueBoxOutput(ns("upcoming_deadlines"), width = 12))
-          )),
+          ), uiOutput(ns("hub_overview"))),
           diagram_save_ui(ns("save_overview"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"))
       )
     ),
@@ -123,7 +147,8 @@ funding_visualizations_server <- function(id, api_manager) {
     }, also = to_collab("funding_programmes_by_category"))
     diagram_save_server("save_overview", "funding_visualizations", session$ns("overview_area"), "html", function() {
       d <- isolate(viz_data()); if (is.null(d) || !nrow(d)) return(no_data)
-      list(title = "Funding Overview", folders = viz_folders(), subtitle = paste(isolate(viz_filters()), "|", nrow(d), "programme(s)"), data = as.data.frame(d), bg = "#ffffff")
+      dd <- as.data.frame(d); dd$days_to_deadline <- fund_days_left(dd$deadline); dd <- dd[order(is.na(dd$days_to_deadline), dd$days_to_deadline), , drop = FALSE]
+      list(title = "Funding Overview", folders = viz_folders(), subtitle = paste(isolate(viz_filters()), "|", nrow(d), "programme(s)"), data = dd, bg = "#ffffff", type = "Funding Overview")
     }, also = to_collab("funding_overview"))
 
     viz_taxonomy <- reactive({
@@ -193,12 +218,14 @@ funding_visualizations_server <- function(id, api_manager) {
 
         output$category_chart <- renderPlotly(funding_category_plot(data))
 
+        output$hub_overview <- renderUI(fund_overview_panel(data))
         output$programme_cards <- renderUI({
           html_parts <- c()
+          data <- data[order(is.na(fund_days_left(data$deadline)), fund_days_left(data$deadline)), , drop = FALSE]   # Hub: soonest deadline first
           for (i in seq_len(nrow(data))) {
             row <- data[i, ]
             html_parts <- c(html_parts, '<div class="viz-card">')
-            html_parts <- c(html_parts, sprintf('<div class="chapter-title"><i class="fa fa-hand-holding-usd"></i> %s</div>', as.character(row$programme_name)))
+            html_parts <- c(html_parts, sprintf('<div class="chapter-title" style="display:flex;justify-content:space-between;gap:10px"><span><i class="fa fa-hand-holding-usd"></i> %s</span>%s</div>', htmltools::htmlEscape(as.character(row$programme_name)), fund_deadline_badge(row$deadline)))
             html_parts <- c(html_parts, sprintf(
               '<div class="section-tag">%s</div> <div class="section-tag">%s%s</div>',
               as.character(row$category), as.character(row$country),

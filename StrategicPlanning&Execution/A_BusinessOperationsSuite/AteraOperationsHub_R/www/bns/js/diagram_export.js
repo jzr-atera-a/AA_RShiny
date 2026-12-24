@@ -185,6 +185,7 @@
     // html2canvas's own (synchronous, potentially slow) capture work
     // blocks the main thread.
     setTimeout(function () {
+      if (window.HubAnim) try { window.HubAnim.stopAll(); } catch (e) {}   // 1.4.32: pictures show the finished diagram
       html2canvas(el, { scale: format === "gif" ? 1 : 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
         .then(function (canvas) {
           if (format === "jpeg") exportAsJPEG(canvas, safeTitle);

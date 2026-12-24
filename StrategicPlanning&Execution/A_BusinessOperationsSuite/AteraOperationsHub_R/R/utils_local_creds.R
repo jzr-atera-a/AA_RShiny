@@ -194,9 +194,19 @@ keys_status_wire <- function(id, api) moduleServer(id, function(input, output, s
                  tags$span(tags$b(paste0(AUTO_KEY_LABELS[[w]], ": ")), "connecting..."))
       else light(AUTO_KEY_LABELS[[w]], col, txt)
     })
+    # 1.4.34: the app has three BigQuery sign-ins (API Settings, the Knowledge tabs, Plans & Health). Green only
+    # when the main one is connected; the other two get their own line when they are not, so a failure shows.
+    kn <- tryCatch(session$userData$bns$api, error = function(e) NULL)
+    dps <- session$userData$dpet_bq_state; dpa <- session$userData$dpet_api
+    sub_lights <- if (bq) tagList(
+      if (!is.null(kn) && !isTRUE(kn$bq_connected))
+        light("BigQuery (Knowledge tabs)", "#fbbf24", "not connected (yet) - if it stays, see API Settings > Debug Console"),
+      if (!is.null(dps) && !is.null(dps$fail_msg) && !isTRUE(dpa$bq_authenticated))
+        light("BigQuery (Plans & Health)", "#ef4444", paste0("failed - ", substr(dps$fail_msg, 1, 120))))
     tagList(
       light("BigQuery", if (bq) "#22c55e" else "#ef4444",
             if (bq) "connected" else if (isTRUE(st$bq_failed)) "key found, connection failed" else "not connected: API Settings"),
+      sub_lights,
       light("Claude", if (cl && isTRUE(t)) "#22c55e" else if (cl && is.na(t %||% NA)) "#fbbf24" else "#ef4444",
             if (!cl) "no key: API Settings" else if (isTRUE(t)) "ready (tested)" else if (is.na(t %||% NA)) "key loaded, not tested yet" else "test failed"),
       others,

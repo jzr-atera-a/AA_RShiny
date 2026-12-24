@@ -1,0 +1,243 @@
+@diagram
+id: drone
+title: Flying the test drone
+subtitle: The console flies our own Tello on a planned path and checks the system sees it
+where: Test flights > Drone control
+
+@component
+id: C1
+name: Drone control tab
+tech: R Shiny
+kind: client
+col: 0
+row: 1
+
+@component
+id: C2
+name: Controller API
+tech: local only, token
+kind: hub
+col: 1
+row: 1
+
+@component
+id: C3
+name: Path planner
+tech: A*, smoothing, battery budget
+kind: hub
+col: 2
+row: 0
+
+@component
+id: C4
+name: Path follower
+tech: pure pursuit, 20 Hz
+kind: hub
+col: 3
+row: 1
+
+@component
+id: C5
+name: Safety supervisor
+tech: geofence, battery, link
+kind: hub
+col: 3
+row: 2
+
+@component
+id: C6
+name: Tello SDK link
+tech: UDP commands and state
+kind: hub
+col: 4
+row: 1
+
+@component
+id: C7
+name: Tello drone
+tech: Tello EDU or RoboMaster TT
+kind: drone
+col: 5
+row: 1
+
+@component
+id: C8
+name: Estimator
+tech: dead reckoning, mission pads
+kind: hub
+col: 4
+row: 0
+
+@component
+id: C9
+name: Demo hub or Jetson
+tech: senses the drone
+kind: hub
+col: 6
+row: 0
+
+@component
+id: C10
+name: Detection check
+tech: seen, range, error, alert
+kind: client
+col: 6
+row: 2
+
+@component
+id: C11
+name: Flight log
+tech: CSV ground truth
+kind: store
+col: 5
+row: 2
+
+@connection
+from: C1
+to: C2
+type: control
+label: commands
+
+@connection
+from: C2
+to: C3
+type: control
+label: plan
+
+@connection
+from: C3
+to: C4
+type: data
+label: path
+
+@connection
+from: C4
+to: C6
+type: control
+label: sticks
+
+@connection
+from: C5
+to: C6
+type: control
+label: hold, return, land
+
+@connection
+from: C6
+to: C7
+type: control
+label: UDP
+
+@connection
+from: C7
+to: C8
+type: feedback
+label: state
+
+@connection
+from: C8
+to: C4
+type: feedback
+label: position
+
+@connection
+from: C8
+to: C5
+type: feedback
+label: position, battery
+
+@connection
+from: C8
+to: C9
+type: data
+label: position
+
+@connection
+from: C8
+to: C11
+type: creates
+label: log
+
+@connection
+from: C11
+to: C10
+type: data
+label: truth
+
+@connection
+from: C9
+to: C10
+type: data
+label: tracks
+
+@scene
+order: 1
+move: build
+caption: Our own drone, flown by the console on a planned path
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Pick a pattern; the planner routes round the no-fly zones
+components: N/A
+flow: C1>C2>C3>C4
+packet: figure of eight
+detail: N/A
+
+@scene
+order: 3
+move: drill
+caption: Planning borrows from our robot and EV range apps
+components: C3
+flow: N/A
+packet: N/A
+detail: Patterns; A* round no-fly zones; String pulling; Rounded corners; Battery budget and reserve
+
+@scene
+order: 4
+move: flow
+caption: A closed loop: sticks out, state back, position corrected
+components: N/A
+flow: C4>C6>C7>C8>C4
+packet: sticks
+detail: N/A
+
+@scene
+order: 5
+move: flow
+caption: Leave the fence or run low and it comes home
+components: N/A
+flow: C8>C5>C6>C7
+packet: return to launch
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: The system must see the drone we are flying
+components: N/A
+flow: C8>C9>C10
+packet: drone position
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: The flight log is the ground truth for the check
+components: N/A
+flow: C8>C11>C10
+packet: flight log
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: Fly a known path, measure what the system saw
+components: N/A
+flow: N/A
+packet: N/A
+detail: Seen, range, error and alert time from one flight

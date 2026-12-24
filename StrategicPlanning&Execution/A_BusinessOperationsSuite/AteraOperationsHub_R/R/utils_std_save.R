@@ -24,7 +24,9 @@ STD_PICTURE_FORMATS <- c("pdf", "pptx", "png", "jpg", "gif", "tiff", "svg")
 std_folder_file <- function() file.path(path.expand("~"), "AteraHub", "save_folder.txt")
 # Default (like the Android app's <work folder>/Diagrams): <Documents>/AteraHub/Saved. Used at once, without asking;
 # change it once in API Settings > Keys Folder > Save folder, or with "Change folder" on any Save bar.
-std_default_folder <- function() file.path(path.expand("~"), "AteraHub", "Saved")
+# 21 Dec 2026: G:\\My Drive\\AteraHub on the Windows PC when that drive is there (ATERA_SAVE_ROOT overrides), R/hub_content.R
+std_default_folder <- function() { e <- Sys.getenv("ATERA_SAVE_ROOT", ""); if (nzchar(e)) return(e)
+  if (.Platform$OS.type == "windows" && dir.exists("G:/My Drive")) "G:/My Drive/AteraHub" else file.path(path.expand("~"), "AteraHub", "Saved") }
 std_save_folder <- function(or_default = TRUE) {
   f <- std_folder_file()
   d <- if (file.exists(f)) trimws(readLines(f, n = 1, warn = FALSE)) else ""
@@ -138,8 +140,8 @@ STD_PAGE_CONTROLS <- paste0(
 pa_diagram_page <- function(code, title = "Diagram") {
   code <- paste(code, collapse = "\n")
   if (grepl("<html", code, ignore.case = TRUE)) return(std_add_page_controls(code))
-  body <- if (grepl("^\\s*<svg", code, ignore.case = TRUE)) code else
-    paste0('<pre class="mermaid">', htmltools::htmlEscape(code), '</pre><script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>',
+  body <- if (grepl("^\\s*<svg", code, ignore.case = TRUE)) (if (exists("hub_safe_svg")) hub_safe_svg(code) else code) else   # 1.4.21: cleaned SVG
+    paste0('<pre class="mermaid" style="font-family:Arial,Helvetica,sans-serif;background:none;border:0">', htmltools::htmlEscape(code), '</pre><script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>',
            '<script>mermaid.initialize({startOnLoad:true,theme:"base",themeVariables:{primaryColor:"#E6F4F3",primaryBorderColor:"#008A82",lineColor:"#002C3C"}});</script>')
   std_add_page_controls(paste0('<!DOCTYPE html><html><head><meta charset="utf-8"><title>', htmltools::htmlEscape(title),
     '</title><style>body{font-family:system-ui,Segoe UI,Roboto,sans-serif;margin:20px;color:#1d2433}</style></head><body>', body, '</body></html>'))
@@ -183,7 +185,7 @@ std_fit_name <- function(dir, name, max = STD_PATH_MAX) {
   ext <- sub(".*(\\.[^.]+)$", "\\1", name); stem <- substr(name, 1, nchar(name) - nchar(ext))
   stamp <- regmatches(stem, regexpr("_[0-9]{8}_[0-9]{6}$", stem)); if (!length(stamp)) stamp <- ""
   keep <- max(8L, room - nchar(ext) - nchar(stamp))
-  paste0(sub("[_ -]+$", "", substr(substr(stem, 1, nchar(stem) - nchar(stamp)), 1, keep)), stamp, ext)
+  paste0(content_safe_name(substr(stem, 1, nchar(stem) - nchar(stamp)), keep), stamp, ext)   # cut at a word, never mid-word
 }
 std_fit_dir <- function(root, folders, max = STD_PATH_MAX, room = 70L) {
   dir <- do.call(file.path, as.list(c(root, folders)))
@@ -226,7 +228,7 @@ std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_met
     sub <- do.call(file.path, as.list(c(dir, gd_local_folders(where))))
     dir.create(sub, recursive = TRUE, showWarnings = FALSE)
     for (f in files) writeBin(f$bytes, file.path(sub, gd_file_name(where, f$ext)))
-    z <- file.path(tempdir(), paste0(gd_slug(where$tab_id, 32), "_", gd_slug(where$diagram), "_", format(where$at, "%Y%m%d_%H%M%S"), ".zip"))
+    z <- file.path(tempdir(), content_file_name(where$type %||% "", where$diagram, "zip"))
     zip::zipr(z, list.files(dir, full.names = TRUE), recurse = TRUE)
     return(list(ok = TRUE, zip = z, text = sprintf("✓ %d file(s) ready - the download starts now.", length(files))))
   }
@@ -236,7 +238,8 @@ std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_met
     if (!isTRUE(tryCatch(E$gd_configured(), error = function(e) FALSE)))
       return(list(ok = FALSE, text = "Google Drive is not set up yet: API Settings > Drive - Knowledge Saves."))
     res <- lapply(files, function(f) {
-      m <- bns_meta %||% list(); m$file_name <- paste0(gd_slug(where$diagram), ".", f$ext)
+      m <- bns_meta %||% list(); m$file_name <- paste0("x.", f$ext); m$type <- m$type %||% where$type
+      m$folders <- m$folders %||% gd_local_folders(where)
       tryCatch(E$gd_save_export(f$bytes, m, saved_by = E$.gd$account %||% ""), error = function(e) e)
     })
     bad <- Filter(function(r) inherits(r, "error"), res)
@@ -296,7 +299,7 @@ text_save_server <- function(id, tab_id, spec, drive = "hub") {
       if (!length(fm)) return(status("bos-ds-err", "Choose at least one format (CSV / Excel / HTML table need a table)."))
       b <- tryCatch(std_build_files(sp, fm), error = function(e) e)
       if (inherits(b, "error")) return(status("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
-      where <- diagram_placement(tab_id, sp$title %|g|% "text", path = sp$folders %||% character(0))
+      where <- diagram_placement(tab_id, sp$title %|g|% "text", path = sp$folders %||% character(0), type = sp$type)
       r <- tryCatch(std_deliver(session, b$files, where, dest, drive_kind = drive,
                        bns_meta = if (drive == "bns") list(group = where$group, tab = where$tab, title = sp$title %|g|% "text") else NULL),
                     error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
@@ -385,7 +388,10 @@ std_save_head <- function() tagList(
     .bos-std-pagewrap { font-size: 12.5px; margin-right: 10px; }
     .bos-std-status { margin-top: 6px; white-space: pre-wrap; font-size: 12.5px; }
     .bos-std-bar .checkbox-inline, .bos-look-bar .checkbox-inline { margin: 0 10px 4px 0; padding-left: 18px; }
-    .bos-look-bar { margin-top: 8px; padding: 8px 10px; border: 1px solid #d9e2e6; border-radius: 6px; background: rgba(0,138,130,.05); }
+    .bos-look-bar { margin-top: 8px; padding: 8px 10px; border: 1px solid #d9e2e6; border-radius: 6px; background: #F4FAF9; color: #002C3C; }
+    /* 1.4.23: solid light box, dark text - on a teal page the see-through box was unreadable */
+    .bos-look-bar label, .bos-look-bar span, .bos-look-bar .bos-ds-title { color: #002C3C; }
+    .bos-look-bar small, .bos-look-bar .help-block, .bos-look-bar .text-muted { color: #4A5A63 !important; }
   ")))
 
 std_save_body <- function() tags$div(style = "position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden;",
@@ -436,8 +442,10 @@ std_save_wire <- function(input, output, session) {
                  graphics = isTRUE(j$graphics))   # a diagram besides the tables: PDF / PowerPoint keep the whole content as shown
     b <- tryCatch(std_build_files(spec, unlist(j$formats), png, j$page %|g|% "A4", brand = brand), error = function(e) e)
     if (inherits(b, "error")) return(say("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
-    where <- diagram_placement(j$module %|g|% "knowledge", spec$title, path = folders[nzchar(trimws(folders))])
+    where <- diagram_placement(j$module %|g|% "knowledge", spec$title, path = folders[nzchar(trimws(folders))],
+                               type = if (nzchar(j$type %||% "")) j$type else NULL)
     meta <- j$meta %||% list(); meta$title <- spec$title
+    meta$type <- where$type; meta$section <- where$section; meta$folders <- gd_local_folders(where)
     if (!nzchar(meta$group %||% "")) meta$group <- where$group
     if (!nzchar(meta$tab %||% "")) meta$tab <- where$tab
     r <- tryCatch(std_deliver(session, b$files, where, j$dest, drive_kind = "bns", bns_meta = meta), error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
@@ -460,5 +468,26 @@ save_text_folders <- function(text) {
   }
   x <- c(get(c("genre", "category")), get("domain"), get("topic"), get(c("book_name", "book", "title", "table_title", "map_title", "graph_title", "diagram_title")))
   x <- x[nzchar(x)]
-  if (length(x) < 2) character(0) else unname(x)
+  if (length(x) >= 2) return(unname(x))
+  m <- save_text_bracket_meta(text)   # Hub: the bracket-tag replies carry their metadata by position
+  if (is.null(m)) character(0) else unname(c(m$category, m$domain, m$topic, m$title)[nzchar(c(m$category, m$domain, m$topic, m$title))])
+}
+# Leading "[value]" lines of a bracket-tag reply, read by the order each suite uses.
+save_text_bracket_meta <- function(text) {
+  L <- trimws(head(strsplit(text %|g|% "", "\n", fixed = TRUE)[[1]], 30)); L <- L[nzchar(L)]
+  v <- character(0); for (l in L) { if (grepl("^\\[[^]]+\\]$", l) && !grepl("^\\[[a-z_]+\\]:", l)) v <- c(v, gsub("^\\[|\\]$", "", l)) else break }
+  if (length(v) < 3) return(NULL)
+  B <- if (exists("BNS_ENV")) BNS_ENV else globalenv(); types <- c(names(get0("DIAGRAM_TYPE_LABELS", B) %||% c()), names(get0("SIXSIGMA_TYPE_LABELS", B) %||% c()))
+  lab <- function(t) (get0("DIAGRAM_TYPE_LABELS", B) %||% c())[t] %||% NA
+  pick <- function(...) { i <- c(...); out <- v[i]; out[is.na(out)] <- ""; out }
+  if (v[1] %in% types) { r <- pick(3, 4, 5, 6); tl <- c(get0("DIAGRAM_TYPE_LABELS", B), get0("SIXSIGMA_TYPE_LABELS", B))[[v[1]]]
+    return(list(category = r[1], domain = r[2], topic = r[3], title = r[4], type = sub("\\s*\\(.*\\)\\s*$", "", tl %||% ""))) }
+  if (grepl("^[0-9]+$", v[1]) && grepl("^[0-9]+$", v[2] %||% "")) { r <- pick(3, 4, 5, 6); return(list(category = r[1], domain = r[2], topic = r[3], title = r[4], type = "Sankey Flow")) }
+  r <- pick(1, 2, 3, 4); list(category = r[1], domain = r[2], topic = r[3], title = r[4], type = "")
+}
+# Spec for a text save from a Generate tab: folders from the reply, file named "<Type> - <Title>".
+save_text_spec <- function(text, default_title, type = NULL) {
+  m <- tryCatch(save_text_bracket_meta(text), error = function(e) NULL)
+  title <- if (!is.null(m) && nzchar(m$title)) m$title else default_title
+  list(title = title, text = text, folders = save_text_folders(text), type = type %||% (if (!is.null(m) && nzchar(m$type)) m$type else NULL))
 }

@@ -102,7 +102,7 @@ cc_morning_sheet <- function(sheets, levels, day) {
 }
 
 # ---- Claude's suggested trades ----------------------------------------------------------------------------------
-cc_suggest_prompt <- function(scan, f, scen, plan, morning = NULL, now = Sys.time(), history = NULL) {
+cc_suggest_prompt <- function(scan, f, scen, plan, morning = NULL, now = Sys.time(), history = NULL, week = NULL) {
   ctx <- scan$ctx; n <- ctx$n; d <- cc_px_decimals(f); k <- max(1, n - 39):n
   bars <- paste(sprintf("%s %s %s %s %s", format(ctx$b$time[k], "%d/%m %H:%M", tz = "Europe/London"), cc_fmt_px(ctx$o[k], d), cc_fmt_px(ctx$h[k], d), cc_fmt_px(ctx$l[k], d), cc_fmt_px(ctx$c[k], d)), collapse = "\n")
   cd <- scan$current_df
@@ -124,18 +124,19 @@ cc_suggest_prompt <- function(scan, f, scen, plan, morning = NULL, now = Sys.tim
     if (length(scan$groups)) paste0("The student chose these course tools for this analysis: ", paste(scan$groups, collapse = ", "), ". Base your reasons on these tools only.\n") else "",
     "Last 40 candles (UK time, open high low close):\n", bars, "\n",
     if (!is.null(morning)) paste0("\n", morning, "\n") else "\nNo Morning Sheet is included.\n",
+    if (!is.null(week) && nzchar(week)) paste0("\n", week, "\n") else "",   # Improvement #3: the weekly bias
     if (!is.null(history) && nzchar(history)) paste0("\nTHE STUDENT'S OWN TRADES OF THE PREVIOUS 4 WORKING DAYS AND TODAY (from BigQuery):\n", history,
       "\nFIRST evaluate these trades: what repeated mistake made them lose (for example stops inside normal noise or below 1 ATR, a stop on an obvious level such as the overnight low, R:R below the plan, trading against the higher time-frame or the Morning Sheet bias, size), ",
       "and what would have turned them into winners (for example moving the stop to break-even at +1R, a wider stop with a smaller size). Then make sure every trade you suggest avoids those mistakes. Put the evaluation in past_trades_review (3-6 short sentences, facts from the list only).\n") else "",
-    "\nTASK: you MUST recommend a trade. Return 1 to 3 trades, best first: the FIRST trade in suggestions is your recommendation and the list is NEVER empty. ",
+    "\nTASK: decide whether there is a trade worth taking now. Return 0 to 3 trades, best first. NO TRADE is a correct and frequent answer: return an EMPTY suggestions list when the evidence does not show a positive expected result after the spread, when a blocking plan rule fails for every direction, on a price-shock day, or when the Morning Sheet says no trade; then say why in cautions in 1-2 sentences and what would have to change. ",
     "Use the price action, the patterns", if (!is.null(morning)) " and the Morning Sheet (news direction, releases inside the holding window, levels)" else "", ". ",
-    "If conditions are poor (regime unclear, a release in the window, the Morning Sheet says no trade, weak records), still recommend the best available trade and put every caution in cautions; standing aside is NOT an answer. ",
+    "Never recommend a trade only to have one. ",
     "RULES: every trade is a DEAL opened NOW at the market (BUY at the offer ", cc_fmt_px(f$offer, d), ", SELL at the bid ", cc_fmt_px(f$bid, d), "): no limit or stop entries, no waiting orders, so never base a trade on a straddle and never cite a straddle record. ",
     "Reward:risk = |target - entry| / |entry - stop| MUST be at least ", plan$min_rrr %||% 1.5, " (the student's minimum). ",
     "For each give: side BUY or SELL; type MARKET; entry = the offer for BUY, the bid for SELL; ",
     "stop and target as absolute prices with ", d, " decimals; the stop beyond a real level and at least about 1 ATR from the entry; ",
     "probability_pct = your estimate (0-100) that the target is reached before the stop; horizon_hours; why (max 2 short sentences, facts only); main_risk (1 short sentence). ",
-    "Prefer, in this order: a trade that passes every plan rule marked FAILS now (blocking) above; then one with the set-up record above break-even; then the higher R:R. If every direction breaks a blocking rule, still recommend the better one and name the rule in cautions. ",
+    "Prefer, in this order: a trade that passes every plan rule marked FAILS now (blocking) above; then one with the set-up record above break-even; then the higher R:R. If every direction breaks a blocking rule, return no trade and name the rule in cautions. ",
     "EVIDENCE RULE: the 'baseline' figure of a scenario is how often ANY trade with those distances reached its target first in this market, whatever the set-up; it is not a forecast. ",
     "Break-even = 100 / (1 + R:R) percent (40% at 1.5, 33% at 2.0); state it in 'why' with the evidence you used. ",
     "WRITING RULES: give the number of cases (n) with every record or rate you cite, and call any record with n below 30 weak; never draw a firm lesson from fewer than 10 trades; ",
@@ -241,7 +242,7 @@ cc_pick_recommended <- function(sc, claude_first = NA_character_) {
   list(k = k, id = sc$id[k], fits = !bl[k],
        why = if (!bl[k] && has_sc) sprintf("Highest score among the scenarios that fit your plan (%d of 100)%s.", as.integer(scv[k]), if (!is.na(claude_first) && claude_first %in% sc$id && claude_first != sc$id[k]) sprintf("; Claude's first choice %s scored %s", claude_first, ifelse(is.finite(scv[match(claude_first, sc$id)]), as.integer(scv[match(claude_first, sc$id)]), "-")) else "")
              else if (!bl[k]) sprintf("Best evidence among the scenarios that fit your plan (%s).", sc$evidence[k] %||% "no record")
-             else sprintf("No scenario fits your plan now; this is the best of the rest and it CANNOT be sent while a blocking rule fails: %s", sc$checks[k] %||% sc$plan[k] %||% "")) }
+             else sprintf("NO TRADE now: nothing passes your rules. The closest scenario is shown only so you can see what is missing: %s", sc$checks[k] %||% sc$plan[k] %||% "")) }
 # regime label written for a market in today's Morning Sheet text ("- Brent Crude: ..., UNCLEAR_NO_TRADE"); "" when not found
 cc_ms_regime <- function(ms_text, market_name) { if (is.null(ms_text) || !nzchar(ms_text %||% "") || !nzchar(market_name %||% "")) return("")
   w <- strsplit(tolower(market_name), "[^a-z]+")[[1]]; w <- w[nchar(w) >= 4 & !w %in% c("spot", "crude", "cash", "index")]; if (!length(w)) return("")
@@ -261,6 +262,7 @@ cc_success <- function(sc, regime = NA_character_, atr = NA_real_, spread = 0, p
   b0 <- ifelse(is.finite(base), base, be)                                   # no baseline: break-even is the neutral start
   chance <- ifelse(has, (sp * sn + b0 * prior_n) / (sn + prior_n), b0)
   exp_r <- chance / 100 * (1 + rrr) - 1
+  if ("sim_exp_r" %in% names(sc)) { se_ <- num("sim_exp_r"); sn_ <- num("sim_n"); ok_ <- is.finite(se_) & is.finite(sn_) & sn_ > 0; exp_r <- ifelse(ok_, (se_ * sn_ + (b0 / 100 * (1 + rrr) - 1) * prior_n) / (sn_ + prior_n), exp_r) }   # 22 Dec 2026: the replayed result itself (it counts the cases that ran out of time)
   pts <- list(); add <- function(name, v) pts[[name]] <<- ifelse(is.finite(v), v, 0)
   add("edge", 50 + 50 * pmax(-1, pmin(1, exp_r)) - 50)                      # shown as + / - around 50
   ev <- as.character(g("evidence", ""))
@@ -277,13 +279,14 @@ cc_success <- function(sc, regime = NA_character_, atr = NA_real_, spread = 0, p
   add("Morning Sheet", ifelse(grepl("Morning Sheet allows this market", pl), -6, 0))
   add("other plan rules", vapply(fails, function(x) { x <- sub("^WARN \\(allowed, Setup\\):\\s*", "", x); x <- x[!grepl(covered, x) & !grepl("Morning Sheet allows", x)]; -min(9, 3 * length(x)) }, 0))
   m <- do.call(cbind, pts); raw <- 50 + rowSums(m); bl <- as.logical(g("blocked", FALSE)) %in% TRUE
-  score <- pmax(0, pmin(100, round(raw))); score[bl] <- pmin(score[bl], 25)
+  score <- pmax(0, pmin(100, round(raw))); np <- if ("edge_ok" %in% names(sc)) !(as.logical(sc$edge_ok) %in% TRUE) else rep(FALSE, n)   # 22 Dec 2026: a scenario without a proven expected result cannot look FAIR or STRONG; its place among the others is kept
+  score[np] <- round(score[np] * 0.49); score[bl] <- pmin(score[bl], 25)
   sc$chance <- round(chance); sc$score <- as.integer(score); sc$exp_r_chance <- round(exp_r, 2)
   sc$score_why <- vapply(seq_len(n), function(i) { v <- m[i, ]; v <- v[v != 0 | names(v) == "edge"]
     paste0(sprintf("50 %+d edge (chance %.0f%% vs break-even %.0f%% = %+.2f R)", as.integer(round(v[["edge"]])), chance[i], be[i], exp_r[i]),
            if (length(v) > 1) paste0(" ", paste(sprintf("%+d %s", as.integer(v[names(v) != "edge"]), names(v)[names(v) != "edge"]), collapse = " ")) else "",
-           if (bl[i]) "; capped at 25: blocked by a check or the plan" else "") }, "")
-  sc$chance_why <- ifelse(has, sprintf("set-up record %.0f%% of %d cases, pulled towards the baseline %.0f%%", sp, as.integer(sn), b0),
+           if (np[i]) "; halved: expected result not proven after costs" else "", if (bl[i]) "; capped at 25: blocked by a check or the plan" else "") }, "")
+  sc$chance_why <- ifelse(has, sprintf(if ("sim_n" %in% names(sc)) "same stop, target and spread replayed: %.0f%% of %d cases made money, pulled" else "set-up record %.0f%% of %d cases, pulled towards the baseline %.0f%%", sp, as.integer(sn), b0),
                           ifelse(is.finite(base), sprintf("baseline only %.0f%% (no record for this set-up)", base), "break-even only (no record, no baseline)"))
   sc }
 cc_score_band <- function(score) ifelse(!is.finite(score), "-", ifelse(score >= 65, "STRONG", ifelse(score >= 50, "FAIR", "WEAK")))

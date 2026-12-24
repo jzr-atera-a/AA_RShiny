@@ -17,11 +17,12 @@ visualize_kg_d3_ui <- function(id) {
   tagList(
     fluidRow(
       box(
-        title = "Select Knowledge Graph to View",
+        title = "Select a Knowledge Graph or a Mind Map to view",
         status = "primary",
         solidHeader = TRUE,
         width = 12,
 
+        kgsrc_ui(ns),   # 1.4.23: Knowledge Graph or Mind Map
         fluidRow(
           column(3, selectInput(ns("viz_category"), "Category: *", choices = NULL)),
           column(3, selectInput(ns("viz_domain"), "Domain: *", choices = NULL)),
@@ -46,7 +47,7 @@ visualize_kg_d3_ui <- function(id) {
 
     fluidRow(
       box(
-        title = "Knowledge Graph (D3 force-directed)",
+        title = "Network graph - D3 force layout (knowledge graph, or a mind map as a network)",
         status = "success",
         solidHeader = TRUE,
         width = 8,
@@ -113,7 +114,7 @@ visualize_kg_d3_server <- function(id, api_manager) {
     viz_taxonomy <- reactive({
       api_manager$state_trigger_kg()
       if (!api_manager$bq_authenticated) return(api_manager$empty_kg_taxonomy())
-      tryCatch(api_manager$bq_get_kg_taxonomy(), error = function(e) api_manager$empty_kg_taxonomy())
+      tryCatch(kgsrc_taxonomy(api_manager, input), error = function(e) api_manager$empty_kg_taxonomy())
     })
 
     observe({
@@ -177,7 +178,7 @@ visualize_kg_d3_server <- function(id, api_manager) {
       }
 
       tryCatch({
-        graphs <- api_manager$bq_get_graph_ids_for_topic(cat_val, dom_val, top_val)
+        graphs <- kgsrc_ids(api_manager, input, cat_val, dom_val, top_val)
         if (nrow(graphs) == 0) {
           updateSelectInput(session, "viz_graph_id", choices = c("(no graphs found)" = ""))
         } else {
@@ -225,7 +226,7 @@ visualize_kg_d3_server <- function(id, api_manager) {
 
   var width = container.clientWidth || 900;
   var height = 620;
-  var palette = ["#008A82","#3498db","#9b59b6","#e67e22","#27ae60","#e74c3c","#16a085","#2980b9","#8e44ad","#d35400","#2c3e50","#f39c12"];
+  var palette = ["#008A82","#2E86C1","#8E44AD","#E67E22","#27AE60","#C0392B","#B7950B","#2C3E50","#16A085","#D35400","#5D6D7E","#A93226"];   // Hub tokens first
 
   var typeColor = new Map();
   var colorIdx = 0;
@@ -368,7 +369,7 @@ visualize_kg_d3_server <- function(id, api_manager) {
   // Floating - no overlaps (the same, plus a collision force sized to each label), Pinned (every node frozen where it is,
   // for a hand-made layout to save). "Untangle" spreads the nodes without overlaps and leaves them floating unless
   // the mode is Pinned. Dropped nodes are released again unless the mode is Pinned.
-  var mode = "float";
+  var mode = "spread";   // Hub (WP6): labels never overlap by default; Floating and Pinned stay available
   function labelR(d) { return radiusFor(d) + 6 + String(d.label || "").length * 3.3; }
   function applyMode() {
     if (mode === "pinned") { simulation.stop(); nodesData.forEach(function(n) { n.fx = n.x; n.fy = n.y; }); return; }
@@ -393,16 +394,17 @@ visualize_kg_d3_server <- function(id, api_manager) {
   tools.style.cssText = "display:flex;gap:8px;align-items:center;margin:0 0 6px;flex-wrap:wrap;";
   tools.setAttribute("data-html2canvas-ignore", "true");
   tools.innerHTML = '<label style="margin:0;font-weight:600;font-size:12px;color:#002C3C;">Layout: <select class="kg-mode" style="margin-left:4px;padding:3px 6px;border-radius:5px;border:1px solid #b8cfcf;">' +
-      '<option value="float">Floating (D3 force)</option><option value="spread">Floating - no overlaps</option><option value="pinned">Pinned (freeze)</option></select></label>' +
+      '<option value="float">Floating (D3 force)</option><option value="spread" selected>Floating - no overlaps</option><option value="pinned">Pinned (freeze)</option></select></label>' +
     '<button type="button" class="btn btn-success btn-sm kg-untangle"><i class="fa fa-wand-magic-sparkles fa-magic"></i> Untangle (no overlaps)</button>' +
     '<button type="button" class="btn btn-info btn-sm kg-fit"><i class="fa fa-expand"></i> Fit to view</button>' +
     '<button type="button" class="btn btn-default btn-sm kg-shake"><i class="fa fa-wind"></i> Re-run forces</button>' +
     '<span style="color:#5d6d75;font-size:12px;">Floating: drag a node and its neighbours follow. Pinned: nodes stay exactly where you put them (what gets saved).</span>';
   container.insertBefore(tools, container.firstChild);
   tools.querySelector(".kg-mode").onchange = function() { mode = this.value; applyMode(); };
+  applyMode();   // start in the no-overlap layout
   tools.querySelector(".kg-untangle").onclick = untangleNow;
   tools.querySelector(".kg-fit").onclick = fitView;
-  tools.querySelector(".kg-shake").onclick = function() { if (mode === "pinned") { mode = "float"; tools.querySelector(".kg-mode").value = "float"; } applyMode(); simulation.alpha(0.9).restart(); };
+  tools.querySelector(".kg-shake").onclick = function() { if (mode === "pinned") { mode = "spread"; tools.querySelector(".kg-mode").value = "spread"; } applyMode(); simulation.alpha(0.9).restart(); };
   // drag: Floating modes release the node on drop (the classic D3 behaviour); Pinned keeps it where it was dropped
   node.call(d3.drag()
     .on("start", function(event, d) { if (!event.active && mode !== "pinned") simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
@@ -471,7 +473,7 @@ visualize_kg_d3_server <- function(id, api_manager) {
       })
 
       tryCatch({
-        state <- api_manager$get_current_graph_state(input$viz_graph_id)
+        state <- kgsrc_state(api_manager, input, input$viz_graph_id)
 
         if (nrow(state$entities) == 0) {
           output$status <- renderUI({

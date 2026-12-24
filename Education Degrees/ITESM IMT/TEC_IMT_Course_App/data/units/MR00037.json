@@ -1,0 +1,463 @@
+{
+ "course": "MR00037",
+ "overview": {
+  "lead": "Las redes que conectan una planta automatizada: buses de campo (FOUNDATION Fieldbus, WorldFIP, CAN), comunicaci\u00f3n en tiempo real, automatizaci\u00f3n virtual y control de dispositivos por web.",
+  "paras": [
+   "En una planta moderna cientos de sensores, PLC y robots comparten informaci\u00f3n en tiempo real. Este laboratorio estudia los est\u00e1ndares de redes de campo y los pone a funcionar con microcontroladores y PLC.",
+   "Tambi\u00e9n explora la automatizaci\u00f3n virtual (instrumentos virtuales en LabVIEW o HP-VEE) y el control remoto de dispositivos a trav\u00e9s de una p\u00e1gina web."
+  ],
+  "outcomes": [
+   "Comparar los est\u00e1ndares de redes de campo.",
+   "Explicar los requisitos de las redes de tiempo real.",
+   "Configurar comunicaci\u00f3n entre PLC, microcontroladores y PC.",
+   "Construir instrumentos virtuales.",
+   "Controlar dispositivos a distancia por web."
+  ],
+  "themes": [
+   "Buses de campo",
+   "Tiempo real",
+   "Automatizaci\u00f3n virtual",
+   "Control por web"
+  ],
+  "headline": [
+   {
+    "value": "2-3-8",
+    "label": "horas CL-L-U"
+   },
+   {
+    "value": "3",
+    "label": "est\u00e1ndares de campo estudiados"
+   },
+   {
+    "value": "Requisito",
+    "label": "Redes I"
+   }
+  ],
+  "visuals": []
+ },
+ "tabs": [
+  {
+   "id": "fieldbus",
+   "kind": "lab",
+   "n": 1,
+   "title": "Redes de campo y tiempo real",
+   "tagline": "Comunicaci\u00f3n determinista.",
+   "topics": [
+    "FOUNDATION Fieldbus",
+    "WorldFIP",
+    "CAN bus",
+    "Determinismo"
+   ],
+   "lead": "Una red de control debe garantizar que el dato llegue a tiempo, siempre: el determinismo importa m\u00e1s que la velocidad promedio.",
+   "sections": [
+    {
+     "h": "Por qu\u00e9 redes de campo",
+     "p": [
+      "Sustituyen cientos de cables punto a punto (4-20 mA) por un bus digital que lleva varias variables, diagn\u00f3sticos y configuraci\u00f3n por un mismo par de hilos."
+     ]
+    },
+    {
+     "h": "Los tres est\u00e1ndares estudiados",
+     "bullets": [
+      "**FOUNDATION Fieldbus**: control de procesos, con bloques de funci\u00f3n que se ejecutan en los propios instrumentos.",
+      "**WorldFIP**: modelo productor-consumidor con un \u00e1rbitro que agenda el tr\u00e1fico; muy determinista.",
+      "**CAN bus**: nacido en el autom\u00f3vil; arbitraje por prioridad del identificador, robusto y barato."
+     ]
+    },
+    {
+     "h": "Arbitraje en CAN",
+     "p": [
+      "Todos los nodos transmiten su identificador bit a bit; un 0 (dominante) gana a un 1. El mensaje de menor identificador gana sin destruir los dem\u00e1s: los mensajes cr\u00edticos llevan identificadores bajos."
+     ]
+    },
+    {
+     "h": "Tiempo real",
+     "p": [
+      "Duro (perder un plazo es una falla) o suave. Se garantiza con planificaci\u00f3n est\u00e1tica (ciclos fijos), arbitraje por prioridad o paso de testigo, y con un c\u00e1lculo del peor tiempo de respuesta."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Bus de campo",
+     "def": "Red digital que conecta instrumentos de campo con el control."
+    },
+    {
+     "term": "Determinismo",
+     "def": "Tiempo de entrega m\u00e1ximo garantizado."
+    },
+    {
+     "term": "Productor-consumidor",
+     "def": "Un nodo publica una variable y todos los interesados la leen."
+    },
+    {
+     "term": "Arbitraje no destructivo",
+     "def": "Resoluci\u00f3n de colisiones en la que el mensaje prioritario sigue intacto."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Tiempo de una trama CAN",
+     "expr": "t \u2248 (bits de la trama) / (velocidad)",
+     "note": "Unos 111 bits a 500 kb/s: 0.22 ms."
+    }
+   ],
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Est\u00e1ndares de redes de campo",
+     "columns": [
+      "Est\u00e1ndar",
+      "Origen",
+      "Acceso al medio",
+      "Uso t\u00edpico"
+     ],
+     "rows": [
+      [
+       "FOUNDATION Fieldbus",
+       "Industria de procesos",
+       "Agenda central (LAS)",
+       "Refiner\u00edas, qu\u00edmicas"
+      ],
+      [
+       "WorldFIP",
+       "Francia, ferrocarril y energ\u00eda",
+       "\u00c1rbitro productor-consumidor",
+       "Trenes, centrales"
+      ],
+      [
+       "CAN / CANopen",
+       "Bosch, autom\u00f3vil",
+       "Arbitraje por prioridad",
+       "Veh\u00edculos, m\u00e1quinas, robots"
+      ],
+      [
+       "Profibus / Profinet",
+       "Siemens",
+       "Maestro-esclavo / Ethernet",
+       "Manufactura"
+      ],
+      [
+       "Modbus RTU / TCP",
+       "Modicon",
+       "Maestro-esclavo",
+       "Equipos sencillos, SCADA"
+      ]
+     ]
+    },
+    {
+     "type": "timeline",
+     "title": "Ciclo de un bus con agenda fija (10 ms)",
+     "phases": [
+      {
+       "label": "Tr\u00e1fico c\u00edclico",
+       "start": 0,
+       "end": 6,
+       "items": [
+        "Variables de control",
+        "Plazos garantizados"
+       ]
+      },
+      {
+       "label": "Tr\u00e1fico ac\u00edclico",
+       "start": 6,
+       "end": 9,
+       "items": [
+        "Configuraci\u00f3n",
+        "Diagn\u00f3stico"
+       ]
+      },
+      {
+       "label": "Margen",
+       "start": 9,
+       "end": 10,
+       "items": [
+        "Reserva"
+       ]
+      }
+     ],
+     "axis_label": "0 a 10 ms",
+     "ticks": []
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Redes de campo y tiempo real: el recorrido del tema",
+     "subtitle": " \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Por qu\u00e9 redes de campo",
+       "text": "Sustituyen cientos de cables punto a punto (4-20 mA) por un bus digital que lleva varias variables\u2026"
+      },
+      {
+       "label": "Los tres est\u00e1ndares estudiados",
+       "text": "FOUNDATION Fieldbus: control de procesos, con bloques de funci\u00f3n que se ejecutan en los propios instrumentos."
+      },
+      {
+       "label": "Arbitraje en CAN",
+       "text": "Todos los nodos transmiten su identificador bit a bit; un 0 (dominante) gana a un 1."
+      },
+      {
+       "label": "Tiempo real",
+       "text": "Duro (perder un plazo es una falla) o suave."
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Redes de campo y tiempo real",
+     "subtitle": "4 conceptos clave",
+     "centre": "Redes de campo y tiempo real",
+     "items": [
+      {
+       "label": "Bus de campo",
+       "text": "Red digital que conecta instrumentos de campo con el control."
+      },
+      {
+       "label": "Determinismo",
+       "text": "Tiempo de entrega m\u00e1ximo garantizado."
+      },
+      {
+       "label": "Productor-consumidor",
+       "text": "Un nodo publica una variable y todos los interesados la leen."
+      },
+      {
+       "label": "Arbitraje no destructivo",
+       "text": "Resoluci\u00f3n de colisiones en la que el mensaje prioritario sigue intacto."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "En control, determinismo antes que velocidad.",
+    "CAN: menor identificador, mayor prioridad.",
+    "Mant\u00e9n la carga del bus con margen."
+   ],
+   "check": [
+    {
+     "q": "\u00bfPor qu\u00e9 un bus de campo reduce costos de instalaci\u00f3n?",
+     "a": "Un solo cable lleva muchas se\u00f1ales y diagn\u00f3sticos, en lugar de un par de hilos por se\u00f1al."
+    },
+    {
+     "q": "En CAN, \u00bfqu\u00e9 mensaje gana si dos transmiten a la vez?",
+     "a": "El de identificador num\u00e9ricamente menor."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Carga de un bus CAN",
+    "setup": "Bus a 500 kb/s; 20 mensajes cada 10 ms de 111 bits cada uno.",
+    "steps": [
+     "Bits por segundo: 20\u00b7111\u00b7100 = 222 000.",
+     "Carga: 222 000/500 000 = 44%.",
+     "Por debajo del 50-60% recomendado: hay margen para crecer."
+    ],
+    "result": "44% de carga."
+   }
+  },
+  {
+   "id": "virtual",
+   "kind": "lab",
+   "n": 2,
+   "title": "Automatizaci\u00f3n virtual y control por web",
+   "tagline": "Supervisar y operar a distancia.",
+   "topics": [
+    "Instrumentos virtuales",
+    "LabVIEW",
+    "Servidor web embebido",
+    "Seguridad"
+   ],
+   "lead": "Un instrumento virtual es software que adquiere, procesa y muestra datos como si fuera un equipo de laboratorio; con una interfaz web, el operador puede supervisar y actuar desde cualquier lugar.",
+   "sections": [
+    {
+     "h": "Instrumentos virtuales",
+     "p": [
+      "En LabVIEW o HP-VEE se arma gr\u00e1ficamente la adquisici\u00f3n (tarjeta de datos, puerto serial), el procesamiento (filtros, FFT) y la presentaci\u00f3n (indicadores, gr\u00e1ficas). Es la base de los sistemas de prueba automatizados."
+     ]
+    },
+    {
+     "h": "Comunicaci\u00f3n con PLC y microcontroladores",
+     "p": [
+      "Serial (RS-232, RS-485), Modbus, Ethernet. El software act\u00faa como maestro, consulta variables y escribe referencias."
+     ]
+    },
+    {
+     "h": "Control por web",
+     "p": [
+      "Un servidor (en una PC o embebido en el microcontrolador) publica una p\u00e1gina; la interfaz (originalmente applets de Java, hoy JavaScript) env\u00eda \u00f3rdenes y recibe datos para mostrar el estado del proceso."
+     ]
+    },
+    {
+     "h": "Seguridad",
+     "p": [
+      "Un dispositivo controlable por red es un riesgo: autenticaci\u00f3n, redes separadas para el control, cifrado y, sobre todo, interbloqueos de seguridad locales que no dependan de la red."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Instrumento virtual",
+     "def": "Equipo de medici\u00f3n implementado en software."
+    },
+    {
+     "term": "Servidor embebido",
+     "def": "Servidor web dentro del propio controlador."
+    },
+    {
+     "term": "Modbus TCP",
+     "def": "Protocolo Modbus sobre Ethernet."
+    },
+    {
+     "term": "Interbloqueo local",
+     "def": "Protecci\u00f3n que funciona aunque falle la red."
+    }
+   ],
+   "formulas": [],
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Arquitectura de control por web",
+     "reading": [
+      "Las \u00f3rdenes remotas pasan siempre por la l\u00f3gica del PLC, que conserva los interbloqueos de seguridad."
+     ],
+     "nodes": [
+      {
+       "id": "u",
+       "label": "Navegador",
+       "text": "Operador remoto",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "w",
+       "label": "Servidor web",
+       "text": "P\u00e1gina y API",
+       "col": 2
+      },
+      {
+       "id": "p",
+       "label": "PLC / microcontrolador",
+       "text": "L\u00f3gica e interbloqueos",
+       "col": 3
+      },
+      {
+       "id": "c",
+       "label": "Campo",
+       "text": "Sensores y motor",
+       "col": 4,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "u",
+       "to": "w",
+       "label": "HTTP"
+      },
+      {
+       "from": "w",
+       "to": "p",
+       "label": "Modbus TCP"
+      },
+      {
+       "from": "p",
+       "to": "c",
+       "label": "E/S"
+      }
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Automatizaci\u00f3n virtual y control por web: el recorrido del tema",
+     "subtitle": " \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Instrumentos virtuales",
+       "text": "En LabVIEW o HP-VEE se arma gr\u00e1ficamente la adquisici\u00f3n (tarjeta de datos, puerto serial), el\u2026"
+      },
+      {
+       "label": "Comunicaci\u00f3n con PLC y\u2026",
+       "text": "Serial (RS-232, RS-485), Modbus, Ethernet."
+      },
+      {
+       "label": "Control por web",
+       "text": "Un servidor (en una PC o embebido en el microcontrolador) publica una p\u00e1gina; la interfaz\u2026"
+      },
+      {
+       "label": "Seguridad",
+       "text": "Un dispositivo controlable por red es un riesgo: autenticaci\u00f3n, redes separadas para el control\u2026"
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Automatizaci\u00f3n virtual y control por web",
+     "subtitle": "4 conceptos clave",
+     "centre": "Automatizaci\u00f3n virtual y control por\u2026",
+     "items": [
+      {
+       "label": "Instrumento virtual",
+       "text": "Equipo de medici\u00f3n implementado en software."
+      },
+      {
+       "label": "Servidor embebido",
+       "text": "Servidor web dentro del propio controlador."
+      },
+      {
+       "label": "Modbus TCP",
+       "text": "Protocolo Modbus sobre Ethernet."
+      },
+      {
+       "label": "Interbloqueo local",
+       "text": "Protecci\u00f3n que funciona aunque falle la red."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Un VI = adquirir, procesar, mostrar.",
+    "Separa la red de control de la de oficina.",
+    "La seguridad f\u00edsica nunca depende de la red."
+   ],
+   "check": [
+    {
+     "q": "\u00bfPor qu\u00e9 el paro de emergencia no debe ir por la red?",
+     "a": "Porque una falla de comunicaci\u00f3n lo dejar\u00eda inutilizable; debe ser cableado y local."
+    },
+    {
+     "q": "\u00bfQu\u00e9 ventaja da Modbus TCP frente a RS-485?",
+     "a": "Usa la infraestructura Ethernet y permite varios clientes y mayor velocidad."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Supervisi\u00f3n remota de una banda",
+    "setup": "Mostrar la velocidad y permitir arrancar o parar desde un navegador.",
+    "steps": [
+     "El PLC mide la velocidad y la publica en un registro Modbus.",
+     "Un servidor consulta el registro cada 500 ms y actualiza la p\u00e1gina.",
+     "El bot\u00f3n de arranque escribe un bit; el PLC solo lo acepta si la guarda est\u00e1 cerrada.",
+     "El paro de emergencia es cableado y local, nunca por web."
+    ],
+    "result": "La red supervisa; la seguridad se resuelve en el equipo."
+   }
+  }
+ ]
+}

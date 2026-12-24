@@ -16,7 +16,8 @@ cc_tables <- list(
              risk_account = "FLOAT64", reward_account = "FLOAT64", purpose = "STRING", strategy = "STRING", chart_period = "STRING", expected_hours = "FLOAT64",
              setup_fund = "STRING", setup_tech = "STRING", trigger_text = "STRING", execution_text = "STRING", stop_reason = "STRING", target_reason = "STRING",
              exit_reason = "STRING", lessons = "STRING", analysis = "STRING", plan_followed = "STRING", deviation_type = "STRING", deviation_note = "STRING",
-             mood_entry = "INT64", mood_exit = "INT64", scan_id = "STRING", scenario_json = "STRING", warnings = "STRING", notes = "STRING")),
+             mood_entry = "INT64", mood_exit = "INT64", scan_id = "STRING", scenario_json = "STRING", warnings = "STRING", notes = "STRING",
+             rules_version = "STRING", edge_code = "STRING", edge_exp_r = "FLOAT64", spread_entry = "FLOAT64"), added = c("rules_version", "edge_code", "edge_exp_r", "spread_entry")),   # 22 Dec 2026
   events = list(table = "cc_events", key = "event_id",
     cols = c(event_id = "STRING", saved_at = "TIMESTAMP", trade_id = "STRING", event_type = "STRING", deal_reference = "STRING", deal_id = "STRING",
              deal_status = "STRING", level = "FLOAT64", stop_level = "FLOAT64", target_level = "FLOAT64", request_json = "STRING", response_json = "STRING", note = "STRING")),
@@ -112,7 +113,11 @@ cc_make_store <- function(backend) {
     else { assign(name, rbind(if (exists(name, envir = pend)) get(name, envir = pend) else NULL, df), envir = pend); invisible("pending") } }
   s$read <- function(name) { remote <- NULL
     if (s$connected()) { if (exists(name, envir = cache)) remote <- get(name, envir = cache) else {
-        remote <- tryCatch(cc_coerce(name, backend$read(name)), error = function(e) { cat("[C.C] read failed for", name, ":", conditionMessage(e), "\n"); NULL })
+        tbl <- cc_tables[[name]]$table %||% name
+        remote <- tryCatch({ r <- cc_coerce(name, backend$read(name)); if (exists("hub_cache_put")) { hub_cache_put(tbl, r); hub_offline_clear(tbl) }; r },
+          error = function(e) { cat("[C.C] read failed for", name, ":", conditionMessage(e), "\n")
+            off <- if (exists("hub_cache_get")) hub_cache_get(tbl) else NULL   # offline answers (Atera Hub): the last copy that was read
+            if (is.null(off)) NULL else cc_coerce(name, off) })
         if (!is.null(remote)) assign(name, remote, envir = cache) } }
     rbind(if (is.null(remote)) cc_coerce(name, NULL) else remote, if (exists(name, envir = pend)) get(name, envir = pend) else cc_coerce(name, NULL)) }
   s$current <- function(name) cc_latest(name, s$read(name))

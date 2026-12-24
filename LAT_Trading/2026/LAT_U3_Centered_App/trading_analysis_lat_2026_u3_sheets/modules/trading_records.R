@@ -82,7 +82,7 @@ trading_records_ui <- function(id, parts = FALSE) {
         tr_note("Your plan numbers (from your own Task 1 plan). They are used for the regime label (ADX) and for warnings before you save a trade."),
         fluidRow(
           column(3, num("s_adx_t", "ADX above = trend", 30)), column(3, num("s_adx_r", "ADX below = range", 20)),
-          column(3, num("s_risk", "Risk per trade (% equity)", 1, step = 0.25)), column(3, num("s_cap", "Combined open-risk cap (%)", 2, step = 0.25))),
+          column(3, num("s_risk", "Risk per trade (%): typed in the Capital.com box below", 0.25, step = 0.05)), column(3, num("s_cap", "Open-risk cap (%): typed in the Capital.com box below", 1, step = 0.25))),
         fluidRow(column(3, num("s_minrrr", "Minimum reward : risk (optional)", NA, step = 0.25))),
         tr_h("Dropbox (finished sheets AND your screenshots are kept here)"),
         tr_note("Folder = your Dropbox folder as it appears on the computer running the app (for example C:/Users/you/Dropbox/LAT/Unit3): use this on your desktop. Dropbox path = the same folder seen from inside Dropbox (for example /LAT/Unit3), used through the Dropbox API: needed when the app runs on a Posit / Shiny server, and it lets any computer fetch the screenshots again. The API needs DROPBOX_APP_KEY + DROPBOX_APP_SECRET + DROPBOX_REFRESH_TOKEN (recommended, never expires) or DROPBOX_ACCESS_TOKEN (expires after about 4 hours) in the environment; tokens are never stored in BigQuery. Screenshots go to the Screenshots subfolder; the evidence table keeps only their path."),
@@ -157,9 +157,9 @@ trading_records_ui <- function(id, parts = FALSE) {
                  column(4, conditionalPanel(sprintf("input['%s'] == 'other'", ns("ms_news_topic")), textInput(ns("ms_news_asset"), tr_lab("Which asset?"), "", placeholder = "for example Gold, EUR/USD, natural gas"))),
                  column(4, tags$div(style = "margin-top:25px;", actionButton(ns("ms_news_find"), "Add the top 3 news (Claude, with sources)", icon = icon("newspaper"), class = "btn-primary", style = "color:#ffffff; font-weight:700;")))),
         tr_note("Claude adds three short factual headlines from overnight, each with its source link, under your own notes and labelled 'Found online'. It never writes your view of them."),
-        tr_h("Economic calendar: yesterday (overnight)"), DT::DTOutput(ns("cal_tbl_o")),
+        tr_h("Economic calendar: yesterday (overnight)"), save_DTOutput(ns("cal_tbl_o")),
         ta("ms_cal_o", "Economic calendar from overnight (filled by the buttons above, or paste/type)", 3),
-        tr_h("Economic calendar: today"), DT::DTOutput(ns("cal_tbl_t")),
+        tr_h("Economic calendar: today"), save_DTOutput(ns("cal_tbl_t")),
         ta("ms_cal_t", "Today's data releases (filled by the buttons above, or paste/type)", 3),
         ta("ms_win", "Releases inside your trading window", 2),
         tr_h("Plan for the day"),
@@ -179,7 +179,7 @@ trading_records_ui <- function(id, parts = FALSE) {
         actionButton(ns("ms_to_exports"), "Open this Morning Sheet in Exports (LAT files) →", icon = icon("arrow-right"), class = "btn-primary", style = "color:#ffffff; font-weight:700;"),
         checkboxInput(ns("ms_web_fill"), tr_lab("When the news box or the calendar is empty, let Claude find them online (with sources; needs the Claude key)"), TRUE),
         uiOutput(ns("ms_complete_out")),
-        tags$hr(), tr_h("Saved sheets"), DT::DTOutput(ns("ms_table"))),
+        tags$hr(), tr_h("Saved sheets"), save_DTOutput(ns("ms_table"))),
 
       # ------------------------------------------------------------- 3 TRADES
       tabPanel("3. Trades",
@@ -412,7 +412,7 @@ trading_records_ui <- function(id, parts = FALSE) {
 
         tags$hr(), tr_h("All trades"),
         downloadButton(ns("dlTrades"), "Download trades (CSV)"), tags$br(), tags$br(),
-        DT::DTOutput(ns("tr_table"))),
+        save_DTOutput(ns("tr_table"))),
 
       # ------------------------------------------------------------- 4 STATS
       tabPanel("4. Statistics",
@@ -421,10 +421,10 @@ trading_records_ui <- function(id, parts = FALSE) {
         uiOutput(ns("st_tiles")),
         uiOutput(ns("st_caution")),
         fluidRow(column(6, plotly::plotlyOutput(ns("st_equity"), height = "300px")), column(6, plotly::plotlyOutput(ns("st_r"), height = "300px"))),
-        fluidRow(column(6, tr_h("By strategy"), tableOutput(ns("st_strat"))), column(6, tr_h("By asset"), tableOutput(ns("st_asset")))),
-        fluidRow(column(4, tr_h("By exit code"), tableOutput(ns("st_exit"))), column(4, tr_h("By weekday (entry)"), tableOutput(ns("st_wd"))),
-                 column(4, tr_h("By entry time (UK)"), tableOutput(ns("st_hr")))),
-        fluidRow(column(6, tr_h("Mood at entry vs Real R"), tableOutput(ns("st_mood")))),
+        fluidRow(column(6, tr_h("By strategy"), save_tableOutput(ns("st_strat"))), column(6, tr_h("By asset"), save_tableOutput(ns("st_asset")))),
+        fluidRow(column(4, tr_h("By exit code"), save_tableOutput(ns("st_exit"))), column(4, tr_h("By weekday (entry)"), save_tableOutput(ns("st_wd"))),
+                 column(4, tr_h("By entry time (UK)"), save_tableOutput(ns("st_hr")))),
+        fluidRow(column(6, tr_h("Mood at entry vs Real R"), save_tableOutput(ns("st_mood")))),
         tr_note("Real R = net P/L divided by the money risked at the initial stop (negative for a loss). Planned RRR = reward pips / risk pips at entry. Sharpe and Sortino here are per trade, not annualised, and are not reliable on a small number of trades; the trade-by-trade review and adherence matter more.")),
 
       # ---------------------------------------------------------- 5 EXPORTS
@@ -449,7 +449,7 @@ trading_records_ui <- function(id, parts = FALSE) {
         tags$div(style = "background:#f6f8fb; border-radius:8px; padding:8px 12px; margin-bottom:10px;",
           fluidRow(column(6, fileInput(ns("pic_files"), tr_lab("Picture(s): choose one or several at once (Ctrl / Shift + click)"), multiple = TRUE, accept = c("image/png", "image/jpeg", ".png", ".jpg", ".jpeg"), width = "100%"))),
           uiOutput(ns("pic_list")),
-          tags$div(style = "margin-top:8px;", DT::DTOutput(ns("pic_table"))),
+          tags$div(style = "margin-top:8px;", save_DTOutput(ns("pic_table"))),
           actionButton(ns("pic_remove"), "Remove selected picture(s) from this trade → BigQuery (file stays in Dropbox)", icon = icon("trash"))),
         uiOutput(ns("trade_gaps")),
         tags$details(open = NA, style = "background:#eef6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px 12px; margin-bottom:10px; color:#1e3a5f;",
@@ -858,7 +858,7 @@ trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet =
       }
       msg("Sheet loaded. Saving again creates a new version.")
     }
-    output$ms_table <- DT::renderDT({
+    output$ms_table <- save_renderDT({
       s <- sheets_df(); lv <- levels_df()
       if (!nrow(s)) return(DT::datatable(data.frame(Message = "No morning sheets saved yet."), rownames = FALSE, options = list(dom = "t")))
       s <- s[order(s$sheet_date, decreasing = TRUE), ]
@@ -1897,7 +1897,7 @@ trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet =
         tags$li(sprintf("%s: %s%s", tr_or(lab[[p$slot[i]]], p$slot[i]), p$file_name[i], if (!is.na(p$caption[i]) && nzchar(p$caption[i])) paste0(" — ", p$caption[i]) else ""))))
     })
 
-    output$tr_table <- DT::renderDT({
+    output$tr_table <- save_renderDT({
       t <- trades_df()
       if (!nrow(t)) return(DT::datatable(data.frame(Message = "No trades saved yet."), rownames = FALSE, options = list(dom = "t")))
       t <- t[order(t$entry_ts, decreasing = TRUE), ]
@@ -1943,7 +1943,7 @@ trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet =
         plotly::layout(title = list(text = "Real R by trade", font = list(size = 13)), xaxis = list(title = "Trade number", dtick = 1), yaxis = list(title = "R"))
     })
     fmt_tbl <- function(d) { if (is.null(d)) return(NULL); d$`Win rate` <- if ("Win rate" %in% names(d)) sprintf("%.0f%%", 100 * d$`Win rate`); d }
-    tbl <- function(key, fix = TRUE) renderTable({ s <- stats(); req(s); d <- s[[key]]; if (fix && !is.null(d) && "Win rate" %in% names(d)) d$`Win rate` <- sprintf("%.0f%%", 100 * d$`Win rate`); d },
+    tbl <- function(key, fix = TRUE) save_renderTable({ s <- stats(); req(s); d <- s[[key]]; if (fix && !is.null(d) && "Win rate" %in% names(d)) d$`Win rate` <- sprintf("%.0f%%", 100 * d$`Win rate`); d },
                                                   striped = TRUE, bordered = TRUE, spacing = "s", digits = 2)
     output$st_strat <- tbl("by_strategy"); output$st_asset <- tbl("by_asset"); output$st_exit <- tbl("by_exit")
     output$st_wd <- tbl("by_weekday", FALSE); output$st_hr <- tbl("by_hour", FALSE); output$st_mood <- tbl("by_mood", FALSE)
@@ -2112,7 +2112,7 @@ trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet =
       })
       backfill_res(do.call(rbind, out))
     }))
-    output$backfill_out <- renderUI({ d <- backfill_res(); if (is.null(d)) return(NULL); tags$div(style = "margin-top:8px;", renderTable(d)) })
+    output$backfill_out <- renderUI({ d <- backfill_res(); if (is.null(d)) return(NULL); tags$div(style = "margin-top:8px;", save_renderTable(d)) })
     # ---- complete this sheet: load / save the student's own boxes (+ chart period and expected duration)
     observeEvent(list(input$ex_trade, trades_df()), {
       r <- trade_row(); if (nrow(r) != 1) return()
@@ -2307,7 +2307,7 @@ trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet =
       msg(if (n) sprintf("%d picture(s) saved with the trade%s.", n, if (pic_store()$durable()) " (Dropbox)" else " (this session only: set Dropbox in Setup)") else "Those pictures were already saved for this place on the sheet.", if (n) "message" else "warning")
     })
     pic_rows <- reactive({ tr_pictures_for(evidence_df(), tr_or(input$ex_trade, "")) })
-    output$pic_table <- DT::renderDT({
+    output$pic_table <- save_renderDT({
       pf <- pic_rows()
       if (!nrow(pf)) return(DT::datatable(data.frame(Note = "No pictures saved for this trade yet."), rownames = FALSE, options = list(dom = "t")))
       lab <- c(entry = "Entry chart", entry_platform = "Entry (IG screenshot)", intrade = "In-trade", exit = "Exit", outcome = "Outcome of Trade", post_exit = "Post exit", other = "Other (evidence only)")
@@ -2687,7 +2687,7 @@ trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet =
     cal_show <- function(txt) { d <- tr_calendar_parse_text(txt); if (!nrow(d)) NULL else setNames(d, c("Time", "Country", "Importance", "Event", "Actual", "Forecast", "Previous")) }
     cal_dt <- function(txt) { d <- cal_show(txt); if (is.null(d)) return(DT::datatable(data.frame(Note = "No calendar yet: use the buttons above, or paste lines in the box below."), rownames = FALSE, options = list(dom = "t")))
       DT::datatable(d, rownames = FALSE, options = list(dom = "t", pageLength = 60, ordering = FALSE)) |> DT::formatStyle("Importance", color = DT::styleEqual(c("High", "Medium", "Low"), c("#c0392b", "#b9770e", "#7f8c8d")), fontWeight = "bold") }
-    output$cal_tbl_o <- DT::renderDT(cal_dt(input$ms_cal_o)); output$cal_tbl_t <- DT::renderDT(cal_dt(input$ms_cal_t))
+    output$cal_tbl_o <- save_renderDT(cal_dt(input$ms_cal_o)); output$cal_tbl_t <- save_renderDT(cal_dt(input$ms_cal_t))
 
     # ---------------------------------------------------------------- schema
     proj <- function() tr_or(tryCatch(api_manager$bq_project_id, error = function(e) NULL), "atera-2")

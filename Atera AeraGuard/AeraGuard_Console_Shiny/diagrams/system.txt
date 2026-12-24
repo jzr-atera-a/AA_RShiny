@@ -1,0 +1,251 @@
+@diagram
+id: system
+title: AeraGuard end to end
+subtitle: From the sensors at the fence to the staff who act on an alert
+where: Overview > How it works
+
+@component
+id: C1
+name: Daylight cameras
+tech: USB UVC and CSI, 1080p
+kind: sensor
+col: 0
+row: 0
+
+@component
+id: C2
+name: Thermal camera
+tech: LWIR core, night and smoke
+kind: sensor
+col: 0
+row: 1
+
+@component
+id: C3
+name: Acoustic array
+tech: UMA-16, 16 microphones
+kind: sensor
+col: 0
+row: 2
+
+@component
+id: C4
+name: Jetson node
+tech: YOLO on TensorRT, Kalman tracker
+kind: edge
+col: 1
+row: 1
+
+@component
+id: C5
+name: Evidence store
+tech: SHA-256 hash chain, image crops
+kind: store
+col: 2
+row: 0
+
+@component
+id: C6
+name: Site hub live feed
+tech: WSS, pinned TLS, token
+kind: hub
+col: 2
+row: 1
+
+@component
+id: C7
+name: Dstl ASM
+tech: SAPIENT BSI Flex 335 v2.0
+kind: external
+col: 2
+row: 2
+
+@component
+id: C8
+name: Console
+tech: R Shiny, staff alert hub
+kind: client
+col: 3
+row: 0
+
+@component
+id: C9
+name: Staff phones
+tech: Flutter app, alerts and acks
+kind: client
+col: 3
+row: 1
+
+@component
+id: C10
+name: Meta Quest 3
+tech: WebXR 3D view
+kind: client
+col: 3
+row: 2
+
+@component
+id: C11
+name: BigQuery
+tech: metrics and evaluations
+kind: store
+col: 4
+row: 0
+
+@component
+id: C12
+name: Prison staff
+tech: act on the alert
+kind: person
+col: 4
+row: 1
+
+@connection
+from: C1
+to: C4
+type: data
+label: frames
+
+@connection
+from: C2
+to: C4
+type: data
+label: thermal frames
+
+@connection
+from: C3
+to: C4
+type: data
+label: audio
+
+@connection
+from: C4
+to: C5
+type: creates
+label: evidence
+
+@connection
+from: C4
+to: C6
+type: event
+label: tracks, alerts
+
+@connection
+from: C4
+to: C7
+type: data
+label: SAPIENT
+
+@connection
+from: C6
+to: C8
+type: event
+label: live feed
+
+@connection
+from: C6
+to: C9
+type: event
+label: live feed
+
+@connection
+from: C8
+to: C10
+type: data
+label: 3D scene
+
+@connection
+from: C8
+to: C11
+type: data
+label: uploads
+
+@connection
+from: C9
+to: C12
+type: event
+label: staff alert
+
+@connection
+from: C12
+to: C9
+type: control
+label: acknowledge
+
+@connection
+from: C9
+to: C6
+type: feedback
+label: acknowledged
+
+@scene
+order: 1
+move: build
+caption: Sensors, edge, hub and screens, in the order data flows
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: A camera sees a drone and the staff are told
+components: N/A
+flow: C1>C4>C6>C9>C12
+packet: drone seen
+detail: N/A
+
+@scene
+order: 3
+move: drill
+caption: All the detection work happens on the Jetson at the fence
+components: C4
+flow: N/A
+packet: N/A
+detail: Capture and decode; YOLO detector; Bearing and range; Kalman tracker; Wall-crossing alerts
+
+@scene
+order: 4
+move: flow
+caption: The same detections go to the Dstl standard interface
+components: N/A
+flow: C4>C7
+packet: SAPIENT detection
+detail: N/A
+
+@scene
+order: 5
+move: spotlight
+caption: Every detection is kept with its image, tamper evident
+components: C4,C5
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: The console shows it, in 2D and in the headset
+components: N/A
+flow: C6>C8>C10
+packet: live picture
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: One acknowledgement from a phone reaches every screen
+components: N/A
+flow: C12>C9>C6
+packet: acknowledged
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: One chain: seen, tracked, alerted, logged, acknowledged
+components: N/A
+flow: N/A
+packet: N/A
+detail: Every step is on the record and measured in M3

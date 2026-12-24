@@ -13,15 +13,17 @@
 #   - Six Sigma column boards (SIPOC, Seven Wastes, Andon, Cost of Quality): a coloured header per column.
 # Everything is inline-styled HTML so it looks the same on screen and in the saved HTML, PDF and PNG.
 
-RV2_PAL <- c("#008A82", "#2E86C1", "#8E44AD", "#E67E22", "#27AE60", "#C0392B", "#16A085", "#D4AC0D", "#2C3E50", "#D35400")
+RV2_PAL <- c("#008A82", "#2E86C1", "#8E44AD", "#E67E22", "#27AE60", "#C0392B", "#16A085", "#B7950B", "#2C3E50", "#D35400")
 RV2_HINT <- c(accent_teal = "#008A82", accent_blue = "#2E86C1", accent_purple = "#8E44AD", accent_orange = "#E67E22",
               accent_green = "#27AE60", accent_red = "#C0392B", accent_dark = "#2C3E50", neutral_dark = "#34495E")
+if (exists("HUB_HINT")) { RV2_HINT <- HUB_HINT; RV2_PAL <- HUB_PAL }   # one set of design tokens (quality check 5)
 RV2_FONT <- "font-family:'Segoe UI',Helvetica,Arial,sans-serif;"
 
 rv2_e <- function(x) htmltools::htmlEscape(gsub("</?(parameter|invoke|antml:[a-z_]+)\\b[^>]*>", "", as.character(x %||% ""), perl = TRUE))   # also cleans rows saved before 1.4.19
 rv2_real <- function(x) { x <- as.character(x %||% ""); length(x) && !is.na(x[1]) && nzchar(trimws(x[1])) && !toupper(trimws(x[1])) %in% c("N/A", "NA", "NONE") }
 rv2_items <- function(x) {
   x <- as.character(x %||% ""); if (!rv2_real(x)) return(character(0))
+  if (exists("hub_items")) return(hub_items(x))
   it <- unlist(strsplit(x, "\\|\\|\\|(SSITEM|DIAGITEM)\\|\\|\\|", perl = TRUE)); it <- trimws(it)
   it[nzchar(it) & !toupper(it) %in% c("N/A", "NA")]
 }
@@ -84,14 +86,14 @@ rv2_wdm <- function(df) {
   contrib <- S * wn; contrib[is.na(contrib)] <- 0
   tot <- colSums(contrib); rk <- rank(-tot, ties.method = "min"); best <- which(rk == 1)
   ccol <- RV2_PAL[(seq_along(crit) - 1) %% length(RV2_PAL) + 1]
-  medal <- function(r) c("#D4AC0D", "#95A5A6", "#CD7F32")[min(r, 3)]
+  medal <- function(r) c("#B7950B", "#95A5A6", "#CD7F32")[min(r, 3)]
 
   h <- c('<div style="overflow-x:auto;"><table style="border-collapse:separate;border-spacing:6px;width:100%;table-layout:fixed;font-size:13px;">',
          '<colgroup><col style="width:24%"><col style="width:12%">', rep(sprintf('<col style="width:%.1f%%">', 64 / length(opts)), length(opts)), '</colgroup>',
          '<tr><th style="background:#002C3C;color:#fff;padding:10px;border-radius:8px;text-align:left;">Criterion</th>',
          '<th style="background:#002C3C;color:#fff;padding:10px;border-radius:8px;">Weight</th>')
   for (j in seq_along(opts)) h <- c(h, sprintf('<th style="background:%s;color:#fff;padding:10px;border-radius:8px;font-size:15px;%s">%s%s</th>',
-    if (j %in% best) "#008A82" else "#3D5A66", if (j %in% best) "box-shadow:0 0 0 3px #D4AC0D;" else "", rv2_e(opts[j]),
+    if (j %in% best) "#008A82" else "#3D5A66", if (j %in% best) "box-shadow:0 0 0 3px #B7950B;" else "", rv2_e(opts[j]),
     if (j %in% best) '<div style="font-size:11px;font-weight:600;color:#FFE9A8;margin-top:2px;">&#9733; RECOMMENDED</div>' else ""))
   h <- c(h, '</tr>')
   for (i in seq_along(crit)) {
@@ -204,7 +206,7 @@ rv2_stakeholder <- function(df) {
 
 # ---------------------------------------------------------------------------------------- generic quadrant
 RV2_QUAD_COLS <- list(
-  bcg_matrix = c(top_left = "#D4AC0D", top_right = "#8E44AD", bottom_left = "#27AE60", bottom_right = "#C0392B"),
+  bcg_matrix = c(top_left = "#B7950B", top_right = "#8E44AD", bottom_left = "#27AE60", bottom_right = "#C0392B"),
   ansoff_matrix = c(top_left = "#2E86C1", top_right = "#E67E22", bottom_left = "#27AE60", bottom_right = "#C0392B"),
   porters_generic_strategies = c(top_left = "#008A82", top_right = "#2E86C1", bottom_left = "#E67E22", bottom_right = "#8E44AD"),
   balanced_scorecard = c(top_left = "#27AE60", top_right = "#2E86C1", bottom_left = "#E67E22", bottom_right = "#8E44AD"))
@@ -311,6 +313,7 @@ rv2_table <- function(df, type, num_heat = TRUE) {
           if (length(it)) sprintf('<div style="font-size:11.5px;font-weight:400;color:#4a5a63;">%s</div>', rv2_e(paste(it, collapse = "; "))) else ""))
         next
       }
+      if (!rv2_real(lab)) { lab <- ""; if (length(it)) { lab <- paste(it, collapse = "; "); it <- character(0) } }   # Hub: never print "N/A"; cell text in items shown full size
       chip <- rv2_chip(lab, type); n <- suppressWarnings(as.numeric(lab))
       inner <- if (!is.null(chip)) chip else if (num_heat && !is.na(n) && grepl("^\\s*-?[0-9.]+\\s*$", lab)) {
         # shade by size within the column, one hue (a bigger number is not "better"); counts of defects in red
@@ -374,7 +377,70 @@ rv2_whys <- function(df) {
 RV2_STRATEGY <- list(weighted_decision_matrix = "wdm", bcg_matrix = "quad", ansoff_matrix = "quad", porters_generic_strategies = "quad",
                      swot = "grid", pestel = "grid", ge_mckinsey_matrix = "grid", blue_ocean_errc = "grid",
                      vrio = "table", tows_matrix = "table", raci_matrix = "table")
-RV2_SIXSIGMA <- list(stakeholder_analysis = "stake", five_whys = "whys", balanced_scorecard = "quad",
+# ---------------------------------------------------------------------------------------- Pugh matrix (1.4.21)
+# Baseline column shaded as the datum, +/S/- chips per cell (green/grey/red) with the reason under it, counts of
+# +, S and - and the NET per concept computed here, the best concept marked, and bars showing how each net is made.
+rv2_pugh <- function(df) {
+  body <- rv2_body(df)
+  gr <- suppressWarnings(as.integer(rv2_col(body, "grid_row"))); gc <- suppressWarnings(as.integer(rv2_col(body, "grid_col")))
+  cell <- function(r, c) { i <- which(gr == r & gc == c); if (length(i)) body[i[1], , drop = FALSE] else NULL }
+  nr <- max(gr, na.rm = TRUE); nc <- max(gc, na.rm = TRUE); if (nr < 2 || nc < 2) return(NULL)
+  con <- vapply(seq_len(nc), function(c) { x <- cell(1, c); if (is.null(x) || !rv2_real(x$label_text)) (if (c == 1) "Baseline" else paste("Concept", c)) else as.character(x$label_text) }, "")
+  # 1.4.22: the datum's real name (A6.2: it showed "Baseline"): row 1 col 1 [sub_text], else its label unless that is "Criterion"
+  x11 <- cell(1, 1)
+  if (!is.null(x11)) { st <- as.character(x11$sub_text %||% ""); lb <- as.character(x11$label_text %||% "")
+    con[1] <- if (rv2_real(st) && !grepl("^[+S\u2212-]$", trimws(st))) st else if (rv2_real(lb) && !grepl("^(criteri(on|a)|baseline)$", trimws(tolower(lb)))) lb else "Baseline" }
+  sym_of <- function(x) { v <- toupper(trimws(as.character(x %||% "S"))); if (grepl("^\\+", v)) 1 else if (grepl("^(-|\u2212)", v)) -1 else 0 }
+  src <- character(0); crit <- list()
+  for (r in 2:nr) {
+    x <- cell(r, 1); nm <- if (is.null(x)) paste("Criterion", r - 1) else as.character(x$label_text)
+    v <- vapply(seq_len(nc), function(c) { if (c == 1) 0 else { y <- cell(r, c); if (is.null(y)) 0 else sym_of(y$sub_text) } }, 0)
+    why <- vapply(seq_len(nc), function(c) { y <- cell(r, c); if (is.null(y) || c == 1) "" else paste(Filter(Negate(rv2_is_source), rv2_items(y$items_packed)), collapse = " ") }, "")
+    if (!is.null(x)) src <- c(src, Filter(rv2_is_source, rv2_items(x$items_packed)))
+    crit[[length(crit) + 1]] <- list(name = nm, v = v, why = why)
+  }
+  V <- do.call(rbind, lapply(crit, `[[`, "v")); if (is.null(dim(V))) V <- matrix(V, nrow = length(crit))
+  plus <- colSums(V > 0); minus <- colSums(V < 0); same <- colSums(V == 0); net <- plus - minus
+  cand <- if (nc > 1) 2:nc else 1; best <- cand[net[cand] == max(net[cand])]
+  if (max(net[cand]) <= 0) best <- integer(0)
+  chip <- function(v) { col <- c("-1" = "#C0392B", "0" = "#7F8C8D", "1" = "#1E8449")[[as.character(v)]]
+    sprintf('<span style="display:inline-block;min-width:34px;padding:3px 0;border-radius:14px;background:%s;color:#fff;font-weight:800;font-size:16px;text-align:center;">%s</span>', col, c("-1" = "&minus;", "0" = "S", "1" = "+")[[as.character(v)]]) }
+  bg <- function(v) c("-1" = "#FBEAEA", "0" = "#F4F6F6", "1" = "#E8F6EE")[[as.character(v)]]
+  h <- c('<div style="overflow-x:auto;"><table style="border-collapse:separate;border-spacing:6px;width:100%;table-layout:fixed;font-size:13px;">',
+         sprintf('<colgroup><col style="width:24%%">%s</colgroup>', paste(rep(sprintf('<col style="width:%.1f%%">', 76 / nc), nc), collapse = "")),
+         '<tr><th style="background:#002C3C;color:#fff;padding:10px;border-radius:8px;text-align:left;">Criterion</th>')
+  for (j in seq_len(nc)) h <- c(h, sprintf('<th style="background:%s;color:#fff;padding:10px;border-radius:8px;font-size:14px;%s">%s<div style="font-size:11px;font-weight:600;margin-top:2px;color:%s;">%s</div></th>',
+    if (j == 1) "#5D6D7E" else if (j %in% best) "#008A82" else "#3D5A66", if (j %in% best) "box-shadow:0 0 0 3px #B7950B;" else "", rv2_e(con[j]),
+    if (j %in% best) "#FFE9A8" else "#D6E4E8", if (j == 1) "DATUM - all others compared to it" else if (j %in% best) "&#9733; BEST CONCEPT" else ""))
+  h <- c(h, '</tr>')
+  for (i in seq_along(crit)) {
+    k <- crit[[i]]
+    h <- c(h, sprintf('<tr><td style="background:#EEF5F5;border-left:6px solid #008A82;padding:10px;border-radius:8px;vertical-align:top;"><b style="color:#002C3C;">%s</b></td>', rv2_e(k$name)))
+    for (j in seq_len(nc)) h <- c(h, if (j == 1)
+      '<td style="background:repeating-linear-gradient(45deg,#EEF1F3,#EEF1F3 6px,#E3E8EB 6px,#E3E8EB 12px);padding:10px;border-radius:8px;text-align:center;color:#5D6D7E;font-weight:700;vertical-align:top;">datum</td>'
+      else sprintf('<td style="background:%s;padding:10px;border-radius:8px;text-align:center;vertical-align:top;">%s%s</td>', bg(k$v[j]), chip(k$v[j]),
+        if (nzchar(k$why[j])) sprintf('<div style="font-size:11.5px;color:#34495e;margin-top:6px;line-height:1.35;text-align:left;">%s</div>', rv2_e(k$why[j])) else ""))
+    h <- c(h, '</tr>')
+  }
+  row <- function(lab, vals, col) c(sprintf('<tr><td style="background:#002C3C;color:#fff;padding:8px 10px;border-radius:8px;font-weight:700;">%s</td>', lab),
+    vapply(seq_len(nc), function(j) sprintf('<td style="background:%s;padding:8px;border-radius:8px;text-align:center;font-weight:700;color:%s;">%s</td>', if (j == 1) "#EEF1F3" else "#F7FAFA", col, if (j == 1) "-" else vals[j]), ""), '</tr>')
+  h <- c(h, row("Count of +", plus, "#1E8449"), row("Count of S", same, "#7F8C8D"), row("Count of &minus;", minus, "#C0392B"))
+  h <- c(h, '<tr><td style="background:#002C3C;color:#fff;padding:10px;border-radius:8px;font-weight:700;">NET SCORE<div style="font-size:11px;font-weight:400;opacity:.85;">(+) minus (&minus;), computed by the app</div></td>',
+         vapply(seq_len(nc), function(j) sprintf('<td style="background:%s;color:#fff;padding:10px;border-radius:8px;text-align:center;font-size:22px;font-weight:800;">%s</td>',
+           if (j == 1) "#5D6D7E" else if (j %in% best) "#008A82" else if (net[j] < 0) "#A93226" else if (net[j] == 0) "#7F8C8D" else "#3D5A66", if (j == 1) "0" else sprintf("%+d", net[j])), ""), '</tr></table></div>')
+  mx <- max(c(plus[cand], minus[cand], 1))
+  bars <- c('<div style="margin-top:16px;padding:12px 14px;background:#F7FAFA;border-radius:10px;"><div style="font-weight:700;color:#002C3C;margin-bottom:8px;">Better (+) and worse (&minus;) than the baseline, per concept</div>')
+  for (j in cand[order(-net[cand])]) bars <- c(bars, sprintf(
+    '<div style="display:flex;align-items:center;gap:10px;margin:5px 0;"><div style="width:150px;font-size:13px;font-weight:%s;color:#002C3C;">%s</div><div style="flex:1;display:flex;justify-content:flex-end;"><div style="width:%.1f%%;height:20px;background:#C0392B;border-radius:5px 0 0 5px;color:#fff;font-size:11px;text-align:left;padding-left:4px;line-height:20px;">%s</div></div><div style="width:2px;height:26px;background:#002C3C;"></div><div style="flex:1;"><div style="width:%.1f%%;height:20px;background:#1E8449;border-radius:0 5px 5px 0;color:#fff;font-size:11px;text-align:right;padding-right:4px;line-height:20px;">%s</div></div><div style="width:46px;font-weight:800;color:#002C3C;">%+d</div></div>',
+    if (j %in% best) "800" else "600", rv2_e(con[j]), minus[j] / mx * 100, if (minus[j]) paste0("&minus;", minus[j]) else "", plus[j] / mx * 100, if (plus[j]) paste0("+", plus[j]) else "", net[j]))
+  bars <- gsub("width:0\\.0%;([^\"]*?)padding-(left|right):4px", "width:0.0%;\\1padding-\\2:0", bars, perl = TRUE)   # 1.4.22: no red/green sliver at 0
+  bars <- c(bars, '</div>')
+  note <- sprintf('<div style="margin-top:10px;font-size:12px;color:#4a5a63;">Each concept is compared with the baseline (%s) on every criterion: + better, S same, &minus; worse. %s</div>',
+    rv2_e(con[1]), if (length(best)) sprintf("Highest net score: %s. A Pugh matrix narrows the field - combine the strengths of the leaders and run it again.", rv2_e(paste(con[best], collapse = " and "))) else "No concept beats the baseline overall - improve the concepts or keep the baseline.")
+  rv2_card(rv2_title(df), paste(c(h, bars, note, rv2_footnote(unique(src))), collapse = ""), "fa-table-cells")
+}
+
+RV2_SIXSIGMA <- list(stakeholder_analysis = "stake", pugh_matrix = "pugh", five_whys = "whys", balanced_scorecard = "quad",
                      doe_table = "table", house_of_quality = "table", check_sheet = "table", poka_yoke_devices = "table", smed_analysis = "table",
                      sipoc = "cols", seven_wastes = "cols", andon_board = "cols", cost_of_quality = "cols")
 rv2_render <- function(df, type, shape = NULL, suite = "strategy") {
@@ -382,7 +448,7 @@ rv2_render <- function(df, type, shape = NULL, suite = "strategy") {
   if (is.null(kind) && suite == "strategy" && !is.null(shape)) kind <- switch(shape, quadrant = "quad", grid = "grid", table = "table", NULL)
   if (is.null(kind)) return(NULL)
   out <- tryCatch(switch(kind,
-    wdm = rv2_wdm(df), stake = rv2_stakeholder(df), quad = rv2_quadrant(df, type),
+    wdm = rv2_wdm(df), stake = rv2_stakeholder(df), pugh = rv2_pugh(df), quad = rv2_quadrant(df, type),
     grid = rv2_grid(df, type), whys = rv2_whys(df), table = rv2_table(df, type, num_heat = type != "raci_matrix"), cols = rv2_columns(df, type)),
     error = function(e) { message("[render v2] ", type, ": ", conditionMessage(e), " - using the plain renderer"); NULL })
   if (is.null(out)) NULL else HTML(out)

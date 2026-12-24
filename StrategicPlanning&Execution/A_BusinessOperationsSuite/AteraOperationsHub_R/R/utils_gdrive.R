@@ -114,8 +114,9 @@ gd_slug <- function(x, max = 48) {
 }
 
 # path: the saved item's own folders (its data hierarchy, e.g. Genre / Topic / Book); used instead of the tab when given
-gd_placement <- function(group, section, tab, tab_id, diagram, at = Sys.time(), path = character(0))
-  list(group = group, section = section %|g|% "", tab = tab, tab_id = tab_id, diagram = diagram, at = at, path = path)
+gd_placement <- function(group, section, tab, tab_id, diagram, at = Sys.time(), path = character(0), type = NULL)
+  list(group = group, section = section %|g|% "", tab = tab, tab_id = tab_id, diagram = diagram, at = at, path = path,
+       type = type %||% hub_type_of(tab_id))
 
 # The item's own folders: its drop-down choices, one folder per level (e.g. Business Area / Project / Business Focus).
 # The tab's name ("View Canvas", "Visualise"...) is NEVER a folder (owner, 14 Dec 2026): with no item folders the file
@@ -127,17 +128,17 @@ gd_item_folders <- function(p) {
 }
 
 # The folders on this computer: <Group>/<Section>/<the item's own folders> (the time is in the file name).
-gd_local_folders <- function(p)
-  c(gd_safe_name(p$group), if (nzchar(trimws(p$section)) && trimws(p$section) != trimws(p$group)) gd_safe_name(p$section), gd_item_folders(p))
+gd_local_folders <- function(p) {
+  # 1.4.21: <Main tab group>\<Section>\Category\Domain\Topic, only the levels chosen, title in the file name, R/hub_content.R
+  lv <- as.character(p$path %||% character(0)); lv <- trimws(lv[nzchar(trimws(lv))])
+  title <- if (length(lv) >= 4) lv[4] else p$diagram %||% ""
+  content_folders(p$group, p$section %||% "", lv[seq_len(min(3, length(lv)))], title)
+}
 
 gd_folders <- function(p, s, fmt) {
-  c(if (nzchar(trimws(s$app_folder))) gd_safe_name(s$app_folder),
-    gd_safe_name(p$group),
-    if (nzchar(trimws(p$section)) && trimws(p$section) != trimws(p$group)) gd_safe_name(p$section),
-    gd_item_folders(p),
-    if (isTRUE(s$by_date)) format(p$at, "%Y"),
-    if (isTRUE(s$by_date)) format(p$at, "%Y-%m"),
-    if (isTRUE(s$by_format)) tolower(fmt))
+  # 21 Dec 2026: Google Drive gets exactly the folder layout of "Save to folder" under the app folder (AteraHub):
+  # no year / month or format folders, so a file never exists twice in two shapes.
+  c(if (nzchar(trimws(s$app_folder))) gd_safe_name(s$app_folder), gd_local_folders(p))
 }
 
 # "name (1).ext", "name (2).ext"...: the first name for which taken(name) is FALSE
@@ -147,8 +148,9 @@ gd_free_name <- function(name, taken) {
   repeat { cand <- if (nzchar(ext)) sprintf("%s (%d).%s", base, n, ext) else sprintf("%s (%d)", base, n); if (!isTRUE(taken(cand))) return(cand); n <- n + 1L }
 }
 
+# "<Diagram type> - <Title>.<ext>" - no tab name ("visualize", "visualizations"...), no time stamp (21 Dec 2026)
 gd_file_name <- function(p, fmt)
-  paste0(gd_slug(p$tab_id, 32), "_", gd_slug(p$diagram), "_", format(p$at, "%Y%m%d_%H%M%S"), ".", tolower(fmt))
+  content_file_name(p$type %||% hub_type_of(p$tab_id), p$diagram, fmt)
 
 gd_properties <- function(p, fmt) {
   v <- list(bos_group = p$group, bos_section = p$section, bos_tab = p$tab, bos_tab_id = p$tab_id, bos_diagram = p$diagram,

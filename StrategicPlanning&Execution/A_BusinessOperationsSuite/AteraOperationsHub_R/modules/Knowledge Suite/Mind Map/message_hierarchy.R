@@ -1,4 +1,11 @@
 # modules/Mind Map/message_hierarchy.R
+# Hub (WP5): the preview is drawn as a real pyramid (falls back to the old tree preview if the text cannot be read)
+hub_mh_preview <- function(text, fallback, session) {
+  p <- tryCatch(parse_mindmap_creation_text(text), error = function(e) NULL)
+  v <- if (!is.null(p) && exists("hub_message_pyramid")) tryCatch(hub_message_pyramid(p), error = function(e) NULL) else NULL
+  if (is.null(v)) return(fallback())
+  export_capture_wrapper(session$ns, v, p$map_title %||% "Message hierarchy", meta = list(category = p$category, domain = p$domain, topic = p$topic), type = "Message Hierarchy")
+}
 # ---- module --------------------------------------------------------------------------------------
 # id:           message_hierarchy
 # name:         Message Hierarchy
@@ -206,8 +213,7 @@ message_hierarchy_server <- function(id, api_manager) {
         updateTextAreaInput(session, "generated_text_edit", value = response_text)
         gen_track_set(session, api_manager, response_text, prompt, response_text, get_text = function() isolate(input$generated_text_edit), set_text = function(t) updateTextAreaInput(session, "generated_text_edit", value = t))
         output$preview_html <- renderUI({
-          render_mindmap_preview(response_text, max_root_children = n_points,
-                                 max_children_per_node = max(ev, 1))
+          hub_mh_preview(response_text, function() render_mindmap_preview(response_text, max_root_children = n_points, max_children_per_node = max(ev, 1)), session)
         })
         output$gen_status <- renderUI({
           if (truncated) {
@@ -234,9 +240,9 @@ message_hierarchy_server <- function(id, api_manager) {
         return()
       }
       output$preview_html <- renderUI({
-        render_mindmap_preview(input$generated_text_edit,
+        hub_mh_preview(input$generated_text_edit, function() render_mindmap_preview(input$generated_text_edit,
                                max_root_children = input$n_points %||% 3,
-                               max_children_per_node = max(input$evidence_per_point %||% 2, 1))
+                               max_children_per_node = max(input$evidence_per_point %||% 2, 1)), session)
       })
     })
 
@@ -304,7 +310,7 @@ message_hierarchy_server <- function(id, api_manager) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(input$generated_text_edit %||% "", collapse = "\n")
-      list(title = "Message hierarchy", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Message hierarchy")
     }, drive = "bns")
 
   })

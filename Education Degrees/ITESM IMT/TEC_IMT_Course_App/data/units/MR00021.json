@@ -1,0 +1,1904 @@
+{
+ "course": "MR00021",
+ "overview": {
+  "lead": "Dise\u00f1ar el lazo que hace que una m\u00e1quina haga lo que se le pide: modelar el sistema, analizar su respuesta y estabilidad, y sintonizar o dise\u00f1ar el controlador.",
+  "paras": [
+   "Ingenier\u00eda de control es el coraz\u00f3n de la mecatr\u00f3nica: une los modelos de Ecuaciones diferenciales, los sensores de Instrumentaci\u00f3n y los actuadores de Electr\u00f3nica en un lazo cerrado que corrige sus propios errores.",
+   "El curso sigue el camino del dise\u00f1ador: tipos de sistemas de control, modelado lineal y funciones de transferencia, respuesta transitoria, estabilidad, sinton\u00eda de PID y dise\u00f1o de compensadores con Bode y lugar de las ra\u00edces, con software y simbolog\u00eda ISA."
+  ],
+  "outcomes": [
+   "Modelar sistemas mec\u00e1nicos, el\u00e9ctricos y t\u00e9rmicos con funciones de transferencia.",
+   "Analizar la respuesta de sistemas de primer y segundo orden.",
+   "Determinar la estabilidad en lazo cerrado.",
+   "Identificar un proceso a partir de su curva de reacci\u00f3n.",
+   "Sintonizar controladores PID y dise\u00f1ar compensadores con Bode y lugar de las ra\u00edces."
+  ],
+  "themes": [
+   "Modelado",
+   "Respuesta transitoria",
+   "Estabilidad",
+   "PID",
+   "Bode y lugar de las ra\u00edces"
+  ],
+  "headline": [
+   {
+    "value": "10",
+    "label": "temas"
+   },
+   {
+    "value": "G(s) = Y(s)/U(s)",
+    "label": "funci\u00f3n de transferencia"
+   },
+   {
+    "value": "Requisito de",
+    "label": "Control digital y Metodolog\u00edas de dise\u00f1o"
+   }
+  ],
+  "visuals": []
+ },
+ "tabs": [
+  {
+   "id": "modelado",
+   "kind": "unit",
+   "n": 1,
+   "title": "Sistemas de control y modelado lineal",
+   "tagline": "Del sistema f\u00edsico a la funci\u00f3n de transferencia.",
+   "topics": [
+    "Lazo abierto y cerrado",
+    "Diagramas de bloques",
+    "Funci\u00f3n de transferencia",
+    "Modelos de primer y segundo orden"
+   ],
+   "lead": "Un sistema de control en lazo cerrado mide la salida, la compara con la referencia y act\u00faa sobre el error. Para dise\u00f1arlo hace falta un modelo matem\u00e1tico de la planta.",
+   "sections": [
+    {
+     "h": "Tipos de sistemas de control",
+     "p": [
+      "Lazo abierto (un tostador con temporizador: no corrige) frente a lazo cerrado (un termostato: mide y corrige). El lazo cerrado rechaza perturbaciones y tolera errores del modelo, a cambio de poder volverse inestable."
+     ]
+    },
+    {
+     "h": "Diagramas de bloques",
+     "p": [
+      "Planta G(s), controlador C(s), sensor H(s). En lazo cerrado con retroalimentaci\u00f3n negativa: T(s) = C\u00b7G/(1 + C\u00b7G\u00b7H). La simbolog\u00eda ISA (TT, TIC, FV) describe los mismos lazos en los planos de proceso."
+     ]
+    },
+    {
+     "h": "Modelado lineal",
+     "bullets": [
+      "Masa-resorte-amortiguador: G(s) = 1/(ms\u00b2 + cs + k).",
+      "Motor de CD (velocidad): G(s) = K/(\u03c4s + 1).",
+      "Circuito RC: G(s) = 1/(RCs + 1).",
+      "Tanque: G(s) = R/(ARs + 1)."
+     ]
+    },
+    {
+     "h": "Linealizaci\u00f3n",
+     "p": [
+      "Los sistemas reales no son lineales (un tanque descarga como \u221ah). Se linealizan alrededor de un punto de operaci\u00f3n con la primera derivada: el modelo vale para variaciones peque\u00f1as."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Planta",
+     "def": "El sistema que se quiere controlar."
+    },
+    {
+     "term": "Funci\u00f3n de transferencia",
+     "def": "Relaci\u00f3n salida/entrada en Laplace, con condiciones iniciales cero."
+    },
+    {
+     "term": "Retroalimentaci\u00f3n",
+     "def": "Usar la medici\u00f3n de la salida para corregir."
+    },
+    {
+     "term": "Perturbaci\u00f3n",
+     "def": "Entrada no deseada que afecta la salida."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Lazo cerrado",
+     "expr": "T(s) = C(s)\u00b7G(s) / (1 + C(s)\u00b7G(s)\u00b7H(s))",
+     "note": null
+    },
+    {
+     "name": "Primer orden",
+     "expr": "G(s) = K / (\u03c4s + 1)",
+     "note": null
+    },
+    {
+     "name": "Segundo orden",
+     "expr": "G(s) = K\u00b7\u03c9n\u00b2 / (s\u00b2 + 2\u03b6\u03c9n\u00b7s + \u03c9n\u00b2)",
+     "note": null
+    }
+   ],
+   "visuals": [
+    {
+     "type": "flow",
+     "title": "Lazo de control con retroalimentaci\u00f3n",
+     "reading": [
+      "La medici\u00f3n regresa al comparador: el controlador siempre act\u00faa sobre el error actual."
+     ],
+     "nodes": [
+      {
+       "id": "r",
+       "label": "Referencia",
+       "text": "Lo que se desea",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "e",
+       "label": "Comparador",
+       "text": "e = r \u2212 y",
+       "col": 2,
+       "type": "decision"
+      },
+      {
+       "id": "c",
+       "label": "Controlador",
+       "text": "PID, compensador",
+       "col": 3
+      },
+      {
+       "id": "a",
+       "label": "Actuador",
+       "text": "Motor, v\u00e1lvula",
+       "col": 4
+      },
+      {
+       "id": "p",
+       "label": "Planta",
+       "text": "Proceso f\u00edsico",
+       "col": 5
+      },
+      {
+       "id": "s",
+       "label": "Sensor",
+       "text": "Mide y",
+       "col": 4
+      }
+     ],
+     "edges": [
+      {
+       "from": "r",
+       "to": "e"
+      },
+      {
+       "from": "e",
+       "to": "c",
+       "label": "error"
+      },
+      {
+       "from": "c",
+       "to": "a",
+       "label": "u"
+      },
+      {
+       "from": "a",
+       "to": "p"
+      },
+      {
+       "from": "p",
+       "to": "s",
+       "label": "y"
+      },
+      {
+       "from": "s",
+       "to": "e",
+       "label": "medici\u00f3n"
+      }
+     ]
+    },
+    {
+     "type": "line",
+     "title": "Identificaci\u00f3n del motor: respuesta medida al escal\u00f3n de 12 V",
+     "x": [
+      0.0,
+      0.025,
+      0.05,
+      0.075,
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25,
+      0.275,
+      0.3,
+      0.325,
+      0.35,
+      0.375,
+      0.4,
+      0.425,
+      0.45,
+      0.475,
+      0.5,
+      0.525,
+      0.55,
+      0.575,
+      0.6,
+      0.625,
+      0.65,
+      0.675,
+      0.7,
+      0.725,
+      0.75,
+      0.775,
+      0.8,
+      0.825,
+      0.85,
+      0.875,
+      0.9,
+      0.925,
+      0.95,
+      0.975,
+      1.0,
+      1.025,
+      1.05,
+      1.075,
+      1.1,
+      1.125,
+      1.15,
+      1.175,
+      1.2,
+      1.225,
+      1.25,
+      1.275,
+      1.3,
+      1.325,
+      1.35,
+      1.375,
+      1.4,
+      1.425,
+      1.45,
+      1.475,
+      1.5
+     ],
+     "xlab": "t (s)",
+     "ylab": "Velocidad (rpm)",
+     "series": [
+      {
+       "name": "Velocidad (rpm)",
+       "values": [
+        0.0,
+        114.1951,
+        217.5231,
+        311.0181,
+        395.6159,
+        472.1632,
+        541.426,
+        604.0976,
+        660.8052,
+        712.1164,
+        758.5447,
+        800.5547,
+        838.5669,
+        872.9618,
+        904.0836,
+        932.2438,
+        957.7242,
+        980.7798,
+        1001.6413,
+        1020.5177,
+        1037.5977,
+        1053.0523,
+        1067.0362,
+        1079.6894,
+        1091.1385,
+        1101.498,
+        1110.8717,
+        1119.3534,
+        1127.0279,
+        1133.9721,
+        1140.2555,
+        1145.941,
+        1151.0854,
+        1155.7402,
+        1159.9521,
+        1163.7631,
+        1167.2115,
+        1170.3318,
+        1173.1551,
+        1175.7097,
+        1178.0212,
+        1180.1128,
+        1182.0053,
+        1183.7177,
+        1185.2672,
+        1186.6692,
+        1187.9378,
+        1189.0857,
+        1190.1243,
+        1191.0641,
+        1191.9145,
+        1192.6839,
+        1193.3801,
+        1194.0101,
+        1194.5801,
+        1195.0959,
+        1195.5626,
+        1195.9848,
+        1196.3669,
+        1196.7127,
+        1197.0255
+       ],
+       "color": "#2563EB"
+      }
+     ],
+     "takeaway": "En \u03c4 = 0.25 s llega a 758 rpm (63.2%); el valor final da K = 100 rpm/V.",
+     "points": [
+      {
+       "x": 0.25,
+       "y": 758.5,
+       "text": "63.2% en \u03c4"
+      }
+     ],
+     "hlines": [
+      {
+       "at": 1200,
+       "text": "Valor final"
+      }
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Sistemas de control y modelado lineal: el recorrido del tema",
+     "subtitle": "Tema 1 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Tipos de sistemas de control",
+       "text": "Lazo abierto (un tostador con temporizador: no corrige) frente a lazo cerrado (un termostato: mide y corrige)."
+      },
+      {
+       "label": "Diagramas de bloques",
+       "text": "Planta G(s), controlador C(s), sensor H(s)."
+      },
+      {
+       "label": "Modelado lineal",
+       "text": "Masa-resorte-amortiguador: G(s) = 1/(ms\u00b2 + cs + k)."
+      },
+      {
+       "label": "Linealizaci\u00f3n",
+       "text": "Los sistemas reales no son lineales (un tanque descarga como \u221ah)."
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Sistemas de control y modelado lineal",
+     "subtitle": "4 conceptos clave",
+     "centre": "Sistemas de control y modelado lineal",
+     "items": [
+      {
+       "label": "Planta",
+       "text": "El sistema que se quiere controlar."
+      },
+      {
+       "label": "Funci\u00f3n de transferencia",
+       "text": "Relaci\u00f3n salida/entrada en Laplace, con condiciones iniciales cero."
+      },
+      {
+       "label": "Retroalimentaci\u00f3n",
+       "text": "Usar la medici\u00f3n de la salida para corregir."
+      },
+      {
+       "label": "Perturbaci\u00f3n",
+       "text": "Entrada no deseada que afecta la salida."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Lazo cerrado: corrige, pero puede volverse inestable.",
+    "Un escal\u00f3n basta para identificar un primer orden.",
+    "Linealiza alrededor del punto de operaci\u00f3n."
+   ],
+   "check": [
+    {
+     "q": "\u00bfQu\u00e9 ventaja tiene el lazo cerrado frente al abierto?",
+     "a": "Rechaza perturbaciones y corrige errores del modelo."
+    },
+    {
+     "q": "G(s) = 5/(2s + 1): \u00bfganancia y constante de tiempo?",
+     "a": "K = 5 y \u03c4 = 2 s."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Modelo de un motor de CD",
+    "setup": "Un motor responde a un escal\u00f3n de 12 V llegando a 1 200 rpm, con el 63.2% (758 rpm) a los 0.25 s.",
+    "steps": [
+     "Forma de primer orden: G(s) = K/(\u03c4s + 1).",
+     "Ganancia: K = 1 200/12 = 100 rpm/V.",
+     "Constante de tiempo: \u03c4 = 0.25 s.",
+     "G(s) = 100/(0.25s + 1)."
+    ],
+    "result": "G(s) = 100/(0.25s + 1), obtenido de una sola prueba de escal\u00f3n."
+   },
+   "tab": "Tema 1"
+  },
+  {
+   "id": "respuesta",
+   "kind": "unit",
+   "n": 2,
+   "title": "Respuesta transitoria y estabilidad",
+   "tagline": "Qu\u00e9 tan r\u00e1pido, qu\u00e9 tan exacto, qu\u00e9 tan estable.",
+   "topics": [
+    "Primer orden",
+    "Segundo orden",
+    "Especificaciones",
+    "Error en estado estable",
+    "Routh-Hurwitz"
+   ],
+   "lead": "El desempe\u00f1o de un lazo se juzga por su respuesta a un escal\u00f3n: cu\u00e1nto tarda, cu\u00e1nto se pasa y cu\u00e1nto error deja. Y antes que todo, por si es estable.",
+   "sections": [
+    {
+     "h": "Especificaciones en el tiempo",
+     "bullets": [
+      "**Tiempo de subida**: del 10% al 90%.",
+      "**Sobrepaso m\u00e1ximo**: Mp = e^(\u2212\u03b6\u03c0/\u221a(1 \u2212 \u03b6\u00b2)).",
+      "**Tiempo de asentamiento** (2%): ts \u2248 4/(\u03b6\u03c9n).",
+      "**Error en estado estable**: lo que queda entre la referencia y la salida."
+     ]
+    },
+    {
+     "h": "Polos y respuesta",
+     "p": [
+      "Los polos de T(s) determinan la respuesta: reales negativos dan exponenciales; complejos con parte real negativa, oscilaciones amortiguadas. Cuanto m\u00e1s a la izquierda, m\u00e1s r\u00e1pido."
+     ]
+    },
+    {
+     "h": "Estabilidad",
+     "p": [
+      "Un sistema lineal es estable si todos sus polos tienen parte real negativa. El criterio de Routh-Hurwitz lo decide sin calcular las ra\u00edces: el n\u00famero de cambios de signo en la primera columna es el n\u00famero de polos inestables."
+     ]
+    },
+    {
+     "h": "Error en estado estable",
+     "p": [
+      "Depende del tipo del sistema (n\u00famero de integradores en C\u00b7G). Con un integrador el error al escal\u00f3n es cero; por eso el t\u00e9rmino integral del PID elimina el error."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Polo",
+     "def": "Ra\u00edz del denominador de la funci\u00f3n de transferencia."
+    },
+    {
+     "term": "Factor de amortiguamiento",
+     "def": "\u03b6: de 0 (oscila sin parar) a > 1 (no oscila)."
+    },
+    {
+     "term": "Sobrepaso",
+     "def": "Cu\u00e1nto excede la salida a su valor final."
+    },
+    {
+     "term": "Tipo del sistema",
+     "def": "N\u00famero de integradores en lazo abierto."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Sobrepaso",
+     "expr": "Mp = e^(\u2212\u03b6\u03c0 / \u221a(1 \u2212 \u03b6\u00b2))",
+     "note": "\u03b6 = 0.5 \u2192 16.3%; \u03b6 = 0.7 \u2192 4.6%."
+    },
+    {
+     "name": "Asentamiento (2%)",
+     "expr": "ts \u2248 4 / (\u03b6\u00b7\u03c9n)",
+     "note": null
+    },
+    {
+     "name": "Pico",
+     "expr": "tp = \u03c0 / (\u03c9n\u00b7\u221a(1 \u2212 \u03b6\u00b2))",
+     "note": null
+    }
+   ],
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Respuesta al escal\u00f3n de segundo orden seg\u00fan \u03b6 (\u03c9n = 1)",
+     "x": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0,
+      1.1,
+      1.2,
+      1.3,
+      1.4,
+      1.5,
+      1.6,
+      1.7,
+      1.8,
+      1.9,
+      2.0,
+      2.1,
+      2.2,
+      2.3,
+      2.4,
+      2.5,
+      2.6,
+      2.7,
+      2.8,
+      2.9,
+      3.0,
+      3.1,
+      3.2,
+      3.3,
+      3.4,
+      3.5,
+      3.6,
+      3.7,
+      3.8,
+      3.9,
+      4.0,
+      4.1,
+      4.2,
+      4.3,
+      4.4,
+      4.5,
+      4.6,
+      4.7,
+      4.8,
+      4.9,
+      5.0,
+      5.1,
+      5.2,
+      5.3,
+      5.4,
+      5.5,
+      5.6,
+      5.7,
+      5.8,
+      5.9,
+      6.0,
+      6.1,
+      6.2,
+      6.3,
+      6.4,
+      6.5,
+      6.6,
+      6.7,
+      6.8,
+      6.9,
+      7.0,
+      7.1,
+      7.2,
+      7.3,
+      7.4,
+      7.5,
+      7.6,
+      7.7,
+      7.8,
+      7.9,
+      8.0,
+      8.1,
+      8.2,
+      8.3,
+      8.4,
+      8.5,
+      8.6,
+      8.7,
+      8.8,
+      8.9,
+      9.0,
+      9.1,
+      9.2,
+      9.3,
+      9.4,
+      9.5,
+      9.6,
+      9.7,
+      9.8,
+      9.9,
+      10.0
+     ],
+     "xlab": "t (s)",
+     "ylab": "Salida",
+     "series": [
+      {
+       "name": "\u03b6 = 0.1",
+       "values": [
+        0.0,
+        0.005,
+        0.0197,
+        0.0438,
+        0.0769,
+        0.1185,
+        0.1679,
+        0.2246,
+        0.2879,
+        0.357,
+        0.431,
+        0.5092,
+        0.5908,
+        0.6747,
+        0.7602,
+        0.8464,
+        0.9324,
+        1.0174,
+        1.1005,
+        1.181,
+        1.2581,
+        1.3311,
+        1.3994,
+        1.4624,
+        1.5195,
+        1.5704,
+        1.6147,
+        1.6519,
+        1.682,
+        1.7048,
+        1.7201,
+        1.728,
+        1.7286,
+        1.7219,
+        1.7082,
+        1.6878,
+        1.661,
+        1.6282,
+        1.5898,
+        1.5463,
+        1.4983,
+        1.4463,
+        1.391,
+        1.3328,
+        1.2725,
+        1.2108,
+        1.1481,
+        1.0852,
+        1.0228,
+        0.9613,
+        0.9014,
+        0.8438,
+        0.7887,
+        0.7369,
+        0.6887,
+        0.6445,
+        0.6048,
+        0.5697,
+        0.5396,
+        0.5146,
+        0.4949,
+        0.4806,
+        0.4717,
+        0.4683,
+        0.4701,
+        0.4772,
+        0.4893,
+        0.5062,
+        0.5276,
+        0.5533,
+        0.583,
+        0.6161,
+        0.6524,
+        0.6914,
+        0.7327,
+        0.7758,
+        0.8203,
+        0.8657,
+        0.9115,
+        0.9573,
+        1.0026,
+        1.047,
+        1.09,
+        1.1313,
+        1.1705,
+        1.2072,
+        1.2411,
+        1.272,
+        1.2996,
+        1.3236,
+        1.344,
+        1.3606,
+        1.3733,
+        1.382,
+        1.3868,
+        1.3877,
+        1.3847,
+        1.378,
+        1.3676,
+        1.3538,
+        1.3369
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "\u03b6 = 0.3",
+       "values": [
+        0.0,
+        0.0049,
+        0.0192,
+        0.0421,
+        0.073,
+        0.1111,
+        0.1556,
+        0.2057,
+        0.2605,
+        0.3194,
+        0.3814,
+        0.4458,
+        0.5119,
+        0.5788,
+        0.6459,
+        0.7125,
+        0.7781,
+        0.8419,
+        0.9036,
+        0.9627,
+        1.0186,
+        1.0711,
+        1.1199,
+        1.1647,
+        1.2052,
+        1.2415,
+        1.2732,
+        1.3005,
+        1.3232,
+        1.3415,
+        1.3555,
+        1.3651,
+        1.3707,
+        1.3723,
+        1.3703,
+        1.3647,
+        1.356,
+        1.3443,
+        1.3299,
+        1.3132,
+        1.2944,
+        1.2739,
+        1.2519,
+        1.2287,
+        1.2047,
+        1.1801,
+        1.1552,
+        1.1302,
+        1.1054,
+        1.081,
+        1.0573,
+        1.0344,
+        1.0125,
+        0.9917,
+        0.9722,
+        0.9542,
+        0.9376,
+        0.9226,
+        0.9093,
+        0.8975,
+        0.8875,
+        0.8791,
+        0.8724,
+        0.8674,
+        0.8639,
+        0.8619,
+        0.8614,
+        0.8622,
+        0.8644,
+        0.8677,
+        0.8721,
+        0.8776,
+        0.8838,
+        0.8909,
+        0.8986,
+        0.9068,
+        0.9154,
+        0.9244,
+        0.9336,
+        0.9429,
+        0.9522,
+        0.9614,
+        0.9704,
+        0.9793,
+        0.9878,
+        0.9959,
+        1.0036,
+        1.0108,
+        1.0175,
+        1.0236,
+        1.0292,
+        1.0341,
+        1.0384,
+        1.0421,
+        1.0452,
+        1.0476,
+        1.0495,
+        1.0508,
+        1.0514,
+        1.0516,
+        1.0513
+       ],
+       "color": "#7FA2F7"
+      },
+      {
+       "name": "\u03b6 = 0.5",
+       "values": [
+        -0.0,
+        0.0048,
+        0.0187,
+        0.0405,
+        0.0694,
+        0.1044,
+        0.1446,
+        0.1891,
+        0.237,
+        0.2877,
+        0.3403,
+        0.3942,
+        0.4487,
+        0.5032,
+        0.5573,
+        0.6105,
+        0.6623,
+        0.7124,
+        0.7604,
+        0.8062,
+        0.8494,
+        0.89,
+        0.9277,
+        0.9626,
+        0.9945,
+        1.0234,
+        1.0493,
+        1.0723,
+        1.0924,
+        1.1097,
+        1.1244,
+        1.1364,
+        1.146,
+        1.1533,
+        1.1585,
+        1.1616,
+        1.163,
+        1.1626,
+        1.1607,
+        1.1575,
+        1.1531,
+        1.1477,
+        1.1413,
+        1.1343,
+        1.1266,
+        1.1184,
+        1.1099,
+        1.1012,
+        1.0923,
+        1.0834,
+        1.0746,
+        1.0659,
+        1.0574,
+        1.0491,
+        1.0412,
+        1.0336,
+        1.0265,
+        1.0197,
+        1.0134,
+        1.0076,
+        1.0023,
+        0.9974,
+        0.9931,
+        0.9892,
+        0.9858,
+        0.9828,
+        0.9803,
+        0.9783,
+        0.9766,
+        0.9753,
+        0.9744,
+        0.9738,
+        0.9735,
+        0.9734,
+        0.9737,
+        0.9742,
+        0.9748,
+        0.9757,
+        0.9767,
+        0.9778,
+        0.979,
+        0.9803,
+        0.9817,
+        0.9831,
+        0.9845,
+        0.986,
+        0.9874,
+        0.9889,
+        0.9903,
+        0.9916,
+        0.9929,
+        0.9942,
+        0.9954,
+        0.9965,
+        0.9975,
+        0.9985,
+        0.9994,
+        1.0002,
+        1.0009,
+        1.0016,
+        1.0022
+       ],
+       "color": "#2563EB"
+      },
+      {
+       "name": "\u03b6 = 0.7",
+       "values": [
+        0.0,
+        0.0048,
+        0.0182,
+        0.039,
+        0.0661,
+        0.0983,
+        0.1348,
+        0.1745,
+        0.2167,
+        0.2608,
+        0.3059,
+        0.3517,
+        0.3975,
+        0.4429,
+        0.4876,
+        0.5313,
+        0.5736,
+        0.6143,
+        0.6534,
+        0.6905,
+        0.7257,
+        0.7589,
+        0.7899,
+        0.8189,
+        0.8458,
+        0.8706,
+        0.8933,
+        0.9141,
+        0.933,
+        0.95,
+        0.9653,
+        0.9789,
+        0.9909,
+        1.0015,
+        1.0106,
+        1.0185,
+        1.0251,
+        1.0307,
+        1.0352,
+        1.0388,
+        1.0416,
+        1.0436,
+        1.045,
+        1.0458,
+        1.046,
+        1.0458,
+        1.0451,
+        1.0442,
+        1.0429,
+        1.0415,
+        1.0398,
+        1.0379,
+        1.036,
+        1.034,
+        1.0319,
+        1.0298,
+        1.0277,
+        1.0256,
+        1.0235,
+        1.0215,
+        1.0196,
+        1.0177,
+        1.0159,
+        1.0142,
+        1.0126,
+        1.0111,
+        1.0096,
+        1.0083,
+        1.0071,
+        1.0059,
+        1.0049,
+        1.0039,
+        1.0031,
+        1.0023,
+        1.0016,
+        1.001,
+        1.0004,
+        0.9999,
+        0.9995,
+        0.9991,
+        0.9988,
+        0.9986,
+        0.9984,
+        0.9982,
+        0.9981,
+        0.998,
+        0.9979,
+        0.9979,
+        0.9979,
+        0.9979,
+        0.9979,
+        0.998,
+        0.998,
+        0.9981,
+        0.9982,
+        0.9983,
+        0.9983,
+        0.9984,
+        0.9985,
+        0.9986,
+        0.9987
+       ],
+       "color": "#1D4ED8"
+      },
+      {
+       "name": "\u03b6 = 1.0",
+       "values": [
+        0.0,
+        0.0047,
+        0.0175,
+        0.0369,
+        0.0616,
+        0.0902,
+        0.1219,
+        0.1558,
+        0.1912,
+        0.2275,
+        0.2642,
+        0.301,
+        0.3374,
+        0.3732,
+        0.4082,
+        0.4422,
+        0.4751,
+        0.5068,
+        0.5372,
+        0.5663,
+        0.594,
+        0.6204,
+        0.6454,
+        0.6691,
+        0.6916,
+        0.7127,
+        0.7326,
+        0.7513,
+        0.7689,
+        0.7854,
+        0.8009,
+        0.8153,
+        0.8288,
+        0.8414,
+        0.8532,
+        0.8641,
+        0.8743,
+        0.8838,
+        0.8926,
+        0.9008,
+        0.9084,
+        0.9155,
+        0.922,
+        0.9281,
+        0.9337,
+        0.9389,
+        0.9437,
+        0.9482,
+        0.9523,
+        0.9561,
+        0.9596,
+        0.9628,
+        0.9658,
+        0.9686,
+        0.9711,
+        0.9734,
+        0.9756,
+        0.9776,
+        0.9794,
+        0.9811,
+        0.9826,
+        0.9841,
+        0.9854,
+        0.9866,
+        0.9877,
+        0.9887,
+        0.9897,
+        0.9905,
+        0.9913,
+        0.992,
+        0.9927,
+        0.9933,
+        0.9939,
+        0.9944,
+        0.9949,
+        0.9953,
+        0.9957,
+        0.9961,
+        0.9964,
+        0.9967,
+        0.997,
+        0.9972,
+        0.9975,
+        0.9977,
+        0.9979,
+        0.9981,
+        0.9982,
+        0.9984,
+        0.9985,
+        0.9986,
+        0.9988,
+        0.9989,
+        0.999,
+        0.9991,
+        0.9991,
+        0.9992,
+        0.9993,
+        0.9993,
+        0.9994,
+        0.9995,
+        0.9995
+       ],
+       "color": "#111827"
+      }
+     ],
+     "takeaway": "M\u00e1s amortiguamiento, menos sobrepaso pero respuesta m\u00e1s lenta; \u03b6 \u2248 0.7 es el compromiso cl\u00e1sico.",
+     "hlines": [
+      {
+       "at": 1
+      }
+     ]
+    },
+    {
+     "type": "line",
+     "title": "Sobrepaso m\u00e1ximo contra factor de amortiguamiento",
+     "x": [
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95
+     ],
+     "xlab": "\u03b6",
+     "ylab": "Sobrepaso (%)",
+     "series": [
+      {
+       "name": "Mp (%)",
+       "values": [
+        85.4468,
+        72.9248,
+        62.0871,
+        52.6621,
+        44.4344,
+        37.2326,
+        30.919,
+        25.3827,
+        20.5346,
+        16.3034,
+        12.6324,
+        9.478,
+        6.8077,
+        4.5988,
+        2.8375,
+        1.5165,
+        0.6288,
+        0.1524,
+        0.0071
+       ],
+       "color": "#2563EB",
+       "markers": true
+      }
+     ],
+     "takeaway": "El sobrepaso depende solo de \u03b6: con \u03b6 = 0.7 es menor que 5%.",
+     "points": [
+      {
+       "x": 0.7,
+       "y": 4.6,
+       "text": "\u03b6 = 0.7: 4.6%"
+      }
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Respuesta transitoria y estabilidad: el recorrido del tema",
+     "subtitle": "Tema 2 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Especificaciones en el tiempo",
+       "text": "Tiempo de subida: del 10% al 90%."
+      },
+      {
+       "label": "Polos y respuesta",
+       "text": "Los polos de T(s) determinan la respuesta: reales negativos dan exponenciales; complejos con parte\u2026"
+      },
+      {
+       "label": "Estabilidad",
+       "text": "Un sistema lineal es estable si todos sus polos tienen parte real negativa."
+      },
+      {
+       "label": "Error en estado estable",
+       "text": "Depende del tipo del sistema (n\u00famero de integradores en C\u00b7G)."
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Respuesta transitoria y estabilidad",
+     "subtitle": "4 conceptos clave",
+     "centre": "Respuesta transitoria y estabilidad",
+     "items": [
+      {
+       "label": "Polo",
+       "text": "Ra\u00edz del denominador de la funci\u00f3n de transferencia."
+      },
+      {
+       "label": "Factor de amortiguamiento",
+       "text": "\u03b6: de 0 (oscila sin parar) a > 1 (no oscila)."
+      },
+      {
+       "label": "Sobrepaso",
+       "text": "Cu\u00e1nto excede la salida a su valor final."
+      },
+      {
+       "label": "Tipo del sistema",
+       "text": "N\u00famero de integradores en lazo abierto."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Polos en el semiplano izquierdo = estable.",
+    "\u03b6 decide el sobrepaso; \u03b6\u03c9n el asentamiento.",
+    "Un integrador elimina el error al escal\u00f3n."
+   ],
+   "check": [
+    {
+     "q": "\u00bfEs estable s\u00b3 + 2s\u00b2 + 3s + 10?",
+     "a": "Routh: 1, 2, (6 \u2212 10)/2 = \u22122, 10: dos cambios de signo, dos polos inestables."
+    },
+    {
+     "q": "\u00bfQu\u00e9 sobrepaso tiene un sistema con \u03b6 = 0.5?",
+     "a": "16.3%."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Elegir \u03b6 por el sobrepaso",
+    "setup": "Un brazo no debe pasarse m\u00e1s del 5% de la posici\u00f3n pedida y debe asentarse en 2 s.",
+    "steps": [
+     "Mp \u2264 5% \u2192 \u03b6 \u2265 0.69.",
+     "Con \u03b6 = 0.7: ts = 4/(0.7\u00b7\u03c9n) \u2264 2 \u2192 \u03c9n \u2265 2.86 rad/s.",
+     "Polos deseados: \u2212\u03b6\u03c9n \u00b1 j\u03c9n\u221a(1 \u2212 \u03b6\u00b2) = \u22122 \u00b1 j2.04."
+    ],
+    "result": "El controlador debe colocar los polos de lazo cerrado en \u22122 \u00b1 j2.04."
+   },
+   "tab": "Tema 2"
+  },
+  {
+   "id": "diseno",
+   "kind": "unit",
+   "n": 3,
+   "title": "PID, identificaci\u00f3n gr\u00e1fica, Bode y lugar de las ra\u00edces",
+   "tagline": "Dise\u00f1ar el controlador.",
+   "topics": [
+    "PID",
+    "Ziegler-Nichols",
+    "M\u00e1rgenes de estabilidad",
+    "Lugar de las ra\u00edces",
+    "Compensadores"
+   ],
+   "lead": "El PID resuelve la mayor\u00eda de los lazos industriales; Bode y el lugar de las ra\u00edces explican por qu\u00e9 funciona y permiten dise\u00f1ar compensadores cuando el PID no basta.",
+   "sections": [
+    {
+     "h": "El controlador PID",
+     "bullets": [
+      "**P**: act\u00faa en proporci\u00f3n al error; m\u00e1s Kp, m\u00e1s r\u00e1pido pero m\u00e1s oscilaci\u00f3n.",
+      "**I**: acumula el error; elimina el error en estado estable.",
+      "**D**: act\u00faa sobre la rapidez del error; amortigua, pero amplifica el ruido.",
+      "u(t) = Kp\u00b7e + Ki\u00b7\u222be dt + Kd\u00b7de/dt."
+     ]
+    },
+    {
+     "h": "Identificaci\u00f3n gr\u00e1fica y sinton\u00eda",
+     "p": [
+      "De la curva de reacci\u00f3n (respuesta al escal\u00f3n en lazo abierto) se obtienen la ganancia K, el tiempo muerto L y la constante de tiempo T. Las reglas de Ziegler-Nichols dan un primer ajuste (Kp = 1.2T/(K\u00b7L), Ti = 2L, Td = 0.5L) que se afina con criterios integrales (IAE, ITAE)."
+     ]
+    },
+    {
+     "h": "M\u00e1rgenes de estabilidad",
+     "p": [
+      "En el diagrama de Bode de lazo abierto, el margen de fase (cu\u00e1nta fase falta para \u2212180\u00b0 donde la ganancia es 0 dB) y el margen de ganancia indican qu\u00e9 tan lejos est\u00e1 el lazo de volverse inestable. Margen de fase de 45\u00b0 a 60\u00b0 es la meta habitual."
+     ]
+    },
+    {
+     "h": "Lugar de las ra\u00edces",
+     "p": [
+      "Muestra c\u00f3mo se mueven los polos de lazo cerrado cuando la ganancia var\u00eda de cero a infinito. Permite elegir la ganancia que da el \u03b6 deseado."
+     ]
+    },
+    {
+     "h": "Compensadores",
+     "p": [
+      "Adelanto de fase (mejora el margen y la rapidez) y atraso de fase (reduce el error sin afectar la respuesta transitoria). Se dise\u00f1an y verifican con software como MATLAB o Python."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Tiempo muerto",
+     "def": "Retraso puro entre la acci\u00f3n y su efecto."
+    },
+    {
+     "term": "Margen de fase",
+     "def": "Fase adicional que tolera el lazo antes de inestabilizarse."
+    },
+    {
+     "term": "Lugar de las ra\u00edces",
+     "def": "Trayectoria de los polos de lazo cerrado al variar K."
+    },
+    {
+     "term": "Compensador de adelanto",
+     "def": "A\u00f1ade fase positiva cerca del cruce de ganancia."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "PID",
+     "expr": "C(s) = Kp\u00b7(1 + 1/(Ti\u00b7s) + Td\u00b7s)",
+     "note": null
+    },
+    {
+     "name": "Ziegler-Nichols (curva de reacci\u00f3n)",
+     "expr": "Kp = 1.2\u00b7T/(K\u00b7L),  Ti = 2L,  Td = 0.5L",
+     "note": null
+    },
+    {
+     "name": "Margen de fase",
+     "expr": "MF = 180\u00b0 + \u2220G(j\u03c9c),  |G(j\u03c9c)| = 1",
+     "note": null
+    }
+   ],
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Bode de magnitud de G(s) = 10/(s\u00b2 + 0.6s + 1)",
+     "x": [
+      0.01,
+      0.0112,
+      0.0126,
+      0.0141,
+      0.0158,
+      0.0178,
+      0.02,
+      0.0224,
+      0.0251,
+      0.0282,
+      0.0316,
+      0.0355,
+      0.0398,
+      0.0447,
+      0.0501,
+      0.0562,
+      0.0631,
+      0.0708,
+      0.0794,
+      0.0891,
+      0.1,
+      0.1122,
+      0.1259,
+      0.1413,
+      0.1585,
+      0.1778,
+      0.1995,
+      0.2239,
+      0.2512,
+      0.2818,
+      0.3162,
+      0.3548,
+      0.3981,
+      0.4467,
+      0.5012,
+      0.5623,
+      0.631,
+      0.7079,
+      0.7943,
+      0.8913,
+      1.0,
+      1.122,
+      1.2589,
+      1.4125,
+      1.5849,
+      1.7783,
+      1.9953,
+      2.2387,
+      2.5119,
+      2.8184,
+      3.1623,
+      3.5481,
+      3.9811,
+      4.4668,
+      5.0119,
+      5.6234,
+      6.3096,
+      7.0795,
+      7.9433,
+      8.9125,
+      10.0,
+      11.2202,
+      12.5893,
+      14.1254,
+      15.8489,
+      17.7828,
+      19.9526,
+      22.3872,
+      25.1189,
+      28.1838,
+      31.6228,
+      35.4813,
+      39.8107,
+      44.6684,
+      50.1187,
+      56.2341,
+      63.0957,
+      70.7946,
+      79.4328,
+      89.1251,
+      100.0
+     ],
+     "xlab": "\u03c9 (rad/s)",
+     "ylab": "Magnitud (dB)",
+     "series": [
+      {
+       "name": "|G(j\u03c9)| (dB)",
+       "values": [
+        20.0007,
+        20.0009,
+        20.0011,
+        20.0014,
+        20.0018,
+        20.0023,
+        20.0028,
+        20.0036,
+        20.0045,
+        20.0057,
+        20.0071,
+        20.009,
+        20.0113,
+        20.0142,
+        20.0179,
+        20.0225,
+        20.0284,
+        20.0357,
+        20.045,
+        20.0567,
+        20.0714,
+        20.0899,
+        20.1133,
+        20.1427,
+        20.1798,
+        20.2267,
+        20.2859,
+        20.3606,
+        20.4551,
+        20.5748,
+        20.7263,
+        20.9184,
+        21.1623,
+        21.4716,
+        21.8632,
+        22.3554,
+        22.962,
+        23.673,
+        24.3969,
+        24.8378,
+        24.437,
+        22.8378,
+        20.3969,
+        17.673,
+        14.962,
+        12.3554,
+        9.8632,
+        7.4716,
+        5.1623,
+        2.9184,
+        0.7263,
+        -1.4252,
+        -3.5449,
+        -5.6394,
+        -7.7141,
+        -9.7733,
+        -11.8202,
+        -13.8573,
+        -15.8867,
+        -17.9101,
+        -19.9286,
+        -21.9433,
+        -23.955,
+        -25.9643,
+        -27.9716,
+        -29.9775,
+        -31.9821,
+        -33.9858,
+        -35.9887,
+        -37.991,
+        -39.9929,
+        -41.9943,
+        -43.9955,
+        -45.9964,
+        -47.9972,
+        -49.9977,
+        -51.9982,
+        -53.9986,
+        -55.9989,
+        -57.9991,
+        -59.9993
+       ],
+       "color": "#2563EB"
+      }
+     ],
+     "takeaway": "Plano en bajas frecuencias (20 dB = ganancia 10), resonancia cerca de \u03c9 = 1 y ca\u00edda de 40 dB por d\u00e9cada.",
+     "hlines": [
+      {
+       "at": 0,
+       "text": "0 dB"
+      }
+     ],
+     "xlog": true
+    },
+    {
+     "type": "line",
+     "title": "Bode de fase de G(s) = 10/(s\u00b2 + 0.6s + 1)",
+     "x": [
+      0.01,
+      0.0112,
+      0.0126,
+      0.0141,
+      0.0158,
+      0.0178,
+      0.02,
+      0.0224,
+      0.0251,
+      0.0282,
+      0.0316,
+      0.0355,
+      0.0398,
+      0.0447,
+      0.0501,
+      0.0562,
+      0.0631,
+      0.0708,
+      0.0794,
+      0.0891,
+      0.1,
+      0.1122,
+      0.1259,
+      0.1413,
+      0.1585,
+      0.1778,
+      0.1995,
+      0.2239,
+      0.2512,
+      0.2818,
+      0.3162,
+      0.3548,
+      0.3981,
+      0.4467,
+      0.5012,
+      0.5623,
+      0.631,
+      0.7079,
+      0.7943,
+      0.8913,
+      1.0,
+      1.122,
+      1.2589,
+      1.4125,
+      1.5849,
+      1.7783,
+      1.9953,
+      2.2387,
+      2.5119,
+      2.8184,
+      3.1623,
+      3.5481,
+      3.9811,
+      4.4668,
+      5.0119,
+      5.6234,
+      6.3096,
+      7.0795,
+      7.9433,
+      8.9125,
+      10.0,
+      11.2202,
+      12.5893,
+      14.1254,
+      15.8489,
+      17.7828,
+      19.9526,
+      22.3872,
+      25.1189,
+      28.1838,
+      31.6228,
+      35.4813,
+      39.8107,
+      44.6684,
+      50.1187,
+      56.2341,
+      63.0957,
+      70.7946,
+      79.4328,
+      89.1251,
+      100.0
+     ],
+     "xlab": "\u03c9 (rad/s)",
+     "ylab": "Fase (\u00b0)",
+     "series": [
+      {
+       "name": "\u2220G(j\u03c9) (\u00b0)",
+       "values": [
+        -0.3438,
+        -0.3858,
+        -0.4328,
+        -0.4857,
+        -0.545,
+        -0.6115,
+        -0.6862,
+        -0.77,
+        -0.864,
+        -0.9696,
+        -1.0881,
+        -1.2211,
+        -1.3705,
+        -1.5383,
+        -1.7268,
+        -1.9386,
+        -2.1767,
+        -2.4445,
+        -2.7459,
+        -3.0854,
+        -3.4682,
+        -3.9004,
+        -4.389,
+        -4.9425,
+        -5.5712,
+        -6.2875,
+        -7.1069,
+        -8.0489,
+        -9.1385,
+        -10.4089,
+        -11.9047,
+        -13.6878,
+        -15.8467,
+        -18.5113,
+        -21.8797,
+        -26.2639,
+        -32.1688,
+        -40.4163,
+        -52.2484,
+        -68.9626,
+        -90.0,
+        -111.0374,
+        -127.7516,
+        -139.5837,
+        -147.8312,
+        -153.7361,
+        -158.1203,
+        -161.4887,
+        -164.1533,
+        -166.3122,
+        -168.0953,
+        -169.5911,
+        -170.8615,
+        -171.9511,
+        -172.8931,
+        -173.7125,
+        -174.4288,
+        -175.0575,
+        -175.611,
+        -176.0996,
+        -176.5318,
+        -176.9146,
+        -177.2541,
+        -177.5555,
+        -177.8233,
+        -178.0614,
+        -178.2732,
+        -178.4617,
+        -178.6295,
+        -178.7789,
+        -178.9119,
+        -179.0304,
+        -179.136,
+        -179.23,
+        -179.3138,
+        -179.3885,
+        -179.455,
+        -179.5143,
+        -179.5672,
+        -179.6142,
+        -179.6562
+       ],
+       "color": "#111827"
+      }
+     ],
+     "takeaway": "La fase pasa de 0\u00b0 a \u2212180\u00b0 alrededor de \u03c9n: un segundo orden solo nunca cruza \u2212180\u00b0, pero con tiempo muerto s\u00ed, y ah\u00ed aparece el riesgo de inestabilidad.",
+     "hlines": [
+      {
+       "at": -180,
+       "text": "\u2212180\u00b0"
+      }
+     ],
+     "xlog": true
+    },
+    {
+     "type": "grouped",
+     "title": "Efecto de subir cada ganancia del PID",
+     "labels": [
+      "Rapidez",
+      "Sobrepaso",
+      "Error en estado estable",
+      "Sensibilidad al ruido"
+     ],
+     "series": [
+      {
+       "name": "Subir Kp",
+       "values": [
+        2,
+        2,
+        -1,
+        1
+       ],
+       "color": "#2563EB"
+      },
+      {
+       "name": "Subir Ki",
+       "values": [
+        1,
+        2,
+        -2,
+        0
+       ],
+       "color": "#111827"
+      },
+      {
+       "name": "Subir Kd",
+       "values": [
+        0,
+        -2,
+        0,
+        2
+       ],
+       "color": "#8E99AB"
+      }
+     ],
+     "horizontal": false,
+     "takeaway": "Valores cualitativos (+2 aumenta mucho, \u22122 reduce mucho): cada t\u00e9rmino corrige un defecto y empeora otro, por eso la sinton\u00eda es un compromiso."
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "PID, identificaci\u00f3n gr\u00e1fica, Bode y lugar de las ra\u00edces: el recorrido del tema",
+     "subtitle": "Tema 3 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "El controlador PID",
+       "text": "P: act\u00faa en proporci\u00f3n al error; m\u00e1s Kp, m\u00e1s r\u00e1pido pero m\u00e1s oscilaci\u00f3n."
+      },
+      {
+       "label": "Identificaci\u00f3n gr\u00e1fica y sinton\u00eda",
+       "text": "De la curva de reacci\u00f3n (respuesta al escal\u00f3n en lazo abierto) se obtienen la ganancia K, el tiempo\u2026"
+      },
+      {
+       "label": "M\u00e1rgenes de estabilidad",
+       "text": "En el diagrama de Bode de lazo abierto, el margen de fase (cu\u00e1nta fase falta para \u2212180\u00b0 donde la\u2026"
+      },
+      {
+       "label": "Lugar de las ra\u00edces",
+       "text": "Muestra c\u00f3mo se mueven los polos de lazo cerrado cuando la ganancia var\u00eda de cero a infinito."
+      },
+      {
+       "label": "Compensadores",
+       "text": "Adelanto de fase (mejora el margen y la rapidez) y atraso de fase (reduce el error sin afectar la respuesta transitoria)."
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: PID, identificaci\u00f3n gr\u00e1fica, Bode y lugar de las ra\u00edces",
+     "subtitle": "4 conceptos clave",
+     "centre": "PID, identificaci\u00f3n gr\u00e1fica, Bode y\u2026",
+     "items": [
+      {
+       "label": "Tiempo muerto",
+       "text": "Retraso puro entre la acci\u00f3n y su efecto."
+      },
+      {
+       "label": "Margen de fase",
+       "text": "Fase adicional que tolera el lazo antes de inestabilizarse."
+      },
+      {
+       "label": "Lugar de las ra\u00edces",
+       "text": "Trayectoria de los polos de lazo cerrado al variar K."
+      },
+      {
+       "label": "Compensador de adelanto",
+       "text": "A\u00f1ade fase positiva cerca del cruce de ganancia."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "P rapidez, I exactitud, D amortiguamiento.",
+    "Ziegler-Nichols da un punto de partida, no el ajuste final.",
+    "Busca un margen de fase de 45\u00b0 a 60\u00b0."
+   ],
+   "check": [
+    {
+     "q": "\u00bfQu\u00e9 t\u00e9rmino del PID elimina el error en estado estable?",
+     "a": "El integral."
+    },
+    {
+     "q": "\u00bfPor qu\u00e9 se filtra la acci\u00f3n derivativa?",
+     "a": "Porque amplifica el ruido de alta frecuencia de la medici\u00f3n."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Sinton\u00eda de un horno por Ziegler-Nichols",
+    "setup": "Curva de reacci\u00f3n: K = 2 \u00b0C/%, tiempo muerto L = 30 s, constante T = 300 s.",
+    "steps": [
+     "Kp = 1.2\u00b7300/(2\u00b730) = 6 %/\u00b0C.",
+     "Ti = 2\u00b730 = 60 s; Td = 0.5\u00b730 = 15 s.",
+     "C(s) = 6\u00b7(1 + 1/(60s) + 15s).",
+     "Afinar en planta: Ziegler-Nichols suele dar un 25% de sobrepaso; reducir Kp si se busca menos."
+    ],
+    "result": "PID inicial: Kp = 6, Ti = 60 s, Td = 15 s."
+   },
+   "tab": "Tema 3"
+  }
+ ]
+}

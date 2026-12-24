@@ -1,0 +1,493 @@
+{
+ "course": "MR00033",
+ "overview": {
+  "lead": "Dise\u00f1ar l\u00f3gica: \u00e1lgebra booleana, minimizaci\u00f3n, circuitos combinatorios y secuenciales, y las tecnolog\u00edas para construirlos, de las compuertas digitales a la neum\u00e1tica y los PLC.",
+  "paras": [
+   "La l\u00f3gica de una m\u00e1quina (cu\u00e1ndo arrancar la banda, qu\u00e9 hacer si se abre la guarda, en qu\u00e9 orden mover los cilindros) es un problema de dise\u00f1o de sistemas l\u00f3gicos.",
+   "El mismo dise\u00f1o se puede implementar con compuertas, con v\u00e1lvulas neum\u00e1ticas, con relevadores en diagrama de escalera o con un PLC; el curso compara esas tecnolog\u00edas, y su laboratorio (MR00034) las lleva a la pr\u00e1ctica."
+  ],
+  "outcomes": [
+   "Usar el \u00e1lgebra booleana para describir y simplificar funciones.",
+   "Minimizar con mapas de Karnaugh.",
+   "Dise\u00f1ar circuitos combinatorios.",
+   "Dise\u00f1ar circuitos secuenciales con m\u00e1quinas de estados.",
+   "Implementar la l\u00f3gica en tecnolog\u00eda digital, neum\u00e1tica, el\u00e9ctrica y PLC."
+  ],
+  "themes": [
+   "\u00c1lgebra booleana",
+   "Karnaugh",
+   "Combinatorios",
+   "Secuenciales",
+   "PLC"
+  ],
+  "headline": [
+   {
+    "value": "7",
+    "label": "temas"
+   },
+   {
+    "value": "2\u207f",
+    "label": "renglones de una tabla de verdad"
+   },
+   {
+    "value": "Laboratorio",
+    "label": "MR00034"
+   }
+  ],
+  "visuals": []
+ },
+ "tabs": [
+  {
+   "id": "combinatoria",
+   "kind": "unit",
+   "n": 1,
+   "title": "\u00c1lgebra booleana, Karnaugh y circuitos combinatorios",
+   "tagline": "L\u00f3gica sin memoria.",
+   "topics": [
+    "Funciones l\u00f3gicas",
+    "\u00c1lgebra booleana",
+    "Mapas de Karnaugh",
+    "Decodificadores y multiplexores"
+   ],
+   "lead": "Un circuito combinatorio da una salida que depende solo de las entradas actuales. Se especifica con una tabla de verdad y se simplifica con \u00e1lgebra booleana o mapas de Karnaugh antes de construirlo.",
+   "sections": [
+    {
+     "h": "Funciones l\u00f3gicas b\u00e1sicas",
+     "p": [
+      "AND (todas), OR (alguna), NOT (inverso), y sus combinaciones NAND, NOR, XOR. NAND y NOR son universales: con una sola de ellas se construye cualquier funci\u00f3n."
+     ]
+    },
+    {
+     "h": "\u00c1lgebra booleana",
+     "bullets": [
+      "A + A\u00b7B = A (absorci\u00f3n).",
+      "A\u00b7(B + C) = A\u00b7B + A\u00b7C.",
+      "De Morgan: (A\u00b7B)' = A' + B';  (A + B)' = A'\u00b7B'.",
+      "Forma can\u00f3nica: suma de productos (minit\u00e9rminos)."
+     ]
+    },
+    {
+     "h": "Mapas de Karnaugh",
+     "p": [
+      "Se agrupan unos adyacentes en bloques de 1, 2, 4 u 8; cada bloque da un t\u00e9rmino con las variables que no cambian. Las condiciones que nunca ocurren (no importa) se usan para hacer grupos m\u00e1s grandes."
+     ]
+    },
+    {
+     "h": "Bloques combinatorios",
+     "p": [
+      "Decodificadores, multiplexores, comparadores y sumadores; un multiplexor de 2\u207f entradas puede implementar cualquier funci\u00f3n de n variables."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Tabla de verdad",
+     "def": "Lista de las salidas para todas las combinaciones de entradas."
+    },
+    {
+     "term": "Minit\u00e9rmino",
+     "def": "Producto de todas las variables que vale 1 en una sola combinaci\u00f3n."
+    },
+    {
+     "term": "Implicante primo",
+     "def": "Grupo m\u00e1s grande posible en un mapa de Karnaugh."
+    },
+    {
+     "term": "No importa (X)",
+     "def": "Combinaci\u00f3n que nunca ocurre; se puede tomar como 0 o 1."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "De Morgan",
+     "expr": "(A\u00b7B)' = A' + B'   (A + B)' = A'\u00b7B'",
+     "note": null
+    },
+    {
+     "name": "Absorci\u00f3n",
+     "expr": "A + A\u00b7B = A",
+     "note": null
+    }
+   ],
+   "visuals": [
+    {
+     "type": "table",
+     "title": "Tabla de verdad parcial del arranque de la prensa (G = 1)",
+     "columns": [
+      "B1",
+      "B2",
+      "M",
+      "Y"
+     ],
+     "rows": [
+      [
+       "0",
+       "0",
+       "0",
+       "0"
+      ],
+      [
+       "1",
+       "0",
+       "0",
+       "0"
+      ],
+      [
+       "1",
+       "1",
+       "0",
+       "1"
+      ],
+      [
+       "0",
+       "0",
+       "1",
+       "1"
+      ],
+      [
+       "1",
+       "1",
+       "1",
+       "1"
+      ]
+     ],
+     "subtitle": "Con G = 0 la salida siempre es 0"
+    },
+    {
+     "type": "tree",
+     "title": "Simplificar antes de construir",
+     "items": [
+      {
+       "label": "Especificar",
+       "children": [
+        "Tabla de verdad",
+        "Condiciones no importa"
+       ]
+      },
+      {
+       "label": "Simplificar",
+       "children": [
+        "\u00c1lgebra booleana",
+        "Mapa de Karnaugh"
+       ]
+      },
+      {
+       "label": "Implementar",
+       "children": [
+        "Compuertas",
+        "Escalera / PLC",
+        "Neum\u00e1tica"
+       ]
+      }
+     ],
+     "root": "Funci\u00f3n l\u00f3gica"
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "\u00c1lgebra booleana, Karnaugh y circuitos combinatorios: el recorrido del tema",
+     "subtitle": "Tema 1 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Funciones l\u00f3gicas b\u00e1sicas",
+       "text": "AND (todas), OR (alguna), NOT (inverso), y sus combinaciones NAND, NOR, XOR."
+      },
+      {
+       "label": "\u00c1lgebra booleana",
+       "text": "A + A\u00b7B = A (absorci\u00f3n)."
+      },
+      {
+       "label": "Mapas de Karnaugh",
+       "text": "Se agrupan unos adyacentes en bloques de 1, 2, 4 u 8; cada bloque da un t\u00e9rmino con las variables que no cambian."
+      },
+      {
+       "label": "Bloques combinatorios",
+       "text": "Decodificadores, multiplexores, comparadores y sumadores; un multiplexor de 2\u207f entradas puede\u2026"
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: \u00c1lgebra booleana, Karnaugh y circuitos combinatorios",
+     "subtitle": "4 conceptos clave",
+     "centre": "\u00c1lgebra booleana, Karnaugh y\u2026",
+     "items": [
+      {
+       "label": "Tabla de verdad",
+       "text": "Lista de las salidas para todas las combinaciones de entradas."
+      },
+      {
+       "label": "Minit\u00e9rmino",
+       "text": "Producto de todas las variables que vale 1 en una sola combinaci\u00f3n."
+      },
+      {
+       "label": "Implicante primo",
+       "text": "Grupo m\u00e1s grande posible en un mapa de Karnaugh."
+      },
+      {
+       "label": "No importa (X)",
+       "text": "Combinaci\u00f3n que nunca ocurre; se puede tomar como 0 o 1."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Especifica con tabla de verdad.",
+    "Simplifica con Karnaugh y usa los \u00abno importa\u00bb.",
+    "NAND sola basta para cualquier funci\u00f3n."
+   ],
+   "check": [
+    {
+     "q": "Simplifica A\u00b7B + A\u00b7B'.",
+     "a": "A."
+    },
+    {
+     "q": "\u00bfPor qu\u00e9 conviene minimizar si se usa un PLC?",
+     "a": "Programas m\u00e1s cortos y f\u00e1ciles de revisar; en compuertas o neum\u00e1tica, adem\u00e1s, menos componentes."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Arranque seguro de una prensa",
+    "setup": "La prensa baja (Y = 1) solo si se oprimen los dos botones B1 y B2 y la guarda G est\u00e1 cerrada, o si est\u00e1 en modo mantenimiento M con la guarda cerrada.",
+    "steps": [
+     "Y = B1\u00b7B2\u00b7G + M\u00b7G.",
+     "Factorizar: Y = G\u00b7(B1\u00b7B2 + M).",
+     "Implementaci\u00f3n: una AND de dos entradas, una OR y una AND final.",
+     "En escalera: dos ramas en paralelo (B1-B2 en serie | M) en serie con G."
+    ],
+    "result": "Y = G\u00b7(B1\u00b7B2 + M): tres compuertas o una sola l\u00ednea de escalera."
+   },
+   "tab": "Tema 1"
+  },
+  {
+   "id": "secuencial",
+   "kind": "unit",
+   "n": 2,
+   "title": "Circuitos secuenciales, m\u00e1quinas de estados y tecnolog\u00edas",
+   "tagline": "L\u00f3gica con memoria.",
+   "topics": [
+    "Elementos de memoria",
+    "M\u00e1quinas de estados",
+    "Neum\u00e1tica",
+    "Escalera",
+    "PLC"
+   ],
+   "lead": "Un sistema secuencial recuerda en qu\u00e9 paso va: su salida depende de las entradas y del estado. Toda m\u00e1quina que sigue una secuencia (llenar, calentar, vaciar) es una m\u00e1quina de estados.",
+   "sections": [
+    {
+     "h": "Elementos de memoria",
+     "p": [
+      "Flip-flops en electr\u00f3nica, relevadores con autoretenci\u00f3n en tecnolog\u00eda el\u00e9ctrica, v\u00e1lvulas biestables en neum\u00e1tica. Todos guardan un bit hasta que una se\u00f1al lo cambia."
+     ]
+    },
+    {
+     "h": "M\u00e1quinas de estados",
+     "p": [
+      "Diagrama de estados (c\u00edrculos) y transiciones (flechas con la condici\u00f3n). Se asigna un c\u00f3digo a cada estado y se dise\u00f1a la l\u00f3gica del siguiente estado y de las salidas (Moore: salidas por estado; Mealy: por estado y entrada)."
+     ]
+    },
+    {
+     "h": "Tecnolog\u00edas de implementaci\u00f3n",
+     "bullets": [
+      "**Digital**: flip-flops y compuertas, r\u00e1pida y barata.",
+      "**Neum\u00e1tica**: v\u00e1lvulas y cilindros, para ambientes industriales sin electricidad.",
+      "**El\u00e9ctrica**: relevadores en diagrama de escalera.",
+      "**PLC**: la misma escalera, programada y modificable."
+     ]
+    },
+    {
+     "h": "El PLC",
+     "p": [
+      "Lee entradas, ejecuta el programa y escribe salidas en un ciclo de barrido de milisegundos. Programa en escalera (Ladder), con contactos, bobinas, temporizadores y contadores; es el est\u00e1ndar de la automatizaci\u00f3n industrial."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Estado",
+     "def": "Situaci\u00f3n que el sistema recuerda."
+    },
+    {
+     "term": "Autoretenci\u00f3n",
+     "def": "Contacto del propio relevador que lo mantiene energizado."
+    },
+    {
+     "term": "Ciclo de barrido",
+     "def": "Leer entradas, ejecutar, escribir salidas, repetir."
+    },
+    {
+     "term": "M\u00e1quina de Moore",
+     "def": "Salidas que dependen solo del estado."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "N\u00famero de flip-flops",
+     "expr": "n \u2265 log\u2082(n\u00famero de estados)",
+     "note": null
+    },
+    {
+     "name": "Arranque y paro con retenci\u00f3n",
+     "expr": "M = (Arranque + M)\u00b7Paro'",
+     "note": "La ecuaci\u00f3n de la l\u00ednea de escalera m\u00e1s usada."
+    }
+   ],
+   "visuals": [
+    {
+     "type": "cycle",
+     "title": "M\u00e1quina de estados de la secuencia A+ B+ A\u2212 B\u2212",
+     "items": [
+      {
+       "label": "S0 Reposo",
+       "text": "Espera arranque; B\u2212"
+      },
+      {
+       "label": "S1 Sujetar",
+       "text": "A+ hasta a1"
+      },
+      {
+       "label": "S2 Marcar",
+       "text": "B+ hasta b1"
+      },
+      {
+       "label": "S3 Soltar",
+       "text": "A\u2212 hasta a0"
+      }
+     ],
+     "reading": [
+      "Cada flecha se dispara con un final de carrera; el ciclo regresa a reposo cuando B llega a b0."
+     ]
+    },
+    {
+     "type": "table",
+     "title": "La misma l\u00f3gica en cuatro tecnolog\u00edas",
+     "columns": [
+      "Tecnolog\u00eda",
+      "Memoria",
+      "Ventaja",
+      "Limitaci\u00f3n"
+     ],
+     "rows": [
+      [
+       "Digital (CMOS)",
+       "Flip-flop",
+       "R\u00e1pida, barata",
+       "Requiere interfaz de potencia"
+      ],
+      [
+       "Neum\u00e1tica",
+       "V\u00e1lvula biestable",
+       "Segura en ambientes explosivos",
+       "Lenta, voluminosa"
+      ],
+      [
+       "Relevadores",
+       "Autoretenci\u00f3n",
+       "Robusta, visible",
+       "Cableado fijo, dif\u00edcil de cambiar"
+      ],
+      [
+       "PLC",
+       "Bits internos",
+       "Programable, diagn\u00f3stico",
+       "Costo inicial"
+      ]
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Circuitos secuenciales, m\u00e1quinas de estados y tecnolog\u00edas: el recorrido del tema",
+     "subtitle": "Tema 2 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Elementos de memoria",
+       "text": "Flip-flops en electr\u00f3nica, relevadores con autoretenci\u00f3n en tecnolog\u00eda el\u00e9ctrica, v\u00e1lvulas biestables en neum\u00e1tica."
+      },
+      {
+       "label": "M\u00e1quinas de estados",
+       "text": "Diagrama de estados (c\u00edrculos) y transiciones (flechas con la condici\u00f3n)."
+      },
+      {
+       "label": "Tecnolog\u00edas de implementaci\u00f3n",
+       "text": "Digital: flip-flops y compuertas, r\u00e1pida y barata."
+      },
+      {
+       "label": "El PLC",
+       "text": "Lee entradas, ejecuta el programa y escribe salidas en un ciclo de barrido de milisegundos."
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Circuitos secuenciales, m\u00e1quinas de estados y tecnolog\u00edas",
+     "subtitle": "4 conceptos clave",
+     "centre": "Circuitos secuenciales, m\u00e1quinas de\u2026",
+     "items": [
+      {
+       "label": "Estado",
+       "text": "Situaci\u00f3n que el sistema recuerda."
+      },
+      {
+       "label": "Autoretenci\u00f3n",
+       "text": "Contacto del propio relevador que lo mantiene energizado."
+      },
+      {
+       "label": "Ciclo de barrido",
+       "text": "Leer entradas, ejecutar, escribir salidas, repetir."
+      },
+      {
+       "label": "M\u00e1quina de Moore",
+       "text": "Salidas que dependen solo del estado."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Secuencial = combinatorio + memoria.",
+    "Dibuja el diagrama de estados antes de programar.",
+    "PLC: escalera programada con ciclo de barrido."
+   ],
+   "check": [
+    {
+     "q": "\u00bfCu\u00e1ntos flip-flops para una m\u00e1quina de 6 estados?",
+     "a": "Tres (2\u00b3 = 8 \u2265 6)."
+    },
+    {
+     "q": "\u00bfQu\u00e9 hace el contacto de autoretenci\u00f3n?",
+     "a": "Mantiene encendido el relevador despu\u00e9s de soltar el bot\u00f3n de arranque, hasta que se oprime paro."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Secuencia de dos cilindros A+ B+ A\u2212 B\u2212",
+    "setup": "Un cilindro A sujeta la pieza, B la marca, A suelta y B regresa.",
+    "steps": [
+     "Estados: S0 reposo, S1 A extendido, S2 B extendido, S3 A retra\u00eddo.",
+     "Transiciones por finales de carrera: a1 \u2192 S2, b1 \u2192 S3, a0 \u2192 S0 tras b0.",
+     "Cada estado activa una v\u00e1lvula: S1 = A+, S2 = B+, S3 = A\u2212, S0 = B\u2212.",
+     "En PLC: un bit de memoria por estado con retenci\u00f3n."
+    ],
+    "result": "Una m\u00e1quina de cuatro estados, implementable en neum\u00e1tica, relevadores o PLC."
+   },
+   "tab": "Tema 2"
+  }
+ ]
+}

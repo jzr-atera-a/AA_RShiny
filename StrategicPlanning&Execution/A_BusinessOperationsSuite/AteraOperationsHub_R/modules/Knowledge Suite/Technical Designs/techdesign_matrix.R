@@ -23,13 +23,13 @@ techdesign_matrix_ui <- function(id) {
             "then researches each column on the web and returns every score with its metric, value, date, a verbatim quote and the source URL. ",
             "The app then fetches each cited page and checks that the quote is really there, computes both hierarchies from the scores (Ward clustering), asks for names for the branches, and draws the diagram. ",
             "Cells without a source are marked as judgment. Everything is stored as one row per version in the Technical Designs table."),
+        tags$h5(style = "margin-top:6px;font-weight:700;color:#002C3C;", "File this matrix under"),   # 1.4.22: drop-downs first
+        p(style = "color:#7f8c8d;font-size:12px;margin-top:-4px;", "Category > Domain > Topic: the Saved Matrices list below and the saved files in your Drive folder use these, like every other tab."),
+        cdt_new_ui(ns, "tm"),
         textAreaInput(ns("topic"), "What should be contrasted? *", rows = 3, width = "100%",
                       placeholder = "e.g., Major financial markets (equity indices, mega-cap tech, bonds, FX, oil, gold) versus the economic and technology drivers that move them."),
         textInput(ns("extra"), "Extra instructions (optional):", width = "100%",
                   placeholder = "e.g., focus on US and Europe; prefer central bank and exchange sources; use 5-year data"),
-        tags$h5(style = "margin-top:6px;font-weight:700;color:#002C3C;", "File this matrix under"),
-        p(style = "color:#7f8c8d;font-size:12px;margin-top:-4px;", "Category > Domain > Topic: the Saved Matrices list below and the saved files in your Drive folder use these, like every other tab."),
-        cdt_new_ui(ns, "tm"),
         fluidRow(
           column(3, numericInput(ns("n_rows"), "About how many rows:", value = 14, min = 5, max = 30, step = 1)),
           column(3, numericInput(ns("n_cols"), "About how many columns:", value = 8, min = 4, max = 14, step = 1)),

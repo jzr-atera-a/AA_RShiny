@@ -26,6 +26,7 @@ import signal
 import sys
 import time
 import traceback
+import tracemalloc
 
 sys.setrecursionlimit(20000)
 
@@ -263,8 +264,150 @@ def build_node_tree(ns, values, parents=False):
     return conv(t, None)
 
 
+# Nodes built from the test input. A returned structure that reuses them is not a copy (Copy List with Random
+# Pointer, Clone Graph): to_json reports that instead of a value.
+_INPUT_IDS = set()
+
+
+def build_random_list(ns, value):
+    """[[val, random_index or None], ...] -> head of a list of Node(val) with .next and .random."""
+    N = ns["Node"]
+    nodes = [N(v[0]) for v in value or []]
+    for i, n in enumerate(nodes):
+        n.next = nodes[i + 1] if i + 1 < len(nodes) else None
+        r = value[i][1]
+        n.random = nodes[r] if r is not None else None
+        _INPUT_IDS.add(id(n))
+    return nodes[0] if nodes else None
+
+
+def random_list_to_json(head):
+    out, idx, cur = [], {}, head
+    while cur is not None:
+        if id(cur) in _INPUT_IDS:
+            return "invalid: the result reuses nodes of the original list (it must be a deep copy)"
+        idx[id(cur)] = len(out)
+        out.append(cur)
+        cur = cur.next
+        if len(out) > 2_000_000:
+            return "invalid: the returned list has a cycle"
+    res = []
+    for n in out:
+        r = getattr(n, "random", None)
+        if r is not None and id(r) not in idx:
+            return "invalid: a random pointer points outside the returned list"
+        res.append([n.val, idx[id(r)] if r is not None else None])
+    return res
+
+
+def build_graph(ns, adj):
+    """Adjacency list (node i+1 has neighbours adj[i]) -> node 1, or None for an empty graph."""
+    if not adj:
+        return None
+    N = ns["Node"]
+    nodes = [N(i + 1) for i in range(len(adj))]
+    for i, nb in enumerate(adj):
+        nodes[i].neighbors = [nodes[j - 1] for j in nb]
+        _INPUT_IDS.add(id(nodes[i]))
+    return nodes[0]
+
+
+def graph_to_json(node):
+    if node is None:
+        return []
+    seen, q, head = {id(node): node}, [node], 0
+    while head < len(q):
+        n = q[head]; head += 1
+        if id(n) in _INPUT_IDS:
+            return "invalid: the result reuses nodes of the original graph (it must be a deep copy)"
+        for m in getattr(n, "neighbors", None) or []:
+            if id(m) not in seen:
+                seen[id(m)] = m
+                q.append(m)
+    by_val = {}
+    for n in q:
+        if n.val in by_val:
+            return "invalid: two different nodes have the value %r" % (n.val,)
+        by_val[n.val] = n
+    size = max(by_val)
+    return [sorted(m.val for m in (by_val[v].neighbors or [])) if v in by_val else [] for v in range(1, size + 1)]
+
+
+def build_next_tree(ns, values):
+    """Level-order list -> tree of Node(val) with .left/.right and .next = None."""
+    t = build_tree(ns, values)
+    N = ns["Node"]
+    def conv(x):
+        if x is None:
+            return None
+        n = N(x.val)
+        n.left, n.right, n.next = conv(x.left), conv(x.right), None
+        return n
+    return conv(t)
+
+
+def next_tree_to_json(root):
+    """LeetCode's format: each level read through the .next pointers, followed by '#'."""
+    out, start, guard = [], root, 0
+    while start is not None:
+        nxt_start, cur = None, start
+        while cur is not None:
+            out.append(cur.val)
+            if nxt_start is None:
+                nxt_start = cur.left or cur.right
+            cur = cur.next
+            guard += 1
+            if guard > 2_000_000:
+                return "invalid: the next pointers form a cycle"
+        out.append("#")
+        start = nxt_start
+    return out
+
+
+def build_cycle_list(ns, value):
+    """[values, pos] -> head of a list whose tail links back to node pos (pos = -1: no cycle)."""
+    vals, pos = value
+    head = build_list(ns, vals)
+    if pos is not None and pos >= 0 and head is not None:
+        nodes, cur = [], head
+        while cur is not None:
+            nodes.append(cur)
+            cur = cur.next
+        nodes[-1].next = nodes[pos]
+    return head
+
+
+def quad_to_json(root):
+    """LeetCode's quad-tree serialisation: level order of [isLeaf, val], None for the children of a leaf."""
+    out, q, head = [], [root], 0
+    while head < len(q):
+        n = q[head]; head += 1
+        if n is None:
+            out.append(None)
+            continue
+        leaf = bool(n.isLeaf)
+        out.append([1 if leaf else 0, (1 if n.val else 0) if leaf else 1])
+        if leaf:
+            q.extend([None] * 4)
+        else:
+            q.extend([n.topLeft, n.topRight, n.bottomLeft, n.bottomRight])
+        if len(q) > 4_000_000:
+            return "invalid: the quad tree is too large or has a cycle"
+    while out and out[-1] is None:
+        out.pop()
+    return out
+
+
 def to_py(ns, typ, value, converted):
     """JSON value -> argument object."""
+    if typ == "RandomList":
+        return build_random_list(ns, value)
+    if typ == "GraphNode":
+        return build_graph(ns, value)
+    if typ == "NextTree":
+        return build_next_tree(ns, value)
+    if typ == "CycleList":
+        return build_cycle_list(ns, value)
     if typ == "NestedInteger[]":
         return [build_nested(ns, v) for v in value]
     if typ in ("NodeTree", "ParentTree"):
@@ -301,6 +444,14 @@ def jsonable(x):
 
 def to_json(typ, value):
     """Return value -> JSON value."""
+    if typ == "RandomList":
+        return random_list_to_json(value)
+    if typ == "GraphNode":
+        return graph_to_json(value)
+    if typ == "NextTree":
+        return next_tree_to_json(value)
+    if typ == "QuadTree":
+        return quad_to_json(value)
     if typ == "ListNode":
         return list_to_json(value)
     if typ == "TreeNode":
@@ -375,9 +526,11 @@ def compare(mode, got, exp, args, ref_ns):
 
 
 # ── Loading code ───────────────────────────────────────────────────────────────
-def load(code, filename):
+def load(code, filename, extra=None):
     ns = {"__name__": "__solution__"}
     exec(compile(PREAMBLE, "<preamble>", "exec"), ns)
+    if extra:                                   # problem-specific classes (e.g. the Node of Clone Graph)
+        exec(compile(extra, "<preamble>", "exec"), ns)
     exec(compile(code, filename, "exec"), ns)
     return ns
 
@@ -414,10 +567,15 @@ def clip(v, n=600):
 
 
 # ── Executing one test ─────────────────────────────────────────────────────────
-def call(ns, prob, args):
-    """Run one test against the solution namespace ns. Returns (json_output, seconds, stdout)."""
+def call(ns, prob, args, mem=False):
+    """Run one test against the solution namespace ns. Returns (json_output, seconds, stdout).
+    With mem=True the peak memory (bytes) allocated by the solution while it runs is returned instead of the
+    seconds. Inputs are built before measuring starts, so only what the solution itself allocates is counted."""
+    _INPUT_IDS.clear()                          # ids from earlier tests may be reused by new objects
     buf = io.StringIO()
     if prob["kind"] == "design":
+        if mem:
+            tracemalloc.start()
         ops, opargs = args["ops"], args["args"]
         cls = ns[prob["cls"]]
         out = []
@@ -437,6 +595,10 @@ def call(ns, prob, args):
                     out.append(None)
                 else:
                     out.append(jsonable(getattr(obj, op)(*copy.deepcopy(a))))
+        if mem:
+            peak = tracemalloc.get_traced_memory()[1]
+            tracemalloc.stop()
+            return out, peak, buf.getvalue()
         return out, time.perf_counter() - start, buf.getvalue()
     params = prob["params"]
     converted = []
@@ -444,11 +606,21 @@ def call(ns, prob, args):
         converted.append(to_py(ns, p["type"], a, converted))
     method = getattr(ns[prob["cls"]](), prob["method"])
     passed = [c for p, c in zip(params, converted) if p.get("pass", True)]
+    if mem:
+        tracemalloc.start()
     start = time.perf_counter()
-    with contextlib.redirect_stdout(buf):
-        ret = method(*passed)
-    elapsed = time.perf_counter() - start
-    if prob.get("inplace") is not None:
+    try:
+        with contextlib.redirect_stdout(buf):
+            ret = method(*passed)
+    finally:
+        elapsed = time.perf_counter() - start
+        if mem:
+            elapsed = tracemalloc.get_traced_memory()[1]
+            tracemalloc.stop()
+    if prob.get("ret_inplace") is not None:      # e.g. Remove Element: the returned k AND the array after the call
+        i = prob["ret_inplace"]
+        result = [to_json(prob["returns"], ret), to_json(params[i]["type"], converted[i])]
+    elif prob.get("inplace") is not None:
         i = prob["inplace"]
         result = to_json(params[i]["type"], converted[i])
     else:
@@ -480,7 +652,10 @@ def main():
     if "problem_id" in job:
         # The app only sends the problem id; tests come straight from the bank file.
         bank_path = job.get("bank") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "problems.json")
-        bank = {p["id"]: p for p in json.load(open(bank_path, encoding="utf-8"))}
+        data = json.load(open(bank_path, encoding="utf-8"))
+        if isinstance(data, dict):            # lc150.json: {"families": [...], "problems": [...]}
+            data = data["problems"]
+        bank = {p["id"]: p for p in data}
         prob = bank[job["problem_id"]]
         job["tests"] = [t for t in prob["tests"] if mode == "submit" or not t["hidden"]]
         job["gens"] = prob.get("gens", []) if mode == "submit" else []
@@ -503,7 +678,7 @@ def main():
         return
 
     try:
-        ref_ns = load(prob["reference"], "reference.py")
+        ref_ns = load(prob["reference"], "reference.py", prob.get("preamble"))
     except Exception as e:
         result.update(status="setup_error", verdict="Internal Error", error={"msg": "Reference solution failed to load: %r" % e})
         emit("@@DONE " + json.dumps(result))
@@ -511,7 +686,7 @@ def main():
 
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            user_ns = load(job["code"], "solution.py")
+            user_ns = load(job["code"], "solution.py", prob.get("preamble"))
     except Exception as e:
         text, line = short_traceback(e)
         result.update(status="compile_error", verdict="Runtime Error",
@@ -614,6 +789,16 @@ def main():
             case["error"] = text
             case["line"] = line
 
+        # Speed and memory: the solution's peak memory, and the reference's time and memory on the same input
+        if job.get("metrics") and case["verdict"] in ("AC", "NA") and case.get("ms") is not None and case["ms"] < 1500:
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    case["kb"] = round(call(user_ns, prob, t["args"], mem=True)[1] / 1024, 1)
+                    if ref_time is None:
+                        ref_time = call(ref_ns, prob, t["args"])[1]
+                    case["ref_kb"] = round(call(ref_ns, prob, t["args"], mem=True)[1] / 1024, 1)
+            except Exception:
+                pass
         if ref_time is not None:
             case["ref_ms"] = round(ref_time * 1000, 2)
             if t["gen"] and case.get("ms") is not None:
@@ -633,6 +818,17 @@ def main():
         bad = [c for c in result["cases"] if c["verdict"] not in ("AC", "NA")]
         verdict = "Accepted" if not bad else {"WA": "Wrong Answer", "RE": "Runtime Error", "TLE": "Time Limit Exceeded", "MLE": "Memory Limit Exceeded"}[bad[0]["verdict"]]
     result.update(verdict=verdict, passed=passed, user_ms=round(user_ms, 1), ref_ms=round(ref_ms, 1))
+    if job.get("metrics"):
+        cs = [c for c in result["cases"] if c.get("ms") is not None and c["verdict"] in ("AC", "NA")]
+        if cs:
+            big = max(cs, key=lambda c: c["ms"])           # the slowest test says most about speed
+            result["metrics"] = {
+                "runtime_ms": round(sum(c["ms"] for c in cs), 3),
+                "ref_runtime_ms": round(sum(c.get("ref_ms") or 0 for c in cs), 3),
+                "memory_kb": max((c.get("kb") or 0) for c in cs),
+                "ref_memory_kb": max((c.get("ref_kb") or 0) for c in cs),
+                "slowest_test": big["name"], "slowest_ms": big["ms"], "slowest_ref_ms": big.get("ref_ms"),
+                "tests_measured": len(cs)}
     emit("@@DONE " + json.dumps(result))
 
 

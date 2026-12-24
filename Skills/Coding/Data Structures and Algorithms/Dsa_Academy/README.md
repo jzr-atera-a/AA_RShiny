@@ -6,6 +6,196 @@ interviews, an AI-assisted coding round, code-reading drills, behavioural (STAR)
 practice, saved progress, and diagram export (PNG / SVG / PDF / HTML / GIF / JSON) to a local
 folder or Google Drive.
 
+## Version 9.5.0 — the 9.2.0 diagrams are back, with every step and the text outside
+
+**Why.** 9.3.0 replaced the LeetCode 150 diagram player (`www/js/lc_viz.js`) with a uniform "story" player: a dark caption
+box on top, scene labels (BUILD / WRITE / FLOW …), plain static edges and the same layout for every algorithm. It lost the
+9.2.0 look — D3 trees, force-laid-out graphs, flowing dashed edges with travelling tokens, the ✓ / ✗ trees of choices.
+That was a mistake.
+
+**What 9.5.0 does.**
+- `www/js/lc_viz.js` and its styles are the **9.2.0 player again**, with only these changes:
+  - it plays the **full worked example**: every step until the algorithm finishes (the 1,316 recorded steps from
+    `practice/lc150/traces`, each checked against the reference solution);
+  - the **text sits outside the picture**, under it: what happens in bold, why on the second line, changing with each
+    step; the step list shows both lines;
+  - the speed is a slider with 0.25x, 0.5x, 1x, 2x; each step stays on screen long enough to read its text;
+  - array rows can grow (`rows_after`) and trees of choices / tries can grow (`root_after`) as the example runs.
+- The original shapes are kept for every algorithm. Text Justification and the two "Construct Binary Tree" problems are
+  arrays again and Find Median is a tree again (9.4.0 had changed them). Trees of choices mark answers ✓ and pruned
+  branches ✗, and turn them green / red at the end. Graph steps name the edges they travel, so the edges flow with a token.
+- Removed: the 9.3.0 caption box, scene labels, Frame (Wide / LinkedIn) and Record video on the LeetCode page. Diagrams can
+  still be exported as GIF / HTML with the 🎬 export button, as in 9.2.0.
+- Unchanged: the optional ✨ Animate on the topic pages' step-by-step diagrams (9.3.0) — off unless pressed, and it leaves
+  the original pictures as drawn.
+
+Tested (headless Chromium, DuckDB stand-in for BigQuery): all 150 algorithms, all 1,316 steps — each step animates without
+error, counter and step list follow, both lines of text are shown under the picture; elements are kept and moved between
+steps; flowing tokens on active paths; Play at 2x, Reset, step-list jump, speed changes the flow; no page errors; pictures
+checked by eye for graphs, trees, arrays, trees of choices, heaps and text justification. Not tested: Windows / RStudio
+browser, phones.
+
+## Version 9.4.0 — full worked examples in every LeetCode 150 animation
+
+**What changed.** The 150 algorithm animations used 2–4 hand-written frames each, so most of the example was skipped. Each
+one is now a **complete worked example**: a small Python tracer runs the algorithm on the example and records every
+step — every pointer move, comparison, write, push / pop, visit, split, merge and DP cell — with a caption (≤ 12 words) and
+an explanation line saying exactly what happened and why (e.g. "3 ≤ 6: take nums2[j]; j and w step left",
+"'(0,1)': 1 + min(above, left)…", "Swap the children of 2 — left was 1, right was 3").
+- 1,316 recorded steps in all (about 9 per algorithm), 5–34 scenes per story with the opening and the closing idea;
+  stories run 13–95 s at 1x (median about 30 s). The speed slider (0.25x – 2x) and the scene list work as before.
+- **Correct by construction:** the build (`practice/build_lc150.py`) runs every tracer and fails unless the tracer's
+  answer equals the reference solution's answer on the same input. `practice/trace_check.py` runs just that check.
+- New picture changes the viewer understands: `rows_after` (array rows that grow or shrink, e.g. heaps, Plus One),
+  `root_after` (a tree of choices or a trie that grows as the search runs). Up to 64 scenes per story.
+- **Text at every stage:** every scene — including the opening ("The input …") and the closing idea — has a caption and
+  an explanation line. The LinkedIn 4:5 / Wide frames show both under the picture, and the **recorded video draws both**,
+  wrapping each onto up to two lines instead of cutting them short.
+- Files: `practice/lc150/traces/` (`_tr.py` helpers and one file per group), `practice/trace_check.py`.
+  `practice/lc150/story.py` captions are kept only as a fallback for a diagram without a tracer (none today).
+
+Tested: all 150 tracers agree with the reference solutions; story rules (node): 150 + 23 stories plan with no notes,
+every caption ≤ 12 words, every played scene has a caption and an explanation; headless Chromium: all 150 stories play
+start to end with every scene in order and nothing left on screen, same frames twice, same end at 0.125x and 2x,
+Play / Pause / scene jump / Previous, and two real videos recorded (LinkedIn 4:5 36 s, Wide 41 s, MP4) whose frames were
+extracted and checked for the caption and explanation text. Not tested: Windows / RStudio browser, phones.
+
+## Version 9.3.0 — animated story diagrams (following the animated-story guide)
+
+**All step-by-step diagrams on the topic pages (47 of them: arrays, lists, stacks, hashing, matrices, trees, heaps, graphs,
+tries / union-find, range queries, sorting, recursion, DP, greedy, bits, randomised, design and system design)** get an
+optional **✨ Animate** button next to the step player. Nothing moves until it is pressed. Then:
+- A **speed slider** with four stops — **0.25x, 0.5x, 1x, 2x** — and a colour legend appear.
+- A **caption bar** above the picture shows "Step i / n", the step's caption (≤ 12 words) and a narration line built from
+  what actually changed, e.g. "R: 7 → 6 · 2 cells change state" or "follows edges to 1, 2".
+- Each step is told as motion, one kind at a time: removed items fade → pointers glide to their new cell (purple) →
+  values travel at a constant 160 px/s at 1x (dark = moved, green = copied/new; on graphs, packets only follow edges that
+  exist, in their direction, orange) → cells written in place (old value lifts away) → state changes pulse (1 → 1.08 → 1,
+  300 ms) → new items drop in from −24 px (easeOutBack, 650 ms, stagger 280 ms capped).
+- ▶ Play in animation mode waits for each step's story, then holds 900 ms + 55 ms per caption word before the next.
+  Pause stops it; any manual step pauses it. With Animate off, the original step player is unchanged.
+- One clock per diagram (requestAnimationFrame × speed); when a step ends or is cut short every overlay is removed and the
+  server's picture is left exactly as drawn. Reduced-motion users get the caption and narration without motion.
+- How: `www/js/story_anim.js` compares the picture before and after each step (HTML cells, lanes and grids; Plotly
+  nodes, edges and bars), so no topic module had to be rewritten. Charts of data (Big-O curves, progress, capacity) are
+  not story diagrams and are not animated.
+
+**LeetCode 150** — the 150 algorithm diagrams and 23 group-flow diagrams are rebuilt on a new story engine
+(`www/js/lc_viz.js`, plain SVG + JS, no D3): each story is data (scenes with one move from a fixed vocabulary — build,
+pointer, write, flow, rearrange, spotlight, mark, push, store, result — a caption ≤ 12 words and a detail line, from
+`practice/lc150/story.py`), validated before it plays (unknown moves, ids and impossible hops become notes under the player;
+hops with no link are re-routed along the shortest path ≤ 4 hops or dropped). Caption bar, clickable scene list, legend,
+the same **0.25x–2x speed slider**, **Frame** (Fit / Wide 16:9 / LinkedIn 4:5 with title band and footer) and
+**⏺ Record video** (MP4 where the browser supports it, else WebM). Never autoplays. D3 is no longer used by the diagrams
+(still bundled, see LICENSES).
+
+Tested (headless Chromium, DuckDB stand-in for BigQuery):
+- Story rules (node): 150 algorithms + 23 flows plan with no notes; all captions ≤ 12 words; deliberate mistakes give the
+  right notes (re-route, drop, unknown move, unknown id, caption cut, result appended, > 14 scenes cut).
+- All 150 stories play start to end on the clock, every scene in order, no packets left over (8.4 s – 21.4 s at 1x,
+  median 13.5 s). Same story twice gives an identical frame at 4.2 s; at 0.125x and 2x the scene order and end picture are
+  identical (6 stories of different types). Play / Pause / resume, scene jump, Previous, LinkedIn frame, video recording
+  (13.5 s for a 12.5 s story + 1 s end hold, MP4) and the speed slider's four stops.
+- All 47 step diagrams: Animate on, Next tells the step with a caption and narration, overlays are removed and the picture
+  is left as drawn; 45 / 47 showed motion on their first step (the other two only change text on that step). Play at 2x
+  told every step to the end on Binary Search (4 steps), Monotonic Stack (16) and BFS (10 — 11 packets followed graph
+  edges); Pause at 0.25x holds; with Animate off Play is the original player. No page errors.
+
+Not tested: real Windows / RStudio browser, phones, very long inputs typed by the reader (the number of packets per step
+is capped at 4 and of pulses at 14), screen readers.
+
+## Version 9.2.0 — LeetCode 150: Overview tab and animated diagrams
+
+**Overview tab** (first tab of LeetCode 150, opens by default). The study-plan list as in the PDF: one block per group
+with its done count and bar, and per algorithm the tick, the name, 📄 Solution, the difficulty, plus the other columns of
+BigQuery's `dsa_lc150_status`: last verdict, your time and memory, the reference's time and memory, attempts and 💻 your
+code. Search, a status filter (done / to do / tried / accepted) and a difficulty filter work in the browser. **Clicking a
+row opens its group tab with that algorithm selected in the dropdown**; Solution and Your code open in a window (with
+"Open this algorithm").
+
+**Animated diagrams** (all 150 algorithms and the 23 "steps" diagrams), like the Technical Designs animations of the
+Atera Operations Hub: ▶ Play / ⏸ Pause, ↺ Reset, ◀ Previous / Next ▶, **Speed 0.125x – 2x** (1x = one step every 2.4 s;
+changing the speed while playing carries on at the new pace) and a clickable list of the steps.
+- Elements move between steps instead of being redrawn: pointers and windows slide, tree nodes travel to their new places
+  (e.g. Invert Binary Tree, Flatten), list nodes re-order (reversals), stack items drop in and pop out, values fly into
+  hash maps and stacks, changed cells and bits pulse.
+- Flow: dashes run along the active connections at the chosen speed, and tokens travel along the active path — the
+  recursion path in trees, the pointer walk in lists (round the cycle), frontier edges in BFS graphs, the grid path, the
+  arrows between a group's steps.
+- Focus mode: parts not involved in a step fade. Drop shadows, numbered path order, a legend per diagram type.
+- Diagram export (⤓ Save → GIF / HTML) steps through these diagrams too.
+
+Tested (headless Chromium, DuckDB stand-in for BigQuery): Overview shows 150 algorithms in 23 groups, 124 ticked, the
+columns above; filters (26 to do; 'stock' finds the 4 stock problems); rows in 7 different groups open the right tab and
+algorithm; Solution window and "Open this algorithm". All 150 diagrams stepped through every frame with animation, no
+errors, counter and step list following; 9,000+ elements kept across steps (not redrawn); flow tokens present; Play at
+2x, Reset, clicking a step, speed changes the dash speed; no page errors. Not tested: real BigQuery, Windows.
+
+## Version 9.1.0 — LeetCode Top Interview 150
+
+New sidebar item **LeetCode 150** (below Overview). It holds the 150 problems of LeetCode's *Top Interview 150* study
+plan, grouped exactly as in the plan (23 groups), as horizontal tabs, in the same way the Atera Operations Hub shows a
+section's tools as tabs.
+
+- **📊 Progress & BigQuery** tab: done counts (total, Easy / Medium / Hard), a chart per group, a searchable table of all 150
+  (same columns as the BigQuery status table; click a row to open that algorithm) and where everything is saved.
+- **One tab per group** (Array / String … Multidimensional DP), each with four boxes:
+  1. *How to solve these problems in general*: the idea, when to recognise it, common mistakes, typical complexity, the steps
+     as a D3 flow diagram and a Python template.
+  2. *Algorithm*: a dropdown of the group's problems (✓ = done), the **Done** tick, difficulty, pattern, LeetCode link,
+     the problem statement with examples and constraints.
+  3. *Guiding principles* for the chosen algorithm, illustrated by a D3 diagram you step through (◀ Previous / ▶ Play /
+     Next ▶). Ten diagram types: arrays with pointers and windows, grids and paths, binary trees, tries / recursion trees,
+     linked lists (cycles, random pointers), graphs, stacks, hash maps, intervals and bits.
+  4. *Code and test it with Python*: editor, **Run examples** (plus custom input), **Submit** (examples, hidden edge cases and
+     large inputs), **speed and memory** of your code next to the reference solution on the same inputs, Save code,
+     My saved code, Starter code, Show the solution, and a chart of your runs. An accepted Submit ticks the algorithm.
+- Diagrams have the usual **⤓ Save** button (PNG, SVG, PDF, HTML, GIF with every step, JSON), to a folder or Google Drive.
+- D3 7.8.5 is bundled (`www/vendor/d3.min.js`, ISC licence) so the diagrams work offline.
+
+**BigQuery** (dataset `atera-2.business_strategy`, created on first connection):
+
+| Table | One row per | Columns |
+|---|---|---|
+| `dsa_lc150_status` | algorithm (150) | done (BOOL tick), family, algorithm, difficulty, solution_code (the reference solution), user_code (your last code), runtime_ms, memory_kb, ref_runtime_ms, ref_memory_kb, best_runtime_ms, best_memory_kb, last_verdict, passed, total, attempts, accepted, problem_id, leetcode_num, family_order, position, solved_at, updated |
+| `dsa_lc150_runs` | Run or Submit | id, ts, day, problem_id, family, algorithm, difficulty, mode, verdict, passed, total, runtime_ms, memory_kb, ref_runtime_ms, ref_memory_kb, slowest_test, slowest_ms, code |
+
+The status table is seeded once from the study-plan PDF (22 Dec 2026: 124 / 150 done; not done: Candy, Trapping Rain Water,
+Text Justification, Substring with Concatenation of All Words, Minimum Window Substring, Basic Calculator, Reverse Nodes in
+k-Group, Binary Tree Maximum Path Sum, Letter Combinations of a Phone Number, Combination Sum, N-Queens II, Word Search,
+Merge k Sorted Lists, IPO, Find K Pairs with Smallest Sums, Find Median from Data Stream, Single Number II, Bitwise AND of
+Numbers Range, Minimum Path Sum, Unique Paths II, Longest Palindromic Substring, Interleaving String, Edit Distance, Best
+Time to Buy and Sell Stock III and IV, Maximal Square). After that the tick in the app is what counts. Rows are written only
+once the app knows what BigQuery holds, so starting offline never duplicates them; offline changes are kept and written on
+connection, like every other table.
+
+**Speed and memory.** Speed = total time of the passing tests; memory = the peak memory your code allocated while running
+(Python `tracemalloc`, measured in a second pass so it does not slow the timing). The reference solution is measured on
+the same inputs. Submit includes large inputs for 64 of the 150 problems, which is where slow solutions show.
+
+**Files:** `practice/lc150/` (the 150 problems by group, `families.py` with the general approaches, `plan.py` with the
+PDF list), `practice/build_lc150.py` (checks everything and writes `practice/lc150.json`), `practice/lc150.R` (status,
+seeding, saving), `modules/mod_leetcode.R` (the page), `www/js/lc_viz.js` (D3 diagrams). The judge
+(`practice/runner.py`) gained memory measurement and the node types several problems need (copy with random pointer,
+clone graph, next pointers, quad tree, list with a cycle).
+
+Tested (R 4.3.3, Python 3.13, headless Chromium, DuckDB stand-in for BigQuery):
+- `build_lc150.py`: every one of the 150 reference solutions reproduces its examples; hidden tests and 64 large inputs run.
+  The diagram data of all 150 refer only to cells / nodes that exist.
+- The real judge in Submit mode accepts all 150 reference solutions with speed and memory reported. It also gives the right
+  verdict for wrong answers, timeouts, syntax and runtime errors, and rejects "copies" that return the original list or graph.
+- BigQuery round trip (4 R processes): tables created with `done` as BOOL; 150 rows seeded with 124 done and the column
+  order done, family, algorithm, difficulty, solution_code, user_code, …; a tick, saved code, an accepted submit and a failed
+  run are stored with speed and memory; everything is read back after a restart; offline changes are written on connection
+  without duplicates; seeding never repeats.
+- Browser: all 23 group tabs (flow diagram, dropdown with the right number of algorithms, statement, principles, diagram,
+  editor); all 150 diagrams drawn for every frame; Run and Submit on Candy (Accepted, performance shown, ticked, run chart);
+  ticking by hand; Show solution; Save buttons; Progress numbers; clicking a table row opens the algorithm; all 31 sidebar
+  pages still open without errors.
+
+Not tested: real BigQuery and Windows. The study-plan PDF's page 6 is mostly blank; the list on the other pages adds up to
+exactly 150 problems, so nothing is missing.
+
 ## Version 9.0.1 — fix: "input string 1 is invalid UTF-8" at start on Windows
 
 What changed:

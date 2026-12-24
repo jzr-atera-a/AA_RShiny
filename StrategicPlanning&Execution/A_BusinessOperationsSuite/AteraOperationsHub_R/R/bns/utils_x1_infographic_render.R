@@ -385,7 +385,7 @@ ig_block_steps <- function(sec, th, y) {
     out <- c(out, ig_line(IG_M + colw / 2, y + 28, IG_M + colw * (n - 0.5), y + 28, th$track, 6))
     for (i in seq_len(n)) {
       it <- its[[i]]; cx <- IG_M + colw * (i - 0.5); col <- ig_acc(th, i)
-      lt <- ig_wrap(it$label, colw - 24, 15, TRUE, 2); tt <- ig_wrap(it$text, colw - 26, 12.5, FALSE, 6)
+      lt <- ig_wrap(it$label, colw - 24, 15, TRUE, 2); tt <- ig_wrap(it$text, colw - 26, 12.5, FALSE, 10)   # Hub: full text, no "..." cut
       out <- c(out, ig_circle(cx, y + 28, 28, col), ig_text(cx, y + 28 - 14, as.character(i), 26, ig_on(col), 800, "middle")$svg,
                ig_text(cx, y + 74, lt, 15, th$ink, 700, "middle")$svg, ig_text(cx, y + 78 + length(lt) * 20, tt, 12.5, th$muted, 400, "middle", lh = 16.5)$svg)
       hmax <- max(hmax, 78 + length(lt) * 20 + length(tt) * 16.5 + 8)
@@ -723,13 +723,15 @@ ig_build_pages <- function(d, fmt, n) {
     avail <- H - hero$h - (if (last) foot$h else chrome_h) - 6
     bh <- sum(vapply(parts[idx], function(p) p$h, numeric(1)))
     s <- min(1, avail / bh)
-    if (s < 0.55) notes <- c(notes, sprintf("Page %d holds %d section(s) and had to be shrunk to %d%%; it will be hard to read. Use more pages or fewer sections.", k, length(idx), round(s * 100)))
-    ox <- (W - W * s) / 2; oy <- hero$h + (avail - bh * s) / 2; yy <- 0; bodies <- character(0); bandsv <- character(0)
+    if (s < 0.8) notes <- c(notes, sprintf("Page %d holds %d section(s) and had to be shrunk to %d%%%s. Use %d pages (or fewer sections) for full-size text.", k, length(idx), round(s * 100), if (s < 0.55) "; it will be hard to read" else "", Pc + ceiling(Pc * (1 / s - 1))))
+    # Hub (WP9): spare height is shared out as gaps between the sections (not one empty band), so the page reads as full
+    gap <- if (s >= 1) min(70, (avail - bh) / (length(idx) + 1)) else 0
+    ox <- (W - W * s) / 2; oy <- hero$h + (if (s >= 1) gap else (avail - bh * s) / 2); yy <- 0; bodies <- character(0); bandsv <- character(0)
     for (j in seq_along(idx)) {
       p <- parts[[idx[j]]]; gi <- secidx[idx[j]]
       bodies <- c(bodies, sprintf('<g transform="translate(0,%s)">%s</g>', ig_n(yy), p$svg))
-      if (j > 1) bandsv <- c(bandsv, ig_rect(0, oy + yy * s - 4, W, H, if (gi %% 2 == 1) th$bandA else th$bandB))
-      yy <- yy + p$h
+      if (j > 1) bandsv <- c(bandsv, ig_rect(0, oy + yy * s - 4 - gap / 2, W, H, if (gi %% 2 == 1) th$bandA else th$bandB))
+      yy <- yy + p$h + gap
     }
     gi1 <- secidx[idx[1]]; bgcol <- if (gi1 %% 2 == 1) th$bandA else th$bandB
     pages <- c(pages, sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="%d" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block"><title>%s</title>%s%s%s%s<g transform="translate(%s,%s) scale(%s)">%s</g>%s%s%s</svg>',

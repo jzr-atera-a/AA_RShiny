@@ -1,0 +1,249 @@
+@diagram
+id: quest
+title: The console in the Meta Quest 3
+subtitle: How the maps, live picture and dashboards reach the headset
+where: Meta Quest · 3D > Quest 3D
+
+@component
+id: C1
+name: Hub and tracks
+tech: live picture
+kind: hub
+col: 0
+row: 0
+
+@component
+id: C2
+name: Test drone controller
+tech: plan, position, geofence
+kind: hub
+col: 0
+row: 1
+
+@component
+id: C3
+name: Metrics and coverage
+tech: M3, siting model, terrain
+kind: hub
+col: 0
+row: 2
+
+@component
+id: C4
+name: Scene builder
+tech: maps as 3D layers
+kind: hub
+col: 1
+row: 0
+
+@component
+id: C5
+name: Live builder
+tech: every second
+kind: hub
+col: 1
+row: 1
+
+@component
+id: C6
+name: Dashboard builder
+tech: twelve dashboards
+kind: hub
+col: 1
+row: 2
+
+@component
+id: C7
+name: Quest files
+tech: scene, live, panels JSON
+kind: store
+col: 2
+row: 1
+
+@component
+id: C8
+name: Quest server
+tech: HTTPS, token header
+kind: hub
+col: 3
+row: 1
+
+@component
+id: C9
+name: Quest Browser
+tech: WebXR, three.js bundled
+kind: client
+col: 4
+row: 1
+
+@component
+id: C10
+name: Table and dashboards
+tech: fixed room origin
+kind: client
+col: 5
+row: 1
+
+@component
+id: C11
+name: Tab preview
+tech: same page and data
+kind: client
+col: 3
+row: 2
+
+@connection
+from: C1
+to: C4
+type: data
+label: sites
+
+@connection
+from: C1
+to: C5
+type: data
+label: tracks
+
+@connection
+from: C2
+to: C5
+type: data
+label: drone
+
+@connection
+from: C2
+to: C4
+type: data
+label: plan
+
+@connection
+from: C3
+to: C6
+type: data
+label: figures
+
+@connection
+from: C3
+to: C4
+type: data
+label: heatmaps
+
+@connection
+from: C4
+to: C7
+type: creates
+label: scene
+
+@connection
+from: C5
+to: C7
+type: creates
+label: live
+
+@connection
+from: C6
+to: C7
+type: creates
+label: panels
+
+@connection
+from: C7
+to: C8
+type: data
+label: files
+
+@connection
+from: C8
+to: C9
+type: data
+label: HTTPS
+
+@connection
+from: C9
+to: C10
+type: data
+label: render
+
+@connection
+from: C7
+to: C11
+type: data
+label: session
+
+@connection
+from: C10
+to: C9
+type: control
+label: trigger, grip
+
+@scene
+order: 1
+move: build
+caption: Everything the console knows, ready for the headset
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Live tracks reach the headset every second
+components: N/A
+flow: C1>C5>C7>C8>C9>C10
+packet: tracks
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: The test drone's plan and position join the scene
+components: C2,C4,C5,C7
+flow: N/A
+packet: drone
+detail: N/A
+
+@scene
+order: 4
+move: spotlight
+caption: Data only with the token; the page itself holds none
+components: C8,C9
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 5
+move: drill
+caption: Built on what worked in our earlier Quest apps
+components: C10
+flow: N/A
+packet: N/A
+detail: Fixed room origin; Maps as 3D layers; Dashboards in an arc; Trigger selects, grip turns
+
+@scene
+order: 6
+move: flow
+caption: Pick layers and dashboards from the menu in the air
+components: N/A
+flow: C10>C9
+packet: trigger
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: The tab shows the same page for anyone without a headset
+components: N/A
+flow: C7>C11
+packet: preview
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: The whole picture, around a table in the room
+components: N/A
+flow: N/A
+packet: N/A
+detail: Maps, live tracks, the drone and twelve dashboards

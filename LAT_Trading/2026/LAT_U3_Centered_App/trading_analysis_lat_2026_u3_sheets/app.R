@@ -39,6 +39,7 @@ u3_start_ui <- function() {
       tags$h3(style = "margin:0 0 4px 0; font-size:19px; font-weight:800; color:#fff;", "Unit 3: every day of the trading period"),
       tags$div(style = "font-size:13px; color:#eafffb; line-height:1.6;", "The LAT asks for a Morning Sheet every trading day, an Individual Trade Sheet for every trade and the Trade Blotter. ",
                "This app fills them from your IG screenshots and online data, keeps everything in BigQuery and Dropbox, and makes the Word + PDF files. The boxes that need your own judgement stay yours to write.")),
+    story_slot("trading_day", "start"), story_fold("Where your data goes (diagram)", story_slot("data_map", "start")),
     fluidRow(
       column(6, box(width = 12, status = "primary", solidHeader = TRUE, title = "Once",
         st(1, "API Configuration", "BigQuery: sign in with the service-account key (or set ATERA_BQ_KEY_FILE). Claude API: paste the key and Test Connection (or set ANTHROPIC_API_KEY)."),
@@ -77,26 +78,39 @@ u3_start_ui <- function() {
 }
 
 ui <- dashboardPage(
-  dashboardHeader(title = "LAT Unit 3 Records", titleWidth = 260),
+  dashboardHeader(title = "LAT Unit 3 Records", titleWidth = 260,
+    tags$li(class = "dropdown", tags$a(href = "#", id = "hub_full_btn", title = "Full screen: hide the top bar and the menu (Esc brings them back)",
+                                       onclick = "hubFull(true); return false;", icon("expand")))),
   dashboardSidebar(width = 260,
+    sidebarSearchForm(textId = "app_search", buttonId = "app_search_go", label = "Search the tabs..."),
     sidebarMenu(id = "sidebar_menu",
       menuItem("Start here", tabName = "u3_start", icon = icon("flag-checkered")),
+      menuItem("Animated Diagrams", tabName = "stories", icon = icon("circle-play")),
+      menuItem("Today", tabName = "app_today", icon = icon("calendar-day")),
       menuItem("Trade Journal", icon = icon("file-invoice"), startExpanded = TRUE,
         menuSubItem("Trading Desk", tabName = "trading_records", icon = icon("chart-line"), selected = TRUE)),
+      menuItem("Hedge Fund", icon = icon("chart-pie"), startExpanded = TRUE,
+        menuSubItem("Portfolios & Compare", tabName = "hedge_fund", icon = icon("layer-group")),
+        menuSubItem("Market Tools", tabName = "market_tools", icon = icon("screwdriver-wrench"))),
       menuItem("Step-by-Step Practice (Steps 1-6)", tabName = "pattern_matrix", icon = icon("chalkboard-user")),
       menuItem("Improvements Proposed", tabName = "improvements", icon = icon("lightbulb")),
+      menuItem("Course Quiz (Weeks 1-6)", tabName = "course_quiz", icon = icon("circle-question")),   # 240 questions, 40 per week, same as the phone
       menuItem("Unit 3", icon = icon("graduation-cap"), startExpanded = TRUE,
         menuSubItem("Report Builder (Tasks 1-3)", tabName = "u3_report", icon = icon("file-lines")),
         menuSubItem("Assignment & Plan Guide", tabName = "unit3_workbench", icon = icon("screwdriver-wrench")),
         menuSubItem("Live Signals", tabName = "unit3_live_signals", icon = icon("bolt")),
         menuSubItem("Execution Plan", tabName = "unit3_execution_plan", icon = icon("list-check"))),
-      menuItem("API Configuration", icon = icon("key"),
+      menuItem("API Settings", icon = icon("key"),
         menuSubItem("BigQuery", tabName = "econ_bigquery_auth", icon = icon("database")),
         menuSubItem("Claude API", tabName = "econ_claude_config", icon = icon("robot")),
         menuSubItem("Capital.com", tabName = "cc_api_config", icon = icon("building-columns")),
         menuSubItem("Google Drive", tabName = "gdrive_config", icon = icon("google-drive")),
         menuSubItem("Trello & Jira", tabName = "trello_jira_config", icon = icon("trello")),
-        menuSubItem("Debug Console", tabName = "debug_console", icon = icon("terminal")))
+        menuSubItem("Keys Folder, App Lock & Audit", tabName = "keys_folder", icon = icon("folder-tree")),
+        menuSubItem("Debug Console", tabName = "debug_console", icon = icon("terminal")),
+        menuSubItem("Tables Check", tabName = "tables_check", icon = icon("table-list")),
+        menuSubItem("Database Stats & Backup", tabName = "db_backup", icon = icon("box-archive")),
+        menuSubItem("Session Logs", tabName = "session_logs", icon = icon("file-lines")))
     ),
     tags$div(style = "padding:10px; background-color:#2c3e50; margin-top:10px;",
       tags$div(style = "color:#b2e0db; font-size:11px; font-weight:700; margin-bottom:4px;", "LIVE SIGNALS MARKET (Yahoo Finance)"),
@@ -111,13 +125,22 @@ ui <- dashboardPage(
       uiOutput("api_status"))
   ),
   dashboardBody(
-    tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "css/global.css"), tags$meta(charset = "UTF-8"), tags$script(src = "js/gdrive_export.js"),
-              tags$meta(name = "viewport", content = "width=device-width, initial-scale=1.0")),
+    tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "css/global.css"), tags$meta(charset = "UTF-8"), tags$script(src = "js/gdrive_export.js"), tags$script(src = "js/app_ux.js"), tags$script(src = "js/hub_full.js"), tags$link(rel = "stylesheet", type = "text/css", href = "css/story.css"), tags$script(src = "js/story_player.js"),
+              tags$meta(name = "viewport", content = "width=device-width, initial-scale=1.0"),
+              tags$script(HTML("$(document).on('shiny:connected', function() { Shiny.setInputValue('app_boot', true, {priority: 'event'}); });")), app_lock_head()),
+    app_lock_cover(),
     tabItems(
       tabItem(tabName = "u3_start", u3_start_ui()),
+      tabItem(tabName = "stories", story_page_ui("stories")),
+      tabItem(tabName = "app_today", app_today_ui("app_today")),
+      tabItem(tabName = "keys_folder", app_keys_ui("keys_folder")),
+      tabItem(tabName = "session_logs", app_logs_ui("session_logs")),
       tabItem(tabName = "trading_records", trading_desk_ui()),
+      tabItem(tabName = "hedge_fund", hedge_fund_ui("hedge_fund")),
+      tabItem(tabName = "market_tools", market_tools_ui("market_tools")),
       tabItem(tabName = "pattern_matrix", pattern_matrix_ui("pattern_matrix")),   # course Steps 1-6 + the 141 matrix patterns, drawn and checked
       tabItem(tabName = "improvements", improvements_ui("improvements")),
+      tabItem(tabName = "course_quiz", course_quiz_ui("course_quiz")),
       # Trading Records + T Records C.C + Decision Panel + Order Evidence
       tabItem(tabName = "u3_report", u3_report_builder_ui("u3_report")),
       tabItem(tabName = "unit3_workbench", unit3_workbench_ui("unit3_workbench", guidance_only = TRUE)),
@@ -128,7 +151,9 @@ ui <- dashboardPage(
       tabItem(tabName = "cc_api_config", cc_api_config_ui("cc_api_config")),
       tabItem(tabName = "gdrive_config", gdrive_config_ui("gdrive_config")),
       tabItem(tabName = "trello_jira_config", trello_jira_config_ui("trello_jira_config")),
-      tabItem(tabName = "debug_console", debug_console_ui("debug_console"))
+      tabItem(tabName = "debug_console", debug_console_ui("debug_console")),
+      tabItem(tabName = "tables_check", tables_check_ui("tables_check")),
+      tabItem(tabName = "db_backup", db_backup_ui("db_backup"))
     )
   )
 )
@@ -198,6 +223,8 @@ server <- function(input, output, session) {
   econ_claude_config_server("econ_claude_config", api_manager)
   trello_jira_config_server("trello_jira_config", api_manager)
   debug_console_server("debug_console")
+  app_keys_server("keys_folder"); app_logs_server("session_logs"); app_lock_server(input, session)
+  observe({ invalidateLater(5000); app_log_flush() })   # this run's log file (Session Logs)
 
   records_store <- tr_make_store(tr_bq_backend(api_manager))
   records_bus <- reactiveValues(ts = 0, kind = NULL, values = NULL, evidence_id = NULL)
@@ -208,10 +235,29 @@ server <- function(input, output, session) {
   u3_report_builder_server("u3_report", records_store, active = reactive(identical(input$sidebar_menu, "u3_report")))
 
   cc_store <- cc_make_store(cc_bq_backend(api_manager))   # separate cc_ tables: the IG records are not touched
+  story_server("stories", cc_store, function(p) { r <- api_manager$call_claude_vision(list(), p, system = "You write storyboards as plain text blocks. Reply with the blocks only."); if (is.list(r)) r$text %||% "" else r })   # animated diagrams
+  tables_check_server("tables_check", api_manager, records_store, cc_store)   # from the Atera Hub
+  db_backup_server("db_backup", api_manager)                                  # from the Atera Hub
   cc_api_config_server("cc_api_config", cc_client, cc_store)
+  app_today_server("app_today", session, records_store, cc_store, api_manager, cc_client, gd_client, sidebar = reactive(input$sidebar_menu))
   gdrive_config_server("gdrive_config", gd_client, cc_store)        # API Configuration > Google Drive
   gdrive_export_server(input, output, session, gd_client, cc_store)  # the cloud button on every chart, diagram, picture and table
   cc_trading_records_server("cc_records", cc_client, api_manager, cc_store, records_store = records_store)
+  # Search over the shared registry: the best match opens its section (sidebar tab)
+  observeEvent(input$app_search_go, { q <- tolower(trimws(input$app_search %||% "")); if (!nzchar(q)) return()
+    r <- app_registry[app_registry$platform != "phone", ]; words <- strsplit(q, "\\s+")[[1]]
+    txt <- tolower(paste(r$tab, r$section, r$group, r$section_blurb, r$group_blurb)); hit <- which(vapply(txt, function(t) all(vapply(words, grepl, TRUE, x = t, fixed = TRUE)), TRUE))
+    if (!length(hit)) return(showNotification(sprintf("No tab matches \"%s\".", q), type = "warning"))
+    title <- tolower(paste(r$tab, r$section)); hit <- hit[order(-vapply(hit, function(i) sum(vapply(words, grepl, TRUE, x = title[i], fixed = TRUE)), 0))]; h <- r[hit[1], ]
+    target <- app_tab_target(h$tab_id)
+    updateTabItems(session, "sidebar_menu", target); showNotification(sprintf("%s > %s", h$section, h$tab), type = "message") })
+  # What's new, once per version (after the page reports it is ready)
+  observeEvent(input$app_boot, { f <- file.path(path.expand("~"), ".lat_u3_seen_version"); seen <- if (file.exists(f)) readLines(f, warn = FALSE)[1] else ""
+    if (!identical(seen, app_version)) { try(writeLines(app_version, f), silent = TRUE)
+      showModal(modalDialog(title = paste("What's new in", app_version), tags$ul(lapply(whats_new, tags$li)), easyClose = TRUE, footer = modalButton("OK"))) } }, once = TRUE)
+  course_quiz_server("course_quiz", cc_store)   # course questionnaire: quizzes saved as event QUIZ (shared with the phone)
+  hedge_fund_server("hedge_fund", cc_store, function(p) api_manager$call_claude_vision(list(), p, system = "You explain portfolio statistics to a trading student in plain English. Prose only, no JSON."))   # 22 Dec 2026
+  market_tools_server("market_tools", store = cc_store)
   ml_lab_server("ml_lab", cc_client, cc_store, records_store = records_store)   # ************** machine learning on candle history
   trading_desk_server(input, session, output, cc_store = cc_store, records_store = records_store)   # one place for the shared plan settings
   pattern_matrix_server("pattern_matrix", data_manager, api_manager)   # course Steps 1-6 (with their own step servers) + the 141 patterns

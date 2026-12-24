@@ -1,0 +1,209 @@
+@design
+id: metrics
+name: From a price to 128 metrics
+where: Hedge Fund and Market Tools, Choose metrics
+
+@component
+id: C1
+title: Daily prices
+tech: Yahoo
+col: 1
+row: 2
+kind: source
+
+@component
+id: C2
+title: Company accounts
+tech: Yahoo
+col: 1
+row: 4
+kind: source
+
+@component
+id: C3
+title: Coin data
+tech: CoinGecko
+col: 1
+row: 3
+kind: source
+
+@component
+id: C4
+title: Technical
+tech: Trend, momentum, volume
+col: 2
+row: 1
+kind: process
+
+@component
+id: C5
+title: Statistical
+tech: Sharpe, Sortino, falls
+col: 2
+row: 2
+kind: process
+
+@component
+id: C6
+title: Fundamental
+tech: P/E, margins, growth
+col: 2
+row: 4
+kind: process
+
+@component
+id: C7
+title: Other
+tech: Honest test, correlations
+col: 2
+row: 3
+kind: process
+
+@component
+id: C8
+title: Your choice
+tech: Tick what you want
+col: 3
+row: 2
+kind: you
+
+@component
+id: C9
+title: Table and charts
+tech: Best green, worst red
+col: 4
+row: 2
+kind: store
+
+@connection
+from: C1
+to: C4
+type: data
+label: candles
+route: auto
+
+@connection
+from: C1
+to: C5
+type: data
+label: returns
+route: auto
+
+@connection
+from: C1
+to: C7
+type: data
+label: prices
+route: auto
+
+@connection
+from: C2
+to: C6
+type: data
+label: accounts
+route: auto
+
+@connection
+from: C3
+to: C6
+type: data
+label: coin supply
+route: auto
+
+@connection
+from: C4
+to: C8
+type: data
+label: N/A
+route: auto
+
+@connection
+from: C5
+to: C8
+type: data
+label: N/A
+route: auto
+
+@connection
+from: C6
+to: C8
+type: data
+label: N/A
+route: auto
+
+@connection
+from: C7
+to: C8
+type: data
+label: N/A
+route: auto
+
+@connection
+from: C8
+to: C9
+type: control
+label: your set
+route: auto
+
+@scene
+order: 1
+move: build
+caption: Four kinds of question about the same asset
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Prices answer two: what is the trend, what is the risk
+components: C1,C4,C5
+flow: C1>C4, C1>C5
+packet: prices
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: Accounts and coin data say what you pay for
+components: C2,C3,C6
+flow: C2>C6, C3>C6
+packet: accounts
+detail: N/A
+
+@scene
+order: 4
+move: overload
+caption: All of them at once say nothing
+components: C8
+flow: C4>C8, C5>C8, C6>C8, C7>C8
+packet: metric
+detail: too many numbers
+
+@scene
+order: 5
+move: swap
+caption: Start from a ready set, then add what you need
+components: C8
+flow: N/A
+packet: N/A
+detail: Essentials, Risk, Value...
+
+@scene
+order: 6
+move: flow
+caption: Your choice becomes one table
+components: C8,C9
+flow: C8>C9
+packet: your set
+detail: N/A
+
+@scene
+order: 7
+move: result
+caption: A few numbers you understand beat a hundred you do not
+components: N/A
+flow: N/A
+packet: N/A
+detail: Read the likely range next to a Sharpe ratio

@@ -28,12 +28,12 @@ local({
 BNS_FILES <- c("utils_common.R", "utils_decision_tree.R", "utils_dt_workbench.R", "utils_question_wheel.R", "utils_api.R",
                "utils_local_creds.R", "utils_gdrive.R", "utils_bq_lazy.R", "utils_techdesign_catalog.R",
                "utils_techdesign_catalog_zalgo.R", "utils_techdesign_catalog_zsocial.R", "utils_techdesign_parse.R",
-               "utils_techdesign_render.R", "utils_techdesign_module.R", "utils_techdesign_actions.R", "utils_td_hubs.R",
+               "utils_techdesign_render.R", "utils_techdesign_story.R", "utils_techdesign_module.R", "utils_techdesign_actions.R", "utils_td_hubs.R",
                "utils_suite_tabs.R", "utils_techdesign_social_module.R", "utils_techdesign_social_handbook.R",
                "utils_techdesign_algo_handbook.R", "utils_claude_stream.R", "utils_techdesign_matrix.R",
                "utils_techdesign_matrix_render.R", "utils_x1_infographic_render.R", "utils_x2_infographic_blocks.R",
                "utils_x3_infographic_dash.R", "utils_x4_infographic_flow.R", "utils_x5_infographic.R",
-               "utils_source_check.R", "utils_library.R", "utils_diagram_editor.R", "utils_render_v2.R")
+               "utils_source_check.R", "utils_library.R", "utils_diagram_editor.R", "utils_render_v2.R", "utils_render_v3.R")
 for (f in BNS_FILES) sys.source(file.path("R", "bns", f), envir = BNS_ENV, keep.source = FALSE)
 
 # The hub's keys folder and navigation, used by its code
@@ -51,7 +51,7 @@ BNS_MODULES <- character(0)
 BNS_TAB_BQ <- list()
 # Safety net: the table group of each Knowledge section, used when a tab is not found in BNS_TAB_BQ.
 BNS_SEC_BQ <- list(sec_bns_strategy = "diagram", sec_bns_sixsigma = "sixsigma", sec_bns_library = "techdesign", sec_bns_books = "books",
-                   sec_bns_flex = "flex", sec_bns_mindmap = "mindmap", sec_bns_kg = "kg", sec_bns_sankey = "sankey",
+                   sec_bns_flex = "flex", sec_bns_maps = "kg", sec_bns_sankey = "sankey",
                    sec_td_arch = "techdesign", sec_td_algo = "techdesign", sec_td_social = "techdesign", sec_td_manage = "techdesign", sec_td_studio = "techdesign")
 
 bns_source_module <- function(path, mod_id, meta) {
@@ -99,7 +99,7 @@ bns_head <- function() {
         $(document).on('shiny:connected', function(){ setTimeout(report, 500); setInterval(report, 1500); });
         $(document).on('shown.bs.tab click', function(){ setTimeout(report, 150); });
       })();")),
-    cdn("bns/js/question_wheel.js"), cdn("bns/js/infographic_export.js"), cdn("bns/js/app_ux.js"),
+    cdn("bns/js/question_wheel.js"), cdn("bns/js/infographic_export.js"), cdn("bns/js/app_ux.js"), cdn("js/hub_visual.js"), cdn("js/hub_anim.js"),
     shiny::tags$script(shiny::HTML("
       if (typeof MathJax !== 'undefined') {
         MathJax.Hub.Config({
@@ -121,6 +121,7 @@ bns_sidebar_ui <- function() shiny::tags$div(style = "padding:10px 12px; backgro
 bns_wire <- function(input, output, session, layout) {
   E <- BNS_ENV
   api <- E$APIManager$new()
+  api$hub_session <- session                       # Content options of the open tab (R/hub_content.R)
   checks <- shiny::reactiveVal(list())
   b <- new.env()
   b$api <- api

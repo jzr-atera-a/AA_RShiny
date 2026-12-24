@@ -70,7 +70,7 @@ trading_evidence_ui <- function(id) {
 
       tabPanel("2. Evidence log",
         tags$div(style = "font-size:12px; color:#64748b; margin-bottom:10px;", "Every screenshot read, with its status: EXTRACTED, CONFIRMED (sent to a form), LINKED (saved on a trade), FAILED or DISCARDED. The image itself is not stored (it stays in your Screenshots folder); BigQuery holds the extracted values, the checks and a file fingerprint (MD5)."),
-        downloadButton(ns("dl_log"), "Download log (CSV)"), tags$br(), tags$br(), DT::DTOutput(ns("log_table"))),
+        downloadButton(ns("dl_log"), "Download log (CSV)"), tags$br(), tags$br(), save_DTOutput(ns("log_table"))),
 
       tabPanel("3. How it works",
         tags$div(style = "color:#2c3e50; font-size:13.5px; line-height:1.7;",
@@ -366,7 +366,7 @@ trading_evidence_server <- function(id, api_manager = NULL, store, bus, vision_f
       if (is.null(rv$img)) return(); log_evidence("DISCARDED"); mark("discarded"); rv$img <- NULL; rv$ext <- NULL; rv$parsed <- NULL; msg("Extraction discarded.")
     })
 
-    output$log_table <- DT::renderDT({
+    output$log_table <- save_renderDT({
       e <- evidence_df()
       if (!nrow(e)) return(DT::datatable(data.frame(Message = "No screenshots processed yet."), rownames = FALSE, options = list(dom = "t")))
       e <- e[order(e$saved_at, decreasing = TRUE), ]

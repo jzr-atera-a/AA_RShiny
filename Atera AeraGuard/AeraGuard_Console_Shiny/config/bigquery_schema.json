@@ -1,0 +1,26 @@
+{
+  "schema": "aeraguard.bigquery.v1",
+  "generated_from": "AeraGuard Perimeter v1.0.5 lib/core/bq_schema.dart",
+  "ddl": [
+    "CREATE TABLE IF NOT EXISTS {dataset}.sites (\n  site_id STRING NOT NULL, name STRING, origin_lat FLOAT64, origin_lon FLOAT64, version INT64, updated_at TIMESTAMP)",
+    "CREATE TABLE IF NOT EXISTS {dataset}.site_geometry (\n  site_id STRING NOT NULL, feature_id STRING, kind STRING, name STRING, height_m FLOAT64, geojson STRING, updated_at TIMESTAMP)\n  CLUSTER BY site_id",
+    "CREATE TABLE IF NOT EXISTS {dataset}.sensors (\n  site_id STRING NOT NULL, sensor_id STRING NOT NULL, type STRING, name STRING, x_m FLOAT64, y_m FLOAT64, height_m FLOAT64,\n  heading_deg FLOAT64, fov_deg FLOAT64, range_m FLOAT64, firmware STRING, installed_at TIMESTAMP)\n  CLUSTER BY site_id",
+    "CREATE TABLE IF NOT EXISTS {dataset}.detections (\n  time TIMESTAMP NOT NULL, site_id STRING, sensor_id STRING, bearing_deg FLOAT64, elevation_deg FLOAT64, range_m FLOAT64,\n  class STRING, confidence FLOAT64, demo BOOL)\n  PARTITION BY DATE(time) CLUSTER BY sensor_id",
+    "CREATE TABLE IF NOT EXISTS {dataset}.tracks (\n  track_id STRING NOT NULL, site_id STRING, start_time TIMESTAMP, end_time TIMESTAMP, class STRING, max_confidence FLOAT64,\n  wall_crossed STRING, heading_to STRING, demo BOOL)\n  PARTITION BY DATE(start_time) CLUSTER BY site_id",
+    "CREATE TABLE IF NOT EXISTS {dataset}.track_points (\n  time TIMESTAMP NOT NULL, site_id STRING, track_id STRING, lat FLOAT64, lon FLOAT64, x_m FLOAT64, y_m FLOAT64, alt_m FLOAT64,\n  speed_ms FLOAT64, heading_deg FLOAT64, class STRING, confidence FLOAT64, sources ARRAY<STRING>, run_id STRING, demo BOOL)\n  PARTITION BY DATE(time) CLUSTER BY track_id",
+    "CREATE TABLE IF NOT EXISTS {dataset}.alerts (\n  alert_id STRING NOT NULL, site_id STRING, track_id STRING, text STRING, crossed_at TIMESTAMP, sent_at TIMESTAMP,\n  ack_by STRING, ack_at TIMESTAMP, demo BOOL)\n  PARTITION BY DATE(sent_at)",
+    "CREATE TABLE IF NOT EXISTS {dataset}.evidence_items (\n  evidence_id STRING NOT NULL, time TIMESTAMP, site_id STRING, track_id STRING, sensor_id STRING, class STRING,\n  confidence FLOAT64, lat FLOAT64, lon FLOAT64, image_path STRING, prev_hash STRING, hash STRING, demo BOOL)\n  PARTITION BY DATE(time)",
+    "CREATE TABLE IF NOT EXISTS {dataset}.flights (\n  flight_id STRING NOT NULL, site_id STRING, drone STRING, pilot STRING, pattern STRING, weather STRING, planned TIMESTAMP,\n  started_at TIMESTAMP, ended_at TIMESTAMP, status STRING, notes STRING)\n  PARTITION BY DATE(planned)",
+    "CREATE TABLE IF NOT EXISTS {dataset}.flight_points (\n  time TIMESTAMP NOT NULL, flight_id STRING, lat FLOAT64, lon FLOAT64, x_m FLOAT64, y_m FLOAT64, alt_m FLOAT64, source STRING)\n  PARTITION BY DATE(time) CLUSTER BY flight_id",
+    "CREATE TABLE IF NOT EXISTS {dataset}.model_evaluations (\n  evaluated_at TIMESTAMP, model_version STRING, dataset STRING, condition STRING, precision FLOAT64, recall FLOAT64,\n  map50 FLOAT64, images INT64, notes STRING)",
+    "CREATE TABLE IF NOT EXISTS {dataset}.sapient_audit (\n  time TIMESTAMP NOT NULL, sensor_id STRING, check_name STRING, passed BOOL, detail STRING)\n  PARTITION BY DATE(time)",
+    "CREATE TABLE IF NOT EXISTS {dataset}.coverage_cells (\n  layout_id STRING NOT NULL, site_id STRING, x_m FLOAT64, y_m FLOAT64, cell_m FLOAT64, p_detect FLOAT64, created_at TIMESTAMP)\n  CLUSTER BY layout_id",
+    "CREATE TABLE IF NOT EXISTS {dataset}.checklists (\n  list_id STRING NOT NULL, item_id STRING NOT NULL, text STRING, result STRING, by_person STRING, at TIMESTAMP, note STRING)",
+    "CREATE TABLE IF NOT EXISTS {dataset}.test_days (\n  entry_id STRING NOT NULL, day DATE, time TIMESTAMP, run STRING, weather STRING, issue STRING, action STRING, by_person STRING)\n  PARTITION BY day",
+    "CREATE OR REPLACE VIEW {dataset}.v_truth_matches AS\n  SELECT f.flight_id, f.time, f.x_m, f.y_m, f.alt_m,\n    (SELECT AS STRUCT t.track_id, t.sources,\n       SQRT(POW(t.x_m - f.x_m, 2) + POW(t.y_m - f.y_m, 2)) AS dist_m\n     FROM {dataset}.track_points t\n     WHERE t.time BETWEEN TIMESTAMP_SUB(f.time, INTERVAL 750 MILLISECOND) AND TIMESTAMP_ADD(f.time, INTERVAL 750 MILLISECOND)\n       AND t.class IN ('multirotor', 'fixed_wing', 'drone')\n       AND SQRT(POW(t.x_m - f.x_m, 2) + POW(t.y_m - f.y_m, 2)) <= 30\n     ORDER BY dist_m LIMIT 1) AS match\n  FROM {dataset}.flight_points f",
+    "CREATE OR REPLACE VIEW {dataset}.v_alert_latency AS\n  SELECT alert_id, REGEXP_EXTRACT(LOWER(text), r'^(\\w+) wall') AS side,\n    TIMESTAMP_DIFF(sent_at, crossed_at, MILLISECOND) / 1000 AS latency_s, sent_at\n  FROM {dataset}.alerts"
+  ],
+  "sql_pd_by_range_summary": "SELECT band_m, COUNT(*) AS samples, COUNTIF(detected) AS detected\nFROM (SELECT CAST(FLOOR(MIN(SQRT(POW(m.x_m - s.x_m, 2) + POW(m.y_m - s.y_m, 2))) / 50) * 50 AS INT64) AS band_m,\n  m.flight_id, m.time, ANY_VALUE(m.match IS NOT NULL) AS detected\nFROM v_truth_matches m CROSS JOIN sensors s\nWHERE m.time BETWEEN @from AND @to\nGROUP BY m.flight_id, m.time) GROUP BY band_m ORDER BY band_m",
+  "sql_latency": "SELECT side, latency_s FROM v_alert_latency WHERE sent_at BETWEEN @from AND @to",
+  "sql_model_evaluations": "SELECT model_version, dataset, condition, precision, recall, map50, images, evaluated_at\nFROM model_evaluations ORDER BY evaluated_at DESC LIMIT 50"
+}

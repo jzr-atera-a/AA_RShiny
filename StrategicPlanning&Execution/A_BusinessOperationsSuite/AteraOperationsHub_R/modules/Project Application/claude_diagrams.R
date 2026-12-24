@@ -27,24 +27,19 @@ claude_diagrams_ui <- function(id) {
                     placeholder = "Choose file..."),
           verbatimTextOutput(ns("claude_diagram_file_info")))
     ),
-    fluidRow(
+    fluidRow(   # 1.4.22: one box - drop-downs first, then the instructions, then the button
       box(title = "Diagram Instructions for Claude", status = "primary", solidHeader = TRUE, width = 12,
+          fluidRow(column(6, selectInput(ns("claude_diagram_type_select"), "Type of Diagram:",
+                      choices = c("Flowchart" = "flowchart", "Timeline" = "timeline", "Organizational Chart" = "org_chart",
+                                  "Mind Map" = "mindmap", "Architecture" = "architecture", "Data Visualization" = "data_viz"),
+                      selected = "flowchart")),
+                   column(6, selectInput(ns("claude_diagram_output_format"), "Output Format:",
+                      choices = c("SVG" = "svg", "HTML" = "html", "Mermaid" = "mermaid"), selected = "svg"))),
           p("Describe the diagram you want Claude to generate."),
           textAreaInput(ns("claude_diagram_instructions"), "Instructions:",
                         placeholder = "Example: Create a comprehensive flowchart analyzing the project lifecycle...",
                         height = "200px", width = "100%"),
-          br(),
-          selectInput(ns("claude_diagram_type_select"), "Type of Diagram:",
-                      choices = c("Flowchart" = "flowchart", "Timeline" = "timeline", "Organizational Chart" = "org_chart",
-                                  "Mind Map" = "mindmap", "Architecture" = "architecture", "Data Visualization" = "data_viz"),
-                      selected = "flowchart"),
-          checkboxInput(ns("claude_use_loaded_context"), "Include loaded context from CSV", value = TRUE))
-    ),
-    fluidRow(
-      box(title = "Output Format for Claude", status = "warning", solidHeader = TRUE, width = 12,
-          selectInput(ns("claude_diagram_output_format"), "Output Format:",
-                      choices = c("SVG" = "svg", "HTML" = "html", "Mermaid" = "mermaid"), selected = "svg"),
-          br(),
+          checkboxInput(ns("claude_use_loaded_context"), "Include loaded context from CSV", value = TRUE),
           actionButton(ns("generate_claude_diagram_btn"), "Generate with Claude", class = "generate-btn",
                        icon = icon("wand-magic-sparkles"), style = "font-size: 16px; padding: 12px 30px;"))
     ),
@@ -82,8 +77,9 @@ claude_diagrams_server <- function(id, api_manager) {
     })
 
     observeEvent(input$save_context_csv, {
-      values$context_data <- data.frame(Section = "Overview", Content = "Application context saved", stringsAsFactors = FALSE)
-      showNotification("Context prepared for download", type = "message", duration = 3)
+      values$context_data <- hub_fund_context(session$rootScope()$input)   # the real application text, not a placeholder
+      if (!nrow(values$context_data)) showNotification("No application text yet: fill in Project Details, Business Case and Team & Impact first.", type = "warning", duration = 6)
+      else showNotification(sprintf("Context ready: %d sections from the application tabs.", nrow(values$context_data)), type = "message", duration = 4)
     })
 
     output$download_context_csv <- downloadHandler(
@@ -115,24 +111,25 @@ claude_diagrams_server <- function(id, api_manager) {
 
       showNotification("Generating diagram with Claude...", type = "message", duration = NULL, id = "gen_claude")
 
-      context_text <- ""
-      if (isTRUE(input$claude_use_loaded_context) && !is.null(values$context_data)) {
-        context_text <- paste0("Context:\n", paste(values$context_data$Section, values$context_data$Content, sep = ": ", collapse = "\n"))
-      }
-
-      prompt <- paste0(context_text, "\n\n",
-                        "Generate a ", input$claude_diagram_type_select, " diagram as ", input$claude_diagram_output_format,
-                        " code based on: ", input$claude_diagram_instructions, ". Return ONLY the code, no explanations.")
-
-      result <- tryCatch(api_manager$call_claude(prompt, max_tokens = 1200)$text, error = function(e) {
-        showNotification(paste("Claude error:", e$message), type = "error", duration = 8); NULL
-      })
+      ctx <- if (isTRUE(input$claude_use_loaded_context) && !is.null(values$context_data)) values$context_data else hub_fund_context(session$rootScope()$input)
+      fmt <- input$claude_diagram_output_format; kind <- input$claude_diagram_type_select
+      ref <- if (!is.null(input$claude_diagram_ref_file)) hub_fund_ref(input$claude_diagram_ref_file$datapath, input$claude_diagram_ref_file$name) else list(blocks = list(), note = "")
+      prompt <- hub_fund_prompt(kind, fmt, trimws(input$claude_diagram_instructions), ctx, if (length(ref$blocks)) paste("see the attached", ref$note) else ref$note)
+      ask <- function(pr) api_manager$call_claude(pr, max_tokens = 8000, attachments = if (length(ref$blocks)) ref$blocks else NULL)$text
+      result <- tryCatch({
+        r <- hub_fund_clean(ask(prompt), fmt); p1 <- hub_fund_check(r$code, fmt)
+        if (length(p1)) { r2 <- hub_fund_clean(ask(paste0(prompt, "\n\nYOUR PREVIOUS REPLY HAD THESE PROBLEMS:\n- ", paste(p1, collapse = "\n- "), "\nReply again in the same form.")), fmt)
+          if (length(hub_fund_check(r2$code, fmt)) <= length(p1)) r <- r2 }
+        values$title <- if (nzchar(r$title)) r$title else HUB_FUND_KIND[[kind]]; values$problems <- hub_fund_check(r$code, fmt); values$notes <- r$notes
+        hub_fund_theme(r$code, fmt)
+      }, error = function(e) { showNotification(paste("Claude error:", e$message), type = "error", duration = 8); NULL })
       removeNotification(id = "gen_claude")
 
       if (!is.null(result)) {
         values$diagram_code <- result
         values$diagram_type <- input$claude_diagram_output_format
-        values$analysis <- "Diagram generated successfully by Claude"
+        values$analysis <- paste0(values$title, "\n", values$notes %||% "", if (length(values$problems)) paste0("\nCheck: ", paste(values$problems, collapse = "; ")) else "\nChecks passed (format, structure).",
+                                  sprintf("\nContext used: %d application section(s)%s.", nrow(ctx), if (nzchar(ref$note) || length(ref$blocks)) " and the reference file" else ""))
 
         fmt <- input$claude_diagram_output_format
         output$claude_diagram_preview_display <- renderUI(pa_preview_ui(result, fmt))
@@ -150,19 +147,23 @@ claude_diagrams_server <- function(id, api_manager) {
                              auto_save = function(done) dsave$auto_save(done))
     dsave <- diagram_save_server("save_diagram", "claude_diagrams", session$ns("claude_diagram_preview_display"), "html", function() {
       sp <- diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$claude_diagram_type_select), isolate(input$claude_diagram_instructions), "Claude")
+      if (!is.null(values$title)) { sp$title <- values$title; sp$html <- diagram_code_page(values$diagram_code, values$diagram_type, values$title) }
+      sp$type <- HUB_FUND_KIND[[isolate(input$claude_diagram_type_select)]] %||% "Diagram"
       sp$folders <- isolate(store$folders()); sp   # Drive: <Group>/<Section>/<Category>/<Domain>/<Topic>
     })
 
     output$download_claude_diagram_main <- downloadHandler(
-      filename = function() paste0("claude_diagram_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".", values$diagram_type),
+      filename = function() content_file_name(HUB_FUND_KIND[[isolate(input$claude_diagram_type_select)]] %||% "Diagram", values$title %||% "Funding diagram", values$diagram_type),
       content = function(file) if (!is.null(values$diagram_code)) writeLines(values$diagram_code, file)
     )
     output$download_claude_diagram_svg <- downloadHandler(
-      filename = function() paste0("claude_diagram_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".svg"),
-      content = function(file) if (!is.null(values$diagram_code)) writeLines(values$diagram_code, file)
+      filename = function() content_file_name(HUB_FUND_KIND[[isolate(input$claude_diagram_type_select)]] %||% "Diagram", values$title %||% "Funding diagram", "svg"),
+      content = function(file) { if (is.null(values$diagram_code)) return()
+        if (identical(values$diagram_type, "svg")) writeLines(values$diagram_code, file)
+        else { showNotification("This diagram is Mermaid or HTML: use the Save bar (SVG) to save it as a picture.", type = "warning", duration = 8); writeLines(values$diagram_code, file) } }
     )
     output$download_claude_diagram_html <- downloadHandler(
-      filename = function() paste0("claude_diagram_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".html"),
+      filename = function() content_file_name(HUB_FUND_KIND[[isolate(input$claude_diagram_type_select)]] %||% "Diagram", values$title %||% "Funding diagram", "html"),
       content = function(file) if (!is.null(values$diagram_code)) writeLines(pa_diagram_page(values$diagram_code), file, useBytes = TRUE)
     )
 

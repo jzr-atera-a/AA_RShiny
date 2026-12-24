@@ -38,11 +38,34 @@ td_actions_ui <- function(ns) {
         column(3, actionButton(ns("act_flex_components"), "Components to Flex Table", icon = icon("table"), class = "btn-info", style = "width:100%;margin-bottom:6px;")),
         column(3, actionButton(ns("act_flex_tradeoffs"), "Trade-offs to Flex Table", icon = icon("balance-scale"), class = "btn-info", style = "width:100%;margin-bottom:6px;")),
         column(3, actionButton(ns("act_flex_connections"), "Connections to Flex Table", icon = icon("exchange-alt"), class = "btn-info", style = "width:100%;margin-bottom:6px;"))
-      ))
+      ),
+      # 1.4.31 Story mode: Claude writes the storyboard (@scene blocks); the app checks it and animates it
+      fluidRow(
+        column(6, textInput(ns("story_angle"), NULL, width = "100%", placeholder = "Story angle (optional), e.g. what breaks at peak load and how the design copes")),
+        column(3, actionButton(ns("act_story"), "Write story with Claude", icon = icon("film"), class = "btn-warning", style = "width:100%;margin-bottom:6px;")),
+        column(3, p(style = "font-size:12px;color:#4A5A63;margin:6px 0 0;", "Then press Play story (Story mode, under the Flow) or Record video."))))
 }
 
 # Call inside a moduleServer. get_design() must return a parsed design or NULL.
-td_actions_server <- function(input, session, api_manager, get_design) {
+td_actions_server <- function(input, session, api_manager, get_design, on_story = NULL) {
+  # 1.4.31 Story mode: ask Claude for @scene blocks for the design shown; on_story(d) redraws and keeps them
+  observeEvent(input$act_story, {
+    d <- get_design()
+    if (is.null(d)) { showNotification("Show a design first.", type = "warning"); return() }
+    if (is.null(on_story)) { showNotification("Write the story from Generate or the Library tab (this tab redraws from its tables).", type = "warning"); return() }
+    id <- showNotification("Claude is writing the storyboard...", duration = NULL, type = "message")
+    on.exit(removeNotification(id), add = TRUE)
+    resp <- tryCatch(api_manager$call_claude(prompt = generate_td_story_prompt(d, input$story_angle %||% ""), max_tokens = 3000), error = function(e) e)
+    if (inherits(resp, "error")) { showNotification(paste("Claude call failed:", conditionMessage(resp)), type = "error", duration = 8); return() }
+    txt <- if (is.list(resp)) (resp$text %||% resp$content %||% "") else as.character(resp)
+    sc <- parse_td_story(txt)
+    if (!nrow(sc)) { showNotification("No @scene blocks came back - try again.", type = "error"); return() }
+    d$scenes <- sc
+    p <- td_story_plan(d)
+    on_story(d)
+    showNotification(sprintf("Storyboard ready: %d scenes%s. Press Play story.", length(p$scenes),
+                             if (length(p$notes)) sprintf(" (%d adjusted by the app - see the notes)", length(p$notes)) else ""), type = "message", duration = 8)
+  })
   need <- function() {
     d <- get_design()
     if (is.null(d)) showNotification("Generate or load a design first.", type = "warning")
@@ -268,6 +291,7 @@ techdesign_module_server <- function(id, api_manager, group) {
 
       tryCatch({
         resp <- api_manager$call_claude(prompt = prompt, max_tokens = 9000, progress_callback = function(msg) progress_msg(msg))
+        if (exists("hub_gate")) resp <- hub_gate(resp, "techdesign", prompt, function(pr) api_manager$call_claude(prompt = pr, max_tokens = 9000), function(msg) progress_msg(msg))   # Hub R11
         truncated <- claude_incomplete(resp)
         txt <- td_force_header(resp, group, chosen_type(), gt$genre(), gt$topic(), gt$category())
         updateTextAreaInput(session, "gen_text", value = txt)
@@ -305,6 +329,7 @@ techdesign_module_server <- function(id, api_manager, group) {
       output$status <- renderUI({ tags$div(class = "status-info", tags$i(class = "fa fa-spinner fa-spin"), " ", progress_msg()) })
       tryCatch({
         resp <- api_manager$call_claude(prompt = prompt, max_tokens = 9000, progress_callback = function(msg) progress_msg(msg))
+        if (exists("hub_gate")) resp <- hub_gate(resp, "techdesign", prompt, function(pr) api_manager$call_claude(prompt = pr, max_tokens = 9000), function(msg) progress_msg(msg))   # Hub R11
         truncated <- claude_incomplete(resp)
         txt <- td_force_header(resp, group, NULL, gt$genre(), gt$topic(), gt$category())
         d <- parse_techdesign_text(txt)
@@ -324,7 +349,9 @@ techdesign_module_server <- function(id, api_manager, group) {
     })
 
     # ---------------- Handoffs ----------------
-    td_actions_server(input, session, api_manager, function() current_design())
+    td_actions_server(input, session, api_manager, function() current_design(), on_story = function(d) {
+      draw(d); updateTextAreaInput(session, "gen_text", value = techdesign_to_text(d))   # Save keeps the scenes
+    })
 
     observeEvent(input$to_bulk, {
       if (nchar(trimws(input$gen_text %||% "")) == 0) { showNotification("Nothing to send - generate a design first.", type = "warning"); return() }
@@ -388,7 +415,7 @@ techdesign_module_server <- function(id, api_manager, group) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(input$gen_text %||% "", collapse = "\n")
-      list(title = "Technical design", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Technical design")
     }, drive = "bns")
 
 

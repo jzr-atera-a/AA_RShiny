@@ -36,7 +36,7 @@ events_about_ui <- function(id) {
           tags$li(tags$strong("Zoom Schedule:"),
                   " Upload a screenshot of a Zoom invitation: Claude reads the subject, time (with its time zone), length, ",
                   "Zoom link and the invitees' email addresses, and opens Events to Calendar with the details filled in. ",
-                  "After you add and save the event, the invitation email opens in Calendar & Invites > Send Email."),
+                  "After you add and save the event, the invitation email opens in Events & Invites > Send Invites (Titan)."),
           tags$li(tags$strong("Browse Events:"),
                   " Search and filter your event database by city and category, then download as CSV."),
           tags$li(tags$strong("Visualizations:"),

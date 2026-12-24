@@ -1,0 +1,557 @@
+{
+ "course": "E00007",
+ "overview": {
+  "lead": "Electr\u00f3nica de potencia aplicada: acondicionamiento de se\u00f1ales, interfaces de potencia, convertidores de estado s\u00f3lido y control de motores de CD y CA, en laboratorio.",
+  "paras": [
+   "Entre el microcontrolador (miliwatts) y el motor (kilowatts) hay una cadena de electr\u00f3nica de potencia: interfaces, convertidores y protecciones. Este laboratorio la dise\u00f1a y la construye.",
+   "Las pr\u00e1cticas cubren los semiconductores de potencia, los convertidores (rectificadores controlados, troceadores, inversores), la calidad de la energ\u00eda y los lazos de control de par y velocidad de los centros de control de motores."
+  ],
+  "outcomes": [
+   "Seleccionar semiconductores de potencia.",
+   "Dise\u00f1ar interfaces de potencia y acondicionamiento.",
+   "Construir convertidores de estado s\u00f3lido.",
+   "Evaluar factor de potencia y contenido arm\u00f3nico.",
+   "Operar lazos de control de par y velocidad."
+  ],
+  "themes": [
+   "Semiconductores de potencia",
+   "Convertidores",
+   "Calidad de energ\u00eda",
+   "Control de motores"
+  ],
+  "headline": [
+   {
+    "value": "2-3-8",
+    "label": "horas CL-L-U"
+   },
+   {
+    "value": "3",
+    "label": "horas de laboratorio por semana"
+   },
+   {
+    "value": "PWM",
+    "label": "base de los convertidores"
+   }
+  ],
+  "visuals": []
+ },
+ "tabs": [
+  {
+   "id": "convertidores",
+   "kind": "lab",
+   "n": 1,
+   "title": "Semiconductores de potencia y convertidores",
+   "tagline": "Controlar la energ\u00eda el\u00e9ctrica.",
+   "topics": [
+    "Diodos de potencia",
+    "SCR",
+    "MOSFET e IGBT",
+    "Rectificador controlado",
+    "Troceador",
+    "Inversor"
+   ],
+   "lead": "Un convertidor de potencia transforma la energ\u00eda el\u00e9ctrica con interruptores semiconductores que solo est\u00e1n completamente encendidos o apagados: as\u00ed casi no disipan energ\u00eda.",
+   "sections": [
+    {
+     "h": "Semiconductores de potencia",
+     "bullets": [
+      "**Diodo**: rectificaci\u00f3n no controlada.",
+      "**SCR (tiristor)**: se enciende con un pulso de compuerta y se apaga al pasar la corriente por cero; rectificadores controlados.",
+      "**MOSFET**: r\u00e1pido, para bajos voltajes y altas frecuencias.",
+      "**IGBT**: combina la compuerta del MOSFET con la capacidad de corriente del BJT; inversores de motores."
+     ]
+    },
+    {
+     "h": "Rectificador controlado",
+     "p": [
+      "Con SCR se retrasa el encendido un \u00e1ngulo \u03b1: el voltaje de CD de salida es proporcional a cos \u03b1. As\u00ed se controla la velocidad de motores de CD grandes."
+     ]
+    },
+    {
+     "h": "Troceador (CD-CD)",
+     "p": [
+      "Un interruptor con PWM y un diodo de rueda libre: Vsal = D\u00b7Vent (reductor). Es el puente entre una fuente fija y un motor de CD de velocidad variable."
+     ]
+    },
+    {
+     "h": "Inversor (CD-CA)",
+     "p": [
+      "Un puente de seis IGBT con PWM senoidal genera una CA trif\u00e1sica de frecuencia y voltaje variables: es el variador de frecuencia de los motores de inducci\u00f3n."
+     ]
+    },
+    {
+     "h": "Acondicionamiento e interfaces",
+     "p": [
+      "Optoacopladores para aislar la l\u00f3gica de la potencia, impulsores de compuerta, redes amortiguadoras (snubber) y sensores de corriente de efecto Hall."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "\u00c1ngulo de disparo",
+     "def": "Retraso con que se enciende un SCR en cada semiciclo."
+    },
+    {
+     "term": "Diodo de rueda libre",
+     "def": "Da camino a la corriente inductiva cuando se abre el interruptor."
+    },
+    {
+     "term": "Optoacoplador",
+     "def": "A\u00edsla el\u00e9ctricamente dos circuitos con luz."
+    },
+    {
+     "term": "Variador de frecuencia",
+     "def": "Inversor que alimenta un motor de inducci\u00f3n."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Rectificador controlado monof\u00e1sico (onda completa)",
+     "expr": "Vcd = (2\u00b7Vm/\u03c0)\u00b7cos \u03b1",
+     "note": null
+    },
+    {
+     "name": "Troceador reductor",
+     "expr": "Vsal = D\u00b7Vent",
+     "note": null
+    },
+    {
+     "name": "Relaci\u00f3n V/f constante",
+     "expr": "V/f = cte en el variador",
+     "note": "Mantiene el flujo del motor al cambiar la velocidad."
+    }
+   ],
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Voltaje de CD de un rectificador controlado seg\u00fan el \u00e1ngulo de disparo (Vm = 180 V)",
+     "x": [
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      110,
+      120,
+      130,
+      140,
+      150,
+      160,
+      170,
+      180
+     ],
+     "xlab": "\u00c1ngulo de disparo \u03b1 (\u00b0)",
+     "ylab": "Voltaje de CD (V)",
+     "series": [
+      {
+       "name": "Vcd = (2Vm/\u03c0)\u00b7cos \u03b1",
+       "values": [
+        114.5916,
+        112.8507,
+        107.6808,
+        99.2392,
+        87.7822,
+        73.658,
+        57.2958,
+        39.1926,
+        19.8986,
+        0.0,
+        -19.8986,
+        -39.1926,
+        -57.2958,
+        -73.658,
+        -87.7822,
+        -99.2392,
+        -107.6808,
+        -112.8507,
+        -114.5916
+       ],
+       "color": "#2563EB",
+       "markers": true
+      }
+     ],
+     "takeaway": "Entre 0\u00b0 y 90\u00b0 el convertidor rectifica; m\u00e1s all\u00e1 de 90\u00b0 el voltaje promedio se vuelve negativo (modo inversor, para frenado regenerativo).",
+     "hlines": [
+      {
+       "at": 0
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Convertidores de potencia",
+     "columns": [
+      "Conversi\u00f3n",
+      "Nombre",
+      "Dispositivo t\u00edpico",
+      "Aplicaci\u00f3n"
+     ],
+     "rows": [
+      [
+       "CA \u2192 CD",
+       "Rectificador (controlado)",
+       "Diodo / SCR",
+       "Motores de CD, cargadores"
+      ],
+      [
+       "CD \u2192 CD",
+       "Troceador",
+       "MOSFET",
+       "Fuentes, motores de CD"
+      ],
+      [
+       "CD \u2192 CA",
+       "Inversor",
+       "IGBT",
+       "Variadores, UPS, solar"
+      ],
+      [
+       "CA \u2192 CA",
+       "Regulador / cicloconvertidor",
+       "TRIAC / SCR",
+       "Calefacci\u00f3n, atenuadores"
+      ]
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Semiconductores de potencia y convertidores: el recorrido del tema",
+     "subtitle": " \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Semiconductores de potencia",
+       "text": "Diodo: rectificaci\u00f3n no controlada."
+      },
+      {
+       "label": "Rectificador controlado",
+       "text": "Con SCR se retrasa el encendido un \u00e1ngulo \u03b1: el voltaje de CD de salida es proporcional a cos \u03b1."
+      },
+      {
+       "label": "Troceador (CD-CD)",
+       "text": "Un interruptor con PWM y un diodo de rueda libre: Vsal = D\u00b7Vent (reductor)."
+      },
+      {
+       "label": "Inversor (CD-CA)",
+       "text": "Un puente de seis IGBT con PWM senoidal genera una CA trif\u00e1sica de frecuencia y voltaje variables\u2026"
+      },
+      {
+       "label": "Acondicionamiento e interfaces",
+       "text": "Optoacopladores para aislar la l\u00f3gica de la potencia, impulsores de compuerta, redes amortiguadoras\u2026"
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Semiconductores de potencia y convertidores",
+     "subtitle": "4 conceptos clave",
+     "centre": "Semiconductores de potencia y\u2026",
+     "items": [
+      {
+       "label": "\u00c1ngulo de disparo",
+       "text": "Retraso con que se enciende un SCR en cada semiciclo."
+      },
+      {
+       "label": "Diodo de rueda libre",
+       "text": "Da camino a la corriente inductiva cuando se abre el interruptor."
+      },
+      {
+       "label": "Optoacoplador",
+       "text": "A\u00edsla el\u00e9ctricamente dos circuitos con luz."
+      },
+      {
+       "label": "Variador de frecuencia",
+       "text": "Inversor que alimenta un motor de inducci\u00f3n."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Los interruptores de potencia trabajan encendidos o apagados.",
+    "A\u00edsla la l\u00f3gica de la potencia.",
+    "Variador: V/f constante."
+   ],
+   "check": [
+    {
+     "q": "\u00bfPor qu\u00e9 no se controla un motor con una resistencia en serie?",
+     "a": "Disipar\u00eda en calor la energ\u00eda que no llega al motor; el PWM casi no pierde."
+    },
+    {
+     "q": "\u00bfQu\u00e9 dispositivo elegir\u00edas para un inversor de 10 kW?",
+     "a": "IGBT."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Variador para un motor de 60 Hz",
+    "setup": "Motor de 220 V a 60 Hz; se quiere operar a 30 Hz.",
+    "steps": [
+     "Relaci\u00f3n V/f: 220/60 = 3.67 V/Hz.",
+     "A 30 Hz: V = 3.67\u00b730 = 110 V.",
+     "Velocidad s\u00edncrona baja a la mitad (900 rpm en 4 polos).",
+     "El par disponible se mantiene porque el flujo no cambia."
+    ],
+    "result": "110 V a 30 Hz: mitad de velocidad con par nominal."
+   }
+  },
+  {
+   "id": "calidad",
+   "kind": "lab",
+   "n": 2,
+   "title": "Calidad de energ\u00eda y control de motores",
+   "tagline": "Par, velocidad y arm\u00f3nicos.",
+   "topics": [
+    "Factor de potencia",
+    "Arm\u00f3nicos",
+    "Control de par",
+    "Control de velocidad",
+    "Centro de control de motores"
+   ],
+   "lead": "Los convertidores resuelven el control, pero deforman la corriente de la red. Medir y corregir los arm\u00f3nicos y el factor de potencia es parte del dise\u00f1o.",
+   "sections": [
+    {
+     "h": "Factor de potencia y arm\u00f3nicos",
+     "p": [
+      "Un rectificador con capacitor toma corriente en picos cortos: la corriente tiene arm\u00f3nicos (3.\u00ba, 5.\u00ba, 7.\u00ba\u2026). La distorsi\u00f3n arm\u00f3nica total (THD) y el factor de potencia real (que incluye la distorsi\u00f3n) se miden con un analizador de redes."
+     ]
+    },
+    {
+     "h": "Mitigaci\u00f3n",
+     "p": [
+      "Filtros pasivos sintonizados, reactores de l\u00ednea y rectificadores activos con correcci\u00f3n de factor de potencia (PFC)."
+     ]
+    },
+    {
+     "h": "Lazo de control de un motor de CD",
+     "p": [
+      "Un lazo interno de corriente (par) y uno externo de velocidad: el de velocidad pide un par y el de corriente lo entrega. Es la estructura en cascada de los servoaccionamientos."
+     ]
+    },
+    {
+     "h": "Centros de control de motores",
+     "p": [
+      "Arrancadores directos, estrella-delta, suaves y variadores, con protecciones t\u00e9rmicas y de cortocircuito, para motores de CD y CA de una planta."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Arm\u00f3nico",
+     "def": "Componente de frecuencia m\u00faltiplo de 60 Hz."
+    },
+    {
+     "term": "THD",
+     "def": "Distorsi\u00f3n arm\u00f3nica total, en %."
+    },
+    {
+     "term": "Control en cascada",
+     "def": "Lazo de corriente dentro de un lazo de velocidad."
+    },
+    {
+     "term": "Arrancador suave",
+     "def": "Reduce el voltaje en el arranque para limitar la corriente."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "THD",
+     "expr": "THD = \u221a(\u03a3_{h\u22652} I_h\u00b2) / I_1",
+     "note": null
+    },
+    {
+     "name": "Factor de potencia real",
+     "expr": "FP = cos \u03c6 / \u221a(1 + THD\u00b2)",
+     "note": null
+    }
+   ],
+   "visuals": [
+    {
+     "type": "bar",
+     "title": "Espectro arm\u00f3nico t\u00edpico de un rectificador monof\u00e1sico con capacitor",
+     "labels": [
+      "1.\u00ba (60 Hz)",
+      "3.\u00ba",
+      "5.\u00ba",
+      "7.\u00ba",
+      "9.\u00ba",
+      "11.\u00ba"
+     ],
+     "values": [
+      100,
+      75,
+      45,
+      20,
+      8,
+      6
+     ],
+     "horizontal": false,
+     "suffix": "%",
+     "takeaway": "Los arm\u00f3nicos impares grandes calientan transformadores y neutros: por eso las normas limitan la THD.",
+     "colors": [
+      "#2563EB",
+      "#111827",
+      "#111827",
+      "#334155",
+      "#8E99AB",
+      "#8E99AB"
+     ]
+    },
+    {
+     "type": "flow",
+     "title": "Control en cascada de un motor de CD",
+     "reading": [
+      "El lazo interno de corriente es r\u00e1pido y protege al motor; el externo de velocidad es m\u00e1s lento y fija la referencia de par."
+     ],
+     "nodes": [
+      {
+       "id": "r",
+       "label": "Referencia",
+       "text": "Velocidad deseada",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "cv",
+       "label": "Control de velocidad",
+       "text": "PI",
+       "col": 2
+      },
+      {
+       "id": "ci",
+       "label": "Control de corriente",
+       "text": "PI",
+       "col": 3
+      },
+      {
+       "id": "cv2",
+       "label": "Troceador PWM",
+       "text": "Potencia",
+       "col": 4
+      },
+      {
+       "id": "m",
+       "label": "Motor",
+       "text": "Par y velocidad",
+       "col": 5,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "r",
+       "to": "cv"
+      },
+      {
+       "from": "cv",
+       "to": "ci",
+       "label": "par pedido"
+      },
+      {
+       "from": "ci",
+       "to": "cv2"
+      },
+      {
+       "from": "cv2",
+       "to": "m"
+      }
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Calidad de energ\u00eda y control de motores: el recorrido del tema",
+     "subtitle": " \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Factor de potencia y arm\u00f3nicos",
+       "text": "Un rectificador con capacitor toma corriente en picos cortos: la corriente tiene arm\u00f3nicos (3.\u00ba, 5.\u00ba, 7.\u00ba\u2026)."
+      },
+      {
+       "label": "Mitigaci\u00f3n",
+       "text": "Filtros pasivos sintonizados, reactores de l\u00ednea y rectificadores activos con correcci\u00f3n de factor de potencia (PFC)."
+      },
+      {
+       "label": "Lazo de control de un motor de CD",
+       "text": "Un lazo interno de corriente (par) y uno externo de velocidad: el de velocidad pide un par y el de corriente lo entrega."
+      },
+      {
+       "label": "Centros de control de motores",
+       "text": "Arrancadores directos, estrella-delta, suaves y variadores, con protecciones t\u00e9rmicas y de\u2026"
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Calidad de energ\u00eda y control de motores",
+     "subtitle": "4 conceptos clave",
+     "centre": "Calidad de energ\u00eda y control de\u2026",
+     "items": [
+      {
+       "label": "Arm\u00f3nico",
+       "text": "Componente de frecuencia m\u00faltiplo de 60 Hz."
+      },
+      {
+       "label": "THD",
+       "text": "Distorsi\u00f3n arm\u00f3nica total, en %."
+      },
+      {
+       "label": "Control en cascada",
+       "text": "Lazo de corriente dentro de un lazo de velocidad."
+      },
+      {
+       "label": "Arrancador suave",
+       "text": "Reduce el voltaje en el arranque para limitar la corriente."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "La distorsi\u00f3n tambi\u00e9n baja el factor de potencia.",
+    "Control en cascada: corriente dentro, velocidad fuera.",
+    "Protege cada motor contra sobrecarga y cortocircuito."
+   ],
+   "check": [
+    {
+     "q": "\u00bfPor qu\u00e9 un arrancador estrella-delta reduce la corriente de arranque?",
+     "a": "En estrella cada devanado recibe 1/\u221a3 del voltaje, y la corriente de l\u00ednea baja a un tercio."
+    },
+    {
+     "q": "\u00bfQu\u00e9 mide la THD?",
+     "a": "Cu\u00e1nto se aleja la forma de onda de una senoide pura, por los arm\u00f3nicos."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Factor de potencia con distorsi\u00f3n",
+    "setup": "Una carga electr\u00f3nica tiene cos \u03c6 = 0.98 y THD de corriente de 80%.",
+    "steps": [
+     "FP = 0.98/\u221a(1 + 0.8\u00b2) = 0.98/1.28.",
+     "FP = 0.77."
+    ],
+    "result": "Aunque el desfase es peque\u00f1o, la distorsi\u00f3n baja el factor de potencia a 0.77."
+   }
+  }
+ ]
+}

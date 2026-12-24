@@ -25,7 +25,7 @@ u3_report_builder_ui <- function(id) {
         u3rb_h("Answer Sheet instructions"), uiOutput(ns("instr")),
         u3rb_h("Trading period: Morning Sheets and Trade Sheets day by day"),
         u3rb_note("A sheet is 'complete' when the missing-field check in Trading Desk > 9. Exports finds nothing (boxes only you can write count as missing until written)."),
-        uiOutput(ns("cov_summary")), DT::DTOutput(ns("cov_table"))),
+        uiOutput(ns("cov_summary")), save_DTOutput(ns("cov_table"))),
       tabPanel("2. Your task answers",
         u3rb_note("Drafts are saved to BigQuery (trading_settings) with the Save button, so they survive a restart. Word counts follow Word (anything with a letter or digit is a word). The brief allows 3150-3850 words in total, excluding references."),
         uiOutput(ns("wc_total")),
@@ -41,8 +41,8 @@ u3_report_builder_ui <- function(id) {
         uiOutput(ns("fig_list")),
         downloadButton(ns("dl_figs"), "Download all figures (.zip of PNG)"),
         u3rb_h("Numbers for Task 2 (from Trading Records)"), uiOutput(ns("num_tiles")),
-        fluidRow(column(6, u3rb_h("By asset"), tableOutput(ns("t_asset"))), column(6, u3rb_h("By strategy"), tableOutput(ns("t_strat")))),
-        u3rb_h("Deviations you recorded (plan not followed)"), tableOutput(ns("t_dev"))),
+        fluidRow(column(6, u3rb_h("By asset"), save_tableOutput(ns("t_asset"))), column(6, u3rb_h("By strategy"), save_tableOutput(ns("t_strat")))),
+        u3rb_h("Deviations you recorded (plan not followed)"), save_tableOutput(ns("t_dev"))),
       tabPanel("4. References",
         u3rb_note("Harvard style, sorted A-Z. Web pages Claude used for your Morning Sheets are listed automatically (saved with each search). Add books, articles or course notes you used, one per line, in the same style."),
         checkboxGroupInput(ns("ref_base"), tags$b("Standard sources to include"), inline = TRUE, selected = c("ig", "lat", "yahoo", "claude"),
@@ -64,7 +64,7 @@ u3_report_builder_ui <- function(id) {
                                                                      "Own work" = "Source: own work.")))),
           fluidRow(column(6, fileInput(ns("own_file"), NULL, multiple = FALSE, accept = c("image/png", "image/jpeg", ".png", ".jpg", ".jpeg"))),
                    column(3, actionButton(ns("own_add"), "Add picture", icon = icon("plus")))),
-          tableOutput(ns("own_list")), actionButton(ns("own_clear"), "Remove all own pictures", icon = icon("trash"))),
+          save_tableOutput(ns("own_list")), actionButton(ns("own_clear"), "Remove all own pictures", icon = icon("trash"))),
         checkboxInput(ns("as_swot"), "Print the SWOT boxes after the Task 3 text", TRUE),
         uiOutput(ns("as_check")),
         downloadButton(ns("dl_docx"), "Download Answer Sheet (.docx)"), downloadButton(ns("dl_pdf"), "Download Answer Sheet (PDF)"),
@@ -128,7 +128,7 @@ u3_report_builder_server <- function(id, store, quiet = FALSE, active = reactive
     output$cov_summary <- renderUI({ d <- cov(); if (is.null(d)) return(NULL); past <- as.Date(d$Date, "%d/%m/%Y") <= Sys.Date()
       tags$div(style = "font-size:13px; margin-bottom:8px;", sprintf("Up to today: %d of %d Morning Sheets saved (%d complete) · %d assessed trade(s) · trading days in the period: %d.",
         sum(past & d$`Morning Sheet` != "missing"), sum(past), sum(past & d$`Morning Sheet` == "complete"), sum(d$Trades), nrow(d))) })
-    output$cov_table <- DT::renderDT({ d <- cov(); if (is.null(d)) return(NULL)
+    output$cov_table <- save_renderDT({ d <- cov(); if (is.null(d)) return(NULL)
       DT::datatable(d, rownames = FALSE, options = list(dom = "t", pageLength = 40, ordering = FALSE)) |>
         DT::formatStyle("Morning Sheet", color = DT::styleEqual(c("missing", "complete"), c("#b91c1c", "#15803d")), fontWeight = "bold") })
     output$instr <- renderUI({
@@ -170,9 +170,9 @@ u3_report_builder_server <- function(id, store, quiet = FALSE, active = reactive
              `Avg planned RRR` = tr_fmt_num(m$avg_initial_rrr), `Avg Real R` = tr_fmt_num(m$avg_real_r), `Max drawdown` = tr_fmt_pct(m$max_drawdown_pct, 2), Adherence = tr_fmt_pct(m$adherence_rate))
       tags$div(style = "display:flex; flex-wrap:wrap;", lapply(names(v), function(k) tr_tile(k, v[[k]]))) })
     pct <- function(d) { if (is.null(d)) return(NULL); if ("Win rate" %in% names(d)) d$`Win rate` <- sprintf("%.0f%%", 100 * d$`Win rate`); d }
-    output$t_asset <- renderTable({ s <- stats(); req(s); d <- pct(s$by_asset); d$Group <- vapply(d$Group, tr_asset_label, ""); d }, digits = 2, striped = TRUE)
-    output$t_strat <- renderTable({ s <- stats(); req(s); pct(s$by_strategy) }, digits = 2, striped = TRUE)
-    output$t_dev <- renderTable({ cl <- closed(); d <- cl[!is.na(cl$plan_followed) & !cl$plan_followed, , drop = FALSE]
+    output$t_asset <- save_renderTable({ s <- stats(); req(s); d <- pct(s$by_asset); d$Group <- vapply(d$Group, tr_asset_label, ""); d }, digits = 2, striped = TRUE)
+    output$t_strat <- save_renderTable({ s <- stats(); req(s); pct(s$by_strategy) }, digits = 2, striped = TRUE)
+    output$t_dev <- save_renderTable({ cl <- closed(); d <- cl[!is.na(cl$plan_followed) & !cl$plan_followed, , drop = FALSE]
       if (!nrow(d)) return(data.frame(Note = "No deviations recorded."))
       data.frame(Trade = d$trade_sheet_name, Type = d$deviation_type, `What you wrote` = d$deviation_note, `P/L (GBP)` = d$net_pnl_gbp, check.names = FALSE) }, striped = TRUE)
     output$swot_evidence <- renderUI({ s <- stats(); if (is.null(s)) return("No closed trades yet.")
@@ -203,7 +203,7 @@ u3_report_builder_server <- function(id, store, quiet = FALSE, active = reactive
       keep <- file.path(tempdir(), paste0("u3own_", session$token, "_", basename(f$datapath), ".", tools::file_ext(f$name))); file.copy(f$datapath, keep, overwrite = TRUE)
       own(rbind(own(), data.frame(task = input$own_task, path = keep, caption = paste0(trimws(input$own_cap), ". ", input$own_src), stringsAsFactors = FALSE))) })
     observeEvent(input$own_clear, own(own()[0, ]))
-    output$own_list <- renderTable({ o <- own(); if (!nrow(o)) return(NULL); data.frame(Task = sub("task", "Task ", o$task), Caption = o$caption) })
+    output$own_list <- save_renderTable({ o <- own(); if (!nrow(o)) return(NULL); data.frame(Task = sub("task", "Task ", o$task), Caption = o$caption) })
 
     # ---- the Answer Sheet
     fig_table <- reactive({

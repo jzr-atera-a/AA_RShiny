@@ -64,7 +64,8 @@ trading_desk_ui <- function() {
     tags$div(style = "background: linear-gradient(135deg, #002C3C 0%, #0f766e 100%); border-radius: 12px; padding: 12px 20px; margin-bottom: 10px; color:#fff;",
       tags$h3(style = "margin:0 0 4px 0; font-size:19px; font-weight:800; color:#fff;", "Trading Desk"),
       tags$div(style = "font-size:13px; color:#d1fae5; line-height:1.6;", "Three screens a day, in order: A Morning Sheet, B Analyse & Place (one button: chart, patterns, scenarios and the Claude API with the Morning Sheet; choose a scenario and the ticket fills itself), C Review. D Trade Log lists every deal and order saved. Your own words are never written by the app.")),
-    uiOutput("cc_records-status_bar"), uiOutput("trading_records-statusBar"), uiOutput("desk_progress"),
+    uiOutput("cc_records-verdict_bar"), uiOutput("cc_records-manager_bar"), uiOutput("cc_records-status_bar"), uiOutput("trading_records-statusBar"), uiOutput("desk_progress"),
+    story_fold("Animated diagrams: how a trade is decided, and how it is looked after", story_slot("trade_decision", "desk"), story_slot("trade_manager", "desk")),
     tags$div(class = "desk-hub", do.call(shinydashboard::tabBox, c(list(width = 12, id = "trading_records-tabs"), list(
       step("g1", "A. The Morning Sheet", "Pull the overnight levels, the calendar and the news, check them, plan the day and save (BigQuery and Dropbox). The Claude API reads it in B.",
         card("1", "Pull the data from every source", "Choose where the levels and the calendar come from, then read them in.", "ms1"),
@@ -90,6 +91,7 @@ trading_desk_ui <- function() {
           body(tr[[3]])),
       tab("G. Exports (LAT files)", value = "5. Exports (LAT files)", body(tr[[5]])),
       tab("H. Machine Learning", ml_lab_ui("ml_lab")),
+      tab("I. Edge Lab", cc_edge_lab_ui("cc_records")),
       tab("Setup",
           sec("Plan, period, Dropbox and records (shared by every tab)", body(tr[[1]])),
           sec("Capital.com", tags$div(style = "font-size:12px; color:#475569; margin-bottom:6px;",
@@ -107,7 +109,9 @@ trading_desk_server <- function(input, session, output = NULL, cc_store = NULL, 
     tags$div(style = "font-size:12.5px; background:#fff; border:1px dashed #0f766e; border-radius:8px; padding:6px 10px; margin-bottom:8px;",
       tags$b("Used now by tabs 3 to 6: "), sprintf("risk %s per trade, open-risk cap %s, minimum R:R %s (orders below it are refused), trend ADX at or above %s, range at or below %s.",
                                                     f(g("s_risk"), "%"), f(g("s_cap"), "%"), f(g("s_minrrr")), f(g("s_adx_t")), f(g("s_adx_r")))) })
-  pairs <- list(s_name = "text", s_id = "text", s_start = "date", s_end = "date", s_risk = "num", s_cap = "num", s_minrrr = "num", s_adx_t = "num", s_adx_r = "num")
+  pairs <- list(s_name = "text", s_id = "text", s_start = "date", s_end = "date", s_minrrr = "num", s_adx_t = "num", s_adx_r = "num")
+  # 22 Dec 2026: risk and cap are typed in one place (Setup > Capital.com, first line); the Trading Records copies follow it
+  observe({ for (k in c("s_risk", "s_cap")) { v <- input[[paste0("cc_records-", k)]]; w <- input[[paste0("trading_records-", k)]]; if (is.null(v) || is.na(v) || isTRUE(all.equal(as.numeric(v), as.numeric(w)))) next; updateNumericInput(session, paste0("trading_records-", k), value = v) } })
   for (k in names(pairs)) local({ key <- k; kind <- pairs[[k]]
     observeEvent(input[[paste0("trading_records-", key)]], {
       v <- input[[paste0("trading_records-", key)]]; id <- paste0("cc_records-", key)

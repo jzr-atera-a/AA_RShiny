@@ -41,7 +41,7 @@ bm_canvas_view_ui <- function(id) {
                  div(`data-cat` = 8, class = "canvas-section x-cat revenue-streams revenue",
                      div(class = "section-title", span(class = "section-icon", "💵"), "Revenue Streams"), htmlOutput(ns("f_revenue_streams")))
              )),
-             diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
+             canvas_view_actions_ui(ns), diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
   )
 }
@@ -123,5 +123,6 @@ bm_canvas_view_server <- function(id, api_manager) {
         render_defaults(); loaded(NULL)
       })
     }, ignoreInit = TRUE)   # list(): the Load button or "Save, draw & export"
+    canvas_view_actions_server(input, session, api_manager, loaded, function(f) api_manager$bq_insert_bm_canvas(f), canvas_saver)   # 1.4.24
   })
 }

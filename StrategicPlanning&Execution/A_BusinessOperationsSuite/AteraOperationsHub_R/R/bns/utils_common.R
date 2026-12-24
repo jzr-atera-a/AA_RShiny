@@ -2576,6 +2576,85 @@ build_d3_graph_data <- function(entities_df, relationships_df) {
   list(nodes = nodes, links = links)
 }
 
+# 1.4.24 (owner 06:50): Mind Maps & Knowledge Graphs has few tabs, like Strategy Canvases: one Generate, one Edit, one
+# Browse and one About tab, each with a drop-down that shows the chosen kind. The tested tabs (generate_mindmap,
+# message_hierarchy, generate_kg, edit_mindmap, edit_kg, mindmap_browse, kg_browse, mindmap_about, kg_about) are drawn
+# inside it unchanged and started the first time the tab opens.
+maps_wrap_ui <- function(id, label, kinds, note = NULL) {
+  ns <- shiny::NS(id)
+  shiny::tagList(
+    shiny::fluidRow(shiny::column(12, shiny::div(class = "selection-controls-box", style = "padding:10px 14px;margin-bottom:10px;",
+      shiny::selectInput(ns("pick"), label, choices = kinds, width = "100%"),
+      if (!is.null(note)) shiny::div(style = "font-size:12.5px;color:#4A5A63;margin-top:-4px;", note)))),
+    lapply(unname(kinds), function(m) shiny::conditionalPanel(sprintf("input['%s'] == '%s'", ns("pick"), m),
+      get(paste0(m, "_ui"), envir = BNS_ENV)(m))))
+}
+maps_wrap_server <- function(id, kinds) {
+  # 1.4.25 fix: start the inner tabs OUTSIDE moduleServer(). Started inside it, Shiny gave them the ids
+  # "maps_generate-generate_mindmap-..." while their boxes and buttons on the page are "generate_mindmap-...", so none
+  # of their buttons worked and the Save, draw & export button was never placed.
+  sess <- shiny::getDefaultReactiveDomain()
+  root <- tryCatch(sess$rootScope(), error = function(e) sess)
+  b <- root$userData$bns
+  shiny::withReactiveDomain(root, for (m in unname(kinds)) if (!is.null(b)) b$build(m))
+  shiny::moduleServer(id, function(input, output, session) invisible(NULL))
+}
+MAPS_GENERATE_KINDS <- c("Mind Map" = "generate_mindmap", "Message Hierarchy (talk / presentation structure)" = "message_hierarchy", "Knowledge Graph" = "generate_kg")
+MAPS_EDIT_KINDS <- c("Mind Map" = "edit_mindmap", "Knowledge Graph" = "edit_kg")
+# 1.4.26: one View tab. The two kinds of drawing are named so they cannot be confused: the TREE view is the real mind
+# map (the central idea with its branches); the NETWORK views draw a knowledge graph, or a mind map as a network.
+MAPS_VIEW_KINDS <- c("Mind map - tree view (the central idea and its branches)" = "visualize_mindmap",
+                     "Network graph - D3 force layout (a knowledge graph, or a mind map drawn as a network)" = "visualize_kg_d3",
+                     "Network graph - Cytoscape (a knowledge graph, or a mind map drawn as a network)" = "visualize_kg_cytoscape")
+MAPS_VIEW_NOTE <- paste("Tree view: the mind map as a mind map - one central idea, branches and sub-branches, read from the centre outwards.",
+                        "Network graphs: nodes and links with no centre (knowledge graphs; a mind map shown here loses its tree and shows its cross-links).")
+MAPS_BROWSE_KINDS <- c("Mind Maps" = "mindmap_browse", "Knowledge Graphs" = "kg_browse")
+MAPS_ABOUT_KINDS <- c("Mind Maps" = "mindmap_about", "Knowledge Graphs" = "kg_about")
+
+# 1.4.23: the D3 and Cytoscape graph tabs show a Knowledge Graph OR a Mind Map (Source switch). A mind map becomes a
+# graph: each node an entity (type = its level: Root, Level 1, Level 2 ...), each parent link a "branch" edge and each
+# cross-link an edge named by its label. Mind maps stay stored in their own BigQuery table (mindmap_nodes).
+mindmap_as_graph <- function(nodes) {
+  n <- nrow(nodes); par <- as.character(nodes$parent_node_id); par[is.na(par)] <- ""
+  ids <- as.character(nodes$node_id)
+  depth <- vapply(seq_len(n), function(i) { d <- 0L; p <- par[i]; seen <- ids[i]
+    while (nzchar(p) && p %in% ids && !p %in% seen && d < 50L) { d <- d + 1L; seen <- c(seen, p); p <- par[match(p, ids)] }; d }, 0L)
+  ent <- data.frame(entity_id = ids, entity_label = as.character(nodes$node_label),
+                    entity_type = ifelse(depth == 0L, "Root", paste("Level", depth)),
+                    entity_description = as.character(nodes$node_content %||% ""), sort_order = seq_len(n), stringsAsFactors = FALSE)
+  rel <- data.frame(relationship_id = character(), source_entity_id = character(), predicate = character(),
+                    target_entity_id = character(), relationship_description = character(), sort_order = integer(), stringsAsFactors = FALSE)
+  k <- which(nzchar(par) & par %in% ids)
+  if (length(k)) rel <- rbind(rel, data.frame(relationship_id = paste0("b", k), source_entity_id = par[k], predicate = "branch",
+                                              target_entity_id = ids[k], relationship_description = "", sort_order = k, stringsAsFactors = FALSE))
+  for (i in seq_len(n)) {
+    cl <- tryCatch(parse_cross_links(nodes$cross_links[i]), error = function(e) NULL)
+    if (!is.null(cl) && nrow(cl)) { cl <- cl[cl$target_node_id %in% ids, , drop = FALSE]
+      if (nrow(cl)) rel <- rbind(rel, data.frame(relationship_id = paste0("x", i, "_", seq_len(nrow(cl))), source_entity_id = ids[i],
+        predicate = ifelse(nzchar(cl$relationship_label), cl$relationship_label, "related"), target_entity_id = cl$target_node_id,
+        relationship_description = "cross-link", sort_order = n + i, stringsAsFactors = FALSE)) }
+  }
+  list(entities = ent, relationships = rel)
+}
+kgsrc_is_map <- function(input) identical(input$graph_source, "mindmap")
+kgsrc_taxonomy <- function(api, input) {
+  if (kgsrc_is_map(input)) { api$state_trigger_mindmap(); t <- api$bq_get_mindmap_taxonomy_regular()
+    if (nrow(t)) { t$graph_id <- t$map_id; t$graph_title <- t$map_title }; t } else api$bq_get_kg_taxonomy()
+}
+kgsrc_ids <- function(api, input, category, domain, topic) {
+  if (!kgsrc_is_map(input)) return(api$bq_get_graph_ids_for_topic(category, domain, topic))
+  r <- api$bq_get_map_ids_for_topic(category, domain, topic)
+  if (is.data.frame(r)) data.frame(graph_id = as.character(r$map_id), last_touched = as.character(r$last_touched),
+                                   graph_title = as.character(r$map_title), stringsAsFactors = FALSE) else r
+}
+kgsrc_state <- function(api, input, id) {
+  if (!kgsrc_is_map(input)) return(api$get_current_graph_state(id))
+  st <- api$get_current_tree_state(id); g <- mindmap_as_graph(st$nodes)
+  list(category = st$category, domain = st$domain, topic = st$topic, graph_title = st$map_title, entities = g$entities, relationships = g$relationships)
+}
+kgsrc_ui <- function(ns) radioButtons(ns("graph_source"), "Source: *", inline = TRUE,
+  choices = c("Knowledge Graph" = "kg", "Mind Map drawn as a network (not the tree view)" = "mindmap"), selected = "kg")
+
 build_cytoscape_elements <- function(entities_df, relationships_df) {
   node_elements <- lapply(seq_len(nrow(entities_df)), function(i) {
     list(data = list(id = entities_df$entity_id[i], label = entities_df$entity_label[i],
@@ -2669,7 +2748,8 @@ DIAGRAM_FIELDS <- c(
 # ============================================================
 DIAGRAM_GROUPS <- c(
   "rules_guidelines", "situational_analysis", "competitive_positioning", "business_model_design",
-  "decision_making_process", "organizational_alignment", "timing_lifecycle", "foundational"
+  "decision_making_process", "organizational_alignment", "timing_lifecycle", "foundational",
+  "problem_solving", "marketing_customer", "systems_operations"          # 1.4.28
 )
 DIAGRAM_GROUP_LABELS <- c(
   rules_guidelines = "Rules & Guidelines",
@@ -2679,7 +2759,10 @@ DIAGRAM_GROUP_LABELS <- c(
   decision_making_process = "Decision-Making & Process",
   organizational_alignment = "Organizational Alignment",
   timing_lifecycle = "Timing & Lifecycle",
-  foundational = "Foundational"
+  foundational = "Foundational",
+  problem_solving = "Problem Solving & Synthesis",
+  marketing_customer = "Marketing & Customer",
+  systems_operations = "Systems & Operations"
 )
 
 DIAGRAM_TYPES_BY_GROUP <- list(
@@ -2687,15 +2770,19 @@ DIAGRAM_TYPES_BY_GROUP <- list(
   situational_analysis    = c("swot", "pestel", "five_forces", "vrio", "value_chain"),
   competitive_positioning = c("bcg_matrix", "ge_mckinsey_matrix", "ansoff_matrix",
                               "porters_generic_strategies", "tows_matrix",
-                              "blue_ocean_errc", "value_curve"),
+                              "blue_ocean_errc", "value_curve", "experience_curve", "spider_chart"),
   business_model_design   = c("business_model_canvas", "lean_canvas"),
   decision_making_process = c("frame_diagnose_choose_act", "pdca_cycle", "weighted_decision_matrix", "decision_tree",
                               "decision_questions_wheel"),
-  organizational_alignment = c("mckinsey_7s", "raci_matrix"),
+  organizational_alignment = c("mckinsey_7s", "raci_matrix", "bsc_strategy_map"),
   timing_lifecycle        = c("disruptive_innovation", "product_lifecycle",
                               "technology_adoption_lifecycle", "trend_to_commoditization",
                               "active_waiting", "economic_profit_mobility", "kano_model"),
-  foundational            = c("purpose_of_strategy", "strategic_planning_wheel", "strategy_diamond")
+  foundational            = c("purpose_of_strategy", "strategic_planning_wheel", "strategy_diamond"),
+  # 1.4.28: drawn by R/bns/utils_render_v3.R
+  problem_solving         = c("issue_tree", "pyramid_principle", "venn_diagram"),
+  marketing_customer      = c("customer_funnel", "marketing_mix"),
+  systems_operations      = c("feedback_loop", "supply_chain_map")
 )
 
 DIAGRAM_TYPE_LABELS <- c(
@@ -2730,7 +2817,17 @@ DIAGRAM_TYPE_LABELS <- c(
   kano_model = "Kano Model",
   purpose_of_strategy = "Purpose of Strategy Pyramid",
   strategic_planning_wheel = "Strategic Planning Wheel",
-  strategy_diamond = "Strategy Diamond"
+  strategy_diamond = "Strategy Diamond",
+  experience_curve = "Experience Curve (Henderson / BCG)",
+  spider_chart = "Spider / Radar Analysis (3-16 axes)",
+  bsc_strategy_map = "Balanced Scorecard Strategy Map",
+  issue_tree = "Issue Tree (logic tree)",
+  pyramid_principle = "Pyramid Principle (hypothesis / idea validation)",
+  venn_diagram = "Venn Diagram (2-8 sets)",
+  customer_funnel = "Customer Acquisition Funnel",
+  marketing_mix = "Marketing Mix (4Ps / 7Ps)",
+  feedback_loop = "Systems Thinking Feedback Loop",
+  supply_chain_map = "Supply Chain Map (hexagon flow)"
 )
 
 DIAGRAM_TYPES <- unlist(DIAGRAM_TYPES_BY_GROUP, use.names = FALSE)
@@ -2757,6 +2854,8 @@ DIAGRAM_RENDER_SHAPE <- c(
   technology_adoption_lifecycle = "bar_chart", trend_to_commoditization = "bar_chart",
   active_waiting = "dual_axis_timeseries", economic_profit_mobility = "funnel", kano_model = "line_chart",
   purpose_of_strategy = "stacked_list", strategic_planning_wheel = "radial", strategy_diamond = "radial",
+  experience_curve = "v3", spider_chart = "v3", bsc_strategy_map = "v3", issue_tree = "v3", pyramid_principle = "v3", venn_diagram = "v3",
+  customer_funnel = "v3", marketing_mix = "v3", feedback_loop = "v3", supply_chain_map = "v3",
 
   # ---- Backward compatibility: diagrams already stored in BigQuery from
   #     before this framework catalog existed have diagram_type set to a
@@ -3089,6 +3188,7 @@ diagram_type_instructions <- function(diagram_type, diagram_group, category, dom
   )
 
   shape_block <- switch(shape,
+    "v3" = rv3_prompt(diagram_type, sep, rules_count),   # 1.4.28: the nine frameworks of R/bns/utils_render_v3.R
     "question_wheel" = qw_shape_block(sep),
     "decision_tree" = paste0(
       'Title block (exactly one, first):\n[component_type]: title\n[layout_role]: title\n[label_text]: <diagram title>\n',
@@ -3264,7 +3364,9 @@ generate_diagram_prompt <- function(diagram_type, diagram_group, category, domai
     type_instructions,
     '\n\nOutput format rules: one blank line between component blocks, no markdown headers, no numbering ',
     'outside the bracket fields, every field present on every block ("N/A" rather than omitting a line).\n\n',
-    'Now generate the diagram, beginning with the 6 metadata lines.'
+    'Now generate the diagram, beginning with the 6 metadata lines.',
+    if (exists("hub_item_rule_text") && !diagram_type %in% HUB_UNSCORED) hub_item_rule_text() else '',
+    if (exists("hub_chart_rule_text") && (DIAGRAM_RENDER_SHAPE[[diagram_type]] %||% '') %in% c('line_chart', 'bar_chart', 'funnel', 'dual_axis_timeseries')) hub_chart_rule_text() else ''
   )
 }
 
@@ -3466,7 +3568,8 @@ diagram_unpack_items <- function(items_packed) {
   # the Editing Tool sometimes shortens the separator to a bare "|||" - accept both
   sep <- if (grepl(DIAG_ITEM_SEP, items_packed, fixed = TRUE) || !grepl("|||", items_packed, fixed = TRUE)) DIAG_ITEM_SEP else "|||"
   x <- trimws(strsplit(items_packed, sep, fixed = TRUE)[[1]])
-  x[nzchar(x)]
+  x <- x[nzchar(x)]
+  if (exists("hub_items")) hub_items(paste(x, collapse = DIAG_ITEM_SEP), "\\|\\|\\|DIAGITEM\\|\\|\\|", group = hub_group_of(items_packed)) else x
 }
 
 # ============================================================
@@ -3536,7 +3639,36 @@ setup_diagram_group_type_cascade <- function(input, output, session)
 # layout - geometry is always computed from grid_row/grid_col/
 # quadrant_position/sequence_order.
 
-render_diagram <- function(components_df, diagram_type) {
+# 1.4.32 Animate (www/js/hub_anim.js): charts and process sequences drawn without arrows are revealed in reading order
+# when the user presses Animate. Diagrams with arrows animate their flows by themselves; tables and matrices stay still.
+HUB_ANIM_REVEAL <- c("pareto", "histogram", "control_chart", "normal_distribution", "scatter_plot", "product_lifecycle",
+                     "technology_adoption_lifecycle", "value_curve", "trend_to_commoditization", "economic_profit_mobility", "kano_model",
+                     "disruptive_innovation", "dmaic_process", "dmadv_process", "sipoc", "value_chain", "fishbone", "five_whys",
+                     "five_lean_principles", "process_capability", "run_chart", "box_plot", "value_stream_map", "swimlane")
+# 1.4.33: diagrams built from page blocks (panels, tables, bands) get a story recipe in www/js/hub_anim.js; the card is
+# tagged with its type and the engine finds the parts in meaning order (no renderer was changed for this).
+HUB_ANIM_RECIPES <- c("sipoc", "value_chain", "five_whys", "frame_diagnose_choose_act", "purpose_of_strategy", "vrio", "active_waiting",
+                      "smed_analysis", "cost_of_quality", "balanced_scorecard", "bcg_matrix", "ansoff_matrix", "tows_matrix", "house_of_quality",
+                      "six_sigma_roles_hierarchy", "five_s", "blue_ocean_errc", "business_model_canvas", "lean_canvas")
+hub_anim_mark <- function(v, diagram_type) {
+  if (diagram_type %in% HUB_ANIM_RECIPES) {
+    if (length(htmltools::findDependencies(v))) return(v)
+    h <- as.character(v)
+    h2 <- sub('<div class="(diagram-card[^"]*|hub-chart)"', paste0('<div class="\\1" data-anim-type="', diagram_type, '"'), h)
+    return(if (identical(h2, h)) v else htmltools::HTML(h2))
+  }
+  return(v)   # 1.4.34: the left-to-right "reveal" curtain was removed; diagrams without a real order get no button
+  if (!diagram_type %in% HUB_ANIM_REVEAL) return(v)
+  if (length(htmltools::findDependencies(v))) return(v)          # widgets keep their own dependencies untouched
+  h <- as.character(v); if (!grepl("<svg", h, fixed = TRUE)) return(v)
+  htmltools::HTML(gsub("<svg(?![^>]*data-anim)", '<svg data-anim="reveal"', h, perl = TRUE))
+}
+render_diagram <- function(components_df, diagram_type) {   # Hub: items scored, badges and evidence panel added (WP4)
+  if (exists("hub_item_log_reset")) hub_item_log_reset(components_df)
+  v <- render_diagram_core(components_df, diagram_type)
+  hub_anim_mark(if (exists("hub_finish_visual")) hub_finish_visual(v) else v, diagram_type)
+}
+render_diagram_core <- function(components_df, diagram_type) {
   shape <- DIAGRAM_RENDER_SHAPE[[diagram_type]] %||% diagram_type
   cat(sprintf("🎨 [Strategic Analysis][DEBUG] Rendering diagram_type=%s (shape=%s) with %d component row(s)\n",
               diagram_type, shape, nrow(components_df)))
@@ -3546,6 +3678,9 @@ render_diagram <- function(components_df, diagram_type) {
   }
 
   if (identical(shape, "decision_tree")) return(render_decision_tree(components_df))
+  if (identical(shape, "v3") && exists("rv3_render")) return(rv3_render(components_df, diagram_type))   # 1.4.28
+  if (exists("hub_pyramid_card") && diagram_type == "purpose_of_strategy") { h <- tryCatch(hub_pyramid_card(components_df, diagram_type), error = function(e) NULL); if (!is.null(h)) return(h) }   # WP3 real pyramid
+  if (exists("hub_chart") && shape %in% c("line_chart", "bar_chart", "funnel", "dual_axis_timeseries")) { h <- hub_chart(components_df, diagram_type, shape); if (!is.null(h)) return(h) }   # WP2 annotated charts
   # 20 Dec 2026 (1.4.18): richer, coloured renderers for matrices, quadrants, grids and tables (R/bns/utils_render_v2.R)
   if (exists("rv2_render")) { v2 <- rv2_render(components_df, diagram_type, shape, "strategy"); if (!is.null(v2)) return(v2) }
   if (identical(shape, "question_wheel")) return(render_question_wheel(components_df))
@@ -4128,11 +4263,14 @@ sixsigma_type_instructions <- function(diagram_type, title_hint) {
       'concept column itself (+1 per "+", -1 per "-", 0 per "S").\n\n',
       'Header row (grid_row = 1, one block per concept column including Baseline):\n',
       '[component_type]: table_cell\n[layout_role]: grid_cell\n[grid_row]: 1\n[grid_col]: <1=Baseline, 2..N=other concepts>\n',
-      '[label_text]: <concept name, column 1 must be "Baseline">\n\n',
+      '[label_text]: <concept name, column 1 must be "Baseline">\n',
+      '[sub_text]: <grid_col 1 ONLY: the real name of the current / reference method the others are compared with (e.g. "Fixed 2 percent stop"); "N/A" for the other columns>\n\n',
       'Criteria rows (grid_row = 2..M, one block per criterion per concept column):\n',
       '[component_type]: table_cell\n[layout_role]: grid_cell\n[grid_row]: <2..M>\n[grid_col]: <1..N>\n',
       '[label_text]: <the criterion name IF grid_col = 1, else "N/A">\n',
-      '[sub_text]: <"+" (better than baseline) | "-" (worse) | "S" (same); ALWAYS "S" for the Baseline column itself>\n\n',
+      '[sub_text]: <"+" (better than baseline) | "-" (worse) | "S" (same); ALWAYS "S" for the Baseline column itself>\n',
+      '[items_packed]: <grid_col 2..N: ONE short reason for the symbol, under 70 characters, specific to this concept (e.g. "Licences about 30% cheaper after year one"); "N/A" for grid_col 1>\n\n',
+      'Use 6-10 criteria and 3-4 concepts besides the Baseline, so the matrix separates the options.\n\n',
       'Title block:\n[component_type]: title\n[layout_role]: title\n[label_text]: <diagram title>\n'
     ),
 
@@ -4304,20 +4442,16 @@ sixsigma_type_instructions <- function(diagram_type, title_hint) {
 
     # ---- Analyse group additions ----
     "current_reality_tree" = paste0(
-      'DIAGRAM_TYPE = current_reality_tree (Theory of Constraints logic tree). A 3-level chain of cause and ',
-      'effect: Undesirable Effects (level 1, the observed symptoms, 1-2 of them) <- Intermediate Causes (level ',
-      '2, 2-3 of them) <- Root Cause (level 3, exactly one, the deepest underlying cause).\n\n',
-      'Every node needs a short unique [component_ref] and a [parent_ref] pointing UP toward the effect it ',
-      'causes (i.e. parent_ref on a level-3 root cause points at the level-2 cause it drives, which in turn ',
-      'points at the level-1 effect it drives) - this is the reverse direction from CTQ Tree, since here you ',
-      'are tracing effects back to causes, not needs down to metrics.\n\n',
-      'Level 1 (grid_row=1, the symptoms):\n[component_type]: tree_node\n[layout_role]: node\n[grid_row]: 1\n',
-      '[component_ref]: <EFFECT1, ...>\n[parent_ref]: N/A\n[label_text]: <the observed undesirable effect>\n\n',
-      'Level 2 (grid_row=2, intermediate causes):\n[component_type]: tree_node\n[layout_role]: node\n[grid_row]: 2\n',
-      '[component_ref]: <CAUSE1, CAUSE2, ...>\n[parent_ref]: <the EFFECT_ref this cause drives>\n',
-      '[sequence_order]: <left-to-right position>\n[label_text]: <the intermediate cause>\n\n',
-      'Level 3 (grid_row=3, exactly one root cause):\n[component_type]: tree_node\n[layout_role]: node\n[grid_row]: 3\n',
-      '[component_ref]: ROOT1\n[parent_ref]: <one of the CAUSE_refs it drives>\n[label_text]: <the single root cause>\n\n',
+      'DIAGRAM_TYPE = current_reality_tree (Theory of Constraints logic tree, drawn by the app as a layered graph). ',
+      'Use the tiers the request names (for example effects, behaviours, biases, root causes); if none are named, use 4 tiers: ',
+      'Undesirable Effects (level 1, 3-5), Observable causes (level 2, 4-6), Underlying causes (level 3, 4-6), Root causes (level 4, 2-4). ',
+      'If the request gives node counts, follow them exactly.\n\n',
+      'Every node needs a short unique [component_ref]. [parent_ref] lists EVERY node in the tier above that this node leads to, ',
+      'separated by commas (e.g. B1, B5) - a cause that drives two effects must name both; N/A only on level 1.\n\n',
+      'For EVERY node (one block each, tier by tier):\n[component_type]: tree_node\n[layout_role]: node\n[grid_row]: <tier number, 1 = effects>\n',
+      '[component_ref]: <short id, e.g. UDE1, B2, X3, R1>\n[parent_ref]: <comma-separated ids of the nodes in the tier above it leads to, N/A on tier 1>\n',
+      '[sequence_order]: <left-to-right position in its tier>\n[label_text]: <the effect or cause, under 60 characters>\n',
+      '[sub_text]: <one short line of evidence or mechanism, may cite (S1); N/A if none>\n\n',
       'Title block:\n[component_type]: title\n[layout_role]: title\n[label_text]: <diagram title>\n'
     ),
     "spaghetti_diagram" = paste0(
@@ -4328,7 +4462,9 @@ sixsigma_type_instructions <- function(diagram_type, title_hint) {
       'For EACH location, in visit order:\n[component_type]: data_point\n[layout_role]: node\n',
       '[sequence_order]: <1..N, the actual visit order>\n[label_text]: <location name, e.g. "Supply Room A">\n',
       '[value_numeric]: <distance in metres from the PREVIOUS location to this one - use 0 for the first location>\n',
-      '[unit_label]: m\n\n',
+      '[unit_label]: m\n',
+      '[sub_text]: <what is done at this stop, under 70 characters, e.g. "Collect sample labels">\n\n',
+      'Show the CURRENT path as it really happens, including any returns to a place already visited (use the same location name again).\n\n',
       'Title block:\n[component_type]: title\n[layout_role]: title\n[label_text]: <diagram title>\n'
     ),
 
@@ -4465,7 +4601,8 @@ generate_sixsigma_prompt <- function(diagram_type, diagram_group, category, doma
     type_instructions,
     '\n\nOutput format rules: one blank line between component blocks, no markdown headers, no numbering ',
     'outside the bracket fields, every field present on every block ("N/A" rather than omitting a line).\n\n',
-    'Now generate the diagram, beginning with the 6 metadata lines.'
+    'Now generate the diagram, beginning with the 6 metadata lines.',
+    if (exists("hub_item_rule_text") && !diagram_type %in% HUB_UNSCORED) hub_item_rule_text() else ''
   )
 }
 
@@ -4604,7 +4741,8 @@ parse_sixsigma_text <- function(text, diagram_id, is_template = FALSE, source_di
 
 sixsigma_unpack_items <- function(items_packed) {
   if (!has_real_value(items_packed)) return(character(0))
-  trimws(strsplit(items_packed, SS_ITEM_SEP, fixed = TRUE)[[1]])
+  x <- trimws(strsplit(items_packed, SS_ITEM_SEP, fixed = TRUE)[[1]])
+  if (exists("hub_items")) hub_items(paste(x, collapse = SS_ITEM_SEP), "\\|\\|\\|SSITEM\\|\\|\\|", group = hub_group_of(items_packed)) else x
 }
 
 # ============================================================
@@ -4647,7 +4785,12 @@ setup_sixsigma_group_type_cascade <- function(input, output, session)
 #     line, +/-3-sigma) are ALL computed here from Claude's raw values,
 #     never read from anything Claude wrote.
 
-render_sixsigma <- function(components_df, diagram_type) {
+render_sixsigma <- function(components_df, diagram_type) {   # Hub: items scored, badges and evidence panel added (WP4)
+  if (exists("hub_item_log_reset")) hub_item_log_reset(components_df)
+  v <- render_sixsigma_core(components_df, diagram_type)
+  hub_anim_mark(if (exists("hub_finish_visual")) hub_finish_visual(v) else v, diagram_type)
+}
+render_sixsigma_core <- function(components_df, diagram_type) {
   cat(sprintf("🎨 [Six Sigma Analysis][DEBUG] Rendering diagram_type=%s with %d component row(s)\n",
               diagram_type, nrow(components_df)))
 
@@ -4655,6 +4798,10 @@ render_sixsigma <- function(components_df, diagram_type) {
     return(tags$div(class = "status-warning", "No components found for this diagram."))
   }
 
+  if (exists("hub_pyramid_card") && diagram_type == "six_sigma_roles_hierarchy") { h <- tryCatch(hub_pyramid_card(components_df, diagram_type), error = function(e) NULL); if (!is.null(h)) return(h) }   # WP3 real hierarchy
+  if (exists("hub_dag_card") && diagram_type %in% c("current_reality_tree", "ctq_tree", "voice_of_customer")) { h <- tryCatch(hub_dag_card(components_df, diagram_type), error = function(e) NULL); if (!is.null(h)) return(h) }   # WP5 layered graph
+  if (exists("hub_chart") && diagram_type %in% c("pareto", "control_chart", "gage_rr", "histogram", "scatter_plot", "normal_distribution", "process_capability")) {
+    h <- hub_chart(components_df, diagram_type); if (!is.null(h)) return(h) }   # WP2 annotated charts
   if (exists("rv2_render")) { v2 <- rv2_render(components_df, diagram_type, NULL, "sixsigma"); if (!is.null(v2)) return(v2) }   # 1.4.18
 
   html_family <- c("sipoc", "process_map", "five_s", "pugh_matrix", "doe_table", "fmea_table", "balanced_scorecard",
@@ -4884,7 +5031,7 @@ render_sixsigma_svg <- function(components_df, diagram_type) {
     tail_x <- 80
     box_w <- 190
     # Colour hints: the prompt asks for accent_* names; map them (a raw hex colour is kept), never pass a name to fill=.
-    fb_cols <- c(accent_blue = "#2C8C99", accent_orange = "#E08E45", accent_green = "#4CAF50", accent_purple = "#8E44AD",
+    fb_cols <- c(accent_blue = "#008A82", accent_orange = "#E67E22", accent_green = "#27AE60", accent_purple = "#8E44AD",
                  accent_teal = "#008A82", accent_red = "#C0392B", neutral_dark = "#37474F")
     fb_col <- function(h) { h <- if (has_real_value(h)) trimws(as.character(h)) else ""
       if (h %in% names(fb_cols)) unname(fb_cols[h]) else if (grepl("^#[0-9A-Fa-f]{3,8}$", h)) h else "#607D8B" }
@@ -4961,6 +5108,7 @@ render_sixsigma_svg <- function(components_df, diagram_type) {
     unit <- if (nrow(stops) && has_real_value(stops$unit_label[1])) stops$unit_label[1] else "m"
     cat(sprintf("[Six Sigma Analysis][DEBUG] Spaghetti diagram: total distance %.1f %s across %d stops (computed here)\n", total_distance, unit, nrow(stops)))
     svg <- ss_spaghetti_svg(stops, total_distance, unit)   # 20 Dec 2026: floor plan, numbered legs with distances, revisits share one room
+    svg <- paste0(svg, ss_spaghetti_panel(stops, total_distance, unit))   # 1.4.21: legs ranked, share of distance, backtracks, activity per stop
 
   } else { # ctq_tree, voice_of_customer, current_reality_tree: a real left-to-right tree (ss_tree_svg, 14 Dec 2026)
     t <- ss_tree_svg(components_df[components_df$component_type == "tree_node", , drop = FALSE])
@@ -4996,7 +5144,7 @@ render_sixsigma_plotly <- function(components_df, diagram_type) {
 
     p <- plotly::plot_ly()
     p <- plotly::add_trace(p, x = factor(ordered$label_text, levels = ordered$label_text), y = ordered$value_numeric,
-                           type = "bar", name = unit, marker = list(color = "#2C8C99"),
+                           type = "bar", name = unit, marker = list(color = "#008A82"),
                            yaxis = "y1")
     p <- plotly::add_trace(p, x = factor(ordered$label_text, levels = ordered$label_text), y = ordered$cum_pct,
                            type = "scatter", mode = "lines+markers", name = "Cumulative %",
@@ -5029,8 +5177,8 @@ render_sixsigma_plotly <- function(components_df, diagram_type) {
     p <- plotly::plot_ly()
     p <- plotly::add_trace(p, x = ordered$sequence_order, y = values, type = "scatter", mode = "lines+markers",
                            name = metric_name,
-                           marker = list(color = ifelse(out_of_control, "#C0392B", "#2C8C99"), size = 9),
-                           line = list(color = "#2C8C99"))
+                           marker = list(color = ifelse(out_of_control, "#C0392B", "#008A82"), size = 9),
+                           line = list(color = "#008A82"))
     p <- plotly::add_trace(p, x = ordered$sequence_order, y = rep(center_line, nrow(ordered)),
                            type = "scatter", mode = "lines", name = sprintf("Center Line (%.2f)", center_line),
                            line = list(color = "#37474F", width = 1.5))
@@ -5057,7 +5205,7 @@ render_sixsigma_plotly <- function(components_df, diagram_type) {
     # with the standard <10% "acceptable measurement system" reference line.
     unit <- if (has_real_value(points$unit_label[1])) points$unit_label[1] else "%"
     p <- plotly::plot_ly(points, x = ~label_text, y = ~value_numeric, type = "bar",
-                         marker = list(color = c("#2C8C99", "#E08E45", "#4CAF50")[seq_len(nrow(points))]))
+                         marker = list(color = c("#008A82", "#E67E22", "#27AE60")[seq_len(nrow(points))]))
     p <- plotly::add_trace(p, x = points$label_text, y = rep(10, nrow(points)), type = "scatter", mode = "lines",
                            name = "10% acceptable threshold", line = list(color = "#C0392B", width = 1.5, dash = "dash"))
     p <- plotly::layout(p, title = title_text, xaxis = list(title = ""), yaxis = list(title = paste("Contribution to total variation (", unit, ")")))
@@ -5065,7 +5213,7 @@ render_sixsigma_plotly <- function(components_df, diagram_type) {
   } else if (diagram_type == "histogram") {
     ordered <- points[order(points$sequence_order), , drop = FALSE]
     p <- plotly::plot_ly(ordered, x = ~factor(label_text, levels = label_text), y = ~value_numeric, type = "bar",
-                         marker = list(color = "#2C8C99"))
+                         marker = list(color = "#008A82"))
     p <- plotly::layout(p, title = title_text, xaxis = list(title = "Bin"), yaxis = list(title = "Frequency"))
 
   } else if (diagram_type == "scatter_plot") {
@@ -5079,7 +5227,7 @@ render_sixsigma_plotly <- function(components_df, diagram_type) {
     y_label <- axis_rows$metric_name[axis_rows$value_axis == "y"][1] %||% "Y"
 
     p <- plotly::plot_ly(x = x_vals, y = y_vals, type = "scatter", mode = "markers",
-                         marker = list(color = "#2C8C99", size = 10), name = "Observations")
+                         marker = list(color = "#008A82", size = 10), name = "Observations")
 
     correlation_note <- ""
     if (length(x_vals) >= 3 && length(x_vals) == length(y_vals)) {
@@ -5110,7 +5258,7 @@ render_sixsigma_plotly <- function(components_df, diagram_type) {
     cat(sprintf("🔎 [Six Sigma Analysis][DEBUG] Normal distribution: curve computed from mean=%.3f, sd=%.3f (never trusted from the Editing Tool)\n", mean_val, sigma))
 
     p <- plotly::plot_ly(x = x_range, y = y_density, type = "scatter", mode = "lines", fill = "tozeroy",
-                         line = list(color = "#2C8C99", width = 2), fillcolor = "rgba(44,140,153,0.15)", name = "Distribution")
+                         line = list(color = "#008A82", width = 2), fillcolor = "rgba(44,140,153,0.15)", name = "Distribution")
     for (k in 1:3) {
       p <- plotly::add_trace(p, x = c(mean_val - k * sigma, mean_val - k * sigma), y = c(0, max(y_density)),
                              type = "scatter", mode = "lines", line = list(color = "#999", width = 1, dash = "dot"),
@@ -5145,7 +5293,7 @@ render_sixsigma_plotly <- function(components_df, diagram_type) {
     y_density <- dnorm(x_range, mean = mean_val, sd = sigma)
 
     p <- plotly::plot_ly(x = x_range, y = y_density, type = "scatter", mode = "lines", fill = "tozeroy",
-                         line = list(color = "#2C8C99", width = 2), fillcolor = "rgba(44,140,153,0.15)", name = "Process distribution")
+                         line = list(color = "#008A82", width = 2), fillcolor = "rgba(44,140,153,0.15)", name = "Process distribution")
     p <- plotly::add_trace(p, x = c(usl, usl), y = c(0, max(y_density)), type = "scatter", mode = "lines",
                            name = sprintf("USL (%.2f)", usl), line = list(color = "#C0392B", width = 2, dash = "dash"))
     p <- plotly::add_trace(p, x = c(lsl, lsl), y = c(0, max(y_density)), type = "scatter", mode = "lines",
@@ -5573,12 +5721,10 @@ render_sankey <- function(components_df) {
     if (nrow(loose)) tags$div(class = "status-warning", style = "margin:6px 0", sprintf("%d node(s) have no link and are not drawn: %s", nrow(loose), paste(loose$component_ref, loose$label_text, collapse = ", "))),
     if (nrow(bad_links)) tags$div(class = "status-warning", style = "margin:6px 0", sprintf("%d link(s) point to a node that does not exist and are not drawn: %s", nrow(bad_links), paste(bad_links$source_ref, "->", bad_links$target_ref, collapse = ", "))))
 
-  color_map <- c(
-    accent_blue = "#2C8C99", accent_orange = "#E08E45", accent_green = "#4CAF50",
-    accent_purple = "#8E44AD", accent_teal = "#008A82", neutral_dark = "#37474F"
-  )
-  resolve_color <- function(hint) {
-    if (!has_real_value(hint)) return(unname(color_map["accent_blue"]))
+  color_map <- if (exists("HUB_HINT")) HUB_HINT else c(accent_blue = "#2E86C1", accent_orange = "#E67E22", accent_green = "#27AE60", accent_purple = "#8E44AD", accent_teal = "#008A82", neutral_dark = "#34495E")
+  col_pal <- if (exists("HUB_PAL")) unname(HUB_PAL) else unname(color_map)
+  resolve_color <- function(hint, col = 1L) {
+    if (!has_real_value(hint)) return(col_pal[(col - 1L) %% length(col_pal) + 1L])   # Hub: one colour per column when no hint
     if (hint %in% names(color_map)) return(unname(color_map[hint]))
     if (grepl("^#[0-9A-Fa-f]{3,8}$", hint)) return(hint)
     unname(color_map["accent_blue"])
@@ -5593,7 +5739,7 @@ render_sankey <- function(components_df) {
       sub_text = if (has_real_value(r$sub_text)) r$sub_text else "",
       items = if (length(items) > 0) paste(items, collapse = " \u2022 ") else "",
       column = (suppressWarnings(as.integer(r$column_index)) %||% 1L) - 1L,  # 0-indexed for D3
-      color = resolve_color(r$color_hint)
+      color = resolve_color(r$color_hint, suppressWarnings(as.integer(r$column_index)) %||% 1L)
     )
   })
 
@@ -5860,8 +6006,26 @@ render_sankey <- function(components_df) {
     sankey_notes,
     tags$div(id = widget_id, class = "sankey-widget-container",
              style = "width: 100%; overflow-x: auto; border: 1px solid #e6ecec; border-radius: 8px; background: #fff;"),
-    tags$script(HTML(js))
+    tags$script(HTML(js)),
+    sankey_facts(nodes_list, links_list)   # Hub (WP6): flows computed by the app
   )
+}
+# Totals, largest flows and conservation at each middle node (in = out), computed from the links.
+sankey_facts <- function(nodes, links) {
+  if (!length(links)) return(NULL)
+  id <- vapply(nodes, `[[`, "", "id"); nm <- setNames(vapply(nodes, `[[`, "", "name"), id); colx <- setNames(vapply(nodes, function(n) as.integer(n$column), 0L), id)
+  L <- data.frame(s = vapply(links, `[[`, "", "source"), t = vapply(links, `[[`, "", "target"), v = vapply(links, function(l) as.numeric(l$value), 0), stringsAsFactors = FALSE)
+  unit <- links[[1]]$unit %||% ""; f <- function(v) paste0(format(round(v, 2), big.mark = ",", trim = TRUE), if (nzchar(unit)) paste0(" ", unit) else "")
+  first <- min(colx); total <- sum(L$v[colx[L$s] == first]); top <- head(L[order(-L$v), ], 3)
+  mid <- id[colx > min(colx) & colx < max(colx)]
+  bal <- vapply(mid, function(k) sum(L$v[L$t == k]) - sum(L$v[L$s == k]), 0); off <- mid[abs(bal) > 1e-6 * max(1, total)]
+  ends <- id[colx == max(colx)]; endv <- vapply(ends, function(k) sum(L$v[L$t == k]), 0)
+  lines <- c(sprintf("Total entering: %s across %d source(s)", f(total), sum(colx == first)),
+             sprintf("Largest flows: %s", paste(sprintf("%s &rarr; %s %s (%s%%)", htmltools::htmlEscape(nm[top$s]), htmltools::htmlEscape(nm[top$t]), f(top$v), round(100 * top$v / max(total, 1e-9), 1)), collapse = "; ")),
+             if (length(ends)) sprintf("Final destinations: %s", paste(sprintf("%s %s%%", htmltools::htmlEscape(nm[ends]), round(100 * endv / max(sum(endv), 1e-9), 1)), collapse = " &middot; ")) else NULL,
+             if (length(off)) sprintf("<b style='color:#C0392B'>Flow not conserved at: %s</b> (in and out differ)", paste(sprintf("%s (%+g)", htmltools::htmlEscape(nm[off]), round(bal[off], 2)), collapse = "; ")) else "Flow is conserved at every middle node (in = out).")
+  HTML(paste0('<div style="margin-top:10px;padding:10px 12px;background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;font-size:12.5px;color:#002C3C"><b>Computed by the app</b>',
+              paste(sprintf("<div style='margin:2px 0'>%s</div>", lines), collapse = ""), '</div>'))
 }
 
 # ============================================================
@@ -5916,7 +6080,17 @@ DIAGRAM_TYPE_SHORT_DESC <- c(
   kano_model = "Classifies features by how they drive customer satisfaction: basic, performance, or delighter.",
   purpose_of_strategy = "Shows how a company's fundamental purpose cascades down into concrete initiatives.",
   strategic_planning_wheel = "Shows the phases of a recurring strategic planning cycle.",
-  strategy_diamond = "Complete five-element view of a strategy: where to play, how to get there, how to win, sequencing, returns."
+  strategy_diamond = "Complete five-element view of a strategy: where to play, how to get there, how to win, sequencing, returns.",
+  spider_chart = "Spider (radar) analysis on 3 to 16 axes, each with its own scale and direction: compares 1-5 profiles (you, rivals, a benchmark, a target), normalises to 0-100, weighted overall score, strengths, weaknesses and the gaps to the best rival and the target.",
+  experience_curve = "Unit cost against cumulative volume on log-log axes (Henderson / BCG); the app fits the learning rate per company and forecasts cost - the case for market share and pricing ahead of cost.",
+  bsc_strategy_map = "Kaplan & Norton strategy map: objectives in the Financial, Customer, Internal process and Learning & growth perspectives, cause-and-effect links and a KPI scorecard with on-track status.",
+  issue_tree = "Management-consulting logic tree: breaks a key question into MECE layers of sub-questions and hypotheses, with an analysis plan by priority.",
+  pyramid_principle = "Minto Pyramid for validating a hypothesis or idea: the governing thought, the supporting arguments and the evidence under each, with a verdict on how well it is supported.",
+  venn_diagram = "Venn diagram of 2 to 8 sets that you define (e.g. Technology / Business / Human values) with the overlaps and the criteria that put something in each.",
+  customer_funnel = "Acquisition and marketing funnel: people at each stage, step conversion, drop-off, the biggest leak, overall conversion and customer acquisition cost.",
+  marketing_mix = "The 4Ps (product) or 7Ps (service) of marketing: the key decision and actions for each P, with strength today against target on a radar.",
+  feedback_loop = "Systems-thinking causal loop: variables in a cycle with + / - links; the app decides whether it is reinforcing or balancing and shows the leverage points.",
+  supply_chain_map = "Supply chain as a flow of hexagon stages from raw materials to the customer, with lead time per stage, the bottleneck and the high-risk stages."
 )
 
 build_diagram_catalog_index <- function() {
@@ -6175,14 +6349,62 @@ export_controls_ui <- function(ns, target_id, default_filename = "diagram") {
 # `meta` (optional): what is drawn - a data frame of the diagram's rows, a Technical Design / matrix / infographic
 # object, or list(category, domain, topic). It only labels the file when it is saved to Google Drive: main group /
 # category / domain / topic / title (see R/utils_gdrive.R); the main group and sub-tab come from the module id.
-export_capture_wrapper <- function(ns, content, export_title, meta = NULL) {
+export_capture_wrapper <- function(ns, content, export_title, meta = NULL, type = NULL) {
+  tab_id <- sub("-.*$", "", ns(""))
+  ttl <- export_title %||% "diagram"
+  ty <- type %||% hub_visual_type(tab_id, meta)
+  # the caption (formulas, verified sources, type and title) sits INSIDE the saved area, so every format carries it
+  # 1.4.21: sources / formulas come from BigQuery by the item's id (kept with the item); the local file by title is
+  # only the fallback (not connected yet, or an item saved before 1.4.21)
+  extras <- tryCatch({
+    iid <- hub_meta_item_id(meta)
+    a <- tryCatch(shiny::getDefaultReactiveDomain()$userData$bns$api, error = function(e) NULL)
+    ex <- if (nzchar(iid) && !is.null(a) && is.function(a$hub_extras_load)) a$hub_extras_load(iid) else NULL
+    ex %||% hub_extras_find(ttl)
+  }, error = function(e) NULL)
+  cap <- tryCatch(hub_caption_html(ty, ttl, extras), error = function(e) "")
   do.call(tags$div, c(list(
-    id = ns("export_target"), class = "export-capture-target",
-    `data-export-title` = export_title %||% "diagram",
-    `data-save-path` = paste(gsub("|", "/", gd_save_path(meta, export_title %||% ""), fixed = TRUE), collapse = "|")),
+    id = ns("export_target"), class = "export-capture-target hub-visual",
+    `data-export-title` = ttl, `data-file-type` = ty,
+    `data-save-path` = paste(gsub("|", "/", gd_save_path(meta, ttl), fixed = TRUE), collapse = "|")),
     gd_target_attrs(ns, meta),
-    list(content)
+    list(content, HTML(cap))
   ))
+}
+
+# The id of the item being drawn, from what export_capture_wrapper() is given as `meta` ("" when it has none).
+hub_meta_item_id <- function(meta) {
+  if (is.null(meta)) return("")
+  if (is.data.frame(meta)) {
+    c0 <- intersect(c("diagram_id", "design_id", "graph_id", "map_id", "sankey_id", "book_name", "table_title"), names(meta))[1]
+    return(if (is.na(c0) || !nrow(meta)) "" else as.character(meta[[c0]][1] %||% ""))
+  }
+  m <- tryCatch(if (!is.null(meta$meta)) meta$meta else meta, error = function(e) NULL)
+  if (is.list(m)) for (k in c("design_id", "diagram_id", "graph_id", "map_id", "sankey_id", "book_name")) { v <- m[[k]]; if (length(v) && !is.na(v[1]) && nzchar(as.character(v[1]))) return(as.character(v[1])) }
+  ""
+}
+
+# The catalogue name of what is drawn ("SWOT Analysis", "Current Reality Tree", "Knowledge Graph (D3)"...), for the file
+# name and the caption. Parenthetical explanations of a label are dropped ("Rules Table (rule / rationale / example)").
+hub_visual_type <- function(tab_id, meta = NULL) {
+  clean <- function(x) trimws(sub("\\s*\\((?!D3|Cytoscape|RAG|MLOps|Bronze|Look then|Build, Measure)[^)]*\\)\\s*$", "", x, perl = TRUE))
+  if (is.data.frame(meta) && nrow(meta) && "diagram_type" %in% names(meta)) {
+    k <- as.character(meta$diagram_type[1])
+    lab <- if (exists("DIAGRAM_TYPE_LABELS") && k %in% names(DIAGRAM_TYPE_LABELS)) DIAGRAM_TYPE_LABELS[[k]] else
+           if (exists("SIXSIGMA_TYPE_LABELS") && k %in% names(SIXSIGMA_TYPE_LABELS)) SIXSIGMA_TYPE_LABELS[[k]] else gsub("_", " ", k)
+    return(clean(lab))
+  }
+  if (is.list(meta) && is.list(meta$meta)) {
+    m <- meta$meta
+    if (!is.null(m$format)) return("Infographic")
+    if (!is.null(m$row_title) || !is.null(m$col_title) || !is.null(m$row_axis)) return("Market Matrix")
+    g <- as.character(m$design_group %||% ""); k <- as.character(m$design_type %||% "")
+    if (nzchar(g) && nzchar(k) && exists("TD_CATALOG") && !is.null(TD_CATALOG[[g]][[k]]$label)) return(TD_CATALOG[[g]][[k]]$label)
+    if (nzchar(g) && exists("SOC_SPECS")) { s <- Filter(function(z) identical(z$id, k), SOC_SPECS); if (length(s)) return(s[[1]]$label) }
+    if (nzchar(k)) return(tools::toTitleCase(gsub("_", " ", k)))
+    return("Technical Design")
+  }
+  t <- hub_type_of(tab_id); if (nzchar(t)) t else "Diagram"
 }
 
 # ============================================================
@@ -6403,7 +6625,7 @@ ss_tree_svg <- function(rows) {
     cy
   }
   for (r in roots) place(r)
-  fills <- c("var(--ss-effect-color, #C0392B)", "var(--ss-ctq-color, #2C8C99)", "var(--ss-metric-color, #3E8E41)", "#5D6D7E")
+  fills <- c("var(--ss-effect-color, #C0392B)", "var(--ss-ctq-color, #008A82)", "var(--ss-metric-color, #3E8E41)", "#5D6D7E")
   esc <- htmltools::htmlEscape
   links <- character(0); boxes <- character(0)
   for (i in seq_len(n)) {
@@ -6451,7 +6673,7 @@ ss_wrap <- function(x, n, max_lines = 99) {
 }
 ss_tspans <- function(lines, x, y0, lh, size, fill, weight = "normal", style = "normal", anchor = "middle") {
   if (!length(lines)) return("")
-  paste0(sprintf('<text x="%.1f" y="%.1f" text-anchor="%s" font-size="%d" font-weight="%s" font-style="%s" fill="%s">', x, y0, anchor, size, weight, style, fill),
+  paste0(sprintf('<text x="%.1f" y="%.1f" text-anchor="%s" font-size="%g" font-weight="%s" font-style="%s" fill="%s">', x, y0, anchor, size, weight, style, fill),
          paste0(sprintf('<tspan x="%.1f" dy="%s">%s</tspan>', x, c("0", rep(lh, length(lines) - 1)), ss_esc(lines)), collapse = ""), '</text>')
 }
 SS_FONT <- "Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif"
@@ -6517,7 +6739,7 @@ ss_flow_svg <- function(nodes, terminators = TRUE) {
     p <- pos[[k]]; t <- txt[[k]]; cx <- p$x + boxW / 2; cy <- p$y + H / 2
     if (t$dia) {
       dh <- diaH; dw <- boxW
-      shapes <- c(shapes, sprintf('<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="#FFF4E5" stroke="#E08E45" stroke-width="2.2"/>',
+      shapes <- c(shapes, sprintf('<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="#FFF4E5" stroke="#E67E22" stroke-width="2.2"/>',
                                   cx, cy - dh / 2, cx + dw / 2, cy, cx, cy + dh / 2, cx - dw / 2, cy),
                   ss_tspans(t$lab, cx, cy - (length(t$lab) - 1) * 15 / 2 + 4.5, 15, 13, "#6B3A00", "700"),
                   ss_tspans(t$sub, cx, cy + dh / 2 + 15, 13, 11, "#5B6B73", "normal", "italic"))
@@ -6572,7 +6794,7 @@ ss_flow_svg <- function(nodes, terminators = TRUE) {
   ly <- total_h - 30; lx <- mx
   leg <- if (!terminators && !any(vapply(txt, function(t) t$dia, TRUE))) character(0) else c(if (terminators) sprintf('<rect x="%d" y="%d" width="26" height="14" rx="7" fill="#002C3C"/><text x="%d" y="%d" font-size="11" fill="#37474F">Start / end</text>', lx, ly, lx + 32, ly + 11),
            sprintf('<rect x="%d" y="%d" width="26" height="14" rx="3" fill="#FFFFFF" stroke="#008A82" stroke-width="2"/><text x="%d" y="%d" font-size="11" fill="#37474F">Step</text>', lx + 120, ly, lx + 152, ly + 11),
-           if (any(vapply(txt, function(t) t$dia, TRUE))) sprintf('<polygon points="%d,%d %d,%d %d,%d %d,%d" fill="#FFF4E5" stroke="#E08E45" stroke-width="2"/><text x="%d" y="%d" font-size="11" fill="#37474F">Decision</text>', lx + 213, ly + 7, lx + 226, ly - 1, lx + 239, ly + 7, lx + 226, ly + 15, lx + 245, ly + 11),
+           if (any(vapply(txt, function(t) t$dia, TRUE))) sprintf('<polygon points="%d,%d %d,%d %d,%d %d,%d" fill="#FFF4E5" stroke="#E67E22" stroke-width="2"/><text x="%d" y="%d" font-size="11" fill="#37474F">Decision</text>', lx + 213, ly + 7, lx + 226, ly - 1, lx + 239, ly + 7, lx + 226, ly + 15, lx + 245, ly + 11),
            if (any(vapply(levels, function(L) L$kind == "pair", TRUE))) sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="2.5"/><text x="%d" y="%d" font-size="11" fill="#37474F">Yes path</text><line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="2.5"/><text x="%d" y="%d" font-size="11" fill="#37474F">No path</text>',
                                                                                lx + 320, ly + 7, lx + 346, ly + 7, col_yes, lx + 352, ly + 11, lx + 420, ly + 7, lx + 446, ly + 7, col_no, lx + 452, ly + 11))
   marker <- function(id, col) sprintf('<marker id="ssArr%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="%s"/></marker>', id, col)
@@ -6583,8 +6805,8 @@ ss_flow_svg <- function(nodes, terminators = TRUE) {
 ss_phase_svg <- function(nodes) {
   nodes <- nodes[order(suppressWarnings(as.numeric(nodes$sequence_order))), , drop = FALSE]
   n <- nrow(nodes); if (!n) return("")
-  pal <- c("#002C3C", "#00525A", "#008A82", "#00A39A", "#2C8C99", "#3E7C8C", "#5B8A96", "#37474F")
-  per <- min(n, 5L); nr <- ceiling(n / per); cw <- 210; gap <- 12; W <- per * cw + (per - 1) * gap + 40
+  pal <- if (exists("HUB_PAL")) unname(HUB_PAL) else c("#002C3C", "#00525A", "#008A82", "#00A39A", "#008A82", "#3E7C8C", "#5B8A96", "#37474F")
+  per <- min(n, 5L); nr <- ceiling(n / per); cw <- 210L; gap <- 12L; W <- per * cw + (per - 1) * gap + 40
   heads <- lapply(seq_len(n), function(k) ss_wrap(nodes$label_text[k], 20, 2))
   subs <- lapply(seq_len(n), function(k) { items <- if ("items_packed" %in% names(nodes)) sixsigma_unpack_items(nodes$items_packed[k]) else character(0)
     list(s = ss_wrap(nodes$sub_text[k], 30, 14), it = unlist(lapply(items, function(z) { w <- ss_wrap(z, 27, 4); if (length(w)) c(paste("\u2022", w[1]), if (length(w) > 1) paste(" ", w[-1])) }))) })
@@ -6604,81 +6826,125 @@ ss_phase_svg <- function(nodes) {
     if (length(s$s)) { out <- c(out, ss_tspans(s$s, x + 14, ty, 15, 12, "#263238", "normal", "normal", "start")); ty <- ty + length(s$s) * 15 + 8 }
     if (length(s$it)) out <- c(out, ss_tspans(s$it, x + 14, ty, 15, 11.5, "#37474F", "normal", "normal", "start"))
   }
-  sprintf('<svg class="ss-phase-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %.0f" width="100%%" style="max-height:none;max-width:%dpx;display:block;margin:8px auto 0;font-family:%s" role="img">%s</svg>',
+  sprintf('<svg class="ss-phase-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.0f %.0f" width="100%%" style="max-height:none;max-width:%.0fpx;display:block;margin:8px auto 0;font-family:%s" role="img">%s</svg>',
           W + gap, nr * rowH + 4, W + 200, SS_FONT, paste(out, collapse = ""))
 }
 
 # Spaghetti diagram (20 Dec 2026): each distinct location is one "room" on a floor-plan grid (a revisited location is the
 # same room), the walk is drawn as numbered curved arrows that start and end on the rooms, each labelled with its
 # distance, and a panel gives the total, the number of legs and the longest leg. Plain SVG (no foreignObject).
+# 1.4.21: the analysis under the floor plan - every leg ranked by distance with its share of the total (the
+# longest legs are the first waste to remove), returns to a room already visited (backtracks), and what is done
+# at each stop (sub_text, when the reply gives it). All numbers computed here.
+ss_spaghetti_panel <- function(stops, total, unit) {
+  n <- nrow(stops); if (n < 2 || !(total > 0)) return("")
+  lab <- trimws(as.character(stops$label_text)); dist <- suppressWarnings(as.numeric(stops$value_numeric)); dist[is.na(dist)] <- 0
+  act <- if ("sub_text" %in% names(stops)) as.character(stops$sub_text) else rep("", n)
+  act[is.na(act) | toupper(trimws(act)) %in% c("N/A", "NA", "")] <- ""
+  legs <- data.frame(i = 2:n, from = lab[-n], to = lab[-1], d = dist[-1], stringsAsFactors = FALSE)
+  legs$back <- vapply(legs$i, function(i) tolower(lab[i]) %in% tolower(lab[seq_len(i - 1)]), TRUE)
+  legs <- legs[order(-legs$d), , drop = FALSE]; mx <- max(legs$d, 1); cum <- 0
+  e <- function(x) htmltools::htmlEscape(x)
+  heat <- function(f) if (f >= 0.66) "#C0392B" else if (f >= 0.33) "#E67E22" else "#F4B400"
+  rows <- vapply(seq_len(nrow(legs)), function(k) { L <- legs[k, ]; cum <<- cum + L$d; sh <- L$d / total
+    sprintf('<tr><td style="padding:5px 8px;font-weight:700;color:#002C3C;">%d</td><td style="padding:5px 8px;">%s &rarr; %s%s</td><td style="padding:5px 8px;width:38%%;"><div style="display:flex;align-items:center;gap:6px;"><div style="height:14px;width:%.1f%%;background:%s;border-radius:3px;"></div><span style="font-weight:700;white-space:nowrap;">%s %s</span></div></td><td style="padding:5px 8px;text-align:right;">%.0f%%</td><td style="padding:5px 8px;text-align:right;color:#5B6B73;">%.0f%%</td></tr>',
+      L$i - 1, e(L$from), e(L$to), if (L$back) ' <span style="background:#FBEAEA;color:#C0392B;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;">BACKTRACK</span>' else "",
+      max(2, L$d / mx * 78), heat(L$d / mx), format(L$d, big.mark = ",", trim = TRUE), e(unit), sh * 100, cum / total * 100) }, "")
+  nb <- sum(legs$back); top <- legs[seq_len(min(2, nrow(legs))), ]
+  acts <- if (any(nzchar(act))) paste0('<div style="margin-top:12px;"><div style="font-weight:700;color:#002C3C;margin-bottom:6px;">What happens at each stop</div><ol style="margin:0;padding-left:22px;font-size:12.5px;color:#34495e;">',
+    paste(sprintf("<li><b>%s</b>%s</li>", e(lab), ifelse(nzchar(act), paste0(" - ", e(act)), "")), collapse = ""), "</ol></div>") else ""
+  paste0('<div style="margin:14px auto 0;max-width:1100px;padding:12px 14px;background:#F7FAFA;border-radius:10px;font-size:13px;">',
+    '<div style="font-weight:700;color:#002C3C;margin-bottom:6px;">Legs ranked by distance (computed by the app)</div>',
+    '<table style="width:100%;border-collapse:collapse;"><tr style="background:#002C3C;color:#fff;"><th style="padding:6px 8px;text-align:left;">Leg</th><th style="padding:6px 8px;text-align:left;">From &rarr; to</th><th style="padding:6px 8px;text-align:left;">Distance</th><th style="padding:6px 8px;text-align:right;">Share</th><th style="padding:6px 8px;text-align:right;">Running share</th></tr>',
+    paste(rows, collapse = ""), '</table>',
+    sprintf('<div style="margin-top:10px;color:#34495e;">The two longest legs (%s) make up <b>%.0f%%</b> of the %s %s walked. %s</div>',
+      paste(sprintf("%s &rarr; %s", e(top$from), e(top$to)), collapse = "; "), sum(top$d) / total * 100, format(round(total, 1), big.mark = ",", trim = TRUE), e(unit),
+      if (nb) sprintf("%d leg(s) return to a place already visited - moving those activities next to each other removes the backtracking.", nb) else "No leg returns to a place already visited."),
+    acts, '</div>')
+}
 ss_spaghetti_svg <- function(stops, total, unit) {
   n <- nrow(stops); if (!n) return('<div class="status-warning">No locations found.</div>')
   lab <- trimws(as.character(stops$label_text)); key <- tolower(lab); rooms <- unique(key); R <- length(rooms)
   dist <- suppressWarnings(as.numeric(stops$value_numeric)); dist[is.na(dist)] <- 0
-  nc <- if (R <= 4) R else if (R <= 6) 3 else 4; nr <- ceiling(R / nc)
-  rw <- 190; rh <- 92; gx <- 120; gy <- 110; ox <- 40; oy <- 92
-  W <- ox * 2 + nc * rw + (nc - 1) * gx; H <- oy + nr * rh + (nr - 1) * gy + 40
-  rx <- function(r) ox + ((r - 1) %% nc) * (rw + gx); ry <- function(r) oy + ((r - 1) %/% nc) * (rh + gy)
+  # 1.4.22: places on a ring (an ellipse), so a straight leg never runs through another place (A6.3: one row of 4 sent
+  # Desk -> Printer through the News screen box); 1-2 places side by side. Fits a 16:9 page.
+  rw <- 180; rh <- 84; oy <- 70
+  if (R <= 2) { ex <- if (R == 2) 260 else 0; ey <- 0 } else { ex <- max(300, R * 62); ey <- max(170, round(ex * 0.5)) }
+  W <- 2 * ex + rw + 160; H <- oy + 2 * ey + rh + 90
+  cx <- W / 2; cy <- oy + 40 + ey + rh / 2
+  ang <- if (R <= 2) c(pi, 0)[seq_len(R)] else -pi / 2 + 2 * pi * (seq_len(R) - 1) / R
+
+  if (R == 4) ang <- c(-3 * pi / 4, -pi / 4, pi / 4, 3 * pi / 4)
+  pcx <- cx + ex * cos(ang); pcy <- cy + ey * sin(ang)
+  rx <- function(r) pcx[r] - rw / 2; ry <- function(r) pcy[r] - rh / 2
   room_of <- match(key, rooms)
   visits <- tabulate(room_of, R)
   out <- character(0)
-  # floor outline
-  out <- c(out, sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="#F6FAFA" stroke="#B0BEC5" stroke-dasharray="8,6"/>', 12, oy - 34, W - 24, H - oy + 20))
-  # legs (curved so that two legs between the same rooms do not overlap)
-  pair_count <- list(); arrows <- character(0); labels <- character(0)
-  centre <- function(r) c(rx(r) + rw / 2, ry(r) + rh / 2)
-  clip <- function(a, b) { # point where the line a->b leaves room box centred at a
-    d <- b - a; if (all(abs(d) < 1e-6)) return(a)
-    t <- min(if (abs(d[1]) > 0) (rw / 2 + 6) / abs(d[1]) else Inf, if (abs(d[2]) > 0) (rh / 2 + 6) / abs(d[2]) else Inf); a + d * t }
+  out <- c(out, sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="#F6FAFA" stroke="#B0BEC5" stroke-dasharray="8,6"/>', 12, oy - 8, round(W - 24), round(H - oy - 4)))
+  pair_count <- list(); arrows <- character(0); labels <- character(0); used <- list()
+  centre <- function(r) c(pcx[r], pcy[r])
+  clip <- function(a, b) { d <- b - a; if (all(abs(d) < 1e-6)) return(a)
+    t <- min(if (abs(d[1]) > 0) (rw / 2 + 8) / abs(d[1]) else Inf, if (abs(d[2]) > 0) (rh / 2 + 8) / abs(d[2]) else Inf); a + d * t }
+  inside_box <- function(p) any(abs(p[1] - pcx) < rw / 2 + 4 & abs(p[2] - pcy) < rh / 2 + 4)
+  dmax <- max(c(dist[-1], 1))
   longest <- if (n > 1) which.max(dist[-1]) + 1 else 1
   for (i in seq_len(n)[-1]) {
     a <- room_of[i - 1]; b <- room_of[i]
     pk <- paste(sort(c(a, b)), collapse = "-"); k <- (pair_count[[pk]] %||% 0) + 1; pair_count[[pk]] <- k
-    col <- if (i == longest) "#C0392B" else "#E08E45"
-    if (a == b) {   # stayed in the same room: a small loop above it
-      c0 <- centre(a); arrows <- c(arrows, sprintf('<path d="M%.1f,%.1f C%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="2.4" marker-end="url(#spArr)"/>',
-        c0[1] - 30, c0[2] - rh / 2, c0[1] - 50, c0[2] - rh / 2 - 60, c0[1] + 50, c0[2] - rh / 2 - 60, c0[1] + 30, c0[2] - rh / 2 - 4, col))
+    col <- if (i == longest) "#C0392B" else "#E67E22"
+    sw <- sprintf("%.1f", 1.6 + 3 * dist[i] / dmax)          # thicker = longer
+    if (a == b) {
+      c0 <- centre(a); arrows <- c(arrows, sprintf('<path d="M%.1f,%.1f C%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="%s" marker-end="url(#spArr)"/>',
+        c0[1] - 30, c0[2] - rh / 2, c0[1] - 50, c0[2] - rh / 2 - 60, c0[1] + 50, c0[2] - rh / 2 - 60, c0[1] + 30, c0[2] - rh / 2 - 4, col, sw))
       lp <- c(c0[1], c0[2] - rh / 2 - 48)
     } else {
       pa <- centre(a); pb <- centre(b); s0 <- clip(pa, pb); e0 <- clip(pb, pa)
       mid <- (s0 + e0) / 2; d <- e0 - s0; nrm <- c(-d[2], d[1]) / sqrt(sum(d^2))
-      bend <- (if (k %% 2 == 1) 1 else -1) * (26 + 22 * ((k - 1) %/% 2)) * (if (a < b) 1 else -1)
+      # the two directions between the same places bend to opposite sides (one above, one below)
+      bend <- 34 + 26 * ((k - 1) %/% 2)   # the normal flips with the direction, so A->B and B->A bow to opposite sides
       cp <- mid + nrm * bend
-      arrows <- c(arrows, sprintf('<path d="M%.1f,%.1f Q%.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="%s" marker-end="url(#spArr%s)"/>',
-                                  s0[1], s0[2], cp[1], cp[2], e0[1], e0[2], col, if (i == longest) "3.2" else "2.4", if (i == longest) "L" else ""))
+      arrows <- c(arrows, sprintf('<path d="M%.1f,%.1f Q%.1f,%.1f %.1f,%.1f" fill="none" stroke="%s" stroke-width="%s" stroke-linecap="round" marker-end="url(#spArr%s)"/>',
+                                  s0[1], s0[2], cp[1], cp[2], e0[1], e0[2], col, sw, if (i == longest) "L" else ""))
       lp <- mid + nrm * bend * 0.5
     }
     txt <- sprintf("%d) %s %s", i - 1, format(dist[i], big.mark = ",", trim = TRUE), unit)
     wdt <- nchar(txt) * 6.6 + 12
+    # keep the label off the boxes and off the other labels: slide it along the bend until it is free
+    for (step in 0:8) { if (!inside_box(lp) && !any(vapply(used, function(u) abs(u[1] - lp[1]) < (wdt + u[3]) / 2 + 4 && abs(u[2] - lp[2]) < 24, TRUE))) break
+      lp <- lp + c(0, if (step %% 2 == 0) 22 * (step + 1) else -22 * (step + 1)) }
+    used[[length(used) + 1]] <- c(lp, wdt)
     labels <- c(labels, sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="20" rx="10" fill="#FFFFFF" stroke="%s"/><text x="%.1f" y="%.1f" text-anchor="middle" font-size="11.5" font-weight="700" fill="%s">%s</text>',
                                 lp[1] - wdt / 2, lp[2] - 10, wdt, col, lp[1], lp[2] + 4, if (i == longest) "#C0392B" else "#8A4B0F", ss_esc(txt)))
   }
-  # rooms
   for (r in seq_len(R)) {
     x <- rx(r); y <- ry(r); first <- room_of[1] == r; last <- room_of[n] == r
     nm <- ss_wrap(lab[match(rooms[r], key)], 22, 3)
     stepsr <- which(room_of == r)
-    out <- c(out, sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="2"/>', x, y, rw, rh,
-                          if (first || last) "#002C3C" else "#FFFFFF", if (first || last) "#002C3C" else "#008A82"),
-             ss_tspans(nm, x + rw / 2, y + rh / 2 - (length(nm) - 1) * 8 - 4, 16, 13, if (first || last) "#FFFFFF" else "#002C3C", "700"),
-             sprintf('<text x="%.1f" y="%d" text-anchor="middle" font-size="10.5" fill="%s">%s</text>', x + rw / 2, y + rh - 10, if (first || last) "#CDE7E5" else "#5B6B73",
-                     ss_esc(paste0(if (length(stepsr) > 1) sprintf("visited %d times: stops ", length(stepsr)) else "stop ", paste(stepsr, collapse = ", ")))))
+    # start / end place: a thicker dark border (no longer a fully dark box); visited more than once: a count badge
+    out <- c(out, sprintf('<rect x="%.1f" y="%.1f" width="%d" height="%d" rx="10" fill="#FFFFFF" stroke="%s" stroke-width="%s"/>', x, y, rw, rh,
+                          if (first || last) "#002C3C" else "#008A82", if (first || last) "3.5" else "2"),
+             ss_tspans(nm, x + rw / 2, y + rh / 2 - (length(nm) - 1) * 8 - 4, 16, 13, "#002C3C", "700"),
+             sprintf('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="10.5" fill="#5B6B73">%s</text>', x + rw / 2, y + rh - 10,
+                     ss_esc(paste0(if (first && last) "start and end · " else if (first) "start · " else if (last) "end · " else "",
+                                   if (length(stepsr) > 1) "stops " else "stop ", paste(stepsr, collapse = ", ")))),
+             if (length(stepsr) > 1) sprintf('<circle cx="%.1f" cy="%.1f" r="13" fill="#002C3C"/><text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">\u00D7%d</text>',
+                                             x + rw - 4, y + 4, x + rw - 4, y + 8, length(stepsr)) else "")
   }
-  # summary panel
   legs <- max(0, n - 1); avg <- if (legs) total / legs else 0
-  summ <- sprintf('<text x="%d" y="26" font-size="15" font-weight="700" fill="#002C3C">Total distance: %s %s</text><text x="%d" y="46" font-size="12" fill="#37474F">%d legs between %d locations · average leg %s %s · longest leg (red): %s %s, stop %d to %d</text>',
+  summ <- sprintf('<text x="%d" y="26" font-size="15" font-weight="700" fill="#002C3C">Total distance: %s %s</text><text x="%d" y="46" font-size="12" fill="#37474F">%d legs between %d locations · average leg %s %s · longest leg (red): %s %s, stop %d to %d · line thickness = distance</text>',
                   14, format(round(total, 1), big.mark = ",", trim = TRUE), unit, 14, legs, R, format(round(avg, 1), trim = TRUE), unit,
                   format(dist[longest], trim = TRUE), unit, max(1, longest - 1), longest)
-  defs <- '<defs><marker id="spArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E08E45"/></marker><marker id="spArrL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C0392B"/></marker></defs>'
-  sprintf('<svg class="ss-spaghetti-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="max-height:none;max-width:%dpx;display:block;margin:6px auto 0;font-family:%s" role="img">%s%s%s%s%s%s</svg>',
-          W, H, W + 160, SS_FONT, defs, summ, out[1], paste(arrows, collapse = ""), paste(out[-1], collapse = ""), paste(labels, collapse = ""))
+  defs <- '<defs><marker id="spArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E67E22"/></marker><marker id="spArrL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C0392B"/></marker></defs>'
+  # 1.4.22: a real pixel size (scaled down only when the card is narrower) - no stretching to the card, so nothing is cut
+  sprintf('<div class="ss-spaghetti-wrap" style="overflow-x:auto;max-width:100%%;"><svg class="ss-spaghetti-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" style="width:%dpx;max-width:100%%;height:auto;max-height:none;display:block;margin:6px auto 0;font-family:%s" role="img">%s%s%s%s%s%s</svg></div>',
+          round(W), round(H), round(W), round(H), round(W), SS_FONT, defs, summ, out[1], paste(arrows, collapse = ""), paste(out[-1], collapse = ""), paste(labels, collapse = ""))
 }
 
 # Ring diagram used by render_diagram_svg() (20 Dec 2026)
 st_ring_svg <- function(outer, centre, mode = c("cycle", "hub"), diagram_kind = "") {
   mode <- match.arg(mode); n <- nrow(outer)
-  pal <- c("#002C3C", "#008A82", "#E08E45", "#3B82C4", "#8E6FCE", "#4CAF50", "#C0392B", "#2C8C99", "#37474F")
-  hint <- c(accent_blue = "#3B82C4", accent_orange = "#E08E45", accent_green = "#4CAF50", accent_purple = "#8E6FCE", accent_teal = "#008A82", accent_red = "#C0392B", neutral_dark = "#37474F", accent_dark = "#002C3C")
+  pal <- c("#002C3C", "#008A82", "#E67E22", "#2E86C1", "#8E44AD", "#27AE60", "#C0392B", "#008A82", "#37474F")
+  hint <- c(accent_blue = "#2E86C1", accent_orange = "#E67E22", accent_green = "#27AE60", accent_purple = "#8E44AD", accent_teal = "#008A82", accent_red = "#C0392B", neutral_dark = "#37474F", accent_dark = "#002C3C")
   cw <- 224
   labs <- lapply(seq_len(n), function(i) ss_wrap(outer$label_text[i], 24, 3))
   ch <- vapply(labs, function(l) 34 + length(l) * 18, 0); chm <- max(c(ch, 60))

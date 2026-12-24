@@ -48,7 +48,7 @@
     var out = [];
     root.querySelectorAll('.js-plotly-plot').forEach(function (el) { out.push({ el: el, host: el, kind: 'plotly' }); });
     root.querySelectorAll('svg').forEach(function (el) {
-      if (el.closest('.js-plotly-plot, .gdx-btn, button, a, .modal, .sidebar, .main-header, .leaflet-container') || el.classList.contains('main-svg')) return;
+      if (el.closest('.st-stage, .st-over, .js-plotly-plot, .gdx-btn, button, a, .modal, .sidebar, .main-header, .leaflet-container') || el.classList.contains('main-svg')) return;
       var r = el.getBoundingClientRect(); if (r.width < 180 || r.height < 90) return;
       out.push({ el: el, host: el.parentElement, kind: 'svg' });
     });

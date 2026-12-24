@@ -1,0 +1,171 @@
+design_group: ml_genai
+design_type: rag
+category: Finance
+domain: LAT U2
+topic: 2.4 Trading strategies
+title: Trading-Rules Assistant with Retrieval-Augmented Generation
+summary: Answers traders' questions about the desk's rules with cited passages from the rulebook, broker notes and FCA guidance.
+when_to_use: Answers must quote a changing body of documents.
+when_not_to_use: Questions need live prices or order execution.
+complexity: medium
+@component
+id: user
+label: Trader
+lane: Client
+kind: actor
+description: Asks a question in the desk chat.
+@component
+id: api
+label: Assistant API
+lane: Client
+kind: gateway
+description: Authenticates and rate-limits requests.
+technologies: FastAPI, OAuth
+@component
+id: rewrite
+label: Query Rewriter
+lane: Query Pipeline
+kind: process
+description: Expands abbreviations (ADX, R1) and splits multi-part questions.
+@component
+id: embedq
+label: Query Embedding
+lane: Query Pipeline
+kind: model
+technologies: text-embedding-3-large
+@component
+id: retr
+label: Hybrid Retriever
+lane: Query Pipeline
+kind: service
+description: BM25 plus vector search, top 20.
+@component
+id: rerank
+label: Reranker
+lane: Query Pipeline
+kind: model
+description: Cross-encoder keeps the best 6 passages.
+@component
+id: llm
+label: LLM with Citations
+lane: Generation
+kind: model
+description: Answers only from the passages and cites each.
+@component
+id: guard
+label: Guardrails
+lane: Generation
+kind: process
+description: Blocks investment advice and unsupported claims.
+@component
+id: docs
+label: Rulebook and Notes
+lane: Indexing
+kind: datastore
+description: PDF rulebook, broker notes, FCA pages.
+@component
+id: chunk
+label: Chunker
+lane: Indexing
+kind: process
+description: 600-token chunks with headings kept.
+@component
+id: embedd
+label: Document Embedding
+lane: Indexing
+kind: model
+@component
+id: vdb
+label: Vector Store
+lane: Indexing
+kind: datastore
+technologies: pgvector
+@connection
+from: user
+to: api
+label: question
+type: sync
+@connection
+from: api
+to: rewrite
+label: query
+type: sync
+@connection
+from: rewrite
+to: embedq
+label: rewritten query
+type: sync
+@connection
+from: embedq
+to: retr
+label: vector
+type: sync
+@connection
+from: retr
+to: vdb
+label: k-NN search
+type: sync
+@connection
+from: retr
+to: rerank
+label: 20 passages
+type: data
+@connection
+from: rerank
+to: llm
+label: 6 passages
+type: data
+@connection
+from: llm
+to: guard
+label: draft answer
+type: sync
+@connection
+from: guard
+to: api
+label: checked answer
+type: sync
+@connection
+from: docs
+to: chunk
+label: new documents
+type: async
+@connection
+from: chunk
+to: embedd
+label: chunks
+type: data
+@connection
+from: embedd
+to: vdb
+label: vectors
+type: data
+@step
+order: 1
+text: New documents are chunked, embedded and stored (nightly).
+components: docs, chunk, embedd, vdb
+@step
+order: 2
+text: The trader asks a question; it is rewritten and embedded.
+components: user, api, rewrite, embedq
+@step
+order: 3
+text: Hybrid search returns 20 passages; the reranker keeps 6.
+components: retr, vdb, rerank
+@step
+order: 4
+text: The model answers with citations; guardrails check it.
+components: llm, guard, api
+@tradeoff
+kind: pro
+text: Answers stay current without retraining.
+@tradeoff
+kind: con
+text: Retrieval misses lead to confident gaps.
+@tradeoff
+kind: risk
+text: Advice-like answers need the guardrail.
+@reference
+title: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
+author: Lewis et al. (2020)
+url: https://arxiv.org/abs/2005.11401

@@ -296,6 +296,9 @@ events_to_calendar_server <- function(id, api_manager) {
           cr <- creds()
           r <- titan_put_event(cal_url(), cr$user, cr$pass, it$ics, it$uid, overwrite)
           log_msg(if (r$ok) "Saved" else "FAILED", ": ", it$title, " - ", r$message)
+          if (isTRUE(r$ok)) tryCatch(hub_plan_save(api_manager, "calendar", it$title, it$ev$date %||% it$ev$start_date %||% "",
+                                                   it$ev$start %||% it$ev$start_time %||% "", it$uid %||% "", it$ev$location %||% "", it$ics %||% ""),
+                                     error = function(e) NULL)    # 1.4.30: keep a record (Plans & Calendar items)
           res[i] <- isTRUE(r$ok)
           incProgress(1 / length(items))
         }

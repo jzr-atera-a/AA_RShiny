@@ -8,14 +8,16 @@ TD_BLOCK_KEYS <- list(
   connection = c("from", "to", "label", "type"),
   step       = c("order", "text", "components"),
   tradeoff   = c("kind", "text"),
-  reference  = c("title", "author", "url")
+  reference  = c("title", "author", "url"),
+  scene      = c("order", "caption", "move", "components", "flow", "packet", "detail")   # 1.4.31 Story mode
 )
 TD_COLS <- list(
   components  = c("id", "label", "lane", "kind", "description", "technologies", "attributes", "methods"),
   connections = c("from", "to", "label", "type"),
   steps       = c("order", "text", "components"),
   tradeoffs   = c("kind", "text"),
-  references  = c("title", "author", "url")
+  references  = c("title", "author", "url"),
+  scenes      = c("order", "caption", "move", "components", "flow", "packet", "detail")   # 1.4.31 Story mode
 )
 
 td_clean <- function(x) {
@@ -53,7 +55,7 @@ parse_techdesign_text <- function(text) {
   lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
 
   header <- list()
-  blocks <- list(component = list(), connection = list(), step = list(), tradeoff = list(), reference = list())
+  blocks <- list(component = list(), connection = list(), step = list(), tradeoff = list(), reference = list(), scene = list())
   cur_type <- NULL
   cur <- NULL
   last_key <- NULL
@@ -69,7 +71,7 @@ parse_techdesign_text <- function(text) {
     line <- trimws(raw)
     if (line == "") next
 
-    m <- regmatches(line, regexec("^@(component|connection|step|tradeoff|reference)\\s*$", line, ignore.case = TRUE))[[1]]
+    m <- regmatches(line, regexec("^@(component|connection|step|tradeoff|reference|scene)\\s*$", line, ignore.case = TRUE))[[1]]
     if (length(m) == 2) {
       flush()
       cur_type <- tolower(m[2]); cur <- list(); last_key <- NULL
@@ -103,6 +105,7 @@ parse_techdesign_text <- function(text) {
   steps <- td_blocks_to_df(blocks$step, TD_COLS$steps)
   trade <- td_blocks_to_df(blocks$tradeoff, TD_COLS$tradeoffs)
   refs  <- td_blocks_to_df(blocks$reference, TD_COLS$references)
+  scenes <- td_blocks_to_df(blocks$scene, TD_COLS$scenes)
 
   if (nrow(comps) < 2) stop("Fewer than 2 components were found - the text looks incomplete (was the response cut off?).")
   comps <- comps[nchar(comps$id) > 0 & nchar(comps$label) > 0, , drop = FALSE]
@@ -129,7 +132,7 @@ parse_techdesign_text <- function(text) {
 
   group_kind <- TD_GROUP_DIAGRAM_KIND[[group]]
   if (!"kind" %in% names(comps)) comps$kind <- ""
-  comps$kind <- tolower(comps$kind)
+  comps$kind <- tolower(comps$kind); if (exists("td_kind")) comps$kind <- td_kind(comps$kind)   # Hub: datastore -> store, llm -> model, ...
   valid_kinds <- if (group_kind == "class") TD_NODE_KINDS_CLASS else TD_NODE_KINDS_LAYERED
   default_kind <- if (group_kind == "class") "class" else "service"
   comps$kind[!comps$kind %in% valid_kinds] <- default_kind
@@ -152,7 +155,7 @@ parse_techdesign_text <- function(text) {
   if (meta$title == "") meta$title <- td_clean(header$design_type)
 
   list(meta = meta, components = comps, connections = conns, steps = steps,
-       tradeoffs = trade, references = refs, warnings = warnings)
+       tradeoffs = trade, references = refs, scenes = scenes, warnings = warnings)
 }
 
 # ---- Category / Domain / Topic (20 Dec 2026): every saved visual of Technical Designs (designs, Market Matrix,
@@ -209,7 +212,8 @@ techdesign_to_text <- function(d) {
     blk("connection", d$connections, TD_COLS$connections),
     blk("step", d$steps, TD_COLS$steps),
     blk("tradeoff", d$tradeoffs, TD_COLS$tradeoffs),
-    blk("reference", d$references, TD_COLS$references))
+    blk("reference", d$references, TD_COLS$references),
+    blk("scene", d$scenes %||% td_json_to_df("[]", TD_COLS$scenes), TD_COLS$scenes))
   paste(all_lines, collapse = "\n")
 }
 
@@ -240,7 +244,8 @@ techdesign_to_row <- function(d, design_id, design_name, change_type = "create",
     complexity_level = m$complexity, tags = m$tags, diagram_kind = m$diagram_kind,
     components_json = td_df_to_json(d$components), connections_json = td_df_to_json(d$connections),
     flow_steps_json = td_df_to_json(d$steps), tradeoffs_json = td_df_to_json(d$tradeoffs),
-    references_json = td_df_to_json(d$references), extras_json = "{}",
+    references_json = td_df_to_json(d$references),
+    extras_json = if (!is.null(d$scenes) && nrow(d$scenes)) paste0('{"scenes":', td_df_to_json(d$scenes), '}') else "{}",   # 1.4.31 Story mode
     schema_version = 1L, change_type = change_type, created_by = created_by,
     stringsAsFactors = FALSE
   )
@@ -263,6 +268,9 @@ techdesign_from_row <- function(row) {
     steps = td_json_to_df(g("flow_steps_json"), TD_COLS$steps),
     tradeoffs = td_json_to_df(g("tradeoffs_json"), TD_COLS$tradeoffs),
     references = td_json_to_df(g("references_json"), TD_COLS$references),
+    scenes = tryCatch({ x <- jsonlite::fromJSON(if (nzchar(g("extras_json"))) g("extras_json") else "{}", simplifyVector = FALSE)$scenes
+                        if (is.null(x)) td_json_to_df("[]", TD_COLS$scenes) else td_json_to_df(as.character(jsonlite::toJSON(x, auto_unbox = TRUE)), TD_COLS$scenes) },
+                      error = function(e) td_json_to_df("[]", TD_COLS$scenes)),
     warnings = character(0)
   )
 }

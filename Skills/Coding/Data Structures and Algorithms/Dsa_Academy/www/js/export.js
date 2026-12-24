@@ -58,6 +58,12 @@
       var m = cnt.match(/Step\s+(\d+)\s*\/\s*(\d+)/);
       if (m) { step = Number(m[1]); steps = Number(m[2]); }
     }
+    var lcv = !stepper && box.querySelector(".lc-viz");           // LeetCode 150 D3 diagrams step in the browser
+    if (lcv && lcv.__lc && lcv.id) {
+      stepper = "lcviz:" + lcv.id;
+      step = lcv.__lc.i + 1;
+      steps = lcv.__lc.frames.length;
+    }
     var plots = box.querySelectorAll(".js-plotly-plot").length;
     return { topic: topic, section: section, title: title, stepper: stepper, step: step, steps: steps, plots: plots };
   }
@@ -91,6 +97,11 @@
   }
 
   async function gotoStep(box, stepper, i) {
+    if (stepper.indexOf("lcviz:") === 0) {
+      window.LCViz.goto(document.getElementById(stepper.slice(6)), i - 1, true);   // jump without animation for the capture
+      await sleep(250);
+      return;
+    }
     send(stepper + "_goto", { i: i, nonce: Date.now() + Math.random() });
     var t0 = Date.now();
     while (Date.now() - t0 < 8000) {

@@ -231,6 +231,7 @@ generate_mindmap_server <- function(id, api_manager) {
           prompt = prompt, max_tokens = dynamic_max_tokens,
           progress_callback = function(msg) progress_msg(msg)
         )
+        if (exists("hub_gate")) response_text <- hub_gate(response_text, "mindmap", prompt, function(pr) api_manager$call_claude(prompt = pr, max_tokens = dynamic_max_tokens), function(msg) progress_msg(msg))   # Hub R11
 
         was_truncated <- claude_incomplete(response_text)
 
@@ -423,7 +424,7 @@ generate_mindmap_server <- function(id, api_manager) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(input$generated_text_edit %||% "", collapse = "\n")
-      list(title = "Mind map (generated)", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Mind map (generated)")
     }, drive = "bns")
 
     output$status <- renderUI({ tags$div() })

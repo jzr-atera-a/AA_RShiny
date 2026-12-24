@@ -372,7 +372,7 @@ unit3_workbench_ui <- function(id, guidance_only = FALSE) {   # guidance_only: t
               tags$b("Why it matters: "), "the Performance dashboard below reads only rows marked ", tags$code("Closed"),
               " with a numeric Real R - this is what converts a list of signals into the Task 2 metrics your write-up needs."
             ),
-            DT::dataTableOutput(ns("logTable"))
+            save_dataTableOutput(ns("logTable"))
           ),
 
           box(width = 12, status = "primary", solidHeader = TRUE, title = "Performance Dashboard (from your logged, Closed trades)",
@@ -611,7 +611,7 @@ unit3_workbench_server <- function(id, data_manager) {
       showNotification("Log cleared.", type = "message", duration = 2)
     })
 
-    output$logTable <- DT::renderDataTable({
+    output$logTable <- save_renderDataTable({
       DT::datatable(session_log(), rownames = FALSE, editable = TRUE,
                     options = list(dom = 'tp', pageLength = 8, ordering = FALSE, scrollX = TRUE))
     })

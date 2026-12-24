@@ -291,5 +291,20 @@ render_matrix <- function(d) {
 )---"
   js <- gsub("__WID__", wid, js, fixed = TRUE)
   js <- gsub("__DATA__", data_json, js, fixed = TRUE)
-  htmltools::tagList(htmltools::HTML(html), htmltools::tags$script(htmltools::HTML(js)))
+  htmltools::tagList(htmltools::HTML(html), htmltools::HTML(tdm_rank_panel(d)), htmltools::tags$script(htmltools::HTML(js)))
+}
+
+# Hub (WP9): ranks in every saved file (the interactive ranking is lost in a picture): mean score and rank per row,
+# leader per column, and the spread between best and worst.
+tdm_rank_panel <- function(d) {
+  c0 <- d$cells; if (!nrow(c0)) return("")
+  rm <- tapply(c0$score, c0$row, mean); rm <- sort(rm, decreasing = TRUE); lab <- setNames(d$rows$label, d$rows$id); clab <- setNames(d$cols$label, d$cols$id)
+  lead <- vapply(d$cols$id, function(cid) { x <- c0[c0$col == cid, , drop = FALSE]; if (!nrow(x)) return(""); sprintf("%s: %s (%d)", htmltools::htmlEscape(clab[[cid]]), htmltools::htmlEscape(lab[[x$row[which.max(x$score)]]]), as.integer(max(x$score))) }, "")
+  rows <- paste(sprintf("<tr><td style='padding:3px 8px;font-weight:700'>%d</td><td style='padding:3px 8px'>%s</td><td style='padding:3px 8px'><div style='height:9px;width:%dpx;background:#2E86C1;border-radius:4px;display:inline-block'></div> %.1f</td></tr>",
+                        seq_along(rm), htmltools::htmlEscape(lab[names(rm)]), as.integer(rm * 1.6), rm), collapse = "")
+  paste0("<div style='margin:10px 0 0;padding:10px 12px;background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;font-size:12.5px;color:#002C3C'><b>Computed by the app</b>",
+         "<div style='display:flex;gap:24px;flex-wrap:wrap;margin-top:6px'><table style='border-collapse:collapse'><thead><tr><th style='text-align:left;padding:3px 8px'>Rank</th><th style='text-align:left;padding:3px 8px'>", htmltools::htmlEscape(d$meta$row_axis %||% "Row"),
+         "</th><th style='text-align:left;padding:3px 8px'>Mean score</th></tr></thead><tbody>", rows, "</tbody></table>",
+         "<div><b>Leader per ", htmltools::htmlEscape(tolower(d$meta$col_axis %||% "column")), "</b>", paste(sprintf("<div>%s</div>", lead[nzchar(lead)]), collapse = ""),
+         sprintf("<div style='margin-top:6px'>Gap between first and last: %.1f points</div>", max(rm) - min(rm)), "</div></div></div>")
 }

@@ -12,23 +12,18 @@ diagram_generator_ui <- function(id) {
                     placeholder = "Choose file..."),
           verbatimTextOutput(ns("diagram_file_info")))
     ),
-    fluidRow(
+    fluidRow(   # 1.4.22: one box - drop-downs first, then the instructions, then the button
       box(title = "Diagram Instructions", status = "primary", solidHeader = TRUE, width = 12,
+          fluidRow(column(6, selectInput(ns("diagram_type_select"), "Type of Diagram:",
+                      choices = c("Flowchart" = "flowchart", "Timeline" = "timeline", "Organizational Chart" = "org_chart",
+                                  "Mind Map" = "mindmap", "Network Diagram" = "network", "Bar Chart" = "bar"),
+                      selected = "flowchart")),
+                   column(6, selectInput(ns("diagram_output_format"), "Output Format:",
+                      choices = c("SVG (Vector)" = "svg", "HTML (Interactive)" = "html", "Mermaid" = "mermaid"), selected = "svg"))),
           p("Describe the diagram you want ChatGPT to generate."),
           textAreaInput(ns("diagram_instructions"), "Instructions:",
                         placeholder = "Example: Create a flowchart showing the 5 phases of our project...",
                         height = "200px", width = "100%"),
-          br(),
-          selectInput(ns("diagram_type_select"), "Type of Diagram:",
-                      choices = c("Flowchart" = "flowchart", "Timeline" = "timeline", "Organizational Chart" = "org_chart",
-                                  "Mind Map" = "mindmap", "Network Diagram" = "network", "Bar Chart" = "bar"),
-                      selected = "flowchart"))
-    ),
-    fluidRow(
-      box(title = "Output Format", status = "warning", solidHeader = TRUE, width = 12,
-          selectInput(ns("diagram_output_format"), "Output Format:",
-                      choices = c("SVG (Vector)" = "svg", "HTML (Interactive)" = "html", "Mermaid" = "mermaid"), selected = "svg"),
-          br(),
           actionButton(ns("generate_diagram_btn"), "Generate with ChatGPT", class = "generate-btn",
                        icon = icon("wand-magic-sparkles"), style = "font-size: 16px; padding: 12px 30px;"))
     ),
@@ -73,12 +68,14 @@ diagram_generator_server <- function(id, api_manager) {
 
       showNotification("Generating diagram...", type = "message", duration = NULL, id = "gen_diagram")
 
-      prompt <- paste0("Generate a ", input$diagram_type_select, " diagram as ", input$diagram_output_format,
-                        " code based on: ", input$diagram_instructions, ". Return ONLY the code, no explanations.")
-
-      result <- tryCatch(api_manager$call_openai(prompt, max_tokens = 1000)$text, error = function(e) {
-        showNotification(paste("OpenAI error:", e$message), type = "error", duration = 8); NULL
-      })
+      # Same specification as Claude Diagrams (WP10): real application text, title, checks, Hub theme
+      fmt <- input$diagram_output_format; kind <- input$diagram_type_select; k2 <- if (kind %in% names(HUB_FUND_KIND)) kind else if (kind == "bar") "data_viz" else "architecture"
+      prompt <- hub_fund_prompt(k2, fmt, trimws(input$diagram_instructions), hub_fund_context(session$rootScope()$input))
+      result <- tryCatch({ r <- hub_fund_clean(api_manager$call_openai(prompt, max_tokens = 6000)$text, fmt)
+          if (length(hub_fund_check(r$code, fmt))) { r2 <- hub_fund_clean(api_manager$call_openai(paste0(prompt, "\n\nPROBLEMS TO FIX: ", paste(hub_fund_check(r$code, fmt), collapse = "; ")), max_tokens = 6000)$text, fmt)
+            if (length(hub_fund_check(r2$code, fmt)) <= length(hub_fund_check(r$code, fmt))) r <- r2 }
+          values$title <- if (nzchar(r$title)) r$title else HUB_FUND_KIND[[k2]]; hub_fund_theme(r$code, fmt) },
+        error = function(e) { showNotification(paste("OpenAI error:", e$message), type = "error", duration = 8); NULL })
       removeNotification(id = "gen_diagram")
 
       if (!is.null(result)) {
@@ -100,6 +97,7 @@ diagram_generator_server <- function(id, api_manager) {
                              auto_save = function(done) dsave$auto_save(done))
     dsave <- diagram_save_server("save_diagram", "diagram_generator", session$ns("diagram_preview_display"), "html", function() {
       sp <- diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$diagram_type_select), isolate(input$diagram_instructions), "ChatGPT")
+      if (!is.null(values$title)) { sp$title <- values$title; sp$html <- diagram_code_page(values$diagram_code, values$diagram_type, values$title) }
       sp$folders <- isolate(store$folders()); sp   # Drive: <Group>/<Section>/<Category>/<Domain>/<Topic>
     })
 

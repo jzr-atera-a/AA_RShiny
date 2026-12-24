@@ -127,6 +127,11 @@ zoom_schedule_server <- function(id, api_manager) {
       res$raw_text <- txt; res$image_uri <- uris
       last(res)
       if (!isTRUE(res$ok)) { msg(list(ok = FALSE, text = res$error)); return() }
+      # 1.4.30: keep a record of the meeting (no passcode is stored)
+      tryCatch({ i <- res$invite
+        hub_plan_save(api_manager, "zoom", i$subject, i$date, i$start, i$zoom_link,
+                      sprintf("%s min, %s. Organiser: %s. Attendees: %s", i$duration, i$tz, i$organizer_email, paste(i$attendees, collapse = ", ")))
+      }, error = function(e) cat("[Zoom] record not saved:", conditionMessage(e), "\n"))
       msg(list(ok = TRUE, text = "Invite read. Opening Events to Calendar with the details filled in..."))
       hand_off(res)
     })

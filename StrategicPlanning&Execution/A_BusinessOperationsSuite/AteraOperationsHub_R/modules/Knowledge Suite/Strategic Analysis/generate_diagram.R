@@ -57,6 +57,36 @@ generate_diagram_ui <- function(id) {
           condition = sprintf("input['%s'] == 'decision_tree'", ns("diagram_type_select")),
           dt_settings_ui(ns)
         ),
+        # 1.4.28: Venn diagram options - only shown when that framework is selected
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'venn_diagram'", ns("diagram_type_select")),
+          div(class = "well",
+              tags$strong("Venn diagram options"),
+              fluidRow(
+                column(3, sliderInput(ns("venn_sets"), "Number of circles (sets):", min = 2, max = 8, value = 3, step = 1)),
+                column(5, textAreaInput(ns("venn_circles"), "What each circle represents (optional):", rows = 3,
+                                        placeholder = "e.g., Technology (feasibility); Business (viability); Human values (desirability)")),
+                column(4, textAreaInput(ns("venn_criteria"), "Criteria for the overlaps (optional):", rows = 3,
+                                        placeholder = "e.g., the centre = design innovation: feasible, viable and desirable at once"))
+              ),
+              p(style = "font-size: 12px; color: #555; margin: 0;",
+                "The app draws the circles and puts each overlap in its real place; with 4 or more circles not every combination has its own area, so the table under the diagram lists every overlap."))
+        ),
+        # 1.4.29: Spider / radar options - only shown when that framework is selected
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'spider_chart'", ns("diagram_type_select")),
+          div(class = "well",
+              tags$strong("Spider / radar options"),
+              fluidRow(
+                column(3, sliderInput(ns("spider_axes"), "Number of axes:", min = 3, max = 16, value = 8, step = 1)),
+                column(5, textAreaInput(ns("spider_axis_list"), "The axes / criteria (optional):", rows = 3,
+                                        placeholder = "e.g., Price; Quality; Delivery speed; Service; Brand; Range; Digital; Sustainability")),
+                column(4, textAreaInput(ns("spider_profiles"), "What to compare (optional):", rows = 3,
+                                        placeholder = "e.g., Our company (subject); Competitor A; Competitor B; Target for 2027"))
+              ),
+              p(style = "font-size: 12px; color: #555; margin: 0;",
+                "Each axis keeps its own scale (and can be 'lower is better'); the app turns every value into 0-100, weights the axes and works out the overall scores, strengths, weaknesses and gaps."))
+        ),
         # Hard Decision Questions Wheel options - only shown when that framework is selected
         conditionalPanel(
           condition = sprintf("input['%s'] == 'decision_questions_wheel'", ns("diagram_type_select")),
@@ -112,7 +142,7 @@ generate_diagram_ui <- function(id) {
         actionButton(ns("reparse"), "Re-Parse & Update Preview", icon = icon("sync"), class = "btn-default"),
 
         br(), br(),
-        htmlOutput(ns("status")),
+        htmlOutput(ns("status")), uiOutput(ns("hub_quality")),
         br(),
         DT::dataTableOutput(ns("preview_table"))
       )
@@ -279,8 +309,17 @@ generate_diagram_server <- function(id, api_manager) {
         user_request = if (identical(diagram_type, "decision_tree")) paste0(input$user_request, dt_settings_request(input))
                        else if (identical(diagram_type, "decision_questions_wheel"))
                          paste0(input$user_request, qw_settings_request(input$qw_options, input$qw_deadline, input$qw_decider))
+                       else if (identical(diagram_type, "venn_diagram"))
+                         paste0(input$user_request,
+                                if (nzchar(trimws(input$venn_circles %||% ""))) paste0(" | The circles (sets), in this order: ", trimws(input$venn_circles)) else "",
+                                if (nzchar(trimws(input$venn_criteria %||% ""))) paste0(" | Criteria for the overlaps: ", trimws(input$venn_criteria)) else "")
+                       else if (identical(diagram_type, "spider_chart"))
+                         paste0(input$user_request,
+                                if (nzchar(trimws(input$spider_axis_list %||% ""))) paste0(" | The axes, in this order: ", trimws(input$spider_axis_list)) else "",
+                                if (nzchar(trimws(input$spider_profiles %||% ""))) paste0(" | The profiles to compare: ", trimws(input$spider_profiles)) else "")
                        else input$user_request,
-        rules_count = if (identical(diagram_type, "rules_table")) (input$rules_count %||% 6) else NULL,
+        rules_count = if (identical(diagram_type, "rules_table")) (input$rules_count %||% 6) else if (identical(diagram_type, "venn_diagram")) (input$venn_sets %||% 3)
+                      else if (identical(diagram_type, "spider_chart")) (input$spider_axes %||% 8) else NULL,
         outcome = if (identical(diagram_type, "rules_table")) (input$rules_outcome %||% "") else "",
         reference = if (identical(diagram_type, "rules_table")) (input$rules_reference %||% "") else ""
       )
@@ -308,6 +347,15 @@ generate_diagram_server <- function(id, api_manager) {
           prompt = prompt,
           progress_callback = function(msg) { progress_msg(msg) }
         )
+        # Hub quality gate: parse and check the reply, one automatic repair call, problems shown before saving
+        if (exists("hub_validate_repair")) {
+          response_text <- hub_validate_repair(response_text, diagram_type, prompt,
+            parse_fn = function(t) parse_diagram_text(t, diagram_id = "check", is_template = FALSE, created_by = "claude_agent"),
+            call_fn = function(pr) api_manager$call_claude(prompt = pr, progress_callback = function(msg) progress_msg(msg)),
+            progress = function(msg) progress_msg(msg))
+          hub_gate <- list(p = attr(response_text, "hub_problems"), r = isTRUE(attr(response_text, "hub_repaired")))
+          output$hub_quality <- renderUI(hub_problems_ui(hub_gate$p, hub_gate$r))
+        }
         elapsed <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
         was_truncated <- claude_incomplete(response_text)
 
@@ -411,7 +459,7 @@ generate_diagram_server <- function(id, api_manager) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(input$diagram_text_edit %||% "", collapse = "\n")
-      list(title = "Strategic analysis (generated)", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Strategic analysis (generated)")
     }, drive = "bns")
 
     # Wheel preview follows the parsed text (generated, re-parsed or the blank template)

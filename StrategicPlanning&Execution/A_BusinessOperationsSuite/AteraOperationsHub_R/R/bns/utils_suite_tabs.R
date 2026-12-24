@@ -184,7 +184,7 @@ component_import_ui <- function(id, cfg) {
 
 component_import_server <- function(id, api_manager, cfg) {
   moduleServer(id, function(input, output, session) {
-    parsed_data <- reactiveVal(NULL)
+    parsed_data <- reactiveVal(NULL); parsed_text <- reactiveVal(NULL)   # 1.4.22
 
     # text pushed by the Generate tab's "Copy to Bulk Import" button
     observeEvent(api_manager[[cfg$pending]](), {
@@ -202,7 +202,7 @@ component_import_server <- function(id, api_manager, cfg) {
         # type, group, category, domain, topic and title come from the pasted text's own first lines; the id is made here from the topic
         df <- cfg$parse(input$diagram_text)
         df$diagram_id <- cfg$new_id(df$topic[1])
-        parsed_data(df)
+        parsed_data(df); parsed_text(input$diagram_text)
 
         output$parse_info <- renderUI(status_box("success", sprintf(cfg$parsed_info, nrow(df), df$title[1], df$diagram_type[1], df$diagram_group[1],
                                                                      df$category[1], df$domain[1], df$topic[1])))
@@ -224,7 +224,13 @@ component_import_server <- function(id, api_manager, cfg) {
                     handler = function() {
       if (!bq_required(api_manager)) return()
       df <- parsed_data()
-      if (is.null(df) || nrow(df) == 0) { showNotification("Nothing parsed yet - click Parse Components first.", type = "warning"); return() }
+      # 1.4.22: parse the box here when Parse Components was not pressed, or the text changed since (A2.2)
+      txt <- input$diagram_text %||% ""
+      if ((is.null(df) || nrow(df) == 0 || !identical(isolate(parsed_text()), txt)) && nzchar(trimws(txt))) {
+        df <- tryCatch({ d <- cfg$parse(txt); d$diagram_id <- cfg$new_id(d$topic[1]); d }, error = function(e) NULL)
+        if (!is.null(df) && nrow(df)) { parsed_data(df); parsed_text(txt) }
+      }
+      if (is.null(df) || nrow(df) == 0) { showNotification("The text could not be read - check its format, then press Parse Components to see why.", type = "warning"); return() }
       output$status <- renderUI(status_box("busy", " Uploading..."))
       tryCatch({
         rows_uploaded <- api_manager[[cfg$insert]](df)

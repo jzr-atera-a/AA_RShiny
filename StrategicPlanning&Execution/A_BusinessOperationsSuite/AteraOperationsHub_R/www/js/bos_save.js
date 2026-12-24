@@ -177,8 +177,9 @@
     var hostIn = copy.querySelector("#__xhost");
     if (hostIn) hostIn.parentNode.removeChild(hostIn);
     // no scripts in the copy (it is a picture of what was drawn, not the program that drew it)
+    copy.querySelectorAll(".ha-bar, .ha-fx").forEach(function (n) { n.parentNode && n.parentNode.removeChild(n); });   // 1.4.32: the Animate bar is put back by the page itself
     var scripts = copy.querySelectorAll("script");
-    for (var s = 0; s < scripts.length; s++) scripts[s].parentNode.removeChild(scripts[s]);
+    for (var s = 0; s < scripts.length; s++) if (!scripts[s].hasAttribute("data-bos-keep")) scripts[s].parentNode.removeChild(scripts[s]);   // 1.4.32: Story mode keeps its player
     // MathJax keeps the shapes of its glyphs in one hidden SVG outside the visual
     var mj = document.getElementById("MJX-SVG-global-cache");
     var extra = mj ? (mj.closest("svg") || mj).outerHTML : "";
@@ -319,10 +320,32 @@
     });
   };
 
-  function pageCss() {
+  // Only the style rules the visual uses (21 Dec 2026): a saved Rules Table carried the whole app's 670 KB of CSS.
+  // A rule is kept when its selector (pseudo parts removed) matches the visual or something inside it; :root rules
+  // (CSS variables), @font-face and @keyframes are kept; @media blocks keep only their matching rules.
+  function pageCss(targetId) {
+    var root = targetId ? document.getElementById(targetId) : null;
+    var used = function (sel) {
+      if (!root) return true;
+      return sel.split(",").some(function (s) {
+        s = s.replace(/::?(before|after|hover|focus|active|visited|first-letter|first-line|placeholder|selection|marker|-webkit-[a-z-]+|-moz-[a-z-]+)(\([^)]*\))?/g, "").trim();
+        if (!s || s === "*" || /^(html|body|:root)$/.test(s)) return true;
+        try { return root.matches(s) || !!root.querySelector(s); } catch (e) { return false; }
+      });
+    };
+    var take = function (rules) {
+      var out = "";
+      for (var j = 0; j < rules.length; j++) {
+        var r = rules[j];
+        if (r.type === 1) { if (used(r.selectorText || "")) out += r.cssText + "\n"; }
+        else if (r.type === 4) { var inner = take(r.cssRules || []); if (inner) out += "@media " + r.media.mediaText + "{" + inner + "}\n"; }
+        else if (r.type === 5 || r.type === 7) out += r.cssText + "\n";
+      }
+      return out;
+    };
     var css = "";
     for (var i = 0; i < document.styleSheets.length; i++) {
-      try { var r = document.styleSheets[i].cssRules; if (r) for (var j = 0; j < r.length; j++) css += r[j].cssText + "\n"; } catch (e) { /* another site's sheet */ }
+      try { var r = document.styleSheets[i].cssRules; if (r) css += take(r); } catch (e) { /* another site's sheet */ }
     }
     return css;
   }
@@ -419,25 +442,40 @@
       "var h=document.createElement('div');h.style.width='100%';e.parentNode.replaceChild(h,e);try{window.BosKG.mount(h,D[i]);}catch(x){h.textContent='The live graph could not be drawn: '+x;}});})();<\/script>";
   }
 
+  // 1.4.32: the saved page carries the Animate engine (www/js/hub_anim.js), so the button works offline too
+  function animScript() {
+    if (!window.HubAnimFactory) return "";
+    return "<script>window.HubAnimFactory=" + window.HubAnimFactory.toString() + ";window.HubAnim=window.HubAnimFactory();" +
+      "(function(){function g(){window.HubAnim.scan(document);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',g);else g();})();<\/script>";
+  }
+
   window.bosSnapshot = function (targetId) {
+    if (window.HubAnim) try { window.HubAnim.stopAll(); } catch (e) {}   // never save a half-played animation
     var b = buildCopy(targetId), el = b.el;
     trimMathJax(b.copy);
     // a wide table: the card around it grows with the table (on screen it scrolls inside the card)
     // (designed diagrams with their own layout, [data-no-colwidth], keep their width: max-content broke them, 1.4.19)
     var freeTables = Array.prototype.some.call(b.copy.querySelectorAll("table"), function (t) { return !t.closest("[data-no-colwidth]"); });
-    if (freeTables) { b.copy.style.width = "max-content"; b.copy.style.minWidth = "100%"; }
+    // 1.4.22: Technical Design pages (not the studios) never grow with their text (long cells made the page screens wide); other
+    // free tables grow, but a cell wraps after 70 characters so one long cell cannot stretch the page
+    var fitPage = (/^techdesign_/.test(targetId) && !/^techdesign_(matrix|infographic)/.test(targetId)) || !!b.copy.querySelector("[data-fit-page]");
+    if (freeTables && !fitPage) { b.copy.style.width = "max-content"; b.copy.style.minWidth = "100%"; }
+    if (fitPage) { b.copy.style.width = "100%"; b.copy.style.maxWidth = "1920px"; b.copy.style.minWidth = "0"; }
     var title = el.getAttribute("data-export-title") || "Visualisation";
-    var unclip = "[data-xfull]{overflow:visible!important;max-height:none!important;max-width:none!important;height:auto!important;}";
+    var unclip = "[data-xfull]{overflow:visible!important;max-height:none!important;max-width:none!important;height:auto!important;}" +
+      " #bosScroll td,#bosScroll th{white-space:normal;overflow-wrap:anywhere;max-width:70ch}" +
+      (fitPage ? " #bosScroll svg{max-width:100%!important;height:auto!important}" : "");
     var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
     var vars = pageVars(targetId);
     var hasCols = Array.prototype.some.call(b.copy.querySelectorAll("table, .diagram-grid, [data-bos-grid]"), function (t) { return !t.closest("[data-no-colwidth]"); });
     var ctl = savedTableControls((/--flex-col-width:\s*([^;}]+)/.exec(vars) || [, "30ch"])[1], hasCols);
-    var body = b.extra + ctl.bar + '<div id="bosScroll">' + inAncestors(targetId, b.copy.outerHTML) + "</div>" + ctl.js + kgLiveScript(b.kg);
+    var body = b.extra + ctl.bar + '<div id="bosScroll">' + inAncestors(targetId, b.copy.outerHTML) + "</div>" + ctl.js + kgLiveScript(b.kg) + animScript();
     var page = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><title>" + esc(title) +
-      "</title><style>" + pageCss() + "</style><style>" + unclip + " body{padding:16px;background:#fff}" + vars + ctl.css + "</style></head><body class=\"" + esc(document.body.className) + "\">" +
+      "</title><style>" + pageCss(targetId) + "</style><style>" + unclip + " body{padding:16px;background:#fff}" + vars + ctl.css + "</style></head><body class=\"" + esc(document.body.className) + "\">" +
       body + "</body></html>";   // no "Atera Operations Hub - <date>" line (owner, 14 Dec 2026)
     var md = ""; try { md = toMd(el); } catch (e) {}
-    return { html: page, md: md, text: cellText(el).replace(/\u00a0/g, " "), title: title, meta: b.meta, path: b.path };
+    var ftype = el.getAttribute("data-file-type") || "";
+    return { html: page, md: md, text: cellText(el).replace(/\u00a0/g, " "), title: title, type: ftype, meta: b.meta, path: b.path };
   };
 
   // ------------------------------------------------------------------ the Knowledge pages' Save bar
@@ -563,7 +601,7 @@
         brand: brand, footer: footer || "",
         nonce: Date.now() + "_" + Math.random().toString(36).slice(2), bar: barId, target: targetId, dest: dest, auto: opt.auto || "",
         module: targetId.replace(/-.*$/, ""), formats: v.formats, page: v.page, png: png || "",
-        html: v.formats.indexOf("html") >= 0 ? snap.html : "", md: snap.md, title: snap.title, meta: snap.meta, path: snap.path,
+        html: v.formats.indexOf("html") >= 0 ? snap.html : "", md: snap.md, title: snap.title, type: snap.type || "", meta: snap.meta, path: snap.path,
         tables: (function () { try { return JSON.stringify(window.bosTablesOf(el)); } catch (e) { return ""; } })(),
         graphics: (function () { try {   // a diagram, chart or picture besides the tables: PDF / PowerPoint must show it too
           if (el.querySelector("[data-graphic]")) return true;   // designed diagrams (matrices, grids...): the PDF is their picture, not a rebuilt table (1.4.19)

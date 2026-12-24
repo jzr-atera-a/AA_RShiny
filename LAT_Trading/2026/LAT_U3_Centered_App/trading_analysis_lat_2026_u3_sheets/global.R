@@ -102,6 +102,18 @@ source("R/utils_patterns.R")
 source("R/utils_cc_api.R")         # Capital.com API client (T Records C.C tab, API Configuration > Capital.com)
 source("R/utils_cc_catalog.R")     # the 141 patterns of the matrix with their coded rules
 source("R/utils_cc_patterns.R")    # rule-based pattern engine on Capital.com prices
+source("R/version.R")             # app version + What's new (same as the phone)
+source("R/app_registry.R")        # the menu of both apps (generated from the phone registry)
+source("R/utils_save_formats.R")  # standard save formats (same as the phone)
+source("R/utils_app_rules.R")     # Today, Keys Folder, App Lock & Audit, Session Logs (same rules as the phone)
+source("R/utils_table_save.R")    # the save bar on every table (save_DTOutput / save_renderDT ...)
+source("R/utils_hub_extras.R")    # from the Atera Hub: Claude answers continued when cut, offline BigQuery answers, tables as real tables
+source("R/utils_table_rich.R")    # from the Atera Hub: vector PDF / styled Excel tables for the save bar
+source("R/utils_bq_backup.R")     # from the Atera Hub: Database Stats & Backup (BigQuery catalogue, PostgreSQL / MySQL zip)
+source("R/utils_quiz.R")          # course questionnaire (same bank and rules as the phone)
+source("R/utils_vol_rules.R")      # Improvements #4 volatility regime sizing, #8 volume confirmation for breakouts
+source("R/utils_week_bias.R")      # Improvement #3: this week's trend summary and bias (Claude + web search)
+source("R/utils_cc_scorer.R")      # set-up success forecast: walk-forward, baseline, calibration, break-even
 source("R/utils_cc_chart.R")      # chart: patterns drawn on the price + indicator panel; saved scans
 source("R/utils_cc_records.R")     # cc_ BigQuery tables, currency, budget, scenarios, sync
 source("R/utils_cc_sheet.R")       # closed trade: full summary, static charts, LAT Individual Trade Sheet
@@ -110,6 +122,10 @@ source("R/utils_cc_advice.R"); source("R/utils_ml.R"); source("R/utils_synthetic
 source("R/utils_gdrive.R")     # Google Drive: charts, diagrams and tables saved for other apps
 source("R/utils_cc_plan.R")      # course study plan: plan rules on the ticket, backtest and blotter, higher time-frame trend, news window
 options(bigrquery.quiet = TRUE)   # no "Job complete / Billed" line for every BigQuery read; errors still show
+source("R/utils_cc_edge.R")      # 22 Dec 2026: set-ups replayed with the real stop, target and spread; long test, no-edge test, trade manager, records check
+source("R/utils_hedge_fund.R")   # 22 Dec 2026: Hedge Fund group and Market Tools (portfolios, risk, weights, honest test, hedges, energy report clock)
+source("R/utils_hf_metrics.R")   # 22 Dec 2026: every metric in four areas (technical, statistical, fundamental, other)
+source("R/utils_story.R")        # 23 Dec 2026: animated diagrams (storyboards, checks, drawing)
 source("R/utils_u3_report.R")
 source("R/utils_unit3_rules.R")
 
@@ -119,4 +135,5 @@ cc_client <- cc_new_client()        # Capital.com (keys in memory only)
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
+tryCatch(cat("\u2713 [Session Logs] this run writes", app_log_start(), "\n"), error = function(e) cat("[Session Logs] not started:", conditionMessage(e), "\n"))
 cat("\u2713 LAT Unit 3 app: global configuration complete\n")

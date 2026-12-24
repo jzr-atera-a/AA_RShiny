@@ -248,6 +248,7 @@ generate_table_server <- function(id, api_manager) {
           max_tokens = dynamic_max_tokens,
           progress_callback = function(msg) progress_msg(msg)
         )
+        if (exists("hub_gate")) table_text <- hub_gate(table_text, "table", prompt, function(pr) api_manager$call_claude(prompt = pr, max_tokens = dynamic_max_tokens), function(msg) progress_msg(msg))   # Hub R11
 
         table_data(table_text)
         output$generated_table_text <- renderText({ table_text })
@@ -356,7 +357,7 @@ generate_table_server <- function(id, api_manager) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(table_data(), collapse = "\n")
-      list(title = "Comparison table (generated)", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Comparison table (generated)")
     }, drive = "bns")
 
     output$generated_table_text <- renderText({ "" })

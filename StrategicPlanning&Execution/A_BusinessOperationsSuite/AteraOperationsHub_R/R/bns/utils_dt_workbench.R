@@ -24,7 +24,7 @@ dt_settings_ui <- function(ns) {
                     "a point where you choose. Its value is the value of its best branch."),
             tags$li(tags$span(class = "dt-legend-chip", style = "background:#f6b93b;color:#12303a;", "● Chance node"),
                     "an outcome you do not control. Its value is the sum of probability × value of its branches; the probabilities must add up to 1."),
-            tags$li(tags$span(class = "dt-legend-chip", style = "background:#e0f2f1;color:#00695c;border:1px solid #00897b;", "◀ End node"),
+            tags$li(tags$span(class = "dt-legend-chip", style = "background:#e0f2f1;color:#00695c;border:1px solid #008A82;", "◀ End node"),
                     "a final outcome. Its net payoff = every cost or income on the path to it + its own payoff."),
             tags$li(tags$b("Critical probability: "), "the probability at which a different option would become the best. ",
                     "If it is close to your estimate, the decision is fragile.")),

@@ -1,0 +1,196 @@
+@design
+id: edge_test
+name: The long test: is the set-up real?
+where: Trading Desk, I. Edge Lab
+
+@component
+id: C1
+title: Two years of candles
+tech: Capital.com or Yahoo
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: Older prices
+tech: Used to choose the settings
+col: 2
+row: 1
+kind: process
+
+@component
+id: C3
+title: Settings tried
+tech: Stop, target, management
+col: 3
+row: 1
+kind: process
+
+@component
+id: C4
+title: Best settings
+tech: Fixed from here on
+col: 4
+row: 1
+kind: gate
+
+@component
+id: C5
+title: Newest six months
+tech: Kept apart
+col: 2
+row: 2
+kind: source
+
+@component
+id: C6
+title: One check
+tech: After the spread
+col: 4
+row: 2
+kind: gate
+
+@component
+id: C7
+title: Tested rule
+tech: Offered in B when it appears
+col: 5
+row: 1
+kind: store
+
+@component
+id: C8
+title: Do not trade it
+tech: A result too
+col: 5
+row: 2
+kind: store
+
+@connection
+from: C1
+to: C2
+type: data
+label: older part
+route: auto
+
+@connection
+from: C1
+to: C5
+type: data
+label: newest part
+route: auto
+
+@connection
+from: C2
+to: C3
+type: data
+label: signals
+route: auto
+
+@connection
+from: C3
+to: C4
+type: data
+label: results
+route: auto
+
+@connection
+from: C4
+to: C6
+type: control
+label: one rule
+route: auto
+
+@connection
+from: C5
+to: C6
+type: data
+label: unseen prices
+route: auto
+
+@connection
+from: C6
+to: C7
+type: control
+label: passed
+route: auto
+
+@connection
+from: C6
+to: C8
+type: control
+label: not passed
+route: auto
+
+@scene
+order: 1
+move: build
+caption: A set-up must prove itself on prices it never saw
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: The history is cut in two before anything starts
+components: C1,C2,C5
+flow: C1>C2, C1>C5
+packet: candles
+detail: N/A
+
+@scene
+order: 3
+move: overload
+caption: Try enough settings and one always looks good
+components: C3
+flow: C1>C2>C3
+packet: trade
+detail: lucky winners
+
+@scene
+order: 4
+move: scale
+caption: So every setting is tried, on the older part only
+components: C3
+flow: N/A
+packet: N/A
+detail: 4
+
+@scene
+order: 5
+move: flow
+caption: One rule goes forward, and is checked once
+components: C4,C5,C6
+flow: C4>C6, C5>C6
+packet: one rule
+detail: N/A
+
+@scene
+order: 6
+move: spotlight
+caption: A failed test saves you money
+components: C6,C8
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: Only a rule that passes reaches your ticket
+components: C6,C7
+flow: C6>C7
+packet: tested rule
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: You learn which set-up to trust, and which to drop
+components: N/A
+flow: N/A
+packet: N/A
+detail: Checked once, on unseen prices

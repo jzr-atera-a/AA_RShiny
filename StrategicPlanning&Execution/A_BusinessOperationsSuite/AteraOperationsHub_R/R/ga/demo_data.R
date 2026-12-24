@@ -33,8 +33,18 @@ DEMO_DIMS <- list(
   # pages of www.atera-analytics.co.uk (theme v5.3.0)
   pagePath = list(
     values = c("/", "/services/", "/projects/", "/about/", "/contact/", "/news/",
-               "/privacy-policy/", "/cookie-policy/"),
-    w = .norm(c(32, 18, 17, 11, 9, 7, 3, 3))),
+               "/privacy-policy/", "/cookie-policy/", "/case-studies/", "/architecture/", "/security/"),
+    w = .norm(c(30, 16, 15, 10, 9, 6, 2, 2, 5, 3, 2))),
+  # theme 6.0: contact links carry a topic (?about=...), so the form opens with a first line
+  pagePathPlusQueryString = list(
+    values = c("/", "/services/", "/projects/", "/contact/", "/contact/?about=call", "/contact/?about=scenario",
+               "/contact/?about=security", "/contact/?about=architecture", "/contact/?about=risk-platform",
+               "/contact/?about=logistics-project", "/case-studies/"),
+    w = .norm(c(30, 16, 15, 5, 4, 2, 1.5, 1.5, 1.2, 0.8, 5))),
+  # campaigns: utm_campaign on links sent from the app (Outreach), plus GA's own values
+  sessionCampaignName = list(
+    values = c("(direct)", "(organic)", "(referral)", "email-2026-12", "linkedin-2026-12", "invite-2026-12", "slack-2026-12"),
+    w = .norm(c(30, 38, 12, 8, 7, 3, 2))),
   landingPage = list(
     values = c("/", "/services/", "/projects/", "/about/", "/contact/", "/news/"),
     w = .norm(c(50, 15, 14, 9, 7, 5))),
@@ -46,19 +56,21 @@ DEMO_DIMS <- list(
                # events sent by the Atera theme (v5.3+)
                "cta_click", "navigation_click", "contact_form_start", "generate_lead", "form_error",
                "faq_open", "scroll_depth", "architecture_view", "architecture_select",
-               "architecture_open_full", "app_open"),
+               "architecture_open_full", "app_open", "demo_interact"),
     w = c(2.2, 1.0, 1.4, 0.60, 0.90, 0.25, 0.060, 0.022, 0.030,
-          0.14, 0.45, 0.035, 0.012, 0.002, 0.030, 1.30, 0.060, 0.050, 0.008, 0.020),
+          0.14, 0.45, 0.035, 0.012, 0.002, 0.030, 1.30, 0.060, 0.050, 0.008, 0.020, 0.028),
     u = c(0.84, 0.84, 0.62, 0.60, 0.38, 0.12, 0.050, 0.019, 0.025,
-          0.10, 0.30, 0.030, 0.011, 0.002, 0.020, 0.55, 0.050, 0.020, 0.007, 0.016)),
+          0.10, 0.30, 0.030, 0.011, 0.002, 0.020, 0.55, 0.050, 0.020, 0.007, 0.016, 0.022)),
   # Custom parameters sent by the theme (registered as custom dimensions in GA4)
   "customEvent:cta_location" = list(
     values = c("header", "hero", "page_body", "section_contact-form", "cta_band"),
     w = .norm(c(32, 30, 18, 12, 8))),
   linkText = list(   # the site's real call-to-action buttons
     values = c("Let's Talk", "Speak to Us", "Our Capabilities", "Explore Our Capabilities",
-               "View All Projects", "Send Us a Message", "Platforms", "Technology", "Architecture"),
-    w = .norm(c(28, 17, 13, 11, 9, 8, 6, 4, 4))),
+               "View All Projects", "Send Us a Message", "Platforms", "Technology", "Architecture",
+               "Book a 20-minute call"),
+    w = .norm(c(26, 16, 12, 10, 9, 8, 6, 4, 4, 5))),
+  "customEvent:demo_name" = list(values = c("investment_scenario", "architecture_tour", "sense_fuse_act"), w = .norm(c(45, 35, 20))),
   "customEvent:nav_location" = list(values = c("header", "footer", "quick_links"), w = .norm(c(70, 20, 10))),
   "customEvent:faq_question" = list(
     values = c("What types of organizations do you work with?", "How long does implementation take?",

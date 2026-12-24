@@ -1,0 +1,156 @@
+@design
+id: data_map
+name: Where your data goes
+where: Start here
+
+@component
+id: C1
+title: Capital.com
+tech: Prices and DEMO deals
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: Yahoo and CoinGecko
+tech: Prices, accounts, coins
+col: 1
+row: 2
+kind: source
+
+@component
+id: C3
+title: Claude API
+tech: Readings and checks
+col: 1
+row: 3
+kind: source
+
+@component
+id: C4
+title: This app
+tech: On your computer or server
+col: 2
+row: 2
+kind: process
+
+@component
+id: C5
+title: BigQuery
+tech: Everything it makes
+col: 3
+row: 1
+kind: store
+
+@component
+id: C6
+title: Dropbox
+tech: Word and PDF sheets
+col: 3
+row: 2
+kind: store
+
+@component
+id: C7
+title: Google Drive
+tech: Charts and tables you save
+col: 3
+row: 3
+kind: store
+
+@connection
+from: C1
+to: C4
+type: sync
+label: prices, deals
+route: auto
+
+@connection
+from: C2
+to: C4
+type: data
+label: prices
+route: auto
+
+@connection
+from: C3
+to: C4
+type: sync
+label: answers
+route: auto
+
+@connection
+from: C4
+to: C5
+type: creates
+label: all records
+route: auto
+
+@connection
+from: C4
+to: C6
+type: creates
+label: sheets
+route: auto
+
+@connection
+from: C4
+to: C7
+type: creates
+label: charts
+route: auto
+
+@scene
+order: 1
+move: build
+caption: One app in the middle, three sources, three stores
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Prices arrive from the markets
+components: C1,C2,C4
+flow: C1>C4, C2>C4
+packet: prices
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: Claude is asked, and its answer is checked
+components: C4,C3
+flow: C4>C3>C4
+packet: question
+detail: N/A
+
+@scene
+order: 4
+move: spotlight
+caption: Your keys stay on your side and are shown masked
+components: C4
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 5
+move: flow
+caption: What the app makes is saved as it is made
+components: C4,C5,C6,C7
+flow: C4>C5, C4>C6, C4>C7
+packet: records
+detail: N/A
+
+@scene
+order: 6
+move: result
+caption: You can always go back to why you took a trade
+components: N/A
+flow: N/A
+packet: N/A
+detail: Records are added, never written over

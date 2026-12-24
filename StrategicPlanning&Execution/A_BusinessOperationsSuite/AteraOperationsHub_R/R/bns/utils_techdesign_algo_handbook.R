@@ -65,6 +65,7 @@ algo_handbook_ui <- function(id) {
           tags$li("Hover and click the boxes; press Play to run the trace."),
           tags$li("Save to BigQuery (Technical Designs table) and download the diagram."))))
     )),
+    if (exists("hub_card_filter_ui")) hub_card_filter_ui(ns("hb_filter")),
     do.call(tagList, lapply(ALGO_CATEGORIES, function(cat) tagList(
       div(class = "hb-phase", h4(cat$label), p(cat$text)),
       do.call(fluidRow, lapply(cat$ids, card))))),

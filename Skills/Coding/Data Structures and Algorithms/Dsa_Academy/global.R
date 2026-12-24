@@ -28,8 +28,18 @@ local({
 })
 
 # ── Version (bump on every delivery; shown in the sidebar with What's new) ──
-APP_VERSION <- "9.0.1"
+APP_VERSION <- "9.5.0"
 WHATS_NEW <- c(
+  "9.5.0: LeetCode 150 diagrams are back to the 9.2.0 player and shapes (D3 trees, force-laid-out graphs, flowing edges with travelling tokens, lists, stacks, maps, intervals, bits, the ✓ / ✗ trees of choices), now playing every step of the example until the algorithm finishes.",
+  "9.5.0: under the picture, each step's text says what happens (bold) and why (second line), changing in step with the animation; the step list shows both lines. The 9.3.0 / 9.4.0 caption box, scene labels, frames and video recorder are gone.",
+  "9.4.0: every LeetCode 150 animation now walks through the whole example, step by step (1,316 steps in all, 5–34 scenes per story instead of 2–4), each recorded by running the algorithm itself and checked against the reference solution.",
+  "9.4.0: every scene shows a caption and an explanation line, in the player, the LinkedIn / Wide frame and the recorded video (text wraps onto two lines instead of being cut).",
+  "9.3.0: every step-by-step diagram (47 across the topic pages) has an optional ✨ Animate button: pointers glide, values travel, graph packets follow real edges, cells pulse, new items drop in - with a caption bar, a narration line, a colour legend and a speed slider (0.25x, 0.5x, 1x, 2x).",
+  "9.3.0: the 150 LeetCode diagrams (and 23 group flows) are rebuilt as short stories (build, pointer, write, flow, mark, push, store, result) with a caption per scene, a clickable scene list, the same speed slider, Wide / LinkedIn 4:5 frames and Record video (MP4 or WebM).",
+  "9.2.0: LeetCode 150 › Overview tab - the study-plan list (tick, algorithm, solution, difficulty) with verdict, speed, memory, attempts and your code; click a row to open the algorithm.",
+  "9.2.0: the 150 algorithm diagrams are animated like the Atera Hub's technical designs: Play / Pause, Reset, speed 0.125x-2x, clickable steps; elements move between steps and tokens flow along the active paths.",
+  "9.1.0: new sidebar page LeetCode 150 - the Top Interview 150 study plan in 23 group tabs: how to solve each group, every algorithm's guiding principles with a stepped D3 diagram, and a Python editor with tests, speed and memory against a reference solution.",
+  "9.1.0: BigQuery tables dsa_lc150_status (done tick, family, algorithm, difficulty, reference and your code, speed, memory; seeded from the study plan, 124 / 150 done) and dsa_lc150_runs (every run).",
   "9.0.1: fixed the start-up error \"input string 1 is invalid UTF-8\" on Windows (text printed by Python in the Windows code page).",
   "Same features as the Android app (DSA Academy 1.0.0).",
   "Google Drive: sign in with a free Google account through gd_cred.txt in the keys folder (same file as the phone).",
@@ -222,11 +232,35 @@ dp_grid <- function(m, rlab = NULL, clab = NULL, cls = NULL) {
 stepper_ui <- function(ns, id) {
   b <- function(s, lab, cls = "btn-dsa-outline")
     actionButton(ns(paste0(id, "_", s)), lab, class = paste("btn btn-sm", cls))
-  tags$div(class = "stepper",
+  tags$div(class = "stepper", `data-sid` = ns(id),
     tags$div(class = "stepper-btns",
       b("first", "⏮"), b("prev", "◀ Prev"), b("next", "Next ▶", "btn-dsa"),
       b("last", "⏭"), b("play", "▶ Play", "btn-dsa")),
-    uiOutput(ns(paste0(id, "_prog")))
+    uiOutput(ns(paste0(id, "_prog"))),
+    story_ctl()
+  )
+}
+
+# Optional story animation for a step-by-step diagram (www/js/story_anim.js): off until the reader presses
+# "✨ Animate"; then each step's change is told as motion — pointers glide, values travel, cells pulse, new items
+# drop in — with a caption bar, a narration line and a speed slider (0.25x, 0.5x, 1x, 2x).
+story_ctl <- function() {
+  sw <- function(col, lab) tags$span(class = "story-key", tags$i(style = sprintf("background:%s", col)), lab)
+  tags$div(class = "story-ctl",
+    tags$div(class = "story-row",
+      tags$button(type = "button", class = "btn btn-sm story-toggle", `aria-pressed` = "false",
+                  title = "Tell each step as a short animation", "✨ Animate"),
+      tags$label(class = "story-speed-wrap", "Speed",
+        tags$input(type = "range", class = "story-speed story-range", min = 0, max = 3, step = 1, value = 2,
+                   `aria-label` = "Animation speed"),
+        tags$span(class = "story-speed-val", "1x"),
+        tags$span(class = "story-ticks", HTML("<b>0.25x</b><b>0.5x</b><b>1x</b><b>2x</b>"))),
+      tags$span(class = "story-legend",
+        sw("#8E44AD", "pointer"), sw("#2C3E50", "value moves"), sw("#1E8449", "value copied / new"),
+        sw("#E67E22", "written / edge followed"), sw("#C0392B", "state change"))),
+    tags$div(class = "story-capbar",
+      tags$span(class = "story-scene"),
+      tags$div(class = "story-captext", tags$div(class = "story-cap"), tags$div(class = "story-detail")))
   )
 }
 
@@ -719,5 +753,6 @@ hint <- function(txt) tags$p(class = "hint", HTML(txt))
 # ── Load all modules ─────────────────────────────────────────────────────────
 source("practice/engine.R", local = TRUE, keep.source = TRUE)
 source("practice/store.R", local = TRUE, keep.source = TRUE)
+source("practice/lc150.R", local = TRUE, keep.source = TRUE)
 source("practice/exporter.R", local = TRUE, keep.source = TRUE)
 for (f in list.files("modules", pattern = "\\.R$", full.names = TRUE)) source(f, local = TRUE, keep.source = TRUE)

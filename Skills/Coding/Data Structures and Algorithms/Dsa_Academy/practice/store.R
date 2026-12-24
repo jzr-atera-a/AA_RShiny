@@ -55,18 +55,32 @@ BQ_SCHEMA <- list(
   behav_attempts   = S(id = "INT64", ts = "STRING", day = "STRING", question_id = "STRING", question = "STRING", competency = "STRING",
                        story_id = "INT64", seconds = "FLOAT64", answer = "STRING", scores = "STRING", total = "FLOAT64"),
   design_attempts  = S(id = "INT64", ts = "STRING", day = "STRING", prompt_id = "STRING", seconds = "FLOAT64", notes = "STRING",
-                       checklist = "STRING", coverage = "FLOAT64", self_score = "FLOAT64")
+                       checklist = "STRING", coverage = "FLOAT64", self_score = "FLOAT64"),
+  # LeetCode Top Interview 150: one row per algorithm (seeded from the study-plan PDF) and one row per run
+  lc150_status     = S(done = "BOOL", family = "STRING", algorithm = "STRING", difficulty = "STRING",
+                       solution_code = "STRING", user_code = "STRING",
+                       runtime_ms = "FLOAT64", memory_kb = "FLOAT64", ref_runtime_ms = "FLOAT64", ref_memory_kb = "FLOAT64",
+                       best_runtime_ms = "FLOAT64", best_memory_kb = "FLOAT64",
+                       last_verdict = "STRING", passed = "INT64", total = "INT64", attempts = "INT64", accepted = "INT64",
+                       problem_id = "STRING", leetcode_num = "INT64", family_order = "INT64", position = "INT64",
+                       solved_at = "STRING", updated = "STRING"),
+  lc150_runs       = S(id = "INT64", ts = "STRING", day = "STRING", problem_id = "STRING", family = "STRING", algorithm = "STRING",
+                       difficulty = "STRING", mode = "STRING", verdict = "STRING", passed = "INT64", total = "INT64",
+                       runtime_ms = "FLOAT64", memory_kb = "FLOAT64", ref_runtime_ms = "FLOAT64", ref_memory_kb = "FLOAT64",
+                       slowest_test = "STRING", slowest_ms = "FLOAT64", code = "STRING")
 )
 rm(S)
-BQ_KEYS <- list(drafts = "problem_id", time_log = c("day", "problem_id"), reviews = "problem_id", settings = "key", drive_folders = "path")
+BQ_KEYS <- list(lc150_status = "problem_id", drafts = "problem_id", time_log = c("day", "problem_id"), reviews = "problem_id", settings = "key", drive_folders = "path")
 BQ_DESCRIPTION <- c(
   submissions = "Every Run / Submit / interview submission from the judge", drafts = "Latest editor contents per problem or project",
   time_log = "Seconds on task per day and problem", reviews = "Spaced-repetition state per solved problem",
   quiz_attempts = "Topic quiz results", interviews = "Mock interview results", settings = "App settings (export / Drive)",
   exports = "Diagram export history", drive_folders = "Google Drive folder-id cache", project_attempts = "AI-assisted round attempts",
   reading_attempts = "Code-reading answers", star_stories = "STAR behavioural story bank", behav_attempts = "Behavioural practice answers",
-  design_attempts = "System-design mock attempts")
-BQ_SKIP_ON_LOAD <- list(submissions = "code")      # large columns fetched on demand
+  design_attempts = "System-design mock attempts",
+  lc150_status = "LeetCode Top Interview 150: done tick, family, algorithm, difficulty, reference and user code, speed and memory",
+  lc150_runs = "LeetCode Top Interview 150: every Run / Submit with code, verdict, speed and memory")
+BQ_SKIP_ON_LOAD <- list(submissions = "code", lc150_runs = "code")      # large columns fetched on demand
 
 # ── Connection state ─────────────────────────────────────────────────────────
 .bq <- new.env()
@@ -113,6 +127,7 @@ sql_lit <- function(v, type) {
     STRING  = sql_str(v),
     INT64   = { n <- suppressWarnings(as.numeric(v)); if (is.na(n) || !is.finite(n)) "NULL" else sprintf("%.0f", round(n)) },
     FLOAT64 = { n <- suppressWarnings(as.numeric(v)); if (is.na(n) || !is.finite(n)) "NULL" else sprintf("CAST('%s' AS FLOAT64)", formatC(n, digits = 15, format = "g")) },
+    BOOL    = { b <- suppressWarnings(as.logical(as.numeric(v))); if (is.na(b)) "NULL" else if (b) "TRUE" else "FALSE" },
     sql_str(v))
 }
 sql_where <- function(t, where) {

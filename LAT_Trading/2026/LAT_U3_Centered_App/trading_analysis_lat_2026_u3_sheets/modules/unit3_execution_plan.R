@@ -142,7 +142,7 @@ unit3_execution_plan_ui <- function(id) {
 
     u3ep_step("1", "The period at a glance",
       u3ep_p("Four weeks is the minimum, so there is no spare week. Treat missed days as a recorded fact, not something to catch up on."),
-      tableOutput(ns("weeksTable")),
+      save_tableOutput(ns("weeksTable")),
       tags$ul(
         u3ep_li(tags$b("Week 1 — bed in the process: "), "only fully triggered set-ups; every field of every document completed on the day."),
         u3ep_li(tags$b("Week 2 — measure: "), "compare planned R with Real R on each trade; check combined exposure daily."),
@@ -222,7 +222,7 @@ unit3_execution_plan_ui <- function(id) {
 
     u3ep_step("7", "Release timetable for the period (UK time)",
       u3ep_p("Weekly EIA releases, converted from US Eastern time so the clock changes are handled. Monday 12 October is a US federal holiday, and EIA usually delays that week's petroleum report by a day. Confirm each date on EIA's own schedule before relying on it."),
-      tableOutput(ns("eiaTable"))),
+      save_tableOutput(ns("eiaTable"))),
 
     u3ep_step("8", "Every Friday — weekly review",
       tags$ol(
@@ -313,7 +313,7 @@ unit3_execution_plan_server <- function(id, store = NULL) {
                tags$strong("Where you are: "), msg)
     })
 
-    output$weeksTable <- renderTable(u3ep_weeks(), striped = TRUE, bordered = TRUE, spacing = "s")
+    output$weeksTable <- save_renderTable(u3ep_weeks(), striped = TRUE, bordered = TRUE, spacing = "s")
 
     output$preProgress <- renderUI({
       done <- sum(lengths(list(input$chk_spec, input$chk_rec, input$chk_plat, input$chk_cal)))
@@ -342,6 +342,6 @@ unit3_execution_plan_server <- function(id, store = NULL) {
                  else sprintf("Over the cap by %.2f%%. Trade the strongest setup only, or reduce size.", -r$headroom)))
     })
 
-    output$eiaTable <- renderTable(u3ep_eia_schedule(), striped = TRUE, bordered = TRUE, spacing = "s")
+    output$eiaTable <- save_renderTable(u3ep_eia_schedule(), striped = TRUE, bordered = TRUE, spacing = "s")
   })
 }

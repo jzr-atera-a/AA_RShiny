@@ -336,6 +336,17 @@ table_viewer_server <- function(id, api_manager) {
             htmltools::htmlEscape(col_dim_label), length(all_headers)
           ))
 
+          # Hub (WP6): numbers read per column for heat shading, a computed footer and a summary panel
+          M <- sapply(all_headers, function(h) vapply(seq_len(nrow(data)), function(i) { cl <- per_row_cols[[i]]; k <- which(cl$header == h); if (length(k)) as.character(cl$value[k[1]]) else "" }, ""))
+          if (!is.matrix(M)) M <- matrix(M, nrow = nrow(data), dimnames = list(NULL, all_headers))
+          num <- function(v) suppressWarnings(as.numeric(gsub("[,\u00a3$\u20ac%\\s]", "", v)))
+          N <- apply(M, 2, num); if (!is.matrix(N)) N <- matrix(N, nrow = nrow(data))
+          numeric_col <- apply(N, 2, function(c) sum(!is.na(c)) >= max(2, ceiling(0.6 * length(c))))
+          heat <- function(v, c) { if (!numeric_col[c] || is.na(v)) return(""); r <- range(N[, c], na.rm = TRUE); t <- if (diff(r) > 0) (v - r[1]) / diff(r) else 0.5; sprintf(' style="background:%s"', hub_tint("#008A82", 0.05 + 0.35 * t)) }
+          leaders <- vapply(which(numeric_col), function(c) sprintf("%s: highest %s (%s)", all_headers[c], data$row_index[which.max(N[, c])], format(max(N[, c], na.rm = TRUE), big.mark = ",")), "")
+          html <- c(sprintf('<div style="background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#002C3C"><b>Computed by the app:</b> %d %s x %d %s; %d numeric column(s).%s</div>',
+                            nrow(data), htmltools::htmlEscape(tolower(row_dim_label)), length(all_headers), htmltools::htmlEscape(tolower(col_dim_label)), sum(numeric_col),
+                            if (length(leaders)) paste0("<br>", paste(htmltools::htmlEscape(leaders), collapse = " &middot; ")) else ""), html)
           html <- c(html, sprintf('<th>%s</th>', htmltools::htmlEscape(row_dim_label)))
           for (h in all_headers) {
             html <- c(html, sprintf('<th>%s</th>', math_safe_html(h)))
@@ -357,7 +368,7 @@ table_viewer_server <- function(id, api_manager) {
               # manual entry form, not arbitrary third-party HTML.
               # math_safe_html() escapes the $ signs that are money, so a price
               # is never turned into a formula (R/utils_math_safe.R).
-              html <- c(html, sprintf('<td>%s</td>', math_safe_html(val)))
+              html <- c(html, sprintf('<td%s>%s</td>', heat(N[i, match(h, all_headers)], match(h, all_headers)), math_safe_html(val)))
             }
             if (has_notes) {
               html <- c(html, sprintf('<td>%s</td>', math_safe_html(as.character(data$notes[i]))))
@@ -365,10 +376,13 @@ table_viewer_server <- function(id, api_manager) {
             html <- c(html, '</tr>')
           }
 
-          html <- c(html, '</tbody></table></div></div>')
+          html <- c(html, '</tbody>')
+          if (any(numeric_col)) html <- c(html, '<tfoot><tr style="background:#E7F3F2;font-weight:700"><th>Mean (computed)</th>',
+            vapply(seq_along(all_headers), function(c) if (numeric_col[c]) sprintf('<td>%s</td>', format(round(mean(N[, c], na.rm = TRUE), 2), big.mark = ",")) else '<td></td>', ""), if (has_notes) '<td></td>', '</tr></tfoot>')
+          html <- c(html, '</table></div></div>')
           html <- c(html, '<script>if (typeof MathJax !== "undefined") { MathJax.Hub.Queue(["Typeset", MathJax.Hub]); }</script>')
 
-          export_capture_wrapper(session$ns, HTML(paste(html, collapse = "")), data$table_title[1], meta = data)
+          export_capture_wrapper(session$ns, HTML(paste(html, collapse = "")), data$table_title[1], meta = data, type = "Comparison Table")
         })
 
         output$status <- renderUI({

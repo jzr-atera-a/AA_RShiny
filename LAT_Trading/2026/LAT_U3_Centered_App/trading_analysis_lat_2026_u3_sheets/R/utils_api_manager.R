@@ -1,3 +1,20 @@
+# live_claude_model(): every saved or configured model goes through here (guide section 17). Anthropic retires ids
+# (claude-sonnet-4-5 was retired on 2026-11-30 and every call returned 404), so retired 3.x / 4.x ids map to the current
+# model of the same family. Same rule as the phone app's liveClaudeModel() (lib/core/claude.dart).
+claude_models <- c("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5", "claude-fable-5-2")
+live_claude_model <- function(model) {
+  m <- tolower(trimws(if (is.null(model) || !length(model) || is.na(model)) "" else as.character(model)[1]))
+  if (!nzchar(m)) return("claude-sonnet-5-5")
+  if (grepl("fable|mythos", m)) return(m)
+  fam <- regmatches(m, regexpr("sonnet|opus|haiku", m)); if (!length(fam)) return("claude-sonnet-5-5")
+  # old style "claude-3-5-sonnet-20241022": the version follows "claude-"; new style "claude-sonnet-4-5": it follows the
+  # family. A date (8 digits) is never a version.
+  v <- regmatches(m, regexec("^claude-([0-9]{1,2})-", m))[[1]]
+  if (length(v) < 2) v <- regmatches(m, regexec("(?:sonnet|opus|haiku)-([0-9]{1,2})(?![0-9])", m, perl = TRUE))[[1]]
+  major <- if (length(v) >= 2) as.integer(v[2]) else 0L
+  if (major >= 5) m else paste0("claude-", fam, "-5-5")
+}
+
 # R/utils_api_manager.R
 #
 # ApiManager - shared credentials object, following the exact convention
@@ -298,7 +315,7 @@ ApiManager <- R6::R6Class(
 
     set_claude_credentials = function(api_key, model = NULL, max_tokens = NULL, timeout = NULL) {
       self$claude_api_key <- api_key
-      if (!is.null(model))      self$claude_model      <- model
+      if (!is.null(model))      self$claude_model      <- live_claude_model(model)
       if (!is.null(max_tokens)) self$claude_max_tokens <- max_tokens
       if (!is.null(timeout))    self$claude_timeout    <- min(max(as.numeric(timeout), 30), 3000)   # seconds; 3000 is the ceiling
       self$claude_authenticated <- TRUE
@@ -317,7 +334,7 @@ ApiManager <- R6::R6Class(
           httr::add_headers("x-api-key" = self$claude_api_key,
                              "anthropic-version" = "2023-06-01",
                              "content-type" = "application/json"),
-          body = jsonlite::toJSON(list(model = self$claude_model, max_tokens = 16,
+          body = jsonlite::toJSON(list(model = live_claude_model(self$claude_model), max_tokens = 16,
                                         messages = list(list(role = "user", content = "Reply with OK."))),
                                    auto_unbox = TRUE),
           encode = "raw"
@@ -363,7 +380,7 @@ ApiManager <- R6::R6Class(
         cat("[Claude] ERROR: not authenticated / empty key\n")
         stop("Claude API is not connected. Save your API key first (API Configuration > Claude API).")
       }
-      mdl <- model %||% self$claude_model
+      mdl <- live_claude_model(model %||% self$claude_model)
       cat("[Claude] vision model:", mdl, "| images:", length(images), "| bytes(b64):", sum(nchar(vapply(images, function(i) i$data, ""))), "| max_tokens:", max_tokens, "\n")
       body <- tr_build_vision_body(mdl, system %||% tr_vision_system(), prompt, images, max_tokens)
       h <- curl::new_handle()
@@ -406,21 +423,25 @@ ApiManager <- R6::R6Class(
         cat("[Claude] ERROR: not authenticated / empty key\n")
         stop("Claude API is not connected. Save your API key first (API Configuration > Claude API).")
       }
-      tokens <- max_tokens %||% self$claude_max_tokens
+      # as in the Atera Hub: no length limit of our own (64,000 output tokens, lowered once if the model refuses), and an answer
+      # cut off at max_tokens is continued automatically (up to CLAUDE_AUTO_CONTINUE times) and the parts are joined
+      tokens <- max_tokens %||% max(self$claude_max_tokens %||% 0, CLAUDE_ANSWER_TOKENS)
       cat("[Claude] model:", self$claude_model, "| max_tokens:", tokens, "| web_search:", isTRUE(enable_web_search),
           "| timeout:", self$claude_timeout, "s\n")
       messages <- list(list(role = "user", content = prompt))
       all_blocks <- list(); usage <- list(input_tokens = 0, output_tokens = 0); stop_reason <- NULL
-      for (turn in seq_len(max_continuations + 1)) {
-        body_list <- list(model = self$claude_model, max_tokens = tokens, stream = TRUE, messages = messages)
+      text_acc <- ""; cut_n <- 0L; after_cut <- FALSE; turn <- 0L; pauses <- 0L
+      repeat {
+        turn <- turn + 1L
+        body_list <- list(model = live_claude_model(self$claude_model), max_tokens = tokens, stream = TRUE, messages = messages)
         if (!is.null(system)) body_list$system <- system
         if (!is.null(temperature)) body_list$temperature <- temperature
-        if (isTRUE(enable_web_search)) body_list$tools <- list(list(type = "web_search_20250305", name = "web_search", max_uses = max_searches))
+        if (isTRUE(enable_web_search) && !after_cut) body_list$tools <- list(list(type = "web_search_20250305", name = "web_search", max_uses = max_searches))
         h <- curl::new_handle()
         curl::handle_setopt(h, post = TRUE, postfields = as.character(jsonlite::toJSON(body_list, auto_unbox = TRUE, null = "null")), timeout = self$claude_timeout)
         curl::handle_setheaders(h, "x-api-key" = self$claude_api_key, "anthropic-version" = "2023-06-01", "content-type" = "application/json")
         st <- tr_sse_state(); buf <- ""; raw_head <- ""; n <- 0
-        if (!is.null(progress_callback)) progress_callback(if (turn == 1) "Connecting to Claude API..." else "Continuing the search...")
+        if (!is.null(progress_callback)) progress_callback(if (turn == 1) "Connecting to Claude API..." else if (after_cut) sprintf("The answer was cut off at %d characters - asking Claude to continue (part %d)...", nchar(text_acc), cut_n + 1L) else "Continuing the search...")
         t0 <- proc.time()[["elapsed"]]
         res <- tryCatch(curl::curl_fetch_stream("https://api.anthropic.com/v1/messages", function(data) {
             n <<- n + 1; chunk <- rawToChar(data); Encoding(chunk) <- "UTF-8"
@@ -430,19 +451,31 @@ ApiManager <- R6::R6Class(
           }, handle = h),
           error = function(e) { cat("[Claude] request FAILED:", conditionMessage(e), "\n"); stop("Claude request failed at the network layer: ", conditionMessage(e)) })
         cat("[Claude] HTTP", res$status_code, "after", round(proc.time()[["elapsed"]] - t0, 1), "s\n")
+        if (res$status_code == 400 && tokens > 8000 && grepl("max_tokens", raw_head, ignore.case = TRUE)) {
+          tokens <- max(8000L, as.integer(tokens / 2)); cat("[Claude] the model refused that max_tokens - asking again with", tokens, "\n")
+          turn <- turn - 1L; next }
         if (res$status_code >= 400) { m <- tr_api_error_text(res$status_code, raw_head); cat("[Claude] ERROR:", m, "\n"); stop(m) }
         if (!is.null(st$error)) { cat("[Claude] STREAM ERROR:", st$error, "\n"); stop("Claude stream error: ", st$error) }
         for (k in names(st$usage)) if (is.numeric(st$usage[[k]])) usage[[k]] <- (usage[[k]] %||% 0) + st$usage[[k]]
         all_blocks <- c(all_blocks, st$blocks); stop_reason <- st$stop_reason %||% "unknown"
-        cat("[Claude] stop_reason:", stop_reason, "| blocks:", length(st$blocks), "\n")
-        if (!identical(stop_reason, "pause_turn")) break
-        messages <- list(messages[[1]], list(role = "assistant", content = tr_sse_blocks_for_resend(st$blocks)))
+        part <- tr_sse_text(st$blocks)
+        text_acc <- if (after_cut) claude_join_continuation(text_acc, part) else paste0(text_acc, part)
+        cat("[Claude] stop_reason:", stop_reason, "| blocks:", length(st$blocks), "| text so far:", nchar(text_acc), "chars\n")
+        if (identical(stop_reason, "pause_turn") && pauses < max_continuations) {
+          pauses <- pauses + 1L; after_cut <- FALSE
+          messages <- list(messages[[1]], list(role = "assistant", content = tr_sse_blocks_for_resend(st$blocks))); next }
+        if (identical(stop_reason, "max_tokens") && cut_n < CLAUDE_AUTO_CONTINUE && nzchar(text_acc)) {
+          cut_n <- cut_n + 1L; after_cut <- TRUE
+          cat("[Claude] reply cut at max_tokens - continuing it (part", cut_n + 1L, ")\n")
+          messages <- list(messages[[1]], list(role = "assistant", content = sub("\\s+$", "", text_acc)), list(role = "user", content = claude_continue_prompt(text_acc)))
+          next }
+        break
       }
-      text <- tr_sse_text(all_blocks); src <- tr_sse_sources(all_blocks)
+      text <- text_acc; src <- tr_sse_sources(all_blocks)
       if (!nzchar(text)) { cat("=== [Claude] call_claude_web() END (no text) ===\n"); stop("No text received from Claude (stop reason: ", stop_reason, ")") }
-      if (identical(stop_reason, "max_tokens")) cat("[Claude] WARNING: reply cut at max_tokens\n")
+      if (identical(stop_reason, "max_tokens")) cat("[Claude] WARNING: reply still cut at max_tokens after", cut_n, "automatic continuation(s)\n")
       cat("[Claude] SUCCESS:", nchar(text), "chars,", nrow(src), "source(s)\n=== [Claude] call_claude_web() END ===\n")
-      list(text = text, sources = src, usage = usage, stop_reason = stop_reason, model = self$claude_model)
+      list(text = text, sources = src, usage = usage, stop_reason = stop_reason, model = self$claude_model, continued = cut_n, complete = !identical(stop_reason, "max_tokens"))
     },
 
     # ============================================================

@@ -1,0 +1,206 @@
+@diagram
+id: fusion
+title: Fusion lab
+subtitle: Testing sensor layouts with simulated drones and a standard tracker
+where: Lab · Open tools > Fusion lab
+
+@component
+id: C1
+name: Site layout
+tech: walls, sensors, headings
+kind: store
+col: 0
+row: 1
+
+@component
+id: C2
+name: Simulated drones
+tech: inbound paths, truth
+kind: drone
+col: 0
+row: 0
+
+@component
+id: C3
+name: Camera model
+tech: field of view, range
+kind: sensor
+col: 1
+row: 0
+
+@component
+id: C4
+name: Acoustic model
+tech: bearing noise
+kind: sensor
+col: 1
+row: 2
+
+@component
+id: C5
+name: Measurements
+tech: bearing, elevation, range
+kind: hub
+col: 2
+row: 1
+
+@component
+id: C6
+name: Stone Soup tracker
+tech: EKF with gated matching
+kind: hub
+col: 3
+row: 1
+
+@component
+id: C7
+name: Tracks
+tech: fused
+kind: hub
+col: 4
+row: 1
+
+@component
+id: C8
+name: OSPA and SIAP
+tech: scores against truth
+kind: hub
+col: 5
+row: 1
+
+@component
+id: C9
+name: What-if switches
+tech: move or add sensors
+kind: person
+col: 5
+row: 0
+
+@connection
+from: C1
+to: C3
+type: data
+label: layout
+
+@connection
+from: C1
+to: C4
+type: data
+label: layout
+
+@connection
+from: C2
+to: C3
+type: data
+label: truth
+
+@connection
+from: C2
+to: C4
+type: data
+label: truth
+
+@connection
+from: C3
+to: C5
+type: data
+label: detections
+
+@connection
+from: C4
+to: C5
+type: data
+label: bearings
+
+@connection
+from: C5
+to: C6
+type: data
+label: measurements
+
+@connection
+from: C6
+to: C7
+type: creates
+label: tracks
+
+@connection
+from: C7
+to: C8
+type: data
+label: tracks
+
+@connection
+from: C8
+to: C9
+type: data
+label: scores
+
+@connection
+from: C9
+to: C1
+type: feedback
+label: new layout
+
+@scene
+order: 1
+move: build
+caption: A test bench for the sensor layout, before the trial
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Simulated drones pass the modelled cameras
+components: N/A
+flow: C2>C3>C5>C6>C7
+packet: drone
+detail: N/A
+
+@scene
+order: 3
+move: spotlight
+caption: Acoustic bearings help, but cannot start a track alone
+components: C4,C5,C6
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 4
+move: flow
+caption: Tracks are scored against the known truth
+components: N/A
+flow: C7>C8
+packet: tracks
+detail: N/A
+
+@scene
+order: 5
+move: spotlight
+caption: Outward-facing cameras lose drones close to the wall
+components: C1,C3
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: Change the layout and score it again
+components: N/A
+flow: C8>C9>C1
+packet: new layout
+detail: N/A
+
+@scene
+order: 7
+move: result
+caption: Layout decisions backed by a repeatable test
+components: N/A
+flow: N/A
+packet: N/A
+detail: The same scores every run, from the same inputs

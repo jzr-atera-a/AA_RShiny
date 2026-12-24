@@ -1,0 +1,233 @@
+@design
+id: trade_decision
+name: From a price to a placed trade
+where: Trading Desk, B. Analyse and Place
+
+@component
+id: C1
+title: Capital.com prices
+tech: Live candles and spread
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: Pattern scan
+tech: Every pattern of the matrix
+col: 2
+row: 1
+kind: process
+
+@component
+id: C3
+title: Replay with costs
+tech: Same stop, target and spread
+col: 3
+row: 1
+kind: process
+
+@component
+id: C4
+title: Plan rules
+tech: Trend, hours, spread, limits
+col: 4
+row: 1
+kind: gate
+
+@component
+id: C5
+title: Verdict
+tech: GO or NO TRADE
+col: 5
+row: 1
+kind: gate
+
+@component
+id: C6
+title: Morning Sheet and news
+tech: Bias and release times
+col: 4
+row: 2
+kind: source
+
+@component
+id: C7
+title: Size from risk
+tech: Balance x risk % / stop
+col: 3
+row: 2
+kind: process
+
+@component
+id: C8
+title: Order ticket
+tech: You read it and approve
+col: 5
+row: 2
+kind: you
+
+@component
+id: C9
+title: Capital.com DEMO
+tech: Opens the deal
+col: 5
+row: 3
+kind: source
+
+@component
+id: C10
+title: BigQuery
+tech: Trades, scenarios, rules code
+col: 3
+row: 3
+kind: store
+
+@connection
+from: C1
+to: C2
+type: data
+label: candles
+route: auto
+
+@connection
+from: C2
+to: C3
+type: data
+label: past cases
+route: auto
+
+@connection
+from: C3
+to: C4
+type: data
+label: result in R
+route: auto
+
+@connection
+from: C4
+to: C5
+type: control
+label: pass or block
+route: auto
+
+@connection
+from: C6
+to: C4
+type: control
+label: bias, news
+route: auto
+
+@connection
+from: C3
+to: C7
+type: data
+label: stop
+route: auto
+
+@connection
+from: C7
+to: C8
+type: data
+label: size
+route: under
+
+@connection
+from: C5
+to: C8
+type: control
+label: GO
+route: auto
+
+@connection
+from: C8
+to: C9
+type: sync
+label: order
+route: auto
+
+@connection
+from: C9
+to: C10
+type: creates
+label: record
+route: auto
+
+@connection
+from: C10
+to: C6
+type: feedback
+label: losses so far
+route: auto
+
+@scene
+order: 1
+move: build
+caption: Every trade passes the same checks, in the same order
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: A set-up on the chart is only a candidate
+components: C1,C2,C3
+flow: C1>C2>C3
+packet: candles
+detail: N/A
+
+@scene
+order: 3
+move: overload
+caption: Most patterns look good somewhere on the chart
+components: C3
+flow: C1>C2>C3
+packet: pattern
+detail: luck looks like skill
+
+@scene
+order: 4
+move: swap
+caption: So each past case is replayed with your own numbers
+components: C3
+flow: N/A
+packet: N/A
+detail: Your stop, your target, the spread
+
+@scene
+order: 5
+move: flow
+caption: Your rules can still say no
+components: C3,C4,C5,C6
+flow: C3>C4>C5, C6>C4
+packet: result
+detail: N/A
+
+@scene
+order: 6
+move: spotlight
+caption: Your risk sets the size, never your mood
+components: C3,C7,C8
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: Nothing is sent until you approve it
+components: C5,C8,C9,C10
+flow: C5>C8>C9>C10
+packet: your order
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: Fewer trades, each with a reason
+components: N/A
+flow: N/A
+packet: N/A
+detail: NO TRADE is a good answer when nothing passes

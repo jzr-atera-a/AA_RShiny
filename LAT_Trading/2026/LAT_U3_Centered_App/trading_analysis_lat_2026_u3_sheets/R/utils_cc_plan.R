@@ -83,13 +83,25 @@ cc_plan_check <- function(p) {
   out[[length(out) + 1]] <- row("Morning Sheet allows this market today **********", if (!nzchar(msr)) NA else !identical(msr, "UNCLEAR_NO_TRADE"),
     if (!nzchar(msr)) "no Morning Sheet reading for this market today" else if (identical(msr, "UNCLEAR_NO_TRADE")) "your Morning Sheet marks it UNCLEAR: no trade (2 of your last losses were taken against it)" else paste("Morning Sheet regime:", msr))
   # ********** risk in money in line with your own recent trades: one oversized loss cancels many wins
-  ur <- cc_n1(p$usual_risk); rk <- cc_n1(p$risk_money)
+  ur <- cc_n1(p$usual_risk); rk <- cc_n1(p$risk_money); pr_ <- cc_n1(p$plan_risk_money)   # 22 Dec 2026: compared with the PLAN's risk in money; the old comparison was with the median of past trades (about 1 GBP), so any size looked odd
+  if (is.finite(pr_) && pr_ > 0) out[[length(out) + 1]] <- row("Risk in line with your recent trades **********", if (!is.finite(rk)) NA else rk <= 1.25 * pr_ + 1e-9 && rk >= 0.4 * pr_ - 1e-9,
+    if (!is.finite(rk)) "risk not known yet" else sprintf("this trade risks %.2f; your plan is %.2f a trade: %s", rk, pr_, if (rk > 1.25 * pr_) "too big, make the size smaller" else if (rk < 0.4 * pr_ - 1e-9) "too small to count against the others" else "in line")) else
   out[[length(out) + 1]] <- row("Risk in line with your recent trades **********", if (!is.finite(ur) || ur <= 0 || !is.finite(rk)) NA else rk <= 3 * ur + 1e-9 && rk >= ur / 3 - 1e-9,
     if (!is.finite(ur) || ur <= 0) "fewer than 3 recent trades to compare" else if (!is.finite(rk)) "risk not known yet" else sprintf("this trade risks %.2f; your recent trades risked about %.2f (median): %s", rk, ur,
       if (rk > 3 * ur) "more than 3 times as much, a loss here cancels several wins" else if (rk < ur / 3) "less than a third, a win here will not cover a usual loss" else "comparable"))
   mx <- cc_n1(p$max_stop_atr)   # ******** entry close to the set-up: the stop (beyond the level that cancels it) at most x ATR away; further = entering after the move
   out[[length(out) + 1]] <- row("Entry close to the set-up (stop at most x ATR) ********", if (!is.finite(mx) || mx <= 0 || !is.finite(p$stop_dist) || !is.finite(p$atr) || p$atr <= 0) NA else p$stop_dist <= mx * p$atr + 1e-9,
     if (!is.finite(mx) || mx <= 0) "no maximum set" else if (!is.finite(p$stop_dist) || !is.finite(p$atr)) "stop or ATR not known yet" else sprintf("stop %.3f away = %.2f ATR; plan maximum %.2f ATR%s", p$stop_dist, p$stop_dist / p$atr, mx, if (p$stop_dist > mx * p$atr) ": price has already moved away from the set-up level, wait for a pull-back" else ""))
+  # 22 Dec 2026: rules from the performance review. Expected result proven after costs; spread small against the stop; a normal day; weekly and total loss limits; rules frozen during the test
+  eg <- p$edge; out[[length(out) + 1]] <- row("Expected result proven after costs", if (is.null(eg) || is.null(eg$ok) || is.na(eg$ok)) NA else isTRUE(eg$ok), if (is.null(eg)) "worked out with the scenarios (press Analyse)" else eg$text %||% "")
+  sp <- cc_n1(p$spread); ms_ <- cc_n1(p$max_spread_pct); out[[length(out) + 1]] <- row("Spread small against the stop", if (!is.finite(sp) || !is.finite(ms_) || ms_ <= 0 || !is.finite(p$stop_dist) || p$stop_dist <= 0) NA else 100 * sp / p$stop_dist <= ms_ + 1e-9,
+    if (!is.finite(ms_) || ms_ <= 0) "no maximum set" else if (!is.finite(sp) || !is.finite(p$stop_dist)) "spread or stop not known yet" else sprintf("spread is %.0f%% of the stop distance; plan maximum %.0f%%", 100 * sp / p$stop_dist, ms_))
+  sk <- p$shock; out[[length(out) + 1]] <- row("A normal day (no price shock)", if (is.null(sk)) NA else sk$ok, if (is.null(sk)) "chart not loaded" else sk$text)
+  er <- p$energy; if (!is.null(er)) out[[length(out) + 1]] <- row("Weekly energy report not close", er$ok, er$text)   # API / EIA stocks: Brent, WTI, gas
+  pp <- p$period_pnl; for (w in list(list("Weekly loss limit", cc_n1(p$max_week_pct), if (is.null(pp)) NA_real_ else pp$week, "this week"), list("Total loss limit of the test", cc_n1(p$max_tot_pct), if (is.null(pp)) NA_real_ else pp$test, "since the test started"))) {
+    lm <- if (is.finite(w[[2]]) && w[[2]] > 0 && is.finite(p$balance)) w[[2]] / 100 * p$balance else NA_real_
+    out[[length(out) + 1]] <- row(w[[1]], if (!is.finite(lm) || !is.finite(w[[3]])) NA else -min(0, w[[3]]) < lm, if (!is.finite(lm)) "no limit set" else sprintf("%s %.2f, limit -%.2f", w[[4]], w[[3]], lm)) }
+  if (!is.null(p$frozen)) out[[length(out) + 1]] <- row("Rules unchanged during the test", isTRUE(p$frozen$ok), p$frozen$text)
   st <- p$setups %||% character(0); st <- st[nzchar(st)]
   out[[length(out) + 1]] <- row("Set-up allowed by the plan *", if (!length(st)) NA else (p$strategy %||% "") %in% st, if (!length(st)) "no list set (any set-up)" else sprintf("this deal: %s; allowed: %s", p$strategy_label %||% p$strategy %||% "-", paste(p$setup_labels %||% st, collapse = ", ")))
   mr <- cc_n1(p$max_loss_row); lr <- cc_n1(p$loss_row); if (!is.finite(lr)) lr <- 0
@@ -102,14 +114,21 @@ cc_plan_check <- function(p) {
   r5 <- p$r5; out[[length(out) + 1]] <- row("Rule of Five time-frames (major trend) ****", if (is.null(r5)) NA else r5$ok, if (is.null(r5)) "chart not loaded" else r5$text)
   rules <- p$rules %||% character(0); ticks <- p$ticks %||% logical(0)
   for (i in seq_along(rules)) if (nzchar(trimws(rules[i]))) out[[length(out) + 1]] <- row(paste0("Plan point ", i, ": ", rules[i]), isTRUE(ticks[i]), if (isTRUE(ticks[i])) "ticked" else "not ticked")
+  if (!is.null(p$wk_fit)) { wctr <- identical(p$wk_fit, "against")   # Improvement #3: this week's bias (Claude + web search)
+    out[[length(out) + 1]] <- row("This week's bias (Claude + web search)", if (p$wk_fit %in% c("no bias", "no summary")) NA else if (!wctr) TRUE else (is.finite(p$rrr) && p$rrr >= need - 1e-9) || half,
+      if (identical(p$wk_fit, "no summary")) "no weekly summary yet (3. Plan & Order, box 'This week's trend')" else if (identical(p$wk_fit, "no bias")) "this market is not in this week's summary"
+      else if (!wctr) sprintf("%s: %s", p$wk_fit, p$wk_text %||% "") else sprintf("AGAINST this week's bias (%s): needs R:R %.2f or more, or half size (%s or less)", p$wk_text %||% "", need, if (is.finite(base)) format(round(0.5 * base, 2)) else "-")) }
+  out <- c(out, cc_vol_rows(p, row))   # Improvements #4 volatility regime and #8 volume confirmation
   cc_plan_modes(do.call(rbind, out), p$modes)
 }
 
 # ******* Block / Warn / Off per rule (Setup). Only the rules in cc_plan_mode_rules can be changed; the money rules
 # (daily loss, deals per day, size, open-risk cap) and your own plan points always block.
-cc_plan_mode_rules <- c(ms = "Morning Sheet allows this market today", sizecons = "Risk in line with your recent trades", chase = "Entry close to the set-up", regime = "Market regime (ADX)", r5 = "Rule of Five time-frames", news = "High-impact news in the holding time",
+cc_plan_mode_rules <- c(edge = "Expected result proven after costs", spread = "Spread small against the stop", shock = "A normal day (no price shock)", frozen = "Rules unchanged during the test", energy = "Weekly energy report not close",
+                        ms = "Morning Sheet allows this market today", sizecons = "Risk in line with your recent trades", chase = "Entry close to the set-up", regime = "Market regime (ADX)", r5 = "Rule of Five time-frames", news = "High-impact news in the holding time",
                         session = "Trading session (UK time)", stopatr = "Stop far enough from the entry", setup = "Set-up allowed by the plan",
-                        corr = "Correlated open risk", lossrow = "Losses in a row today", market = "Market allowed by the plan")
+                        corr = "Correlated open risk", lossrow = "Losses in a row today", market = "Market allowed by the plan",
+                        wkbias = "This week's bias (Claude + web search)", volreg = "Volatility regime (ATR now vs usual)", volconf = "Volume confirms the breakout")
 cc_plan_mode_choices <- c("Block (order refused)" = "block", "Warn (amber, order allowed)" = "warn", "Off (not checked)" = "off")
 cc_plan_modes <- function(pc, modes = NULL) {
   if (is.null(pc) || !nrow(pc)) return(pc); pc$mode <- rep("block", nrow(pc))
@@ -123,15 +142,16 @@ cc_plan_hard <- function(pc) if (is.null(pc) || !nrow(pc)) logical(0) else !is.n
 cc_plan_warn <- function(pc) if (is.null(pc) || !nrow(pc)) logical(0) else !is.na(pc$ok) & !pc$ok & (pc$mode %||% rep("block", nrow(pc))) == "warn"
 
 # ---- 2. backtest of each pattern on the loaded chart (the scan's own history) and the trade blotter -----------------
-cc_backtest <- function(scan) {
+cc_backtest <- function(scan, spread = 0) {   # 22 Dec 2026: spread taken off every case; "tradeable" needs 100 cases and a result chance does not explain
   h <- scan$hist; if (is.null(h) || !nrow(h)) return(NULL)
   h <- h[h$outcome %in% c("target", "stop"), , drop = FALSE]; if (!nrow(h)) return(NULL)
-  h$r <- ifelse(h$outcome == "target", h$rr, -1); h <- h[order(h$i1), , drop = FALSE]
+  h$r <- ifelse(h$outcome == "target", h$rr, -1); if (isTRUE(is.finite(spread) && spread > 0) && all(c("entry", "invalid") %in% names(h))) h$r <- h$r - spread / pmax(abs(h$entry - h$invalid), spread); h <- h[order(h$i1), , drop = FALSE]
   one <- function(d) { eq <- cumsum(d$r); dd <- max(cummax(c(0, eq))[-1] - eq, 0)
     data.frame(n = nrow(d), wins = sum(d$outcome == "target"), win_pct = 100 * mean(d$outcome == "target"), exp_r = mean(d$r), total_r = sum(d$r), max_dd_r = dd, stringsAsFactors = FALSE) }
   out <- do.call(rbind, lapply(split(h, h$key), function(d) cbind(key = d$key[1], one(d))))
   m <- match(out$key, cc_catalog$key); out$pattern <- cc_catalog$label[m]; out$bias <- cc_catalog$bias[m]
-  out$verdict <- ifelse(out$n < 20, "too few cases (under 20)", ifelse(out$exp_r > 0.05, "positive: tradeable", ifelse(out$exp_r < -0.05, "negative: avoid", "break-even")))
+  m_ <- sum(out$n >= 20); lo <- vapply(out$key, function(k) { r <- h$r[h$key == k]; if (length(r) < 5 || stats::sd(r) == 0) NA_real_ else mean(r) - stats::qt(1 - 0.05 / max(1, m_), length(r) - 1) * stats::sd(r) / sqrt(length(r)) }, 0); out$lo_r <- unname(lo)
+  out$verdict <- ifelse(out$n < 20, "too few cases (under 20)", ifelse(out$n >= 100 & is.finite(lo) & lo > 0, "positive: tradeable", ifelse(out$exp_r > 0.05, "positive, but chance can give it", ifelse(out$exp_r < -0.05, "negative: avoid", "break-even"))))
   out <- out[order(-(out$n >= 20), -out$exp_r), , drop = FALSE]
   attr(out, "all") <- one(h); out
 }

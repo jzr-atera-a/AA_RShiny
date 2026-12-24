@@ -1,0 +1,180 @@
+@diagram
+id: sapient
+title: SAPIENT messages to the Dstl ASM
+subtitle: How each sensor node speaks the UK standard (BSI Flex 335 v2.0)
+where: M1 > SAPIENT check
+
+@component
+id: C1
+name: Camera node
+tech: detections with bearings
+kind: edge
+col: 0
+row: 0
+
+@component
+id: C2
+name: Acoustic node
+tech: bearings only
+kind: edge
+col: 0
+row: 2
+
+@component
+id: C3
+name: Message builder
+tech: protobuf, node ids as UUIDs
+kind: edge
+col: 1
+row: 1
+
+@component
+id: C4
+name: Harness rules check
+tech: mandatory fields, ULIDs, taxonomy
+kind: edge
+col: 2
+row: 1
+
+@component
+id: C5
+name: Framing
+tech: 4-byte length + protobuf
+kind: edge
+col: 3
+row: 1
+
+@component
+id: C6
+name: Dstl ASM
+tech: test harness, BSI Flex 335 v2.0
+kind: external
+col: 4
+row: 1
+
+@component
+id: C7
+name: Recording
+tech: every message kept
+kind: store
+col: 3
+row: 2
+
+@component
+id: C8
+name: SAPIENT check tab
+tech: validator and self-test
+kind: client
+col: 4
+row: 2
+
+@connection
+from: C1
+to: C3
+type: data
+label: detections
+
+@connection
+from: C2
+to: C3
+type: data
+label: detections
+
+@connection
+from: C3
+to: C4
+type: data
+label: messages
+
+@connection
+from: C4
+to: C5
+type: data
+label: valid only
+
+@connection
+from: C5
+to: C6
+type: data
+label: TCP
+
+@connection
+from: C6
+to: C3
+type: feedback
+label: ack, tasks
+
+@connection
+from: C4
+to: C7
+type: creates
+label: recorded
+
+@connection
+from: C7
+to: C8
+type: data
+label: checked again
+
+@scene
+order: 1
+move: build
+caption: Two nodes, one standard, one checker before anything is sent
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Each sensor registers with the ASM first
+components: N/A
+flow: C1>C3>C4>C5>C6
+packet: Registration
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: The ASM acknowledges and can task the node
+components: N/A
+flow: C6>C3
+packet: RegistrationAck
+detail: N/A
+
+@scene
+order: 4
+move: flow
+caption: Detections follow, one standard message each
+components: N/A
+flow: C2>C3>C4>C5>C6
+packet: DetectionReport
+detail: N/A
+
+@scene
+order: 5
+move: drill
+caption: Bad messages are stopped before they leave the node
+components: C4
+flow: N/A
+packet: N/A
+detail: Mandatory fields; ULID and UUID formats; Taxonomy classes; Location or range-bearing
+
+@scene
+order: 6
+move: flow
+caption: Everything sent is recorded and checked again here
+components: N/A
+flow: C4>C7>C8
+packet: recording
+detail: N/A
+
+@scene
+order: 7
+move: result
+caption: Every node speaks the Dstl standard, checked before sending
+components: N/A
+flow: N/A
+packet: N/A
+detail: Ready for the Dstl test harness at M1

@@ -1,3 +1,5 @@
+hub_cm_channel <- function(channel) switch(channel, "LinkedIn connection note" = "linkedin_connection", LinkedIn = "linkedin_message", Email = "email", WhatsApp = "whatsapp", "linkedin_message")
+hub_cm_limit <- function(channel) format(HUB_CHANNELS[[hub_cm_channel(channel)]]$max, big.mark = ",")
 # modules/Communications/customise_communication.R
 # Subtab: Customise Communication (under the "Communications" main tab)
 
@@ -9,7 +11,7 @@ customise_communication_ui <- function(id) {
       box(title = "Communication Settings", status = "primary", solidHeader = TRUE, width = 12,
           fluidRow(
             column(3, selectInput(ns("comm_channel"), "Channel Type:",
-                                   choices = c("LinkedIn", "Email", "WhatsApp", "General Message"), selected = "LinkedIn", width = "100%")),
+                                   choices = c("LinkedIn connection note" = "LinkedIn connection note", "LinkedIn" = "LinkedIn", "Email", "WhatsApp", "General Message"), selected = "LinkedIn", width = "100%")),
             column(3, selectInput(ns("comm_purpose"), "Communication Purpose:",
                                    choices = c("Introduction", "Follow Up", "Partnership Enquiry", "Met at recent event",
                                                "Having something in common", "Other"), selected = "Introduction", width = "100%")),
@@ -197,17 +199,27 @@ customise_communication_server <- function(id, api_manager) {
         "\nTarget Length: approximately ", length, " words\n\nCUSTOMISATION GUIDELINES:\n", input$message_guidelines, "\n\n",
         "Please generate an appropriate message that:\n- Is written in ", language, "\n- Matches the tone and format appropriate for ", channel,
         "\n- Addresses the ", purpose, " purpose\n- Is approximately ", length, " words\n- Incorporates the customisation guidelines provided\n",
-        "- Is personalized to the contact's background and interests\n\nReturn ONLY the message text, no additional commentary."
+        "- Is personalised to the contact's background and interests (name one specific detail from their profile or history)\n",
+        "- Has a clear purpose in the first sentence and one clear next step at the end\n",
+        "- Stays under ", hub_cm_limit(channel), " characters in total (hard limit of the channel)\n",
+        "- Is plain text (no markdown), British English when the language is English; never promises results or returns\n",
+        if (identical(channel, "Email")) "- Starts with a line 'Subject: <subject under 78 characters>' then a blank line, then the body\n" else "",
+        "\nBRAND VOICE:\n", hub_brand_voice(), "\n\nReturn ONLY the message text, no additional commentary."
       )
 
       tryCatch({
-        result <- api_manager$call_claude(prompt, max_tokens = as.integer(as.numeric(length) * 2),
+        # Token budget: about 4 tokens per word covers non-English text and the closing; the old words x 2 cut messages short
+        result <- api_manager$call_claude(prompt, max_tokens = as.integer(max(600, as.numeric(length) * 4 + 300)),
           system = paste0("You are an expert at writing professional business communications. You understand the nuances of ",
                            "different channels (LinkedIn, Email, WhatsApp, etc.) and can adapt your writing style accordingly. ",
                            "You write in a warm, professional, and authentic voice that builds genuine connections."))
 
         api_manager$generated_message(result$text)
         removeNotification(id = "generating")
+        cm_channel <- hub_cm_channel(channel); subj <- if (identical(channel, "Email")) sub("^Subject:\\s*", "", regmatches(result$text, regexpr("^Subject:[^\n]*", result$text))) else NULL
+        cm_checks <- hub_post_checks(sub("^Subject:[^\n]*\n+", "", result$text), cm_channel, link_check = TRUE, history = list(), subject = if (length(subj)) subj else NULL)
+        if (isTRUE(result$truncated)) cm_checks <- c(list(list(level = "block", what = "Claude stopped before the end of the message (output limit). Generate again or choose a shorter length.", detail = "")), cm_checks)
+        output$cm_checks <- renderUI(hub_post_checks_ui(cm_checks))
 
         output$generated_message_display <- renderUI({
           div(p(icon("envelope"), tags$strong(" Generated Message:"), style = "color: #008A82; margin-bottom: 10px;"),
@@ -215,7 +227,8 @@ customise_communication_server <- function(id, api_manager) {
               p(result$text, style = "white-space: pre-wrap; line-height: 1.8;"),
               tags$hr(style = "border-color: #00A39A;"),
               p(tags$small(icon("info-circle"), " Channel: ", channel, " | Purpose: ", purpose,
-                           " | Language: ", language, " | Length: ~", length, " words"), style = "color: #a0aec0;"))
+                           " | Language: ", language, " | Length: ~", length, " words"), style = "color: #a0aec0;"),
+              uiOutput(session$ns("cm_checks")))
         })
         output$generate_status_ui <- renderUI({ div(class = "alert-success", icon("check-circle"), " Message generated successfully!") })
         showNotification("Message generated successfully!", type = "message", duration = 5)

@@ -263,12 +263,13 @@ GA_EDIT_SCOPE <- "https://www.googleapis.com/auth/analytics.edit"
 # Event parameters sent by the Atera WordPress theme (v5.3+) that need a custom dimension.
 THEME_CUSTOM_DIMS <- data.frame(
   parameter = c("cta_location", "nav_location", "form_id", "faq_question",
-                "architecture_component", "app_name", "percent_scrolled"),
+                "architecture_component", "app_name", "percent_scrolled", "demo_name"),
   display   = c("CTA location", "Navigation location", "Form ID", "FAQ question",
-                "Architecture component", "Live platform", "Scroll depth (%)"),
+                "Architecture component", "Live platform", "Scroll depth (%)", "Interactive demo"),
   description = c("Where on the page a call-to-action was clicked", "Header, footer or quick links",
                   "WPForms form ID", "FAQ question that was opened", "MLOps diagram box that was opened",
-                  "Live analytics platform opened (shinyapps.io)", "Scroll depth reached: 25/50/75/100"),
+                  "Live analytics platform opened (shinyapps.io)", "Scroll depth reached: 25/50/75/100",
+                  "Interactive demo used on the website (theme 6.0+)"),
   stringsAsFactors = FALSE)
 THEME_KEY_EVENTS <- c("generate_lead")
 

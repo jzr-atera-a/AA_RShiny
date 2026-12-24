@@ -35,6 +35,10 @@ smtp_config_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     status_message <- reactiveVal("")
+    # 1.4.30: start from the one saved mail setting (API Settings > Email (SMTP) writes the same one)
+    local({ ms <- hub_mail_settings()
+      if (nzchar(ms$user %||% "")) { updateTextInput(session, "smtp_host", value = ms$host); updateTextInput(session, "smtp_port", value = as.character(ms$port))
+        updateTextInput(session, "smtp_username", value = ms$user) } })
 
     observeEvent(input$test_connection, {
       if (input$smtp_host == "" || input$smtp_username == "" || input$smtp_password == "") {
@@ -68,6 +72,14 @@ smtp_config_server <- function(id, api_manager) {
         return()
       }
       api_manager$smtp_open_connection(input$smtp_host, input$smtp_port, input$smtp_username, input$smtp_password)
+      # 1.4.30: one mail setting for the whole app (host, port, address - never the password), and the same open
+      # mailbox for the Gantt task e-mails (API Settings > Email (SMTP)) so it does not have to be entered twice
+      hub_mail_settings_save(input$smtp_host, input$smtp_port, input$smtp_username)
+      tryCatch(if (!isTRUE(api_manager$gantt_email_connected)) {
+        api_manager$set_gantt_smtp_config(host = input$smtp_host, port = as.numeric(input$smtp_port), user = input$smtp_username,
+                                          password = input$smtp_password, use_ssl = identical(as.character(input$smtp_port), "465"))
+        api_manager$gantt_email_connected <- TRUE      # the same login was just verified above
+      }, error = function(e) NULL)
       status_message("✓ CONNECTION OPEN!\n\nCredentials stored.\nReady to send - NO password prompts!")
       showNotification("✓ Connection open!", type = "message", duration = 5)
     })

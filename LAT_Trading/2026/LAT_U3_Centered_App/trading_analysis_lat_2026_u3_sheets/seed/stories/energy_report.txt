@@ -1,0 +1,194 @@
+@design
+id: energy_report
+name: How an oil stocks report moves your trade
+where: Market Tools, Energy reports and weather
+
+@component
+id: C1
+title: EIA report
+tech: Weekly crude stocks
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: What was expected
+tech: Analysts' forecast
+col: 1
+row: 2
+kind: source
+
+@component
+id: C3
+title: The surprise
+tech: Report less forecast
+col: 2
+row: 1
+kind: gate
+
+@component
+id: C4
+title: Traders react
+tech: Within seconds
+col: 3
+row: 1
+kind: process
+
+@component
+id: C5
+title: Spread widens
+tech: Fewer resting orders
+col: 3
+row: 2
+kind: process
+
+@component
+id: C6
+title: Brent price
+tech: Jumps, may turn back
+col: 4
+row: 1
+kind: process
+
+@component
+id: C7
+title: Your stop
+tech: Can fill at a worse price
+col: 5
+row: 1
+kind: gate
+
+@component
+id: C8
+title: The desk's rule
+tech: No deals near a report
+col: 4
+row: 2
+kind: gate
+
+@connection
+from: C1
+to: C3
+type: event
+label: stocks
+route: auto
+
+@connection
+from: C2
+to: C3
+type: data
+label: forecast
+route: auto
+
+@connection
+from: C3
+to: C4
+type: event
+label: surprise
+route: auto
+
+@connection
+from: C4
+to: C6
+type: event
+label: orders
+route: auto
+
+@connection
+from: C4
+to: C5
+type: event
+label: orders pulled
+route: auto
+
+@connection
+from: C6
+to: C7
+type: event
+label: price
+route: auto
+
+@connection
+from: C5
+to: C7
+type: event
+label: worse fill
+route: under
+
+@connection
+from: C1
+to: C8
+type: control
+label: release time
+route: under
+
+@connection
+from: C8
+to: C7
+type: control
+label: stay out
+route: auto
+
+@scene
+order: 1
+move: build
+caption: A weekly number that can hit your stop
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Only the surprise moves the price
+components: C1,C2,C3
+flow: C1>C3, C2>C3
+packet: crude stocks
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: A bigger rise in stocks than expected usually weighs on Brent
+components: C3,C4,C6
+flow: C3>C4>C6
+packet: surprise
+detail: N/A
+
+@scene
+order: 4
+move: overload
+caption: In the first seconds the spread widens too
+components: C7
+flow: C4>C6>C7, C4>C5>C7
+packet: price jump
+detail: worse fill
+
+@scene
+order: 5
+move: spotlight
+caption: The clock is known, so the risk can be avoided
+components: C1,C8
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: The desk keeps you out near the report
+components: C1,C8,C7
+flow: C1>C8>C7
+packet: release time
+detail: N/A
+
+@scene
+order: 7
+move: result
+caption: You trade the level, not the lottery
+components: N/A
+flow: N/A
+packet: N/A
+detail: Wait until the price settles

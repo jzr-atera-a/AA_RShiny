@@ -173,6 +173,10 @@ generate_sankey_server <- function(id, api_manager) {
       title_hint <- trimws(input$title_hint %||% "")
       num_columns <- input$num_columns
       num_initial_rows <- input$num_initial_rows
+      # 1.4.21: say so when both sliders are still at their starting values (6 columns, 8 rows) - not a block
+      if (identical(as.integer(num_columns), 6L) && identical(as.integer(num_initial_rows), 8L))
+        showNotification("The sliders are at their starting values: 6 columns and 8 starting rows. If your flow needs another shape, change them and press Generate again.",
+                         type = "warning", duration = 10)
 
       prompt <- generate_sankey_prompt(
         category = cdt$category, domain = cdt$domain, topic = cdt$topic,
@@ -312,7 +316,7 @@ generate_sankey_server <- function(id, api_manager) {
       if (!length(chk$errors)) return(showNotification("Nothing to repair - every node is linked.", type = "message"))
       if (!isTRUE(api_manager$claude_authenticated)) return(showNotification("Please configure the Editing Tool API first.", type = "error"))
       nid <- showNotification("Asking the Editing Tool to add the missing links...", duration = NULL)
-      r <- tryCatch(api_manager$call_claude(sankey_repair_prompt(txt, chk)), error = function(e) e)
+      r <- tryCatch(hub_quiet(api_manager$call_claude(sankey_repair_prompt(txt, chk))), error = function(e) e)
       removeNotification(nid)
       if (inherits(r, "error")) return(showNotification(paste("Repair failed:", app_err_text(r)), type = "error", duration = 12))
       if (claude_incomplete(r)) return(showNotification(claude_incomplete_note(r), type = "error", duration = 15))
@@ -324,7 +328,7 @@ generate_sankey_server <- function(id, api_manager) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(input$sankey_text_edit %||% "", collapse = "\n")
-      list(title = "Sankey flow (generated)", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Sankey flow (generated)")
     }, drive = "bns")
 
     output$status <- renderUI({ tags$div() })

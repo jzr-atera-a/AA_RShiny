@@ -16,7 +16,7 @@ visualize_mindmap_ui <- function(id) {
   tagList(
     fluidRow(
       box(
-        title = "Select Mind Map to View",
+        title = "Select a Mind Map - tree view",
         status = "primary",
         solidHeader = TRUE,
         width = 12,
@@ -45,7 +45,7 @@ visualize_mindmap_ui <- function(id) {
 
     fluidRow(
       box(
-        title = "Mind Map",
+        title = "Mind Map - tree view (central idea and branches)",
         status = "success",
         solidHeader = TRUE,
         width = 8,
@@ -247,9 +247,12 @@ mindmap_viewer_logic <- function(input, output, session, api_manager,
   if (!container) return;
   container.innerHTML = "";
 
-  var dx = 30;    // vertical spacing between sibling slots
-  var dy = 210;   // horizontal spacing between depth levels
-  var palette = ["#008A82","#3498db","#9b59b6","#e67e22","#27ae60","#e74c3c","#16a085","#2980b9","#8e44ad","#d35400"];
+  var dx = 46;    // vertical spacing between sibling slots (room for a two-line leaf excerpt - Hub WP5)
+  var dy = 250;   // horizontal spacing between depth levels
+  var palette = ["#008A82","#2E86C1","#8E44AD","#E67E22","#27AE60","#C0392B","#B7950B","#2C3E50"];   // Hub tokens
+  function excerpt(t, n) { t = (t || "").replace(/\s+/g, " ").trim(); if (!t || /^n\/?a$/i.test(t)) return []; var w = t.split(" "), out = [], cur = "";
+    for (var i = 0; i < w.length; i++) { if ((cur + " " + w[i]).trim().length > n) { out.push(cur.trim()); cur = w[i]; if (out.length === 2) break; } else cur += " " + w[i]; }
+    if (out.length < 2 && cur.trim()) out.push(cur.trim()); if (out.length === 2 && w.join(" ").length > out.join(" ").length + 1) out[1] = out[1].replace(/\s*\S*$/, "") + "\u2026"; return out; }
 
   var root = d3.hierarchy(data);
   root.x0 = 0;
@@ -288,10 +291,10 @@ mindmap_viewer_logic <- function(input, output, session, api_manager,
 
   var gCrossLink = g.append("g")
       .attr("fill", "none")
-      .attr("stroke", "#f39c12")
-      .attr("stroke-opacity", 0.65)
-      .attr("stroke-width", 1.5)
-      .attr("stroke-dasharray", "4,3");
+      .attr("stroke", "#E67E22")
+      .attr("stroke-opacity", 0.38)
+      .attr("stroke-width", 1.1)
+      .attr("stroke-dasharray", "3,4");
 
   var gNode = g.append("g")
       .attr("cursor", "pointer");
@@ -316,7 +319,9 @@ mindmap_viewer_logic <- function(input, output, session, api_manager,
     var height = right.x - left.x + dx * 3;
     var width = (maxDepth + 1) * dy + 260;
 
-    svg.attr("viewBox", [-40, left.x - dx * 1.5, width, height]);
+    var lpad = 30 + 7.6 * String(root.data.label || "").length;   // the root label is drawn to the left of its circle
+    width = width + lpad;
+    svg.attr("viewBox", [-lpad, left.x - dx * 1.5, width, height]);
     svg.attr("width", width);
     svg.attr("height", Math.max(height, 200));
     container.style.height = Math.min(height, 650) + "px";
@@ -362,8 +367,14 @@ mindmap_viewer_logic <- function(input, output, session, api_manager,
           if (window.Shiny) Shiny.setInputValue(shinyInputId, d.data.id, {priority: "event"});
         });
 
+    // leaf excerpt: the first words of the node's content, in the saved picture too
+    nodeEnter.filter(function(d) { return !(d.children || d._children); }).each(function(d) {
+      var lines = excerpt(d.data.content, 44), t = d3.select(this).append("text").attr("class", "mm-excerpt").attr("x", 12).attr("y", 18)
+        .attr("fill", "#4A5A63").style("font-size", "10.5px").style("paint-order", "stroke").attr("stroke", "white").attr("stroke-width", 3);
+      lines.forEach(function(l, i) { t.append("tspan").attr("x", 12).attr("dy", i === 0 ? 0 : 12).text(l); });
+    });
     nodeEnter.append("title").text(function(d) {
-      return (d.children || d._children) ? "Click circle to collapse/expand" : "";
+      return (d.children || d._children) ? "Click circle to collapse/expand" : (d.data.content || "");
     });
 
     var nodeMerge = node.merge(nodeEnter);
@@ -407,7 +418,7 @@ mindmap_viewer_logic <- function(input, output, session, api_manager,
 
     var cross = gCrossLink.selectAll("path").data(visibleCross, function(d) { return d.source + "->" + d.target; });
     cross.exit().remove();
-    cross.enter().append("path")
+    cross.enter().append("path").each(function(d) { d3.select(this).append("title").text(d.label || "related"); })
       .merge(cross)
         .attr("d", function(d) {
           var s = nodeById.get(d.source), t = nodeById.get(d.target);

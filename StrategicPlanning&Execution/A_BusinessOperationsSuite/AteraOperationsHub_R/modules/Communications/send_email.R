@@ -45,6 +45,7 @@ send_email_ui <- function(id) {
               fileInput(ns("email_attachments"), "Attach other files:", multiple = TRUE, buttonLabel = "Browse...", placeholder = "No files selected")),
           uiOutput(ns("att_list")),
           checkboxInput(ns("as_links"), "Over 20 MB: send the files as Google Drive links (each link opens only for the recipients - the To and CC addresses)", TRUE),
+          hub_outreach_options_ui(ns, "email"),
           br(),
           fluidRow(column(12, actionButton(ns("send_email_btn"), "Send Email", icon = icon("paper-plane"),
                                             class = "btn-primary", width = "100%", style = "font-size: 18px; padding: 15px;")))
@@ -132,7 +133,20 @@ send_email_server <- function(id, api_manager) {
       tryCatch(invite_text(), error = function(e) paste("Not ready yet:", conditionMessage(e)))
     })
 
+    # Preview with checks, then send only on confirmation (Hub WP11)
     observeEvent(input$send_email_btn, {
+      to <- split_addr(input$email_to); cc <- split_addr(input$email_cc)
+      n_att <- (if (is.null(input$email_attachments)) 0 else nrow(input$email_attachments)) + nrow(picked()) + nrow(drive_sel())
+      chk <- hub_email_checks(to, cc, input$email_subject %||% "", input$email_body %||% "", n_att)
+      showModal(modalDialog(title = "Send this e-mail?", size = "l", easyClose = TRUE,
+        tags$p(tags$b("To: "), paste(to, collapse = ", "), if (length(cc)) tagList(tags$br(), tags$b("Cc: "), paste(cc, collapse = ", "))),
+        tags$p(tags$b("Subject: "), input$email_subject),
+        tags$div(style = "white-space:pre-wrap;background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;padding:10px;max-height:280px;overflow:auto", input$email_body),
+        hub_post_checks_ui(chk),
+        footer = tagList(modalButton("Cancel"), if (hub_post_ok(chk)) actionButton(session$ns("send_email_ok"), "Send", icon = icon("paper-plane"), class = "btn-primary"))))
+    })
+    observeEvent(input$send_email_ok, {
+      removeModal()
       titan <- identical(input$via, "titan")
       tc <- if (titan) tryCatch(api_manager$dpet$titan_credentials(), error = function(e) list(user = "", pass = "")) else NULL
       if (titan && !nzchar(tc$user %||% "")) {
@@ -179,19 +193,19 @@ send_email_server <- function(id, api_manager) {
           attachments <- list()
         }
         if (!length(attachments)) attachments <- NULL
-        if (titan) {
-          sm <- shiny::isolate(api_manager$dpet$titan_smtp()) %||% list()
-          host <- sm$host %|g|% DPET_ENV$titan_smtp_default_host(shiny::isolate(api_manager$dpet$titan_state())$server %||% "")
-          DPET_ENV$titan_send_mail(tc$user, tc$pass, host, sm$port %|g|% 465, to_addresses, input$email_subject, body,
-                                   cc = cc_addresses, attachments = attachments, calendar = calendar)
-        } else {
-          api_manager$send_email(to = to_addresses, subject = input$email_subject, body = body,
-                                 attachments = attachments, cc = cc_addresses, calendar = calendar)
-        }
+        # 1.4.30: one send step (R/hub_outreach.R) - same engines, plus campaign tags, the log and a follow-up
+        fu <- input$ob_follow; fu <- if (length(fu) && !is.na(fu[1]) && nzchar(as.character(fu[1]))) as.Date(fu[1]) else NA
+        sel <- tryCatch(shiny::isolate(api_manager$selected_contact()), error = function(e) NULL)
+        res <- hub_send_mail(api_manager, to_addresses, input$email_subject, body, cc = cc_addresses, attachments = attachments,
+                             calendar = calendar, account = if (titan) "titan" else "smtp",
+                             campaign = input$ob_campaign %||% "", tag_links = isTRUE(input$ob_tag),
+                             contact_id = if (!is.null(sel) && nrow(sel) && tolower(sel$email %||% "") %in% tolower(to_addresses)) sel$contact_id else "",
+                             follow_up = fu)
 
         removeNotification(id = "sending")
         showNotification(paste0(if (is.null(calendar)) "✓ Sent to: " else "✓ Invitation sent to: ",
-                                paste(c(to_addresses, cc_addresses), collapse = ", ")), type = "message", duration = 5)
+                                paste(c(to_addresses, cc_addresses), collapse = ", "),
+                                " · campaign ", res$campaign, if (nzchar(res$commitment_id)) " · follow-up added to Commitments" else ""), type = "message", duration = 6)
 
         updateTextInput(session, "email_to", value = "")
         updateTextInput(session, "email_subject", value = "")

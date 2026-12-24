@@ -49,7 +49,7 @@ diagram_save_ui <- function(id, formats = c("html", DIAGRAM_IMAGE_FORMATS), titl
 }
 
 # Group / Section / Tab names of a module, from the registry (they become the folder names).
-diagram_placement <- function(tab_id, diagram, at = Sys.time(), path = character(0)) {
+diagram_placement <- function(tab_id, diagram, at = Sys.time(), path = character(0), type = NULL) {
   reg <- if (exists("loader")) loader$registry else NULL
   group <- "Other"; section <- ""; tab <- tab_id
   if (!is.null(reg)) for (g in reg$groups) if (tab_id %in% unlist(g$modules)) {
@@ -60,7 +60,7 @@ diagram_placement <- function(tab_id, diagram, at = Sys.time(), path = character
       tab <- sc$tab_labels[[tab_id]] %|g|% tab
     }
   }
-  gd_placement(group, section, tab, tab_id, diagram, at, path)
+  gd_placement(group, section, tab, tab_id, diagram, at, path, type)
 }
 
 # Drive client for this browser session (rebuilt when the settings file changes).
@@ -252,7 +252,7 @@ diagram_mermaid_ui <- function(code) tags$div(
   style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px;",
   tags$script(src = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"),
   tags$div(class = "mermaid", code),
-  tags$script(HTML("(function run(n){ if (window.mermaid) { mermaid.initialize({startOnLoad:false, securityLevel:'loose', flowchart:{htmlLabels:false}});
+  tags$script(HTML("(function run(n){ if (window.mermaid) { mermaid.initialize({startOnLoad:false, securityLevel:'strict', flowchart:{htmlLabels:false}});
                      mermaid.run({querySelector: '.mermaid:not([data-processed])'}); } else if (n < 100) setTimeout(function(){ run(n + 1); }, 100); })(0);")))
 
 # A stand-alone page for generated code (the .html file saved to Drive).
@@ -262,8 +262,8 @@ diagram_code_page <- function(code, type, title) {
                  '</title><style>body{font-family:system-ui,Segoe UI,Roboto,sans-serif;margin:24px;background:#fff}</style>')
   if (type == "mermaid")
     return(paste0(head, '<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script></head><body><h2>', htmltools::htmlEscape(title),
-                  '</h2><pre class="mermaid">', htmltools::htmlEscape(code), '</pre><script>mermaid.initialize({startOnLoad:true});</script></body></html>'))
-  paste0(head, '</head><body><h2>', htmltools::htmlEscape(title), '</h2>', code, '</body></html>')
+                  '</h2><pre class="mermaid" style="font-family:Arial,Helvetica,sans-serif;background:none;border:0">', htmltools::htmlEscape(code), '</pre><script>mermaid.initialize({startOnLoad:true});</script></body></html>'))
+  paste0(head, '</head><body><h2>', htmltools::htmlEscape(title), '</h2>', if (exists("hub_safe_svg")) hub_safe_svg(code) else code, '</body></html>')
 }
 
 # spec() for a generated diagram: code + its type ("svg", "html", "mermaid")
@@ -383,7 +383,10 @@ pa_store_server <- function(input, output, session, values, kind_label, instruct
 
 # The on-screen preview of a generated (or saved) Funding diagram
 pa_preview_ui <- function(code, type) {
-  if (identical(type, "svg")) tags$div(style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px; overflow:auto;", HTML(code))
-  else if (identical(type, "html")) tags$iframe(srcdoc = code, width = "100%", height = "600px", style = "border: 2px solid #00A39A; border-radius: 8px;")
+  # 1.4.21 security: model-written SVG is cleaned (hub_safe_svg: also for rows saved before); model-written HTML runs
+  # in a sandbox - its scripts work (charts), but it cannot touch the app, its inputs or its cookies
+  if (identical(type, "svg")) tags$div(style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px; overflow:auto;",
+                                       HTML(if (exists("hub_safe_svg")) hub_safe_svg(code) else htmltools::htmlEscape(code)))
+  else if (identical(type, "html")) tags$iframe(srcdoc = code, sandbox = "allow-scripts allow-popups", width = "100%", height = "600px", style = "border: 2px solid #00A39A; border-radius: 8px;")
   else diagram_mermaid_ui(code)
 }

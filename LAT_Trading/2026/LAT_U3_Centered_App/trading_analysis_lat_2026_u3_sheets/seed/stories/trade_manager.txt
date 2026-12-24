@@ -1,0 +1,148 @@
+@design
+id: trade_manager
+name: Looking after an open trade
+where: Trading Desk, top bar
+
+@component
+id: C1
+title: Open deal
+tech: Capital.com DEMO
+col: 1
+row: 1
+kind: source
+
+@component
+id: C2
+title: Result in R
+tech: Now, against the first risk
+col: 2
+row: 1
+kind: process
+
+@component
+id: C3
+title: Your rule
+tech: Break-even or trailing stop
+col: 3
+row: 1
+kind: gate
+
+@component
+id: C4
+title: Move-stop button
+tech: You press it, or not
+col: 4
+row: 1
+kind: you
+
+@component
+id: C5
+title: Best price so far
+tech: 15-minute candles
+col: 2
+row: 2
+kind: source
+
+@component
+id: C6
+title: BigQuery
+tech: Every change is kept
+col: 4
+row: 2
+kind: store
+
+@connection
+from: C1
+to: C2
+type: data
+label: price, stop
+route: auto
+
+@connection
+from: C5
+to: C2
+type: data
+label: best price
+route: auto
+
+@connection
+from: C2
+to: C3
+type: data
+label: R
+route: auto
+
+@connection
+from: C3
+to: C4
+type: control
+label: new stop
+route: auto
+
+@connection
+from: C4
+to: C1
+type: sync
+label: moved stop
+route: over
+
+@connection
+from: C4
+to: C6
+type: creates
+label: event
+route: auto
+
+@scene
+order: 1
+move: build
+caption: An open trade needs a plan, not a feeling
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Each minute the result is read in units of risk
+components: C1,C5,C2
+flow: C1>C2, C5>C2
+packet: price
+detail: N/A
+
+@scene
+order: 3
+move: overload
+caption: At plus 1 R, greed and fear both speak up
+components: C3
+flow: C1>C2>C3
+packet: result
+detail: hold, or take it?
+
+@scene
+order: 4
+move: swap
+caption: You chose the rule before the trade was open
+components: C3
+flow: N/A
+packet: N/A
+detail: Rule fixed in Setup
+
+@scene
+order: 5
+move: flow
+caption: One button moves the stop, and only you press it
+components: C3,C4,C1,C6
+flow: C3>C4>C1, C4>C6
+packet: new stop
+detail: N/A
+
+@scene
+order: 6
+move: result
+caption: The first risk is never made bigger
+components: N/A
+flow: N/A
+packet: N/A
+detail: A winner is protected by a rule you set earlier

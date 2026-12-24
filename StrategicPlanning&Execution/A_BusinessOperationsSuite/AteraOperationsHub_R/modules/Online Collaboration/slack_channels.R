@@ -69,6 +69,7 @@ slack_channels_ui <- function(id) {
           textAreaInput(ns("post_text"), NULL, rows = 4, width = "100%",
                         placeholder = "Write the update to post in the selected channel..."),
           checkboxInput(ns("post_in_thread"), "Reply in the selected thread instead of the channel", value = FALSE),
+          hub_outreach_options_ui(ns, "slack"),
           fluidRow(
             column(3, actionButton(ns("send_post"), "Send", icon = icon("paper-plane"),
                                    class = "btn-success", style = "width: 100%;"))
@@ -327,8 +328,26 @@ slack_channels_server <- function(id, api_manager) {
         }
         ts <- k$ts
       }
+      # Preview and confirmation before anything reaches the channel (WP11); checks shown in the dialog
+      if (isTRUE(input$ob_tag)) txt <- hub_utm_tag(txt, "slack", input$ob_campaign %||% "")   # 1.4.30: campaign tags on website links
+      session$userData$slack_pending <- list(ch = ch, txt = txt, ts = ts)
+      chk <- if (exists("hub_post_checks")) hub_post_checks(txt, "slack", link_check = TRUE, history = list()) else list()
+      showModal(modalDialog(title = sprintf("Post to #%s%s?", ch$name, if (!is.null(ts)) " (in a thread)" else ""), easyClose = TRUE,
+        tags$p(sprintf("Everyone in #%s will see this message at once.", ch$name)),
+        tags$div(style = "white-space:pre-wrap;background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;padding:10px;max-height:300px;overflow:auto", txt),
+        if (length(chk)) hub_post_checks_ui(chk),
+        footer = tagList(modalButton("Cancel"), if (!length(chk) || hub_post_ok(chk)) actionButton(session$ns("send_post_ok"), "Post", class = "btn-primary"))))
+    })
+    observeEvent(input$send_post_ok, {
+      removeModal(); pd <- session$userData$slack_pending; if (is.null(pd)) return()
+      ch <- pd$ch; txt <- pd$txt; ts <- pd$ts; session$userData$slack_pending <- NULL
       res <- timed("chat.postMessage", function() slack_post(token(), ch$id, txt, ts))
       if (!isTRUE(res$ok)) { post_msg(list(ok = FALSE, text = res$error)); return() }
+      if (exists("hub_post_log")) hub_post_log("slack", txt, paste0("#", ch$name))
+      fu <- input$ob_follow; fu <- if (length(fu) && !is.na(fu[1]) && nzchar(as.character(fu[1]))) as.Date(fu[1]) else NA
+      camp <- hub_campaign_clean(input$ob_campaign %||% ""); if (!nzchar(camp)) camp <- hub_campaign_default("slack")
+      cid <- tryCatch(hub_follow_up(api_manager, fu, paste0("#", ch$name), substr(txt, 1, 60), "slack"), error = function(e) "")
+      tryCatch(hub_comms_log(api_manager, "slack", txt, paste0("#", ch$name), character(0), "", camp, fu, cid, url = paste0("#", ch$name)), error = function(e) NULL)
       post_msg(list(ok = TRUE, text = sprintf("Posted to #%s%s.", ch$name, if (!is.null(ts)) " (in thread)" else "")))
       updateTextAreaInput(session, "post_text", value = "")
       if (identical(msgs_chan(), ch$id)) fetch_messages(FALSE)     # refresh what is shown

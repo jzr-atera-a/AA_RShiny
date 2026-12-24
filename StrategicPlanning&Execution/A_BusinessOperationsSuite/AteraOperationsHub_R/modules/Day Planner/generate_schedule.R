@@ -41,6 +41,14 @@ generate_schedule_ui <- function(id) {
           )
         ),
 
+        # 1.4.30: what the app already knows about the day goes into the plan automatically
+        div(class = "well", style = "padding:10px 14px;background:#F4FAF9;border-color:#D5E3E2;",
+            checkboxGroupInput(ns("auto_include"), tagList(icon("thumbtack"), " Include automatically"), inline = TRUE,
+                               choices = c("Saved events that day" = "events", "Commitments due or overdue" = "commitments",
+                                           "Follow-ups from sent messages" = "followups", "Zoom / calendar / travel items saved" = "plans"),
+                               selected = c("events", "commitments", "followups", "plans")),
+            uiOutput(ns("fixed_points"))),
+
         hr(),
 
         fluidRow(
@@ -92,6 +100,20 @@ generate_schedule_server <- function(id, api_manager) {
     # "Send to Generate Schedule" button - appended (not replacing) onto
     # whatever the person has already typed, since they may already have
     # their own trip details in progress.
+    # ---- 1.4.30: the day's fixed points (events, commitments, follow-ups, saved Zoom / calendar / travel items) ----
+    fixed_points <- reactive({
+      req(input$schedule_date)
+      inc <- input$auto_include %||% character(0); if (!length(inc)) return(NULL)
+      tryCatch(hub_day_fixed_points(api_manager, input$schedule_date, inc), error = function(e) NULL)
+    })
+    output$fixed_points <- renderUI({
+      fp <- fixed_points()
+      if (is.null(fp) || !nrow(fp)) return(tags$small(style = "color:#7F8C8D;", "Nothing known for this date yet (or BigQuery is not connected)."))
+      tags$div(tags$small(style = "color:#4A5A63;", sprintf("%d item(s) will be given to Claude as fixed points:", nrow(fp))),
+               tags$ul(style = "margin:4px 0 0 18px;font-size:12.5px;", lapply(seq_len(nrow(fp)), function(i)
+                 tags$li(tags$b(fp$kind[i]), if (nzchar(fp$when[i])) paste0(" (", fp$when[i], ")"), ": ", fp$what[i]))))
+    })
+
     observeEvent(api_manager$pending_commitment_context(), {
       incoming <- api_manager$pending_commitment_context()
       if (nchar(trimws(incoming)) > 0) {
@@ -181,7 +203,8 @@ generate_schedule_server <- function(id, api_manager) {
 
       prompt <- tryCatch({
         bos_tz_wrap_prompt(
-          generate_schedule_prompt(as.character(input$schedule_date), dt, country, city, input$trip_details),
+          generate_schedule_prompt(as.character(input$schedule_date), dt, country, city,
+                                   paste0(input$trip_details %||% "", hub_day_fixed_points_text(fixed_points()))),
           input$time_zone, input$schedule_date)
       }, error = function(e) {
         shinyjs::hide("loading_spinner")

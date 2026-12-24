@@ -2,7 +2,7 @@
 # id:          conversions
 # tab label:   Contact Funnel
 # main group:  Conversions & Actions   (sidebar; see modules/_module_registry.yml)
-# description: contact page funnel and enquiries
+# description: contact page funnel and enquiries; 1.4.30: enquiries by contact topic (?about=, theme 6.0) and 'Book a 20-minute call' clicks
 # functions:   conversions_ui(id), conversions_server(id, ...)
 # --------------------------------------------------------------------
 
@@ -29,7 +29,9 @@ conversions_ui <- function(id) {
                 card("Enquiries per day", plotlyOutput(ns("trend_conv"), height = "130px")))
     ),
     card("Enquiries by channel", sub = "Which traffic sources actually produce enquiries",
-         right = dl_link(ns("dl_chan")), DT::DTOutput(ns("by_channel")))
+         right = dl_link(ns("dl_chan")), DT::DTOutput(ns("by_channel"))),
+    card("Enquiries by topic", sub = "Contact links on the website carry a topic (?about=call, scenario, security, ...) since theme 6.0 - which topics bring people to the form, and which turn into enquiries",
+         right = dl_link(ns("dl_topic")), DT::DTOutput(ns("by_topic")))
   )
 }
 
@@ -68,6 +70,10 @@ conversions_server <- function(id, ctx) {
     sum_where <- function(d, keep, col) if (is.null(d) || nrow(d) == 0) 0 else sum(d[[col]][keep(d)])
     contact_of <- function(d, col) sum_where(d, function(x) is_contact(x$pagePath), col)
     event_of <- function(d, names, col) sum_where(d, function(x) x$eventName %in% names, col)
+    booking_n <- reactive({
+      d <- ctx$q(c("eventName", "linkText"), "eventCount", limit = 2000, filter = list(field = "eventName", match = "EXACT", value = "cta_click"))
+      if (is.null(d) || nrow(d) == 0) 0 else sum(d$eventCount[is_booking_text(d$linkText)])
+    })
 
     output$kpis <- renderUI({
       p <- ctx$period(); has_prev <- !is.null(pg_prev())
@@ -82,7 +88,8 @@ conversions_server <- function(id, ctx) {
         kpi_tile("Forms started", fmt_int(starts), d(starts, event_of(ev_prev(), start_ev(), "eventCount")), sub = sub),
         kpi_tile("Enquiries", fmt_int(conv), d(conv, event_of(ev_prev(), conv_ev(), "eventCount")), sub = sub),
         kpi_tile("Contact page to enquiry", fmt_pct(rate_page), sub = "enquiries per contact-page visitor"),
-        kpi_tile("Site conversion rate", fmt_pct(rate_site, 2), sub = "enquiries per session")
+        kpi_tile("Site conversion rate", fmt_pct(rate_site, 2), sub = "enquiries per session"),
+        kpi_tile("Call bookings started", fmt_int(booking_n()), sub = "'Book a 20-minute call' clicks")
       )
     })
 
@@ -159,5 +166,36 @@ conversions_server <- function(id, ctx) {
       DT::formatPercentage(tbl, "rate", 2)
     })
     output$dl_chan <- csv_handler(by_channel, "enquiries_by_channel")
+
+    # ---- 1.4.30: enquiries by contact topic (?about=...) -----------------------------------------
+    topic_of <- function(x) { t <- ifelse(grepl("[?&]about=", x), sub("^.*[?&]about=([^&#]+).*$", "\\1", x), "(no topic)")
+      t <- gsub("-", " ", utils::URLdecode(paste(t))); t }
+    TOPIC_LABEL <- c("call" = "Introductory call", "scenario" = "Investment scenario (demo)", "security" = "Surveillance & security",
+                     "risk platform" = "Infrastructure risk platform (case study)", "logistics project" = "Logistics planning (case study)",
+                     "architecture" = "MLOps architecture", "(no topic)" = "(no topic - plain contact link)")
+    by_topic <- reactive({
+      pv <- ctx$q("pagePathPlusQueryString", "screenPageViews", limit = 2000)
+      ev <- ctx$q(c("eventName", "pagePathPlusQueryString"), "eventCount", limit = 5000)
+      if (is.null(pv) || nrow(pv) == 0) return(NULL)
+      pv <- pv[is_contact(pv$pagePathPlusQueryString), , drop = FALSE]
+      if (nrow(pv) == 0) return(NULL)
+      pv$topic <- topic_of(pv$pagePathPlusQueryString)
+      views <- tapply(pv$screenPageViews, pv$topic, sum)
+      grab <- function(names) { if (is.null(ev) || nrow(ev) == 0) return(setNames(rep(0, length(views)), names(views)))
+        x <- ev[ev$eventName %in% names & is_contact(ev$pagePathPlusQueryString), , drop = FALSE]
+        a <- if (nrow(x)) tapply(x$eventCount, topic_of(x$pagePathPlusQueryString), sum) else numeric(0)
+        v <- as.numeric(a[names(views)]); v[is.na(v)] <- 0; v }
+      out <- data.frame(topic = ifelse(names(views) %in% names(TOPIC_LABEL), TOPIC_LABEL[names(views)], names(views)),
+                        views = as.numeric(views), starts = grab(start_ev()), enquiries = grab(conv_ev()), stringsAsFactors = FALSE)
+      out$rate <- out$enquiries / pmax(1, out$views)
+      out[order(-out$enquiries, -out$views), , drop = FALSE]
+    })
+    output$by_topic <- DT::renderDT({
+      d <- by_topic(); validate(need(!is.null(d) && nrow(d) > 0, "No contact-page views with a topic in this period (topics come from theme 6.0 contact links)."))
+      tbl <- ga_table(d, labels = c(topic = "Topic", views = "Contact page views", starts = "Forms started", enquiries = "Enquiries", rate = "Enquiries per view"),
+                      int = c("views", "starts", "enquiries"), search = FALSE)
+      DT::formatPercentage(tbl, "rate", 1)
+    })
+    output$dl_topic <- csv_handler(by_topic, "enquiries_by_topic")
   })
 }

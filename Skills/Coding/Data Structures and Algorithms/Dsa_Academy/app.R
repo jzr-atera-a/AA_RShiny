@@ -46,6 +46,7 @@ CATALOGUE <- list(
 )
 ALL_ITEMS <- unlist(lapply(CATALOGUE, function(g) g$items), recursive = FALSE)
 TAB_LABEL <- setNames(vapply(ALL_ITEMS, function(i) i$label, ""), vapply(ALL_ITEMS, function(i) i$tab, ""))
+TAB_LABEL <- c(TAB_LABEL, leetcode = "LeetCode 150")      # its own sidebar item (below Overview), not in a group
 
 # ── UI ────────────────────────────────────────────────────────────────────────
 sidebar_groups <- lapply(CATALOGUE, function(g) {
@@ -60,7 +61,7 @@ module_tabs <- lapply(names(TAB_LABEL), function(tab) {
 overview_tab <- tabItem(tabName = "overview",
   topic_hero("🎓", "DSA Interactive Academy",
     "Learn data structures and algorithms by watching them run. Every topic has step-through visualisers you control, the reasoning behind the technique, code templates to memorise, a quiz, and curated practice problems.",
-    c(paste(length(PRACTICE_IDS), "problems with a built-in judge"), "Mock interviews", "AI-assisted round", "Behavioural & design practice",
+    c(paste(length(PRACTICE_IDS), "problems with a built-in judge"), "LeetCode Top Interview 150", "Mock interviews", "AI-assisted round", "Behavioural & design practice",
       "Progress saved between sessions", paste(sum(vapply(CATALOGUE, function(g) if (g$group %in% c("Practice", "APIs")) 0L else length(g$items), 1L)), "topic modules"),
       "70+ visualisers", "Diagram export to Google Drive")),
   fluidRow(
@@ -103,7 +104,8 @@ ui <- dashboardPage(
     titleWidth = 240),
   dashboardSidebar(width = 240,
     do.call(sidebarMenu, c(list(id = "sidebar_menu",
-      menuItem("Overview", tabName = "overview", icon = icon("house"), selected = TRUE)), sidebar_groups)),
+      menuItem("Overview", tabName = "overview", icon = icon("house"), selected = TRUE),
+      menuItem("LeetCode 150", tabName = "leetcode", icon = icon("trophy"))), sidebar_groups)),
     bq_status_box(), whats_new_box()),
   dashboardBody(
     tags$head(
@@ -116,6 +118,9 @@ ui <- dashboardPage(
       tags$script(src = "vendor/jspdf.umd.min.js"),
       tags$script(src = "vendor/gifenc.js"),
       tags$script(src = "js/export.js"),
+      tags$script(src = "vendor/d3.min.js"),
+      tags$script(src = "js/lc_viz.js"),
+      tags$script(src = "js/story_anim.js"),
       # Plotly charts inside tabs need a resize nudge when their tab becomes visible
       tags$script(HTML("$(document).on('shown.bs.tab', function() { setTimeout(function() { $(window).trigger('resize'); }, 60); });"))
     ),
@@ -137,7 +142,7 @@ server <- function(input, output, session) {
   GROUP_OF <- unlist(lapply(CATALOGUE, function(g) setNames(rep(g$group, length(g$items)), vapply(g$items, function(i) i$tab, ""))))
   export_server(input, output, session, bus = bus,
                 topic_info = function(tab) list(label = if (tab %in% names(TAB_LABEL)) TAB_LABEL[[tab]] else if (tab == "overview") "Overview" else tab,
-                                                group = if (tab %in% names(GROUP_OF)) GROUP_OF[[tab]] else "General"))
+                                                group = if (tab %in% names(GROUP_OF)) GROUP_OF[[tab]] else if (tab == "leetcode") "LeetCode 150" else "General"))
 
   observeEvent(input$goto_tab, {
     updateTabItems(session, "sidebar_menu", input$goto_tab)

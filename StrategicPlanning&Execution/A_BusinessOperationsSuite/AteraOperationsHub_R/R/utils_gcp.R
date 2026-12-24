@@ -412,8 +412,9 @@ audit_trace_bigquery <- function() {
           cat(sprintf("[Audit] BigQuery write <- %s\n", substr(gsub("\\s+", " ", trimws(query)), 1, 160))), error = function(e) NULL)}))
       trace("bq_table_upload", where = w, print = FALSE,
         tracer = quote(if (exists("bq_dry_intercept_upload", mode = "function")) bq_dry_intercept_upload(x, values)),
-        exit = quote(tryCatch(
-        cat(sprintf("[Audit] %d row(s) added to %s.%s\n", NROW(values), x$dataset, x$table)), error = function(e) NULL)))
+        exit = quote(tryCatch(   # 1.4.22: the check run of "Save, draw & export" stores nothing - say so (was logged as a second insert)
+        cat(sprintf(if (is.null(getOption("bos.bq_dry_run"))) "[Audit] %d row(s) added to %s.%s\n" else "[Audit] check run: %d row(s) would be added to %s.%s (nothing stored)\n",
+                    NROW(values), x$dataset, x$table)), error = function(e) NULL)))
     }
   }), error = function(e) cat("[Audit] BigQuery writes are not logged:", conditionMessage(e), "\n"))
   invisible(TRUE)

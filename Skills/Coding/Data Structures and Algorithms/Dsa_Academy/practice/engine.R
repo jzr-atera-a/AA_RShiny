@@ -80,7 +80,8 @@ python_banner <- function() {
 
 # ── Run a solution ───────────────────────────────────────────────────────────
 # mode: "run" (examples + custom input) or "submit" (all tests incl. hidden and generated)
-run_solution <- function(pid, code, mode = c("run", "submit"), custom = "") {
+run_solution <- function(pid, code, mode = c("run", "submit"), custom = "",
+                         bank = file.path(PRACTICE_DIR, "problems.json"), metrics = FALSE) {
   mode <- match.arg(mode)
   info <- python_info()
   if (!info$ok) return(list(status = "setup_error", verdict = "Python not found",
@@ -88,9 +89,10 @@ run_solution <- function(pid, code, mode = c("run", "submit"), custom = "") {
   job <- tempfile(fileext = ".json")
   on.exit(unlink(job), add = TRUE)
   writeLines(jsonlite::toJSON(list(mode = mode, problem_id = pid, code = code, custom = custom,
-                                   bank = file.path(PRACTICE_DIR, "problems.json")), auto_unbox = TRUE),
+                                   bank = bank, metrics = metrics), auto_unbox = TRUE),
              job, useBytes = TRUE)
   limit <- if (mode == "submit") 30 else 15
+  if (isTRUE(metrics)) limit <- limit * 2     # memory is measured in a second pass, and the reference is timed too
   t0 <- Sys.time()
   out <- tryCatch(suppressWarnings(system2(info$cmd, c(info$pre, shQuote(file.path(PRACTICE_DIR, "runner.py")), shQuote(job)),
                                            stdout = TRUE, stderr = TRUE, timeout = limit)),

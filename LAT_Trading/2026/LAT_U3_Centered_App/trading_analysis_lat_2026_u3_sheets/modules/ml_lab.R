@@ -8,6 +8,7 @@ ml_lab_ui <- function(id) { ns <- NS(id)
         tags$b("Model 1: gradient boosted trees. Model 2: a hidden Markov model of the market state. Model 3: a Kalman filter of the trend. Model 4: a GARCH volatility model. Models 5 to 8 ****************: a neural network, a stacked ensemble that learns how much to trust each forecaster, a latent factor model of the related markets, and structural-break detection. "),
         "Models 1, 2, 3, 5 and 6 forecast; 4, 7 and 8 describe volatility, the common market move and whether the history still applies. Each forecast says how often a BUY or a SELL opened now would reach its target before its stop. All are tested walk-forward (trained on the past, tested on the next block, never on candles they have seen). ",
         tags$b("A model with no proven edge says so: its forecast is then not a reason to trade."))),
+    story_fold("Animated diagram: how the models are trained and tested", story_slot("ml_forecast", "ml")),
     cc_rec_box(1, "Data and settings", tint = "#f8fafc",
       fluidRow(column(3, textInput(ns("epic"), cc_rec_lab("Market (Capital.com epic)"), "OIL_BRENT")),
                column(5, textInput(ns("rel"), cc_rec_lab("Related markets (epics, comma separated)"), "OIL_CRUDE, NATURALGAS, EURUSD")),
@@ -23,27 +24,27 @@ ml_lab_ui <- function(id) { ns <- NS(id)
                column(2, numericInput(ns("dd_limit"), cc_rec_lab("Halve the size when this many R below your peak"), 3, min = 0.5, step = 0.5))),
       uiOutput(ns("slip_note")), uiOutput(ns("inventory"))),
     cc_rec_box(2, "Forecast now and verdict", tint = "#f0fdf4", uiOutput(ns("now"))),
-    cc_rec_box(3, "Advice per course strategy (tested cases on this market)", tint = "#fffbeb", DT::DTOutput(ns("strat")), uiOutput(ns("meta")),
+    cc_rec_box(3, "Advice per course strategy (tested cases on this market)", tint = "#fffbeb", save_DTOutput(ns("strat")), uiOutput(ns("meta")),
       cc_rec_note("Cases are candles of the tested period where the strategy's conditions were met, counted at least one holding time apart so they do not overlap; R per trade uses the real exit (target, stop or time-out) after the spread and your slippage. 'Models agree' keeps only the cases where the four forecasting models' average chance was at or above break-even. Proven = the low end of the likely range is above break-even.")),
     cc_rec_box(4, "How good are the models? (out of sample) ****************", tint = "#f8fafc",
       fluidRow(column(3, radioButtons(ns("v_side"), cc_rec_lab("Side shown in the charts"), c("BUY", "SELL"), inline = TRUE)), column(9, uiOutput(ns("best")))),
       tabsetPanel(id = ns("v_tabs"),
-        tabPanel("Verdicts", DT::DTOutput(ns("metrics")),
+        tabPanel("Verdicts", save_DTOutput(ns("metrics")),
           cc_rec_note("AUC 0.50 = no better than chance, 1.00 = perfect. Skill = how much better than always forecasting the past average (0 or less = no better). Picked = cases where the model's chance was 5 points or more above break-even. Independent = picked cases at least one holding time apart: only these count for the likely range, and under 30 the verdict is TOO FEW CASES. R per trade uses the real exits after the spread and your slippage. The stacked ensemble is tested on fewer cases: it needs one tested block to learn from.")),
         tabPanel("Accuracy", fluidRow(column(6, plotly::plotlyOutput(ns("g_auc"), height = "320px")), column(6, plotly::plotlyOutput(ns("g_hit"), height = "320px"))),
           cc_rec_note("Left: ranking power of each model, BUY and SELL; the dotted line is chance. Right: hit rate of the picked cases with its likely range; a bar is proven only when the whole range is above the break-even line.")),
         tabPanel("ROC curves", plotly::plotlyOutput(ns("g_roc"), height = "360px"), cc_rec_note("The further a curve bows above the diagonal, the better the model separates trades that reach the target from those that are stopped.")),
         tabPanel("Results over time", fluidRow(column(7, plotly::plotlyOutput(ns("g_eq"), height = "340px")), column(5, plotly::plotlyOutput(ns("g_fold"), height = "340px"))),
           cc_rec_note("Left: running total in R if every picked case had been traded at the stated stop and target, after the spread. Cases overlap, so read the shape (steady or one lucky stretch), not the total. Right: AUC in each tested block; a model that is good in one block only is not reliable.")),
-        tabPanel("Risk, exits & tuning *****************", DT::DTOutput(ns("risk_models")),
+        tabPanel("Risk, exits & tuning *****************", save_DTOutput(ns("risk_models")),
           cc_rec_note("Per model, on its independent picked cases, in R after costs. Sharpe = average result divided by its variation; Sortino counts only the losing side; both are per trade, not per year. Maximum drawdown = the largest fall from a peak of the running total."),
-          fluidRow(column(6, tags$div(style = "font-weight:700; margin-top:6px;", "How trades end (triple barrier)"), DT::DTOutput(ns("exits"))), column(6, tags$div(style = "font-weight:700; margin-top:6px;", "Settings tried and chosen"), DT::DTOutput(ns("tuned")))),
+          fluidRow(column(6, tags$div(style = "font-weight:700; margin-top:6px;", "How trades end (triple barrier)"), save_DTOutput(ns("exits"))), column(6, tags$div(style = "font-weight:700; margin-top:6px;", "Settings tried and chosen"), save_DTOutput(ns("tuned")))),
           cc_rec_note("Left: of every candle of the history, the share of trades ending at the target, at the stop or by time, and the average result of the time-outs. Right: the settings were chosen on the first training window only, by the lowest log loss on its last quarter; no tested candle took part.")),
         tabPanel("Calibration & drivers", fluidRow(column(4, plotly::plotlyOutput(ns("cal"), height = "320px")), column(4, plotly::plotlyOutput(ns("imp"), height = "320px")), column(4, plotly::plotlyOutput(ns("g_stack"), height = "320px"))),
           cc_rec_note("Left: forecast against what happened. Middle: what the boosted trees used most. Right: how much the stacked ensemble trusts each forecaster (a bar below zero means it bets against that model).")))),
     cc_rec_box(5, "Market structure: common factor and structural breaks ****************", tint = "#eff6ff",
       fluidRow(column(5, uiOutput(ns("fac_txt")), plotly::plotlyOutput(ns("g_fac"), height = "260px")), column(7, uiOutput(ns("brk_txt")), plotly::plotlyOutput(ns("g_brk"), height = "260px")))),
-    cc_rec_box(6, "Your own closed trades against the models", tint = "#f8fafc", DT::DTOutput(ns("mine")),
+    cc_rec_box(6, "Your own closed trades against the models", tint = "#f8fafc", save_DTOutput(ns("mine")),
       cc_rec_note("The models' chance at the candle of your entry, from the walk-forward test only. With few trades this is a check, not a proof.")))
 }
 
@@ -83,9 +84,22 @@ ml_lab_server <- function(id, client, store = NULL, records_store = NULL, fetch_
         store$write("ml_runs", data.frame(run_id = paste(rid, key[m$model], m$side, sep = "-"), epic = epic, resolution = res, related = paste(names(rel), collapse = ","), candles = r$n, tested = r$tested, rrr = r$rrr,
           stop_atr = r$stop_atr, horizon = r$horizon, model = m$model, side = m$side, cases = m$cases, base_rate = m$base_rate, auc = m$auc, skill_pct = m$skill_pct, picked = m$picked, picked_hit = m$picked_hit,
           picked_r = m$picked_r, verdict = m$verdict, chance_now = vapply(seq_len(nrow(m)), function(i) r$now[[tolower(m$side[i])]][[key[[m$model[i]]]]], 0),
-          strategies_json = as.character(jsonlite::toJSON(r$strategies, auto_unbox = TRUE)), stringsAsFactors = FALSE)) }
+          strategies_json = as.character(jsonlite::toJSON(r$strategies, auto_unbox = TRUE)),
+          sharpe = m$sharpe %||% NA_real_, sortino = m$sortino %||% NA_real_, max_dd = m$max_dd %||% NA_real_,
+          size_risk_pct = vapply(seq_len(nrow(m)), function(i) ml_run_size(r, m, m$side[i])$risk, 0),
+          size_why = vapply(seq_len(nrow(m)), function(i) paste(ml_run_size(r, m, m$side[i])$why, collapse = "; "), ""), stringsAsFactors = FALSE)) }
       note(sprintf("Models trained and tested on %d candles of %s.", r$n, epic))
     }, error = function(e) note(paste("Machine learning run failed:", conditionMessage(e)), "error"))))
+    # the size the models suggest for one side (also stored with the run and sent to the ticket on request)
+    ml_run_size <- function(r, m, side, dd = NULL) { v <- r$now[[tolower(side)]]
+      if (is.null(dd)) dd <- tryCatch({ own <- own_r(); if (is.null(own)) 0 else ml_risk_stats(own$r)$dd_now %||% 0 }, error = function(e) 0)
+      ml_size(v[["both"]], r$rrr, m$verdict[m$model == r$models[["both"]] & m$side == side], if (is.null(r$garch)) 1 else r$garch$vol_ratio, dd,
+              isolate(input$dd_limit) %||% 3, isolate(input$risk_min) %||% 1, isolate(input$risk_max) %||% 2) }
+    if (is.null(session$userData$ml_ticket)) session$userData$ml_ticket <- reactiveVal(NULL)
+    for (sd in c("BUY", "SELL")) local({ side <- sd
+      observeEvent(input[[paste0("send_", tolower(side))]], { r <- run(); req(r); z <- ml_run_size(r, r$metrics, side)
+        session$userData$ml_ticket(list(side = side, risk = z$risk, why = paste(z$why, collapse = "; "), epic = meta()$epic %||% "", at = Sys.time()))
+        showNotification(sprintf("%s size sent: risk %.2f%% of equity. In tab B, box 2: choose a %s scenario and press 'Use the machine-learning size'.", side, z$risk, side), type = "message", duration = 8) }) })
     output$now <- renderUI({ r <- run(); if (is.null(r)) return(cc_rec_note("Press 'Train and test the models'. It reads the history, tests the models walk-forward and takes about a minute."))
       be <- 100 / (1 + r$rrr); m <- r$metrics
       card <- function(side) { v <- r$now[[tolower(side)]]; avg <- v[["both"]]; vd <- m$verdict[m$model == r$models[["both"]] & m$side == side]; edge <- vd %in% "EDGE"; weak <- grepl("WEAK", vd)
@@ -99,9 +113,10 @@ ml_lab_server <- function(id, client, store = NULL, records_store = NULL, fetch_
             else "The models have shown no edge on this side, so this forecast is not a reason to trade.")))) }
       g <- r$garch; tr <- r$trend; box <- function(title, ...) column(6, tags$div(style = "border:1px solid #cbd5e1; border-radius:10px; background:#fff; padding:8px 12px; margin-top:8px; font-size:12.5px;", tags$div(style = "font-weight:800; font-size:14px;", title), ...))
       own <- own_r(); dd <- if (is.null(own)) 0 else ml_risk_stats(own$r)$dd_now
-      size <- function(side) { v <- r$now[[tolower(side)]]; z <- ml_size(v[["both"]], r$rrr, m$verdict[m$model == r$models[["both"]] & m$side == side], if (is.null(r$garch)) 1 else r$garch$vol_ratio, dd, input$dd_limit %||% 3, input$risk_min %||% 1, input$risk_max %||% 2)
+      size <- function(side) { z <- ml_run_size(r, m, side, dd)
         column(6, tags$div(style = sprintf("border:1px solid %s; border-radius:10px; background:#fff; padding:8px 12px; margin-top:8px; font-size:12.5px;", if (z$risk > 0) "#16a34a" else "#cbd5e1"),
-          tags$div(style = "font-weight:800; font-size:14px;", sprintf("Size for a %s *****************: risk %s of equity", side, if (z$risk > 0) sprintf("%.2f%%", z$risk) else "0%")), z$why)) }
+          tags$div(style = "font-weight:800; font-size:14px;", sprintf("Size for a %s *****************: risk %s of equity", side, if (z$risk > 0) sprintf("%.2f%%", z$risk) else "0%")), z$why,
+          if (z$risk > 0) tags$div(style = "margin-top:6px;", actionButton(session$ns(paste0("send_", tolower(side))), sprintf("Send this %s size to the ticket (tab B, box 2)", side), icon = icon("share"), class = "btn-sm btn-success")))) }
       tagList(fluidRow(card("BUY"), card("SELL")), fluidRow(size("BUY"), size("SELL")),
         fluidRow(
           box(sprintf("Trend (Kalman filter): %s", if (!is.finite(tr$t)) "-" else if (tr$t >= 2) "UP, clear" else if (tr$t <= -2) "DOWN, clear" else if (abs(tr$t) >= 1) paste(if (tr$t > 0) "up" else "down", "but weak") else "none"),
@@ -117,10 +132,10 @@ ml_lab_server <- function(id, client, store = NULL, records_store = NULL, fetch_
         cc_rec_note(sprintf("For a trade opened at the last candle's close with a stop %.2g ATR away, a target at R:R %.2g and %d candles of holding time. Market state now (hidden Markov model): %s. Costs charged in every result: spread %.3f R + your slippage %.3f R = %.2f R per trade.",
           r$stop_atr, r$rrr, r$horizon, paste(sprintf("state %d %d%%", seq_along(r$states), r$states), collapse = ", "), r$cost_spread_r, r$cost_slip_r, r$cost_r))) })
     tbl <- function(x, ...) DT::datatable(x, rownames = FALSE, options = list(dom = "t", scrollX = TRUE, pageLength = 20), ...)
-    output$strat <- DT::renderDT({ r <- run(); if (is.null(r)) return(NULL); s <- r$strategies; s$met_now <- ifelse(s$met_now, "YES", "no")
+    output$strat <- save_renderDT({ r <- run(); if (is.null(r)) return(NULL); s <- r$strategies; s$met_now <- ifelse(s$met_now, "YES", "no")
       names(s) <- c("Strategy", "Independent cases", "Target first %", "Likely at least %", "Break-even %", "R per trade", "Independent cases (models agree)", "Target first % (models agree)", "R per trade (models agree)", "Conditions met now?", "Advice")
       DT::formatStyle(tbl(s[, c(11, 1:10)]), "Advice", fontWeight = "800", color = DT::styleEqual(unique(s$Advice), ifelse(grepl("^TRADE", unique(s$Advice)), "#166534", ifelse(grepl("^HALF", unique(s$Advice)), "#b45309", ifelse(grepl("^LEAVE", unique(s$Advice)), "#b91c1c", "#475569"))))) })
-    output$metrics <- DT::renderDT({ r <- run(); if (is.null(r)) return(NULL); m <- r$metrics[, c("verdict", "model", "side", "cases", "base_rate", "auc", "skill_pct", "break_even", "picked", "independent", "picked_hit", "picked_lo", "picked_r")]
+    output$metrics <- save_renderDT({ r <- run(); if (is.null(r)) return(NULL); m <- r$metrics[, c("verdict", "model", "side", "cases", "base_rate", "auc", "skill_pct", "break_even", "picked", "independent", "picked_hit", "picked_lo", "picked_r")]
       names(m) <- c("Verdict", "Model", "Side", "Cases tested", "Target first % (all)", "AUC", "Skill %", "Break-even %", "Picked", "Independent *****************", "Picked: target first %", "Picked: likely at least %", "Picked: R per trade")
       DT::formatStyle(tbl(m), "Verdict", fontWeight = "800", color = DT::styleEqual(c("EDGE", "WEAK EDGE (not proven)", "NO EDGE", "TOO FEW CASES"), c("#166534", "#b45309", "#b91c1c", "#475569"))) })
     output$cal <- plotly::renderPlotly({ r <- run(); if (is.null(r) || is.null(r$calibration)) return(NULL); c0 <- r$calibration; p <- plotly::plot_ly()
@@ -194,10 +209,10 @@ ml_lab_server <- function(id, client, store = NULL, records_store = NULL, fetch_
         tags$table(class = "table table-condensed", style = "margin:6px 0 2px; font-size:12.5px;", tags$tr(lapply(c("", "Signals", "Independent", "Target first %", "R per trade", "Total R (independent)"), tags$th)),
           lapply(seq_len(nrow(t)), function(i) tags$tr(tags$td(t$group[i]), tags$td(t$signals[i]), tags$td(t$independent[i]), tags$td(t$hit[i]), tags$td(t$r_per_trade[i]), tags$td(t$total_r[i])))),
         if (!is.null(me$now)) tags$div(style = "font-weight:700;", paste(sprintf("A signal is on NOW (%s): the meta-model gives it %.0f%% against a break-even of %.0f%%.", me$now$strategy, me$now$chance, 100 / (1 + r$rrr)), collapse = " ")) else "No signal of your set-ups is on at the last candle.") })
-    output$risk_models <- DT::renderDT({ r <- run(); if (is.null(r)) return(NULL); m <- r$metrics[r$metrics$side == toupper(side_k()), c("model", "independent", "picked_hit", "picked_r", "sharpe", "sortino", "max_dd", "verdict")]
+    output$risk_models <- save_renderDT({ r <- run(); if (is.null(r)) return(NULL); m <- r$metrics[r$metrics$side == toupper(side_k()), c("model", "independent", "picked_hit", "picked_r", "sharpe", "sortino", "max_dd", "verdict")]
       names(m) <- c("Model", "Independent trades", "Target first %", "R per trade", "Sharpe (per trade)", "Sortino (per trade)", "Maximum drawdown (R)", "Verdict"); tbl(m) })
-    output$exits <- DT::renderDT({ r <- run(); if (is.null(r)) return(NULL); e <- r$exits; names(e) <- c("Side", "Cases", "Target %", "Stop %", "Time-out %", "Average R of time-outs", "Average R of all, after costs"); tbl(e) })
-    output$tuned <- DT::renderDT({ r <- run(); if (is.null(r)) return(NULL); t <- r$tuned[[side_k()]]; if (is.null(t)) return(tbl(data.frame(Note = "Tuning was off or the first training window was too short: standard settings were used.")))
+    output$exits <- save_renderDT({ r <- run(); if (is.null(r)) return(NULL); e <- r$exits; names(e) <- c("Side", "Cases", "Target %", "Stop %", "Time-out %", "Average R of time-outs", "Average R of all, after costs"); tbl(e) })
+    output$tuned <- save_renderDT({ r <- run(); if (is.null(r)) return(NULL); t <- r$tuned[[side_k()]]; if (is.null(t)) return(tbl(data.frame(Note = "Tuning was off or the first training window was too short: standard settings were used.")))
       x <- t$table; x$chosen <- ifelse(x$chosen, "CHOSEN", ""); names(x) <- c("Model", "Setting", "Log loss (lower is better)", "Chosen"); tbl(x) })
     # ---- risk review of your own trades (shown in tab E) *****************
     output$own_tiles <- renderUI({ d <- own_r(); if (is.null(d)) return(cc_rec_note("No closed Capital.com trade in your records yet."))
@@ -217,10 +232,10 @@ ml_lab_server <- function(id, client, store = NULL, records_store = NULL, fetch_
       p <- plotly::plot_ly(x = seq_along(k$equity), y = k$equity, type = "scatter", mode = "lines+markers", name = "Running total (R)", line = list(color = "#0d9488"), text = sprintf("%s %s %s: %+.2f R", format(d$when, "%d/%m", tz = "Europe/London"), d$epic, d$side, d$r))
       p <- plotly::add_trace(p, y = -k$drawdown, type = "scatter", mode = "lines", name = "Drawdown (R)", fill = "tozeroy", line = list(color = "#dc2626"), fillcolor = "rgba(220,38,38,0.15)", text = NULL)
       lay(p, "Your closed trades: running total and drawdown", xaxis = list(title = "Trade number", dtick = 1), yaxis = list(title = "R")) })
-    output$own_weeks <- DT::renderDT({ d <- own_r(); if (is.null(d)) return(NULL)
+    output$own_weeks <- save_renderDT({ d <- own_r(); if (is.null(d)) return(NULL)
       w <- do.call(rbind, lapply(split(d, d$week), function(x) { k <- ml_risk_stats(x$r); data.frame(Week = x$week[1], Trades = k$trades, `Win %` = round(k$win_pct), `Average planned R:R` = round(mean(x$planned_rr, na.rm = TRUE), 2), `Total R` = round(k$total, 2),
         `R per trade` = round(k$expectancy, 2), Sharpe = round(k$sharpe %||% NA_real_, 2), Sortino = round(k$sortino %||% NA_real_, 2), `Max drawdown (R)` = round(k$max_dd, 2), check.names = FALSE, stringsAsFactors = FALSE) })); tbl(w) })
-    output$mine <- DT::renderDT({ r <- run(); m <- meta(); if (is.null(r) || is.null(store)) return(NULL); x <- ml_trades_check(tryCatch(store$current("trades"), error = function(e) NULL), r, m$epic)
+    output$mine <- save_renderDT({ r <- run(); m <- meta(); if (is.null(r) || is.null(store)) return(NULL); x <- ml_trades_check(tryCatch(store$current("trades"), error = function(e) NULL), r, m$epic)
       if (is.null(x)) return(tbl(data.frame(Note = sprintf("No closed Capital.com trade on %s in your records.", m$epic))))
       names(x) <- c("Entry (UK)", "Side", "Models' chance at entry", "Result (R)", "Outcome"); tbl(x) })
     invisible(list(run = run))
@@ -230,4 +245,4 @@ ml_lab_server <- function(id, client, store = NULL, records_store = NULL, fetch_
 # ***************** weekly risk review of your own trades, shown in E. Statistics & Backtest (same module id as tab H)
 ml_risk_ui <- function(id) { ns <- NS(id)
   tagList(cc_rec_note("Your plan's weekly review: win rate with the average risk to reward, Sharpe and Sortino, and maximum drawdown, all in R (multiples of the planned risk) from your closed Capital.com trades."),
-    uiOutput(ns("own_tiles")), fluidRow(column(6, plotly::plotlyOutput(ns("own_eq"), height = "300px")), column(6, tags$div(style = "font-weight:700;", "Week by week"), DT::DTOutput(ns("own_weeks"))))) }
+    uiOutput(ns("own_tiles")), fluidRow(column(6, plotly::plotlyOutput(ns("own_eq"), height = "300px")), column(6, tags$div(style = "font-weight:700;", "Week by week"), save_DTOutput(ns("own_weeks"))))) }

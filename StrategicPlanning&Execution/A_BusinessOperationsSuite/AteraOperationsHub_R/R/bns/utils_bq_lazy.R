@@ -15,7 +15,9 @@ APP_BQ_LABELS <- c(books = "Book Summary", flex = "Flex Table", mindmap = "Mind 
 APP_BQ_NOUNS <- c(books = "book rows", flex = "tables", mindmap = "map rows", kg = "graph rows", sankey = "Sankey graphs",
                   diagram = "diagrams", sixsigma = "diagrams", techdesign = "designs")
 # tabs that read more than one suite
-APP_BQ_EXTRA <- list(business_consulting = c("diagram", "sixsigma"))
+APP_BQ_EXTRA <- list(business_consulting = c("diagram", "sixsigma"),
+                     visualize_kg_d3 = c("kg", "mindmap"), visualize_kg_cytoscape = c("kg", "mindmap"),
+                     maps_generate = c("mindmap", "kg"), maps_view = c("mindmap", "kg"), maps_edit = c("mindmap", "kg"), maps_browse = c("mindmap", "kg"))   # 1.4.23: Source = Mind Map too
 # tabs that are static text: they never need BigQuery
 APP_BQ_STATIC <- "(_about$|_guide$)"
 

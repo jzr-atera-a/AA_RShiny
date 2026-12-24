@@ -33,6 +33,12 @@ schedule_about_ui <- function(id) {
                   "planning for a Work/Conference/Research day; leave blank to skip weather research entirely.")),
 
         hr(),
+        h4("Fixed points for the day (1.4.30)"),
+        p("Generate Schedule now gives Claude what the app already knows about the date, so the plan works around it: ",
+          "events saved for that day, commitments due or overdue, follow-ups from messages sent in Communications ",
+          "(Send Email, Send Invites, LinkedIn, Slack - when a 'Follow up by' date was set), and Zoom meetings, ",
+          "calendar entries and travel itineraries saved from Events & Invites and Travel Planning. Untick any of them ",
+          "under 'Include automatically'. Saved Zoom / calendar / travel items are kept in BigQuery table plan_items."),
         h4("Night-Before Prep Checklist"),
         p("Generate Prep Steps reads a date you've already planned above and asks Claude for a short, ",
           "motivational checklist of things to do beforehand to be ready for it - a different concept from ",

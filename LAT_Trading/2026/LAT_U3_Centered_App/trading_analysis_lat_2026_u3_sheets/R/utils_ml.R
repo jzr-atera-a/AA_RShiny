@@ -264,4 +264,6 @@ ml_trades_check <- function(trades, run, epic) {
 cc_tables$ml_runs <- list(table = "cc_ml_runs", key = "run_id",
   cols = c(run_id = "STRING", saved_at = "TIMESTAMP", epic = "STRING", resolution = "STRING", related = "STRING", candles = "INT64", tested = "INT64", rrr = "FLOAT64", stop_atr = "FLOAT64",
            horizon = "INT64", model = "STRING", side = "STRING", cases = "INT64", base_rate = "FLOAT64", auc = "FLOAT64", skill_pct = "FLOAT64", picked = "INT64", picked_hit = "FLOAT64",
-           picked_r = "FLOAT64", verdict = "STRING", chance_now = "FLOAT64", strategies_json = "STRING"))
+           picked_r = "FLOAT64", verdict = "STRING", chance_now = "FLOAT64", strategies_json = "STRING",
+           sharpe = "FLOAT64", sortino = "FLOAT64", max_dd = "FLOAT64", size_risk_pct = "FLOAT64", size_why = "STRING"),
+  added = c("sharpe", "sortino", "max_dd", "size_risk_pct", "size_why"))   # 20 Dec 2026: risk per model and the size suggested, stored with the run

@@ -133,6 +133,12 @@ source("R/session_log.R")   # one .txt log file per run (API Settings > Debug Co
 session_log_start()
 source("R/live_log.R")      # live progress logs + step-by-step job runner (audio tabs)
 source("R/utils_timezone.R")          # time zone dropdown + prompt rules + "[time_zone]:" header (from DaysPlanningFundingTravel)
+source("R/hub_content.R")           # one quality layer: tokens, Content options, sources, formulas, names, folders
+source("R/hub_charts.R")             # WP2 chart layer (annotated SVG charts on the Hub tokens)
+source("R/hub_comms.R")              # WP11 posts and messages: vision, variants, pre-publish gate
+source("R/hub_outreach.R")           # 1.4.30 one backbone for sending: campaign tags, send, log, follow-ups, contact timeline
+source("R/hub_plan_items.R")         # 1.4.30 keep travel itineraries, Zoom invites and calendar pushes (local log + BigQuery plan_items)
+source("R/hub_funding.R")            # WP10 funding diagrams: real context, reference file, checks, theme
 source("R/api_manager.R")
 source("R/utils_export.R")            # generic HTML/PDF export (Funding Programmes > Visualizations)
 source("R/utils_calendar_export.R")   # older .ics helpers (kept for compatibility)
@@ -252,6 +258,7 @@ create_server <- function() {
   function(input, output, session) {
     session_log_capture_stderr()   # session log: messages, warnings and errors too (R/session_log.R)
     api_manager <- APIManager$new()
+    api_manager$hub_session <- session              # Content options of the open tab (R/hub_content.R)
 
     # sidebar: connection lights + on-demand table checks (one tab group at a time, when it is opened)
     layout <- nav_register(nav_layout(loader$registry, loader$get_all_module_ids()))

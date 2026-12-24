@@ -27,7 +27,7 @@ pm_section_ui <- function(ns, k) {
       column(3, tags$div(style = "margin-top:25px;", actionButton(ns(paste0("all", k)), sprintf("Check all %d patterns of this step", length(keys)), icon = icon("list-check"))))),
     uiOutput(ns(paste0("info", k))),
     plotly::plotlyOutput(ns(paste0("chart", k)), height = "560px"),
-    uiOutput(ns(paste0("sum", k))), DT::DTOutput(ns(paste0("tbl", k)))) }
+    uiOutput(ns(paste0("sum", k))), save_DTOutput(ns(paste0("tbl", k)))) }
 
 `%|na|%` <- function(a, b) if (is.null(a) || length(a) != 1 || is.na(a)) b else a
 pattern_matrix_ui <- function(id) {
@@ -118,7 +118,7 @@ pattern_matrix_server <- function(id, data_manager = NULL, api_manager = NULL, p
       output[[paste0("sum", k)]] <- renderUI({ r <- done(); if (is.null(r)) return(NULL); ok <- sum(vapply(r, function(x) isTRUE(x$ok), TRUE))
         tags$div(style = sprintf("margin:12px 0 6px 0; padding:8px 12px; border-radius:8px; font-weight:700; background:%s; color:%s;", if (ok == length(r)) "#dcfce7" else "#fee2e2", if (ok == length(r)) "#14532d" else "#991b1b"),
                  sprintf("%d of %d patterns of this step found exactly by the app's improved rules (click a row to show it).", ok, length(r))) })
-      output[[paste0("tbl", k)]] <- DT::renderDT({ r <- done(); req(r); sm <- pm_summary(r, keys)
+      output[[paste0("tbl", k)]] <- save_renderDT({ r <- done(); req(r); sm <- pm_summary(r, keys)
         dt <- DT::datatable(sm[, c("Pattern", "Bias", "Group", "Found by the rules", "Key candles", "Level", "Signal candle", "Status", "Result")], rownames = FALSE, selection = "single",
                             options = list(dom = "t", pageLength = 60, scrollX = TRUE))
         DT::formatStyle(dt, "Result", target = "row", backgroundColor = DT::styleEqual(c("PASS", "FAIL"), c("#f0fdf4", "#fee2e2"))) })

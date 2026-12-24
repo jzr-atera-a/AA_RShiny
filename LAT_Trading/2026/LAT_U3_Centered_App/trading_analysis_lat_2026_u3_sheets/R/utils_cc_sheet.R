@@ -104,7 +104,7 @@ cc_trade_sheet <- function(tr, sm, name, pics, file, context = list()) {
 cc_scenario_snapshot <- function(sc, pick, include_c = TRUE, ci = NULL, hold_h = NA_real_) {
   row <- NULL
   if (!is.null(sc) && length(pick) && nzchar(pick %||% "")) { k <- match(pick, sc$id)
-    if (!is.na(k)) { keep <- intersect(c("id", "source", "side", "type", "entry", "stop", "target", "now_px", "rrr", "meas_p", "meas_n", "meas_und", "claude_p", "risk_acc", "reward_acc", "note", "basis"), names(sc))
+    if (!is.na(k)) { keep <- intersect(c("id", "source", "side", "type", "entry", "stop", "target", "now_px", "rrr", "meas_p", "meas_n", "meas_und", "claude_p", "risk_acc", "reward_acc", "note", "basis", "score", "chance", "score_why"), names(sc))
       row <- as.list(sc[k, keep, drop = FALSE]) } }
   cc_json(list(version = 2L, scenario = row, include_c = isTRUE(include_c), hold_h = hold_h, ccy = attr(sc, "ccy") %||% NA, d = attr(sc, "d") %||% NA,
                worked_out = if (!is.null(attr(sc, "at"))) format(attr(sc, "at"), "%Y-%m-%d %H:%M:%S", tz = "UTC") else NA,
@@ -137,6 +137,9 @@ cc_scenario_lines <- function(sr, d = 4) {
             if (is.finite(nm("meas_p"))) sprintf("%.0f%% (n=%d; %.0f%% reached neither within %s h)", nm("meas_p"), as.integer(nm("meas_n")), nm("meas_und"), format(round(as.numeric(sr$hold_h), 1))) else "not measured",
             if (is.finite(nm("rrr")) && nm("rrr") > 0) sprintf("%.0f%%", 100 / (1 + nm("rrr"))) else "-",
             if (is.finite(nm("claude_p"))) sprintf("%.0f%% (estimate, not measured)", nm("claude_p")) else "-"),
+    if (is.finite(nm("score")) || is.finite(nm("chance"))) sprintf("Scenario score %s/100; chance used for it %s%s.",
+            if (is.finite(nm("score"))) format(round(nm("score"))) else "-", if (is.finite(nm("chance"))) sprintf("%.0f%%", nm("chance")) else "-",
+            if (!is.na(cc_scen_val(s, "score_why")) && nzchar(cc_scen_val(s, "score_why"))) paste0(" (", cc_no_ai_name(cc_scen_val(s, "score_why")), ")") else "") else NULL,
     if (!is.na(cc_scen_val(s, "note")) && nzchar(cc_scen_val(s, "note"))) paste("How / why:", cc_no_ai_name(cc_scen_val(s, "note"))) else NULL,
     if (!is.na(cc_scen_val(s, "basis")) && nzchar(cc_scen_val(s, "basis"))) paste("Patterns / reasons:", cc_no_ai_name(cc_scen_val(s, "basis"))) else NULL)
 }

@@ -32,7 +32,7 @@ nav_layout <- function(registry, enabled_ids) {
     for (s in g$sections) {
       mods <- intersect(unlist(s$modules), gm); if (!length(mods)) next
       secs[[length(secs) + 1]] <- list(id = s$id, label = s$label, icon = s$icon %||% g$icon, modules = mods,
-                                       tab_labels = s$tab_labels %||% list(), tone = s$tone, blurb = s$blurb)
+                                       tab_labels = s$tab_labels %||% list(), tone = s$tone, blurb = s$blurb, default = s$default)
       placed <- c(placed, mods)
     }
     for (mid in setdiff(gm, placed))        # modules no section lists (or a group with no sections): own sidebar item
@@ -67,6 +67,67 @@ nav_sidebar_items <- function(layout) {
   })
 }
 
+# Every tab that generates content with Claude shows the same Content options bar first (R/hub_content.R).
+nav_with_options <- function(mid, ui) {
+  if (!exists("hub_options_bar", mode = "function")) return(ui)
+  # 1.4.22: every Generate tab sits in a .hub-gen box: the same look for drop-downs, the main "Describe" box (several
+  # lines, scrolls), optional boxes (smaller) and buttons (one size). Content of the drop-downs is not touched.
+  if (mid %in% HUB_GENERATOR_TABS) return(shiny::tagList(hub_gen_assets(), hub_options_bar(mid, latex = TRUE), shiny::div(class = "hub-gen", `data-hub-tab` = mid, ui)))
+  if (mid %in% HUB_POST_TABS) return(shiny::tagList(hub_gen_assets(), hub_options_bar(mid, latex = FALSE), shiny::div(class = "hub-gen", `data-hub-tab` = mid, ui)))
+  # 1.4.24: the other Generate tabs of the app get the same layout (no Content options: they are not diagrams)
+  if (mid %in% HUB_LAYOUT_TABS) return(shiny::tagList(hub_gen_assets(), shiny::div(class = "hub-gen", `data-hub-tab` = mid, ui)))
+  ui
+}
+
+HUB_LAYOUT_TABS <- c("generate_programme", "image_generation", "generate_schedule", "schedule_generate_prep", "generate_diet", "generate_workout")
+
+hub_gen_assets <- function() shiny::singleton(shiny::tags$head(
+  shiny::tags$style(shiny::HTML("
+/* 1.4.22: one layout for every Generate tab */
+.hub-gen .form-group { margin-bottom: 12px; }
+.hub-gen .form-group > label, .hub-gen .control-label { font-weight: 600; font-size: 13px; color: #002C3C; margin-bottom: 4px; }
+.hub-gen .shiny-input-container:not(.shiny-input-container-inline) { width: 100%; max-width: 100%; }
+.hub-gen select.form-control, .hub-gen .selectize-input, .hub-gen input.form-control[type=text] { min-height: 38px; border-radius: 6px; border-color: #B0BEC5; font-size: 14px; }
+.hub-gen .selectize-input { padding: 8px 10px; }
+.hub-gen .selectize-control.single .selectize-input:after { right: 12px; }
+.hub-gen textarea.form-control { border-radius: 6px; border-color: #B0BEC5; font-size: 14px; line-height: 1.45; resize: vertical; overflow-y: auto; width: 100% !important; }
+.hub-gen textarea.hub-main-ask { min-height: 170px !important; height: 170px; max-height: 60vh; background: #FFFFFF; border: 1.5px solid #008A82; }
+.hub-gen textarea.hub-main-ask:focus { box-shadow: 0 0 0 3px rgba(0,163,154,.18); }
+.hub-gen textarea.hub-optional { min-height: 64px !important; height: 72px !important; max-height: 40vh; background: #FAFCFC; }
+.hub-gen .hub-optional-label { font-weight: 500 !important; color: #4A5A63 !important; }
+.hub-gen .btn-lg, .hub-gen .btn.hub-gen-btn { min-height: 44px; padding: 8px 14px; font-size: 15px; line-height: 1.2; border-radius: 6px;
+  white-space: normal; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.hub-gen .btn:not(.btn-xs):not(.btn-sm) { border-radius: 6px; }
+.hub-gen .row > [class*='col-'] > .btn-lg, .hub-gen .row > [class*='col-'] > .shiny-download-link.btn-lg { width: 100%; margin-bottom: 8px; }
+.hub-gen .btn-primary { background: #008A82; border-color: #00756E; }
+.hub-gen .btn-primary:hover, .hub-gen .btn-primary:focus { background: #00756E; border-color: #005E58; }
+")),
+  shiny::tags$script(shiny::HTML("
+(function(){
+  // the main box = the first labelled text box that is not optional and not an output / editor box
+  var OPT = /optional|additional|extra instructions|extra notes|preferences/i, OUT = /generated|paste or edit|post text|json will appear/i;
+  function sizeTab(root){
+    // one main box per part: a tab that shows several kinds (conditional panels) has one per kind
+    var areas = root.querySelectorAll('textarea'), mains = new Map();
+    areas.forEach(function(t){
+      var part = t.closest('.shiny-panel-conditional') || root, mainSet = mains.get(part) || false;
+      if (t.getAttribute('data-hub-sized')) { if (t.classList.contains('hub-main-ask')) mains.set(part, true); return; }
+      var g = t.closest('.form-group, .shiny-input-container'), lab = g && g.querySelector('label');
+      var txt = lab ? (lab.textContent || '') : '';
+      t.setAttribute('data-hub-sized', '1');
+      if (!txt.trim() || OUT.test(txt) || OUT.test(t.getAttribute('placeholder') || '')) return;   // editors keep their size
+      if (OPT.test(txt)) { t.classList.add('hub-optional'); if (lab) lab.classList.add('hub-optional-label'); return; }
+      if (!mainSet) { t.classList.add('hub-main-ask'); t.style.height = ''; mains.set(part, true); }
+    });
+  }
+  function all(){ document.querySelectorAll('.hub-gen').forEach(sizeTab); }
+  document.addEventListener('DOMContentLoaded', all);
+  $(document).on('shiny:connected shiny:value shown.bs.tab', function(){ setTimeout(all, 50); });
+  new MutationObserver(function(){ clearTimeout(window.__hubGenT); window.__hubGenT = setTimeout(all, 120); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
+"))))
+
 # Page bodies: a plain tabItem for one-module sections, a tabItem with horizontal tabs otherwise.
 nav_tab_items <- function(layout, registry, ui_fn_of) {
   meta <- registry$modules
@@ -76,24 +137,37 @@ nav_tab_items <- function(layout, registry, ui_fn_of) {
   for (g in layout$groups) for (s in g$sections) {
     if (length(s$modules) == 1) {
       mid <- s$modules
-      out[[length(out) + 1]] <- shinydashboard::tabItem(tabName = s$id, blurb_of(g, s), ui_fn_of(mid)(mid))
+      out[[length(out) + 1]] <- shinydashboard::tabItem(tabName = s$id, blurb_of(g, s), nav_with_options(mid, ui_fn_of(mid)(mid)))
       next
     }
     panels <- lapply(s$modules, function(mid) {
       ttl <- s$tab_labels[[mid]] %||% meta[[mid]]$label
       shiny::tabPanel(title = shiny::tagList(shiny::icon(meta[[mid]]$icon %||% "circle"), ttl),
-                      value = mid, ui_fn_of(mid)(mid))
+                      value = mid, nav_with_options(mid, ui_fn_of(mid)(mid)))
     })
+    # the section opens on its Claude Generate tab (registry "default"), else on its first tab
+    sel <- if (!is.null(s$default) && s$default %in% s$modules) s$default else NULL
     out[[length(out) + 1]] <- shinydashboard::tabItem(tabName = s$id, blurb_of(g, s),
       shiny::div(class = "section-tabs",
-                 do.call(shiny::tabsetPanel, c(list(id = paste0("tabs_", s$id), type = "tabs"), panels))))
+                 do.call(shiny::tabsetPanel, c(list(id = paste0("tabs_", s$id), type = "tabs", selected = sel), panels))))
   }
   out
 }
 
 # Go to a module's tab from server code (replaces updateTabItems(..., "sidebar_menu", selected = <module id>)).
+# 1.4.26: tabs shown inside a combined tab's drop-down (Mind Maps & Knowledge Graphs): open the combined tab and pick it
+NAV_WRAPPED <- c(generate_mindmap = "maps_generate", message_hierarchy = "maps_generate", generate_kg = "maps_generate",
+                 edit_mindmap = "maps_edit", edit_kg = "maps_edit",
+                 visualize_mindmap = "maps_view", visualize_kg_d3 = "maps_view", visualize_kg_cytoscape = "maps_view",
+                 mindmap_browse = "maps_browse", kg_browse = "maps_browse", mindmap_about = "maps_about", kg_about = "maps_about")
 nav_goto <- function(session, tab) {
   root <- tryCatch(session$rootScope(), error = function(e) session)
+  if (tab %in% names(NAV_WRAPPED) && is.null(.nav_env$map[[tab]])) {
+    w <- NAV_WRAPPED[[tab]]
+    nav_goto(root, w)
+    shiny::updateSelectInput(root, paste0(w, "-pick"), selected = tab)
+    return(invisible(TRUE))
+  }
   m <- .nav_env$map[[tab]]
   sec <- if (is.null(m)) tab else m$section
   shinydashboard::updateTabItems(root, "sidebar_menu", selected = sec)

@@ -1,0 +1,248 @@
+@diagram
+id: metrics
+title: Self-verification (M3)
+subtitle: How the console measures the system against ground truth
+where: M3 > Metrics
+
+@component
+id: C1
+name: Test drone flights
+tech: flight logs, CSV
+kind: drone
+col: 0
+row: 0
+
+@component
+id: C2
+name: PX4 or simulated logs
+tech: imported flights
+kind: store
+col: 0
+row: 1
+
+@component
+id: C3
+name: Ground truth
+tech: time, position, height
+kind: store
+col: 1
+row: 0
+
+@component
+id: C4
+name: System tracks
+tech: fused track history
+kind: hub
+col: 1
+row: 2
+
+@component
+id: C5
+name: Alerts
+tech: sent and acknowledged
+kind: hub
+col: 1
+row: 3
+
+@component
+id: C6
+name: Matcher
+tech: nearest track in space and time
+kind: hub
+col: 2
+row: 1
+
+@component
+id: C7
+name: Detection by range
+tech: share seen per band
+kind: hub
+col: 3
+row: 0
+
+@component
+id: C8
+name: False tracks
+tech: per hour
+kind: hub
+col: 3
+row: 1
+
+@component
+id: C9
+name: Crossing to alert
+tech: seconds per crossing
+kind: hub
+col: 3
+row: 2
+
+@component
+id: C10
+name: Track continuity
+tech: breaks per object
+kind: hub
+col: 3
+row: 3
+
+@component
+id: C11
+name: M3 report
+tech: documents and BigQuery
+kind: store
+col: 4
+row: 1
+
+@component
+id: C12
+name: Heatmaps
+tech: seen, missed, false
+kind: client
+col: 4
+row: 3
+
+@connection
+from: C1
+to: C3
+type: data
+label: flights
+
+@connection
+from: C2
+to: C3
+type: data
+label: flights
+
+@connection
+from: C3
+to: C6
+type: data
+label: truth
+
+@connection
+from: C4
+to: C6
+type: data
+label: track points
+
+@connection
+from: C5
+to: C9
+type: event
+label: alerts
+
+@connection
+from: C6
+to: C7
+type: data
+label: matches
+
+@connection
+from: C6
+to: C8
+type: data
+label: unmatched
+
+@connection
+from: C6
+to: C9
+type: data
+label: crossings
+
+@connection
+from: C6
+to: C10
+type: data
+label: matches
+
+@connection
+from: C7
+to: C11
+type: data
+label: figure
+
+@connection
+from: C8
+to: C11
+type: data
+label: figure
+
+@connection
+from: C9
+to: C11
+type: data
+label: figure
+
+@connection
+from: C10
+to: C11
+type: data
+label: figure
+
+@connection
+from: C6
+to: C12
+type: data
+label: cells
+
+@scene
+order: 1
+move: build
+caption: Truth on one side, the system on the other, then the matching
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: Our own flights give the truth to measure against
+components: N/A
+flow: C1>C3>C6
+packet: flight log
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: The system's tracks are matched to that truth
+components: N/A
+flow: C4>C6
+packet: track points
+detail: N/A
+
+@scene
+order: 4
+move: flow
+caption: One matching step gives every M3 figure
+components: C6,C7,C8,C9,C10
+flow: N/A
+packet: matches
+detail: N/A
+
+@scene
+order: 5
+move: spotlight
+caption: Alert time runs from the wall crossing to the staff alert
+components: C5,C9,C6
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 6
+move: flow
+caption: All of it goes into the M3 report
+components: C7,C8,C9,C10,C11
+flow: N/A
+packet: figure
+detail: N/A
+
+@scene
+order: 7
+move: result
+caption: Claims we can measure, repeat and show
+components: N/A
+flow: N/A
+packet: N/A
+detail: Each figure is computed by the app, never typed in

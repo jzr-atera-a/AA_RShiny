@@ -324,8 +324,12 @@ tr_make_store <- function(backend) {
     remote <- NULL
     if (store$connected()) {
       if (exists(name, envir = cache, inherits = FALSE)) remote <- get(name, envir = cache)
-      else { remote <- tryCatch(tr_coerce(name, backend$read(name)), error = function(e) {
-               cat("[Records] BigQuery read failed for", name, ":", conditionMessage(e), "\n"); NULL })
+      else { tbl <- tr_tables[[name]]$table %||% name
+             remote <- tryCatch({ r <- tr_coerce(name, backend$read(name)); if (exists("hub_cache_put")) { hub_cache_put(tbl, r); hub_offline_clear(tbl) }; r },
+               error = function(e) {
+               cat("[Records] BigQuery read failed for", name, ":", conditionMessage(e), "\n")
+               off <- if (exists("hub_cache_get")) hub_cache_get(tbl) else NULL   # offline answers (Atera Hub): the last copy that was read
+               if (is.null(off)) NULL else tr_coerce(name, off) })
              if (!is.null(remote)) assign(name, remote, envir = cache) }
     }
     out <- rbind(if (is.null(remote)) tr_coerce(name, NULL) else remote,

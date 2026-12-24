@@ -1,0 +1,1766 @@
+{
+ "course": "MBA2",
+ "overview": {
+  "lead": "Business Analytics teaches the quantitative habits a manager needs: describing and testing data (Part 1, Business Statistics) and then turning analysis into decisions with spreadsheet models, simulation, optimisation and decision trees (Part 2, Business Modelling).",
+  "paras": [
+   "Part 2 opens with a simple map of analytics: descriptive (what happened?) and predictive (what will happen next?) analytics are the statistics module; prescriptive analytics (what should I do?) is business modelling. Part 2 is therefore 'about decisions'.",
+   "The modelling half, taught by Nektarios (Aris) Oraiopoulos, starts with how decisions go wrong before any maths: framing effects, reference points from prospect theory and Russo and Schoemaker's ten decision traps. It then climbs four levels of analysis (no uncertainty, scenarios, sensitivity, Monte Carlo simulation) and adds linear optimisation and decision trees.",
+   "Your folder holds the material for Units 6, 8 and 9 and the 2024 mock exams for both parts. The statistics units (1 to 5) are covered here through what the mocks test; their lecture files were not in the folder."
+  ],
+  "themes": [
+   "Descriptive statistics",
+   "Inference",
+   "Regression",
+   "Framing and decision traps",
+   "Scenarios and sensitivity",
+   "Monte Carlo",
+   "Linear optimisation",
+   "Decision trees"
+  ],
+  "outcomes": [
+   "Summarise data and build confidence intervals; know what a standard error measures.",
+   "Run and interpret t-tests, correlations and multiple regressions, including R-squared and control variables.",
+   "Recognise framing effects and decision traps, and separate the quality of a decision from the luck of its outcome.",
+   "Build a spreadsheet value-driver model and analyse it with scenarios, sensitivity analysis and Monte Carlo simulation.",
+   "Formulate and solve a linear programme and read the sensitivity report: reduced costs, shadow prices and allowable ranges.",
+   "Structure a decision tree, value it by rolling back, and compute the value of information (EVPI and imperfect tests)."
+  ],
+  "headline": [
+   {
+    "value": "2 parts",
+    "label": "Statistics, then business modelling"
+   },
+   {
+    "value": "6",
+    "label": "Credits (core)"
+   },
+   {
+    "value": "2 h",
+    "label": "Exam on laptops, 12 Dec 2024"
+   },
+   {
+    "value": "3 tools",
+    "label": "Gretl, Excel, SilverDecisions"
+   }
+  ],
+  "map_reading": [
+   "The statistics half answers 'what happened and what will happen'; the modelling half answers 'what should I do'."
+  ],
+  "source": "Unit 6, 8 and 9 slides and files (Aris Oraiopoulos); 2024 mock exams and solutions for both parts.",
+  "visuals": [
+   {
+    "type": "chevrons",
+    "title": "Descriptive, predictive, prescriptive",
+    "subtitle": "How the two halves of the course fit together",
+    "items": [
+     {
+      "label": "Descriptive",
+      "text": "What happened? Summary statistics, charts (Part 1)"
+     },
+     {
+      "label": "Predictive",
+      "text": "What will happen next? Inference, regression (Part 1)"
+     },
+     {
+      "label": "Prescriptive",
+      "text": "What should I do? Models, simulation, optimisation, trees (Part 2)"
+     }
+    ],
+    "reading": [
+     "Each stage feeds the next: the demand forecast in the Unit 6 model comes from a predictive model built on comparable services."
+    ],
+    "applied": "Part 2 is about decisions."
+   }
+  ]
+ },
+ "tabs": [
+  {
+   "id": "stats",
+   "kind": "unit",
+   "n": 1,
+   "tab": "Units 1-5",
+   "short": "Business statistics",
+   "title": "Business statistics: describing, testing and predicting",
+   "tagline": "Part 1 (Units 1-5): descriptive statistics, confidence intervals, tests, correlation and regression in Gretl",
+   "topics": [
+    "Mean and median",
+    "Standard error",
+    "Confidence intervals",
+    "t-tests",
+    "p-values",
+    "Correlation",
+    "Regression",
+    "R-squared"
+   ],
+   "headline": [
+    {
+     "value": "1,463-1,559",
+     "label": "95% CI for mean house size (sq ft), mock 2"
+    },
+    {
+     "value": "3.3%",
+     "label": "Relative error margin"
+    },
+    {
+     "value": "p < 0.01",
+     "label": "CO2 2018 vs 2019-20 difference, mock 1"
+    }
+   ],
+   "lead": "The statistics half teaches you to summarise data honestly, to say how sure you are, and to separate real differences and relationships from noise. The mocks test it on real data sets: weekly CO2 concentrations, house prices, pension-plan membership and hospital length of stay.",
+   "sections": [
+    {
+     "h": "Describing data",
+     "p": [
+      "Start with centre and spread. The mean is sensitive to outliers, the median (the 50th percentile) is not; when they differ a lot the distribution is skewed (house sizes in mock 2: mean 1,511 sq ft, median 1,323). The standard deviation measures spread in the data; the coefficient of variation (standard deviation divided by the mean, 0.52 for house size) compares spread across variables on different scales."
+     ],
+     "bullets": [
+      "For a normal distribution about **68%** of observations lie within one standard deviation of the mean and about **95%** within two (1.96).",
+      "Shrinking the standard deviation with the mean unchanged pulls the 5th percentile **up** towards the mean."
+     ]
+    },
+    {
+     "h": "How precise is an average? Standard errors and confidence intervals",
+     "p": [
+      "The standard error of the mean is the standard deviation divided by the square root of n; it measures how much the sample average would vary from sample to sample, not how spread out the data are. A 95% confidence interval is the mean plus or minus about 1.96 standard errors. Its width measures precision; whether it contains the true value depends on the sample being unbiased (accuracy)."
+     ],
+     "bullets": [
+      "Relative error margin = half-width of the interval / mean (3.3% for mock 2's house sizes).",
+      "A higher confidence level (99%) gives a wider interval; a larger sample gives a narrower one.",
+      "When the sample is a large share of a finite population, a finite-population correction narrows the interval."
+     ]
+    },
+    {
+     "h": "Testing differences",
+     "p": [
+      "A two-sample t-test asks whether the difference between two averages is larger than chance would explain. The p-value is the probability of seeing a difference at least this large if there were really none. Mock 1 compares average weekly CO2 in 2018 with 2019-2020: the p-value is below 0.01, so the rise is statistically significant. Mock 2 compares the prices of one- and two-bedroom houses (about 326,000 vs 428,000 dollars) and asks for the confidence interval of the difference."
+     ]
+    },
+    {
+     "h": "Relationships: correlation and regression",
+     "p": [
+      "Correlation measures the strength of a linear relationship between two variables, from -1 to 1. Regression estimates how the average of a dependent variable changes with one or more predictors. R-squared is the share of the variation in Y explained by the model, so 1 - R-squared is the share left unexplained; a low R-squared does not by itself mean a bad model, and R-squared is not the correlation coefficient (in a simple regression it is its square).",
+      "Multiple regression lets you include observed confounders as control variables, so the coefficient on the variable of interest is read 'holding the others constant'. Mock 2 builds a model of a patient's length of stay from all other variables and asks whether comorbidity is a significant predictor (look at its p-value) and what the R-squared is."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Standard deviation",
+     "def": "Typical distance of observations from the mean."
+    },
+    {
+     "term": "Standard error",
+     "def": "Typical distance of a sample statistic (e.g. the mean) from its true value across samples: s / sqrt(n)."
+    },
+    {
+     "term": "Confidence interval",
+     "def": "A range that would contain the true value in a stated share (e.g. 95%) of repeated samples."
+    },
+    {
+     "term": "p-value",
+     "def": "Probability of a result at least this extreme if the null hypothesis were true."
+    },
+    {
+     "term": "Significance level",
+     "def": "The threshold (often 5%) below which a p-value leads you to reject the null."
+    },
+    {
+     "term": "R-squared",
+     "def": "Share of the variation in Y explained by the regression."
+    },
+    {
+     "term": "Confounder",
+     "def": "A variable that affects both X and Y and can create a spurious association; control for it if measured."
+    },
+    {
+     "term": "Coefficient of variation",
+     "def": "Standard deviation divided by the mean: spread relative to size."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Standard error of the mean",
+     "expr": "SE = s / sqrt(n)"
+    },
+    {
+     "name": "95% confidence interval",
+     "expr": "mean +/- 1.96 x SE",
+     "note": "Use 2.58 for 99%."
+    },
+    {
+     "name": "CI for a proportion",
+     "expr": "p +/- 1.96 x sqrt(p(1 - p) / n)"
+    },
+    {
+     "name": "Two-sample t statistic",
+     "expr": "t = (mean1 - mean2) / sqrt(s1^2/n1 + s2^2/n2)"
+    },
+    {
+     "name": "Regression",
+     "expr": "Y = b0 + b1 X1 + b2 X2 + ... + e",
+     "note": "b1: change in average Y for a one-unit change in X1, holding the others constant."
+    }
+   ],
+   "visuals": [
+    {
+     "type": "cards",
+     "title": "What each part of the mock statistics exams tests",
+     "cols": 3,
+     "items": [
+      {
+       "tag": "Mock 1",
+       "title": "Weekly CO2 (2018-2020)",
+       "text": "Summary statistics (mean and median about 411 ppm, SD 3.0, SE 0.25), choosing the right line chart, a t-test of 2018 vs later years."
+      },
+      {
+       "tag": "Mock 2 Q1",
+       "title": "Real estate",
+       "text": "Mean, median and CV of house size; 95% and 99% CIs; comparing one- and two-bedroom prices."
+      },
+      {
+       "tag": "Mock 2 Q2",
+       "title": "Pensions and hospital stays",
+       "text": "Correlations between age, gender and years in a pension plan; multiple regression of length of stay; R-squared and control variables."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "title": "Reading a regression output in five moves",
+     "items": [
+      {
+       "title": "Sign",
+       "text": "Does Y rise or fall with X?"
+      },
+      {
+       "title": "Size",
+       "text": "By how much per unit of X, holding other variables constant?"
+      },
+      {
+       "title": "Significance",
+       "text": "Is the p-value below 0.05 (or is 0 outside the CI)?"
+      },
+      {
+       "title": "Fit",
+       "text": "How much of the variation does R-squared explain?"
+      },
+      {
+       "title": "Causality",
+       "text": "Could a confounder or reverse causation explain it?"
+      }
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 4,
+     "auto": true,
+     "title": "Business statistics: the tab at a glance",
+     "subtitle": "Units 1-5 roadmap",
+     "items": [
+      {
+       "label": "Describing data",
+       "text": "Start with centre and spread."
+      },
+      {
+       "label": "How precise is an average?",
+       "text": "The standard error of the mean is the standard deviation divided by the square root of n"
+      },
+      {
+       "label": "Testing differences",
+       "text": "A two-sample t-test asks whether the difference between two averages is larger than chance would explain."
+      },
+      {
+       "label": "Relationships: correlation",
+       "text": "Correlation measures the strength of a linear relationship between two variables, from -1 to 1."
+      }
+     ],
+     "reading": [
+      "Each step is one section of the study notes above; open the notes for the detail and the figures."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Concept map: Business statistics",
+     "subtitle": "8 key concepts",
+     "centre": "Business statistics",
+     "items": [
+      {
+       "label": "Standard deviation",
+       "text": "Typical distance of observations from the mean."
+      },
+      {
+       "label": "Standard error",
+       "text": "Typical distance of a sample statistic (e.g. the mean) from its true value..."
+      },
+      {
+       "label": "Confidence interval",
+       "text": "A range that would contain the true value in a stated share (e.g. 95%) of..."
+      },
+      {
+       "label": "p-value",
+       "text": "Probability of a result at least this extreme if the null hypothesis were true."
+      },
+      {
+       "label": "Significance level",
+       "text": "The threshold (often 5%) below which a p-value leads you to reject the null."
+      },
+      {
+       "label": "R-squared",
+       "text": "Share of the variation in Y explained by the regression."
+      }
+     ],
+     "reading": [
+      "The 6 ideas this tab is built on. 2 more are listed under Key concepts."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Standard deviation describes the data; standard error describes your estimate.",
+    "Statistical significance is not the same as practical importance.",
+    "Correlation is not causation; controls help only for confounders you can measure."
+   ],
+   "check": [
+    {
+     "q": "Mock 1's statement: 'The standard error of the sample average is the standard deviation divided by N.' True?",
+     "a": "**False**: it is divided by the **square root** of N."
+    },
+    {
+     "q": "What does 1 - R-squared tell you?",
+     "a": "The proportion of the variation in Y that the model leaves **unexplained**."
+    },
+    {
+     "q": "Why might the mean house size exceed the median?",
+     "a": "Because a few very large houses pull the mean up: the distribution is right-skewed, and the median is robust to those outliers."
+    }
+   ],
+   "sources": [
+    {
+     "file": "Mock exams 2024-25/Business Statistics - Mock exam 1 (CO2 emissions)",
+     "kind": "FILE"
+    },
+    {
+     "file": "Mock exams 2024-25/Business Statistics - Mock exam 2 (real estate, pensions, hospital length of stay)",
+     "kind": "FILE"
+    }
+   ]
+  },
+  {
+   "id": "u6",
+   "kind": "unit",
+   "n": 6,
+   "short": "Decisions under uncertainty",
+   "title": "Decision-making under uncertainty: frames, traps and four levels of analysis",
+   "tagline": "Unit 6: framing, prospect theory, decision traps; scenarios, sensitivity and Monte Carlo simulation",
+   "topics": [
+    "Framing",
+    "Prospect theory",
+    "Decision traps",
+    "Value-driver tree",
+    "Scenarios",
+    "Sensitivity",
+    "Monte Carlo",
+    "Flaw of averages"
+   ],
+   "headline": [
+    {
+     "value": "62% vs 85%",
+     "label": "Would buy a new ticket: lost ticket vs lost cash"
+    },
+    {
+     "value": "68,032",
+     "label": "Expected profit with capacity 2,000 (not 80,000)"
+    },
+    {
+     "value": "2,215",
+     "label": "Capacity that maximises expected profit"
+    }
+   ],
+   "lead": "Unit 6 starts with a question: you launched product 1 (55% chance of success) and it failed while a rival's product 2 (45%) succeeded. Was it a bad decision? No: a good decision can have a bad outcome. The unit is about making decisions whose quality you can defend before the outcome is known.",
+   "sections": [
+    {
+     "h": "Frames matter",
+     "p": [
+      "A frame is the mental structure we use to simplify a problem: what must be decided, by which criteria, and what is left out. Like a window, it shows some things and hides others. Most people stumble into frames rather than choose them.",
+      "The lost-ticket quiz shows mental accounting: 85% would buy a ticket after losing \u00a350 in cash but only 62% after losing a \u00a350 ticket, because the second loss is booked to the 'concert' account and makes the show feel like it costs \u00a3100. The plant-closure quiz shows reference points: the same plans described as losses (lose 4,000 of 6,000 jobs) push people to the risky option, described as gains (save 2,000 jobs) to the safe one. Kahneman and Tversky's prospect theory explains it: we are risk-averse for gains and risk-seeking for losses."
+     ],
+     "bullets": [
+      "Frames set the **boundaries** of a problem, the **reference points** for success and failure, and the **yardsticks** used to measure.",
+      "To manage risk attitudes, manage expectations: frame a risky option against a sure gain and people avoid it; against a sure loss and they take it.",
+      "Understand your frame, challenge it by testing its assumptions, and change it if necessary."
+     ]
+    },
+    {
+     "h": "The ten decision traps",
+     "p": [
+      "Russo and Schoemaker's ten traps run across the four stages of a decision. Framing: plunging in, frame blindness, lack of frame control. Gathering information: overconfidence in judgement, short-sighted shortcuts. Coming to conclusions: shooting from the hip, group failure. Learning: fooling yourself about feedback, not keeping track, failure to audit the decision process."
+     ]
+    },
+    {
+     "h": "A model of value creation: the new e-commerce service",
+     "p": [
+      "A company will charge 60 dollars per transaction with no marginal cost, but must build server capacity at 20 dollars per unit up front. Demand is uncertain: a predictive model built on comparable services gives a normal distribution with mean 2,000 and standard deviation 500. The shortcut plans for the best guess: build 2,000, earn 120,000, invest 40,000, profit 80,000. The unit shows why that number is wrong.",
+      "The value-driver tree links the KPI (profit) to its inputs: units sold are the lower of demand and capacity; revenue is units sold times price; cost is capacity times the cost per unit. The spreadsheet colour code separates known data, uncertain data (demand), decisions (capacity) and formulas."
+     ]
+    },
+    {
+     "h": "Four levels of analysis",
+     "bullets": [
+      "**Level 0, ignore uncertainty**: get the logic of value creation right (correct formulas).",
+      "**Level 1, scenarios**: best and worst cases show that different assumptions give different results.",
+      "**Level 2, sensitivity**: vary one input at a time to find the main uncertainty drivers (tornado and spider charts, what-if tables).",
+      "**Level 3, Monte Carlo simulation**: give inputs probability distributions and simulate thousands of outcomes to get the expected result, its range, the probability of breaking even and the downside risk."
+     ]
+    },
+    {
+     "h": "The flaw of averages",
+     "p": [
+      "Plugging the average demand into the model does not give the average profit. With capacity 2,000, demand above 2,000 cannot be served while demand below it leaves capacity idle, so expected sales are only about 1,801 and expected profit about 68,032, not 80,000. Because unused capacity costs 20 but a lost sale costs 40 in margin, it pays to build more than the average: the profit-maximising capacity is where the probability of selling out equals the critical ratio (60 - 20)/60 = 0.67, about 2,215 units, with expected profit about 69,092."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Decision vs outcome",
+     "def": "A good decision uses the information available well; a bad outcome can still follow by chance."
+    },
+    {
+     "term": "Frame",
+     "def": "The mental structure that defines a problem's boundaries, reference points and yardsticks."
+    },
+    {
+     "term": "Mental accounting",
+     "def": "Treating money differently depending on the 'account' it is booked to (lost ticket vs lost cash)."
+    },
+    {
+     "term": "Prospect theory",
+     "def": "Risk-averse for gains, risk-seeking for losses, relative to a reference point (Kahneman and Tversky)."
+    },
+    {
+     "term": "Value-driver tree",
+     "def": "A map from the KPI down to the inputs and decisions that drive it."
+    },
+    {
+     "term": "Sensitivity analysis",
+     "def": "Changing one input at a time, the others at base values, to find the main drivers."
+    },
+    {
+     "term": "Monte Carlo simulation",
+     "def": "Repeatedly sampling uncertain inputs to build the distribution of the output."
+    },
+    {
+     "term": "Flaw of averages",
+     "def": "Plans based on average inputs are wrong on average when the model is non-linear."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Profit of the new service",
+     "expr": "Profit = 60 x min(Demand, Capacity) - 20 x Capacity"
+    },
+    {
+     "name": "Critical ratio (newsvendor)",
+     "expr": "P(Demand <= K*) = (price - cost) / price = 40/60",
+     "note": "Build until the chance of selling out equals the margin share."
+    },
+    {
+     "name": "Expected value",
+     "expr": "E[X] = sum of p_i x x_i"
+    }
+   ],
+   "example": {
+    "title": "Why 80,000 is the wrong forecast",
+    "setup": "Price 60, capacity cost 20, demand normal with mean 2,000 and SD 500.",
+    "steps": [
+     "Level 0: with demand exactly 2,000 and capacity 2,000, profit = 120,000 - 40,000 = 80,000.",
+     "But sales are min(demand, 2,000). For a normal distribution the expected shortfall below capacity is SD x 0.399 = about 199, so expected sales are about 1,801.",
+     "Expected profit at capacity 2,000 is therefore about **68,032**.",
+     "Raising capacity until P(demand <= K) = 0.67 gives K = 2,000 + 0.43 x 500 = **2,215**, with expected profit about **69,092**."
+    ],
+    "result": "The average input gives a biased answer; simulation (or the newsvendor logic) shows both the true expectation and the better decision."
+   },
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Expected profit by capacity: the flaw of averages",
+     "kicker": "Unit 6 - the new e-commerce service",
+     "x": [
+      1000,
+      1100,
+      1200,
+      1300,
+      1400,
+      1500,
+      1600,
+      1700,
+      1800,
+      1900,
+      2000,
+      2100,
+      2200,
+      2300,
+      2400,
+      2500,
+      2600,
+      2700,
+      2800,
+      2900,
+      3000,
+      3100,
+      3200,
+      3300,
+      3400,
+      3500
+     ],
+     "xlab": "Capacity built (transactions)",
+     "ylab": "Profit ($)",
+     "series": [
+      {
+       "name": "Expected profit with uncertain demand",
+       "values": [
+        39745,
+        43572,
+        47303,
+        50900,
+        54317,
+        57501,
+        60394,
+        62940,
+        65087,
+        66793,
+        68032,
+        68793,
+        69087,
+        68940,
+        68394,
+        67501,
+        66317,
+        64900,
+        63303,
+        61572,
+        59745,
+        57853,
+        55918,
+        53956,
+        51977,
+        49989
+       ],
+       "color": "#1a3a6a"
+      },
+      {
+       "name": "Profit if demand always equalled capacity",
+       "values": [
+        40000,
+        44000,
+        48000,
+        52000,
+        56000,
+        60000,
+        64000,
+        68000,
+        72000,
+        76000,
+        80000,
+        84000,
+        88000,
+        92000,
+        96000,
+        100000,
+        104000,
+        108000,
+        112000,
+        116000,
+        120000,
+        124000,
+        128000,
+        132000,
+        136000,
+        140000
+       ],
+       "color": "#7f8c8d",
+       "dash": "dot"
+      }
+     ],
+     "points": [
+      {
+       "x": 2000,
+       "y": 68032,
+       "text": "Capacity 2,000: 68,032",
+       "ax": -60,
+       "ay": 40
+      },
+      {
+       "x": 2215,
+       "y": 69092,
+       "text": "Best: 2,215 -> 69,092",
+       "ax": 50,
+       "ay": -35
+      }
+     ],
+     "takeaway": "The grey line is the 'plan for the average' illusion; the blue curve is what you can actually expect."
+    },
+    {
+     "type": "line",
+     "title": "The demand forecast the model starts from",
+     "kicker": "Unit 6 - predictive input",
+     "x": [
+      500,
+      550,
+      600,
+      650,
+      700,
+      750,
+      800,
+      850,
+      900,
+      950,
+      1000,
+      1050,
+      1100,
+      1150,
+      1200,
+      1250,
+      1300,
+      1350,
+      1400,
+      1450,
+      1500,
+      1550,
+      1600,
+      1650,
+      1700,
+      1750,
+      1800,
+      1850,
+      1900,
+      1950,
+      2000,
+      2050,
+      2100,
+      2150,
+      2200,
+      2250,
+      2300,
+      2350,
+      2400,
+      2450,
+      2500,
+      2550,
+      2600,
+      2650,
+      2700,
+      2750,
+      2800,
+      2850,
+      2900,
+      2950,
+      3000,
+      3050,
+      3100,
+      3150,
+      3200,
+      3250,
+      3300,
+      3350,
+      3400,
+      3450,
+      3500
+     ],
+     "xlab": "Transactions",
+     "ylab": "Density (x 1,000)",
+     "series": [
+      {
+       "name": "Demand ~ Normal(2,000, 500)",
+       "values": [
+        0.0089,
+        0.0119,
+        0.0158,
+        0.0208,
+        0.0272,
+        0.0351,
+        0.0448,
+        0.0567,
+        0.0709,
+        0.088,
+        0.108,
+        0.1312,
+        0.1579,
+        0.1881,
+        0.2218,
+        0.259,
+        0.2995,
+        0.3427,
+        0.3884,
+        0.4357,
+        0.4839,
+        0.5322,
+        0.5794,
+        0.6245,
+        0.6664,
+        0.7041,
+        0.7365,
+        0.7628,
+        0.7821,
+        0.7939,
+        0.7979,
+        0.7939,
+        0.7821,
+        0.7628,
+        0.7365,
+        0.7041,
+        0.6664,
+        0.6245,
+        0.5794,
+        0.5322,
+        0.4839,
+        0.4357,
+        0.3884,
+        0.3427,
+        0.2995,
+        0.259,
+        0.2218,
+        0.1881,
+        0.1579,
+        0.1312,
+        0.108,
+        0.088,
+        0.0709,
+        0.0567,
+        0.0448,
+        0.0351,
+        0.0272,
+        0.0208,
+        0.0158,
+        0.0119,
+        0.0089
+       ],
+       "color": "#2E9D6A",
+       "fill": "tozeroy"
+      }
+     ],
+     "vlines": [
+      {
+       "at": 2000,
+       "text": "mean 2,000"
+      },
+      {
+       "at": 2215,
+       "text": "K* 2,215"
+      }
+     ],
+     "takeaway": "Building at K* leaves a 33% chance of selling out: the right trade-off between idle capacity and lost sales."
+    },
+    {
+     "type": "grouped",
+     "title": "Same problem, different frame",
+     "kicker": "Unit 6 - quiz results",
+     "labels": [
+      "Lost a \u00a350 ticket",
+      "Lost \u00a350 in cash"
+     ],
+     "series": [
+      {
+       "name": "Would buy a ticket",
+       "values": [
+        62,
+        85
+       ],
+       "color": "#1a3a6a"
+      },
+      {
+       "name": "Would not",
+       "values": [
+        38,
+        15
+       ],
+       "color": "#E8A020"
+      }
+     ],
+     "stacked": true,
+     "suffix": "%",
+     "takeaway": "The money lost is identical; only the mental account differs."
+    },
+    {
+     "type": "chevrons",
+     "title": "Four levels of analysis",
+     "subtitle": "Unit 6: from formulas to probability",
+     "items": [
+      {
+       "label": "Level 0: no uncertainty",
+       "text": "Correct value-creation logic"
+      },
+      {
+       "label": "Level 1: scenarios",
+       "text": "Best and worst cases"
+      },
+      {
+       "label": "Level 2: sensitivity",
+       "text": "One input at a time; main drivers"
+      },
+      {
+       "label": "Level 3: Monte Carlo",
+       "text": "Distributions in, distribution of results out"
+      }
+     ],
+     "reading": [
+      "Each level answers a question the previous one could not: Level 3 is the first to give a probability of losing money."
+     ],
+     "applied": "The structure of the Excel models in Units 6 to 9."
+    },
+    {
+     "type": "table",
+     "title": "The ten decision traps (Russo and Schoemaker)",
+     "columns": [
+      "Stage",
+      "Trap"
+     ],
+     "rows": [
+      [
+       "Framing",
+       "1. Plunging in"
+      ],
+      [
+       "Framing",
+       "2. Frame blindness"
+      ],
+      [
+       "Framing",
+       "3. Lack of frame control"
+      ],
+      [
+       "Gathering information",
+       "4. Overconfidence in judgement"
+      ],
+      [
+       "Gathering information",
+       "5. Short-sighted shortcuts"
+      ],
+      [
+       "Coming to conclusions",
+       "6. Shooting from the hip"
+      ],
+      [
+       "Coming to conclusions",
+       "7. Group failure"
+      ],
+      [
+       "Learning from feedback",
+       "8. Fooling yourself about feedback"
+      ],
+      [
+       "Learning from feedback",
+       "9. Not keeping track"
+      ],
+      [
+       "Learning from feedback",
+       "10. Failure to audit the decision process"
+      ]
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 4,
+     "auto": true,
+     "title": "Decisions under uncertainty: the tab at a glance",
+     "subtitle": "roadmap",
+     "items": [
+      {
+       "label": "Frames matter",
+       "text": "A frame is the mental structure we use to simplify a problem"
+      },
+      {
+       "label": "The ten decision traps",
+       "text": "Russo and Schoemaker's ten traps run across the four stages of a decision."
+      },
+      {
+       "label": "A model of value creation",
+       "text": "A company will charge 60 dollars per transaction with no marginal cost, but must build server\u2026"
+      },
+      {
+       "label": "Four levels of analysis",
+       "text": "Level 0, ignore uncertainty: get the logic of value creation right (correct formulas)."
+      },
+      {
+       "label": "The flaw of averages",
+       "text": "Plugging the average demand into the model does not give the average profit."
+      }
+     ],
+     "reading": [
+      "Each step is one section of the study notes above; open the notes for the detail and the figures."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Concept map: Decisions under uncertainty",
+     "subtitle": "8 key concepts",
+     "centre": "Decisions under uncertainty",
+     "items": [
+      {
+       "label": "Decision vs outcome",
+       "text": "A good decision uses the information available well; a bad outcome can still..."
+      },
+      {
+       "label": "Frame",
+       "text": "The mental structure that defines a problem's boundaries, reference points and..."
+      },
+      {
+       "label": "Mental accounting",
+       "text": "Treating money differently depending on the 'account' it is booked to (lost..."
+      },
+      {
+       "label": "Prospect theory",
+       "text": "Risk-averse for gains, risk-seeking for losses, relative to a reference point..."
+      },
+      {
+       "label": "Value-driver tree",
+       "text": "A map from the KPI down to the inputs and decisions that drive it."
+      },
+      {
+       "label": "Sensitivity analysis",
+       "text": "Changing one input at a time, the others at base values, to find the main..."
+      }
+     ],
+     "reading": [
+      "The 6 ideas this tab is built on. 2 more are listed under Key concepts."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Judge decisions by their process and information, not by their outcome.",
+    "Never plan on average inputs when the model has a cap, a floor or any other non-linearity.",
+    "Sensitivity tells you which uncertainty to model carefully; simulation tells you what it is worth."
+   ],
+   "check": [
+    {
+     "q": "Why do people choose the risky plan when it is described as losing jobs?",
+     "a": "Relative to the reference point, all outcomes are losses, and prospect theory says people are **risk-seeking in the loss domain**."
+    },
+    {
+     "q": "Why is the optimal capacity above the average demand?",
+     "a": "Because a unit of missed demand costs the lost margin (40) while a unit of idle capacity costs only 20, so the asymmetry favours over-building (critical ratio 0.67)."
+    }
+   ],
+   "sources": [
+    {
+     "file": "Unit 6 Session 6/Unit 6 slides.pdf",
+     "kind": "PDF"
+    }
+   ]
+  },
+  {
+   "id": "u8",
+   "kind": "unit",
+   "n": 8,
+   "short": "Linear optimisation",
+   "title": "Linear optimisation: the best plan under constraints",
+   "tagline": "Unit 8: formulating linear programmes, Excel Solver and the sensitivity report",
+   "topics": [
+    "Decision variables",
+    "Objective",
+    "Constraints",
+    "Solver",
+    "Reduced cost",
+    "Shadow price",
+    "Allowable range"
+   ],
+   "headline": [
+    {
+     "value": "\u00a3158,423",
+     "label": "CamFen's maximum weekly profit"
+    },
+    {
+     "value": "\u00a315.13 / min",
+     "label": "Shadow price of test device 1"
+    },
+    {
+     "value": "\u00a38.26 / min",
+     "label": "Shadow price of test device 2"
+    }
+   ],
+   "lead": "Linear optimisation finds the best allocation of scarce resources when the objective and constraints are linear. The unit's CamFen Electronics case shows the three steps (formulate, solve, interpret) and, above all, how to read Solver's sensitivity report for decisions the model was never asked about.",
+   "sections": [
+    {
+     "h": "Formulating the CamFen problem",
+     "p": [
+      "CamFen makes laptops, desktops, mp3 players and smartphones. Each must be tested on two devices; device 1 is available 120 hours a week and device 2 only 100. Labour on the devices costs \u00a315 and \u00a312 an hour. A contract requires at least 150 laptops plus smartphones, and the market will absorb whatever is produced."
+     ],
+     "bullets": [
+      "**Decision variables**: X1 laptops, X2 desktops, X3 mp3 players, X4 phones.",
+      "**Objective**: maximise (revenue - material cost) minus labour cost on each device, e.g. laptop margin 350 - 130 = 220 less testing labour.",
+      "**Constraints**: 10X1 + 11X2 + 3X3 + 5X4 <= 7,200 minutes; 8X1 + 6X2 + 4X3 + 4X4 <= 6,000 minutes; X1 + X4 >= 150; all X >= 0."
+     ]
+    },
+    {
+     "h": "The optimal plan",
+     "p": [
+      "Solver makes no laptops, about 369.2 desktops, 796.2 mp3 players and exactly 150 smartphones, for a weekly profit of \u00a3158,423. Both test devices are fully used (binding constraints), and the contract is met exactly with phones, the cheaper way to satisfy it."
+     ]
+    },
+    {
+     "h": "Reading the sensitivity report",
+     "bullets": [
+      "**Reduced cost** of a variable at zero: how much its unit profit must improve before it enters the plan. Laptops: \u00a30.77.",
+      "**Objective coefficient ranges**: within the allowable increase and decrease the optimal plan does not change, only the profit. Cutting desktop material cost from \u00a380 to \u00a350 raises its coefficient from 216.05 to 246.05, within the allowable increase of 71.6, so the plan stays and profit rises by 30 x 369.23 = \u00a311,077 to about \u00a3169,500.",
+      "**Shadow price** of a constraint: the change in profit from one more unit of the resource, valid within its allowable range. Device 1: \u00a315.13 per minute; device 2: \u00a38.26; the contract: -\u00a30.77 per unit (it costs profit).",
+      "Extra device-2 time: 20 more hours = 1,200 minutes, within the allowable increase of 3,200, so profit rises by about 1,200 x 8.26 = \u00a39,914. At a cost of \u00a38,500 a week it is worth it (net about \u00a31,414).",
+      "Cutting device 1 to 70 hours removes 3,000 minutes, beyond the allowable decrease of 2,400, so the report cannot predict the result: re-solve the model."
+     ]
+    },
+    {
+     "h": "A second case: media selection",
+     "p": [
+      "The unit's second example allocates an advertising budget across media to maximise total exposure quality subject to reach, frequency and budget constraints, the same structure as the mock exam question on 'HIS' and 'HIY' exposures where the shadow price prices one more million users reached."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Decision variable",
+     "def": "What you choose (quantities to produce, money to allocate)."
+    },
+    {
+     "term": "Objective function",
+     "def": "The linear expression to maximise or minimise."
+    },
+    {
+     "term": "Binding constraint",
+     "def": "A constraint that holds with equality at the optimum; only these have non-zero shadow prices."
+    },
+    {
+     "term": "Reduced cost",
+     "def": "For a variable at zero: the improvement in its objective coefficient needed before it enters the solution."
+    },
+    {
+     "term": "Shadow price",
+     "def": "Change in the optimal objective per unit increase in a constraint's right-hand side, within its allowable range."
+    },
+    {
+     "term": "Allowable increase / decrease",
+     "def": "The range over which a coefficient or right-hand side can move without changing the basis of the solution."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "CamFen objective",
+     "expr": "max 220X1 + 220X2 + 80X3 + 110X4 - (15/60)(10X1 + 11X2 + 3X3 + 5X4) - (12/60)(8X1 + 6X2 + 4X3 + 4X4)"
+    },
+    {
+     "name": "Valuing more of a resource",
+     "expr": "Change in profit = shadow price x change in RHS  (only inside the allowable range)"
+    }
+   ],
+   "visuals": [
+    {
+     "type": "bar",
+     "title": "CamFen's optimal weekly production",
+     "kicker": "Unit 8 - Solver result",
+     "labels": [
+      "Laptops",
+      "Desktops",
+      "mp3 players",
+      "Smartphones"
+     ],
+     "values": [
+      0,
+      369.2,
+      796.2,
+      150
+     ],
+     "colors": [
+      "#7f8c8d",
+      "#1a3a6a",
+      "#2A6FB5",
+      "#E8A020"
+     ],
+     "takeaway": "Laptops have a reduced cost of \u00a30.77: almost, but not quite, worth making."
+    },
+    {
+     "type": "table",
+     "title": "The sensitivity report, decoded",
+     "columns": [
+      "Item",
+      "Value",
+      "Allowable +",
+      "Allowable -",
+      "What it means"
+     ],
+     "rows": [
+      [
+       "Device 1 minutes",
+       "Shadow price \u00a315.13",
+       "3,450",
+       "2,400",
+       "Each extra minute adds \u00a315.13"
+      ],
+      [
+       "Device 2 minutes",
+       "Shadow price \u00a38.26",
+       "3,200",
+       "1,882",
+       "Worth buying 1,200 min for \u00a38,500"
+      ],
+      [
+       "Contract (X1 + X4 >= 150)",
+       "Shadow price -\u00a30.77",
+       "1,200",
+       "150",
+       "Each extra contracted unit costs \u00a30.77"
+      ],
+      [
+       "Laptops",
+       "Reduced cost -\u00a30.77",
+       "0.77",
+       "-",
+       "Needs \u00a30.77 more margin to be made"
+      ],
+      [
+       "Desktops",
+       "Coefficient 216.05",
+       "71.6",
+       "2.5",
+       "Plan unchanged for coefficients 213.55 to 287.65"
+      ]
+     ]
+    },
+    {
+     "type": "flow",
+     "title": "Formulate, solve, interpret",
+     "lanes": [
+      "Model",
+      "Solve",
+      "Decide"
+     ],
+     "nodes": [
+      {
+       "id": "vars",
+       "label": "Decision variables",
+       "text": "What can we choose?",
+       "lane": "Model",
+       "col": 1,
+       "type": "start"
+      },
+      {
+       "id": "obj",
+       "label": "Objective",
+       "text": "Linear profit or cost",
+       "lane": "Model",
+       "col": 2
+      },
+      {
+       "id": "cons",
+       "label": "Constraints",
+       "text": "Capacity, contracts, non-negativity",
+       "lane": "Model",
+       "col": 3
+      },
+      {
+       "id": "solver",
+       "label": "Excel Solver",
+       "text": "Simplex LP",
+       "lane": "Solve",
+       "col": 3
+      },
+      {
+       "id": "plan",
+       "label": "Optimal plan",
+       "text": "Quantities and profit",
+       "lane": "Decide",
+       "col": 4
+      },
+      {
+       "id": "sens",
+       "label": "Sensitivity report",
+       "text": "Reduced costs, shadow prices, ranges",
+       "lane": "Decide",
+       "col": 5,
+       "type": "end"
+      }
+     ],
+     "edges": [
+      {
+       "from": "vars",
+       "to": "obj"
+      },
+      {
+       "from": "obj",
+       "to": "cons"
+      },
+      {
+       "from": "cons",
+       "to": "solver"
+      },
+      {
+       "from": "solver",
+       "to": "plan"
+      },
+      {
+       "from": "plan",
+       "to": "sens"
+      },
+      {
+       "from": "sens",
+       "to": "cons",
+       "dashed": true,
+       "label": "re-solve if outside range"
+      }
+     ],
+     "reading": [
+      "The sensitivity report answers what-if questions without re-solving, but only inside the allowable ranges."
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 4,
+     "auto": true,
+     "title": "Linear optimisation: the tab at a glance",
+     "subtitle": "roadmap",
+     "items": [
+      {
+       "label": "Formulating the CamFen problem",
+       "text": "CamFen makes laptops, desktops, mp3 players and smartphones."
+      },
+      {
+       "label": "The optimal plan",
+       "text": "Solver makes no laptops, about 369.2 desktops, 796.2 mp3 players and exactly 150 smartphones\u2026"
+      },
+      {
+       "label": "Reading the sensitivity report",
+       "text": "Reduced cost of a variable at zero: how much its unit profit must improve before it enters the plan."
+      },
+      {
+       "label": "A second case: media selection",
+       "text": "The unit's second example allocates an advertising budget across media to maximise total exposure\u2026"
+      }
+     ],
+     "reading": [
+      "Each step is one section of the study notes above; open the notes for the detail and the figures."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Concept map: Linear optimisation",
+     "subtitle": "6 key concepts",
+     "centre": "Linear optimisation",
+     "items": [
+      {
+       "label": "Decision variable",
+       "text": "What you choose (quantities to produce, money to allocate)."
+      },
+      {
+       "label": "Objective function",
+       "text": "The linear expression to maximise or minimise."
+      },
+      {
+       "label": "Binding constraint",
+       "text": "A constraint that holds with equality at the optimum; only these have non-zero..."
+      },
+      {
+       "label": "Reduced cost",
+       "text": "For a variable at zero: the improvement in its objective coefficient needed..."
+      },
+      {
+       "label": "Shadow price",
+       "text": "Change in the optimal objective per unit increase in a constraint's right-hand..."
+      },
+      {
+       "label": "Allowable increase / decrease",
+       "text": "The range over which a coefficient or right-hand side can move without changing..."
+      }
+     ],
+     "reading": [
+      "The 6 ideas this tab is built on."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Only binding constraints have a value at the margin.",
+    "Shadow prices tell you the most you should pay for more of a resource.",
+    "Outside the allowable range, re-run Solver instead of extrapolating."
+   ],
+   "check": [
+    {
+     "q": "Device 1's shadow price is \u00a315.13 per minute. Would you rent an extra hour of device 1 for \u00a3600?",
+     "a": "Yes: 60 minutes x \u00a315.13 = **\u00a3908** of extra profit, more than \u00a3600, and 60 minutes is within the allowable increase."
+    },
+    {
+     "q": "Why is the contract's shadow price negative?",
+     "a": "Because forcing more laptops plus phones than the plan would choose pushes production away from more profitable desktops and mp3 players; each extra unit required lowers profit by \u00a30.77."
+    }
+   ],
+   "sources": [
+    {
+     "file": "Unit 8 Session 8/Unit 8 video slides.pptx",
+     "kind": "PPTX"
+    }
+   ]
+  },
+  {
+   "id": "u9",
+   "kind": "unit",
+   "n": 9,
+   "short": "Decision trees",
+   "title": "Decision trees and the value of information",
+   "tagline": "Unit 9: structuring sequential decisions in SilverDecisions; rolling back; tests and EVPI",
+   "topics": [
+    "Decision nodes",
+    "Chance nodes",
+    "Roll-back",
+    "Risk profile",
+    "EVPI",
+    "Imperfect information",
+    "Bayesian updating"
+   ],
+   "headline": [
+    {
+     "value": "-4.3",
+     "label": "EV of launching globally without a test ($m)"
+    },
+    {
+     "value": "+5.44",
+     "label": "EV of running the national test first ($m)"
+    },
+    {
+     "value": "\u00a341m",
+     "label": "Wildcat's expected profit from drilling (mock)"
+    }
+   ],
+   "lead": "Decision trees lay out a sequence of choices and uncertain events so that each path's value and probability are explicit. Rolling the tree back gives the best strategy; adding a test node shows how much information is worth before you pay for it.",
+   "sections": [
+    {
+     "h": "Building and rolling back a tree",
+     "p": [
+      "Squares are decisions, circles are chance events and triangles are end values. Chance nodes are valued by weighting each branch by its probability; decision nodes take the most valuable branch. The risk profile is the probability distribution of outcomes that follows from the chosen strategy, so it shows downside risk that the expected value hides."
+     ]
+    },
+    {
+     "h": "The global launch, with and without a national test",
+     "p": [
+      "In the Unit 9 exercise a global launch costs 60 and can end in success (worth 100, probability 0.33), survival (40, 0.50) or failure (16, 0.17). Its expected value is 33 + 20 + 2.72 = 55.72, less 60 = -4.28, so without more information the company should not launch.",
+      "A national test first sorts the world into three signals. After a successful test the probabilities of success, survival and failure improve to 0.60, 0.30 and 0.10, so the expected value is 73.6 - 60 = 13.6 and the company launches; after a 'survival' or 'failure' signal it does not. The tree values the strategy 'run the national test, launch only after a success' at 5.44, against 0 for not launching: that difference is what the test is worth."
+     ]
+    },
+    {
+     "h": "Perfect and imperfect information",
+     "p": [
+      "The expected value of perfect information (EVPI) is the expected value if you could learn the uncertain outcome before deciding, minus the expected value of the best decision without it. It is the most you should ever pay for information. Real tests are imperfect, and their value is found by putting them into the tree with probabilities updated by Bayes' rule."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Decision node",
+     "def": "A point where you choose; valued at the best branch."
+    },
+    {
+     "term": "Chance node",
+     "def": "A point where nature chooses; valued at the probability-weighted average."
+    },
+    {
+     "term": "Roll-back",
+     "def": "Valuing a tree from the end values back to the first decision."
+    },
+    {
+     "term": "Risk profile",
+     "def": "The distribution of outcomes implied by a strategy."
+    },
+    {
+     "term": "EVPI",
+     "def": "EV with perfect information minus EV without it: an upper bound on what information is worth."
+    },
+    {
+     "term": "Posterior probability",
+     "def": "A probability revised after seeing a test result (Bayes' rule)."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Chance node value",
+     "expr": "V = sum p_i x V_i"
+    },
+    {
+     "name": "Decision node value",
+     "expr": "V = max over options of V_option"
+    },
+    {
+     "name": "EVPI",
+     "expr": "EVPI = E[max_a V(a, s)] - max_a E[V(a, s)]"
+    },
+    {
+     "name": "Bayes' rule",
+     "expr": "P(state | signal) = P(signal | state) P(state) / P(signal)"
+    }
+   ],
+   "example": {
+    "title": "Wildcat Dynamics (2024 mock exam)",
+    "setup": "Drilling costs \u00a370m. A wet well is worth \u00a3150m net and a soaking well \u00a3600m net. There is a 60% chance of a dome; with a dome the chances of dry, wet and soaking are 60%, 25%, 15%; without one 85%, 12.5%, 2.5%.",
+    "steps": [
+     "Unconditional probabilities: dry = 0.6 x 0.60 + 0.4 x 0.85 = **0.70**; wet = **0.20**; soaking = **0.10**.",
+     "Expected profit of drilling = 0.70 x (-70) + 0.20 x 150 + 0.10 x 600 = **\u00a341m**, so drill.",
+     "Probability of losing money = P(dry) = **70%**: a good bet with a high chance of failure.",
+     "With perfect information Wildcat drills only if oil is there: EV = 0.20 x 150 + 0.10 x 600 = \u00a390m, so **EVPI = \u00a349m**.",
+     "Information on the dome alone: with a dome drilling is worth \u00a385.5m, without one \u00a3-25.75m (so don't drill). EV = 0.6 x 85.5 = \u00a351.3m, so a perfect seismic test is worth **\u00a310.3m**."
+    ],
+    "result": "Expected value says drill, the risk profile says you will usually lose, and the value of information tells you the most a survey is worth."
+   },
+   "visuals": [
+    {
+     "type": "tree",
+     "title": "Wildcat Dynamics: drill or not?",
+     "subtitle": "Unit 9 / mock exam - rolled-back tree (\u00a3m, net of drilling cost)",
+     "root": "Drill? EV = 41",
+     "items": [
+      {
+       "label": "Drill",
+       "children": [
+        "Dry: p = 0.70, -70",
+        "Wet: p = 0.20, +150",
+        "Soaking: p = 0.10, +600"
+       ]
+      },
+      {
+       "label": "Do not drill",
+       "children": [
+        "0 for certain"
+       ]
+      },
+      {
+       "label": "Perfect information (EVPI = 49)",
+       "children": [
+        "Drill only when oil: EV = 90"
+       ]
+      }
+     ],
+     "reading": [
+      "The chance node averages 70% losses against a 10% chance of a large gain; the decision node picks drilling because 41 > 0."
+     ],
+     "applied": "Exactly the roll-back the mock asks for in parts (i) and (ii)."
+    },
+    {
+     "type": "bar",
+     "title": "Wildcat's risk profile if it drills",
+     "kicker": "Unit 9 - the distribution behind the expected value",
+     "labels": [
+      "Dry: -70",
+      "Wet: +150",
+      "Soaking: +600"
+     ],
+     "values": [
+      70,
+      20,
+      10
+     ],
+     "suffix": "%",
+     "colors": [
+      "#C0392B",
+      "#E8A020",
+      "#2E9D6A"
+     ],
+     "takeaway": "An expected profit of \u00a341m comes with a 70% chance of losing \u00a370m."
+    },
+    {
+     "type": "bar",
+     "title": "What information is worth (Wildcat, \u00a3m)",
+     "kicker": "Unit 9 - value of information",
+     "labels": [
+      "EV without information",
+      "EV with dome information",
+      "EV with perfect information"
+     ],
+     "values": [
+      41.0,
+      51.3,
+      90.0
+     ],
+     "colors": [
+      "#7f8c8d",
+      "#2A6FB5",
+      "#1a3a6a"
+     ],
+     "takeaway": "A perfect dome survey is worth up to \u00a310.3m; perfect knowledge of the oil up to \u00a349m."
+    },
+    {
+     "type": "chevrons",
+     "cols": 4,
+     "auto": true,
+     "title": "Decision trees: the tab at a glance",
+     "subtitle": "roadmap",
+     "items": [
+      {
+       "label": "Building and rolling back a tree",
+       "text": "Squares are decisions, circles are chance events and triangles are end values."
+      },
+      {
+       "label": "The global launch",
+       "text": "In the Unit 9 exercise a global launch costs 60 and can end in success (worth 100, probability\u2026"
+      },
+      {
+       "label": "Perfect and imperfect information",
+       "text": "The expected value of perfect information (EVPI) is the expected value if you could learn\u2026"
+      }
+     ],
+     "reading": [
+      "Each step is one section of the study notes above; open the notes for the detail and the figures."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Concept map: Decision trees",
+     "subtitle": "6 key concepts",
+     "centre": "Decision trees",
+     "items": [
+      {
+       "label": "Decision node",
+       "text": "A point where you choose; valued at the best branch."
+      },
+      {
+       "label": "Chance node",
+       "text": "A point where nature chooses; valued at the probability-weighted average."
+      },
+      {
+       "label": "Roll-back",
+       "text": "Valuing a tree from the end values back to the first decision."
+      },
+      {
+       "label": "Risk profile",
+       "text": "The distribution of outcomes implied by a strategy."
+      },
+      {
+       "label": "EVPI",
+       "text": "EV with perfect information minus EV without it: an upper bound on what..."
+      },
+      {
+       "label": "Posterior probability",
+       "text": "A probability revised after seeing a test result (Bayes' rule)."
+      }
+     ],
+     "reading": [
+      "The 6 ideas this tab is built on."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Expected value picks the strategy; the risk profile tells you how it can go wrong.",
+    "Information has value only if it could change your decision.",
+    "Never pay more than EVPI for any test."
+   ],
+   "check": [
+    {
+     "q": "Why is a test worthless if every result would lead to the same decision?",
+     "a": "Because the expected value with the test equals the expected value without it: information is valuable only when it can **change the decision**."
+    },
+    {
+     "q": "In the global-launch tree, why is the strategy with the national test worth 5.44 when launching directly is worth -4.28?",
+     "a": "The test lets the company launch only in the good-signal branch (EV 13.6 with probability 0.4 = 5.44) and avoid the losses in the other branches; without it the only sensible choice is not to launch (0)."
+    }
+   ],
+   "sources": [
+    {
+     "file": "Unit 9 Session 9/Basic Test.pdf",
+     "kind": "PDF"
+    },
+    {
+     "file": "Unit 9 Session 9/Silver Decisions Excercise 2 National then Global Test.pdf",
+     "kind": "PDF"
+    }
+   ]
+  },
+  {
+   "id": "exam",
+   "kind": "exam",
+   "short": "Exam preparation",
+   "title": "Exam preparation: the 2024 laptop exam and the mocks",
+   "tagline": "Format, tools and the mock papers for Business Statistics and Business Modelling",
+   "topics": [
+    "Exam rules",
+    "Gretl",
+    "Excel",
+    "SilverDecisions",
+    "Multiple choice",
+    "Decision trees",
+    "LP sensitivity"
+   ],
+   "headline": [
+    {
+     "value": "12 Dec 2024",
+     "label": "Exam date, 10:00 to 12:10"
+    },
+    {
+     "value": "2 x 50",
+     "label": "Marks: statistics and modelling"
+    },
+    {
+     "value": "3 files",
+     "label": "Excel data files emailed at the start"
+    },
+    {
+     "value": "Closed book",
+     "label": "Only Gretl, Excel, SilverDecisions"
+    }
+   ],
+   "lead": "The exam is a closed-book laptop exam with 10 minutes' reading time. Three Excel files are emailed before the start (two for statistics, one for modelling); only Gretl, Excel and SilverDecisions.pl may be open, and using anything else is treated as a breach of academic integrity.",
+   "sections": [
+    {
+     "h": "Business Modelling part (50 marks)",
+     "bullets": [
+      "**Multiple choice (10 marks)**: how chance nodes are valued, what EVPI is, what a risk profile shows, what a sensitivity chart can and cannot tell you, reading probability distributions against a profit target.",
+      "**Decision trees (20 marks)**: Wildcat Dynamics: expected profit (\u00a341m), probability of losing money (70%), value of information.",
+      "**Optimisation and simulation (20 marks)**: Solver sensitivity questions such as the minimum cost of reaching 26 million exposures and the range over which a shadow price stays valid."
+     ]
+    },
+    {
+     "h": "Business Statistics part (50 marks)",
+     "bullets": [
+      "Summary statistics and choosing the right chart for a time series (CO2).",
+      "Confidence intervals and relative error margins (house sizes), including proportions and the finite-population correction.",
+      "Two-sample comparisons and their p-values; correlation matrices; multiple regression of hospital length of stay and the meaning of R-squared.",
+      "Tick-box statements where ticking too many scores zero: read every option."
+     ]
+    }
+   ],
+   "visuals": [
+    {
+     "type": "cards",
+     "title": "Exam-day checklist",
+     "cols": 4,
+     "items": [
+      {
+       "tag": "Before",
+       "title": "Files",
+       "text": "Download the three emailed Excel files; import the statistics data into Gretl before the start."
+      },
+      {
+       "tag": "Tools",
+       "title": "Only three apps",
+       "text": "Gretl, Excel and SilverDecisions.pl; close everything else."
+      },
+      {
+       "tag": "Tick boxes",
+       "title": "Don't over-tick",
+       "text": "Ticking more statements than asked scores zero."
+      },
+      {
+       "tag": "Rounding",
+       "title": "Follow instructions",
+       "text": "Round to the significant digits requested."
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Where each mock question comes from",
+     "columns": [
+      "Mock question",
+      "Unit",
+      "Skill"
+     ],
+     "rows": [
+      [
+       "CO2 summary and t-test",
+       "Units 1-5",
+       "Descriptive statistics, inference"
+      ],
+      [
+       "House sizes CI",
+       "Units 1-5",
+       "Standard error, CI, error margin"
+      ],
+      [
+       "Length of stay regression",
+       "Units 1-5",
+       "Multiple regression, R-squared"
+      ],
+      [
+       "Multiple choice on trees and charts",
+       "Units 6, 9",
+       "Concepts"
+      ],
+      [
+       "Wildcat Dynamics",
+       "Unit 9",
+       "Roll-back, risk profile, EVPI"
+      ],
+      [
+       "Media exposures, shadow price",
+       "Unit 8",
+       "LP sensitivity"
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "auto": true,
+     "title": "What to get right",
+     "items": [
+      {
+       "title": "Point 1",
+       "text": "Practise in the exam tools: Gretl for statistics, Excel Solver for LP, SilverDecisions for trees."
+      },
+      {
+       "title": "Point 2",
+       "text": "Shadow-price questions always need the allowable-range check first."
+      }
+     ]
+    }
+   ],
+   "takeaways": [
+    "Practise in the exam tools: Gretl for statistics, Excel Solver for LP, SilverDecisions for trees.",
+    "Shadow-price questions always need the allowable-range check first."
+   ],
+   "check": [
+    {
+     "q": "A sensitivity chart can 'help determine the likelihood of extreme outcomes'. True?",
+     "a": "**No** (that is the incorrect statement in the mock): a one-at-a-time sensitivity chart shows which inputs matter, not probabilities; likelihoods need a simulation."
+    }
+   ],
+   "sources": [
+    {
+     "file": "Mock exams 2024-25/MBA 2 Clarifications.pdf",
+     "kind": "PDF"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock Exam Part B Sol.docx",
+     "kind": "DOCX"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock Exam Part B/Mock 2024 sols_corrected Copy.pdf",
+     "kind": "PDF"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock Exam Part B/Mock 2024 sols_corrected.pdf",
+     "kind": "PDF"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock exams 2024-25/Business Statistics - Mock exam 1/mockexam.docx",
+     "kind": "DOCX"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock exams 2024-25/Business Statistics - Mock exam 1/mockexam_solution.docx",
+     "kind": "DOCX"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock exams 2024-25/Business Statistics - Mock exam 1/mockexam_solution_fz_mod_session.docx",
+     "kind": "DOCX"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock exams 2024-25/Business Statistics - Mock exam 2/Exam Mod FZ.docx",
+     "kind": "DOCX"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock exams 2024-25/Business Statistics - Mock exam 2/Exam.docx",
+     "kind": "DOCX"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock exams 2024-25/Business Statistics - Mock exam 2/Exam_Solution.docx",
+     "kind": "DOCX"
+    },
+    {
+     "file": "Mock exams 2024-25/Mock exams 2024-25/Mock 2024 2nd Half of the course sols.pdf",
+     "kind": "PDF"
+    }
+   ]
+  }
+ ]
+}

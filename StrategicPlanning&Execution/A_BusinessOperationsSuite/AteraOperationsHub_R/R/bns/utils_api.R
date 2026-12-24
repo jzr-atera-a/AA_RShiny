@@ -17,6 +17,8 @@ APIManager <- R6::R6Class(
   "APIManager",
 
   public = list(
+    # ---- the browser session: its tab's Content options (R/hub_content.R) ----
+    hub_session = NULL,
     # ---- Claude API credentials (shared) ----
     claude_api_key = NULL,
     claude_model = "claude-sonnet-5-5",
@@ -45,6 +47,7 @@ APIManager <- R6::R6Class(
     bq_full_table_diagram = NULL,
     bq_full_table_sixsigma = NULL,
     bq_full_table_techdesign = NULL,
+    hub_extras_cache = NULL,   # 1.4.21: sources / formulas read from BigQuery, by item id
     bq_authenticated = FALSE,     # TRUE once at least one suite has been opened (its table checked and its lists loaded)
     bq_connected = FALSE,         # signed in to BigQuery; suites load lazily when their tab is opened
     bq_groups_loaded = character(0),    # suites whose table was checked and whose list was loaded in this session
@@ -303,7 +306,26 @@ APIManager <- R6::R6Class(
     # arrived, is continued automatically (up to CLAUDE_AUTO_CONTINUE times) and the parts are joined. The result's
     # attribute "claude_stop_reason" is "end_turn" when the answer is complete; claude_incomplete(x) tells the rest.
     # `partial`: carry on from this text (the "Continue generation" button).
-    call_claude = function(prompt, max_tokens = NULL, progress_callback = NULL, attachments = NULL, tools = NULL, partial = "") {
+    # The tab's Content options (LaTeX, verified sources) are applied here, once, for every generating tab: the rules
+    # are added to the prompt, web search is switched on for sources, and the |||SOURCES||| / |||FORMULAS||| blocks
+    # are cut off the reply (sources verified, both kept in the extras store) before any parser sees it.
+    call_claude = function(prompt, max_tokens = NULL, progress_callback = NULL, attachments = NULL, tools = NULL, partial = "", hub = TRUE) {
+      ho <- if (isTRUE(hub) && is.function(get0("hub_active_opts", mode = "function"))) tryCatch(hub_active_opts(self$hub_session), error = function(e) NULL) else NULL
+      if (is.null(ho) || nzchar(partial %||% "")) return(self$call_claude_base(prompt, max_tokens, progress_callback, attachments, tools, partial))
+      own_research <- !is.null(tools)                      # Market Matrix / Infographic research with their own evidence
+      prompt <- paste0(prompt, hub_rules_text(ho$latex, ho$sources && !own_research, ho$kind))
+      if (isTRUE(ho$sources) && !own_research) tools <- list(claude_web_search_tool(5L))
+      out <- self$call_claude_base(prompt, max_tokens, progress_callback, attachments, tools, partial)
+      pr <- hub_process_reply(as.character(out), ho, progress = progress_callback)
+      body <- pr$body
+      for (a in setdiff(names(attributes(out)), "class")) attr(body, a) <- attr(out, a)
+      attr(body, "hub_sources") <- pr$sources; attr(body, "hub_formulas") <- pr$formulas
+      if (!is.null(progress_callback) && nrow(pr$sources))
+        progress_callback(sprintf("Sources: %d of %d verified.", sum(pr$sources$ok), nrow(pr$sources)))
+      body
+    },
+
+    call_claude_base = function(prompt, max_tokens = NULL, progress_callback = NULL, attachments = NULL, tools = NULL, partial = "") {
       user_content <- if (length(attachments) > 0) c(attachments, list(list(type = "text", text = prompt))) else prompt
       text <- partial %||% ""
       last <- NULL; continued <- 0L
@@ -348,9 +370,13 @@ APIManager <- R6::R6Class(
       call_id <- paste(sample(c(letters, LETTERS, 0:9), 8, replace = TRUE), collapse = "")
       start_time <- Sys.time()
 
+      # 1.4.22: the model and effort actually sent (Model / Effort drop-downs of the open tab), and that tab
+      use_model <- if (exists("hub_model_for")) hub_model_for(self$hub_session, self$claude_model) else self$claude_model
+      use_effort <- if (exists("hub_effort_for")) hub_effort_for(self$hub_session) else ""
+      use_tab <- tryCatch(shiny::isolate(hub_active_tab(self$hub_session)), error = function(e) "") %||% ""
       self$log_debug(sprintf(
-        "[%s] Sending STREAMING request | model=%s | max_tokens=%d | timeout=%ds | prompt_chars=%d",
-        call_id, self$claude_model, tokens, self$claude_timeout, nchar(prompt)
+        "[%s] Sending STREAMING request | model=%s | effort=%s | tab=%s | max_tokens=%d | timeout=%ds | prompt_chars=%d",
+        call_id, use_model, if (nzchar(use_effort)) use_effort else "default (high)", use_tab, tokens, self$claude_timeout, nchar(prompt)
       ), tag = "call_claude")
 
       # Optional attachments (list of image / document content blocks, see
@@ -364,7 +390,7 @@ APIManager <- R6::R6Class(
       }
 
       body <- list(
-        model = self$claude_model, max_tokens = tokens, stream = TRUE,
+        model = use_model, max_tokens = tokens, stream = TRUE,   # 1.4.21 / 1.4.22
         messages = if (is.null(messages)) list(list(role = "user", content = user_content)) else messages
       )
       # Optional server tools (e.g. claude_web_search_tool()). The search runs on
@@ -373,6 +399,7 @@ APIManager <- R6::R6Class(
         body$tools <- tools
         self$log_debug(sprintf("[%s] Tools enabled: %s", call_id, paste(vapply(tools, function(t) t$name %||% t$type, ""), collapse = ", ")), tag = "call_claude")
       }
+      if (nzchar(use_effort)) body$output_config <- list(effort = use_effort)   # 1.4.22
       body_json <- toJSON(body, auto_unbox = TRUE)
 
       h <- curl::new_handle()
@@ -491,6 +518,10 @@ APIManager <- R6::R6Class(
           call_id, nchar(response_text), elapsed, final_stop_reason %||% "unknown",
           jsonlite::toJSON(final_usage %||% list(), auto_unbox = TRUE)
         ), tag = "call_claude")
+        pm <- if (exists("HUB_MODELS")) HUB_MODELS[[use_model]] else NULL           # 1.4.22: what this call cost
+        if (!is.null(pm) && is.list(final_usage)) self$log_debug(sprintf("[%s] COST | model=%s | about $%.3f (%s input, %s output tokens)", call_id, use_model,
+          (as.numeric(final_usage$input_tokens %||% 0) * pm$inp + as.numeric(final_usage$output_tokens %||% 0) * pm$out) / 1e6,
+          format(final_usage$input_tokens %||% 0, big.mark = ","), format(final_usage$output_tokens %||% 0, big.mark = ",")), tag = "call_claude")
 
         if (identical(final_stop_reason, "max_tokens")) {
           self$log_debug(sprintf("[%s] WARNING: response was CUT OFF by hitting the max_tokens limit - it is very likely incomplete.", call_id), tag = "call_claude")
@@ -583,7 +614,7 @@ APIManager <- R6::R6Class(
 
     authenticate_bigquery = function(json_path = NULL, json_text = NULL, lazy = TRUE) {
       tryCatch({
-        tryCatch({ bq_deauth() }, error = function(e) {})
+        tryCatch({ bigrquery::bq_deauth() }, error = function(e) {})
         Sys.unsetenv("GOOGLE_APPLICATION_CREDENTIALS")
         Sys.unsetenv("GCE_METADATA_HOST")
 
@@ -593,14 +624,14 @@ APIManager <- R6::R6Class(
         }
         if (!is.null(json_path)) {
           check_key(json_path)
-          bq_auth(path = json_path, cache = FALSE)
+          bigrquery::bq_auth(path = json_path, cache = FALSE)   # 1.4.34: full name - another bq_auth in the R session cannot take over
           self$bq_key_path <- json_path
         } else if (!is.null(json_text)) {
           check_key(json_text)
           temp_file <- tempfile(fileext = ".json")
           writeLines(json_text, temp_file)
           self$bq_temp_file <- temp_file
-          bq_auth(path = temp_file, cache = FALSE)
+          bigrquery::bq_auth(path = temp_file, cache = FALSE)
           self$bq_key_path <- temp_file
         } else {
           stop("Provide JSON file path or text")
@@ -967,6 +998,57 @@ APIManager <- R6::R6Class(
     # ============================================================
     bq_get_books_taxonomy = function() private$cached_list("books", "books_taxonomy_cache", self$empty_books_taxonomy, function() self$bq_query(sprintf(
       "SELECT DISTINCT genre, topic, book_name, author FROM `%s` ORDER BY genre, topic, book_name", self$bq_full_table_books))),
+
+    # ---- 1.4.21: sources and formulas of each item, stored in BigQuery with the item -------------------------------
+    # They used to live only in <save folder>/_hub_data/content_extras.json (newest 500, found by title), so another PC,
+    # the phone app, a renamed item or a deleted file lost them. Now each upload of a suite also writes one row per
+    # item to `hub_content_extras` (same dataset): item_id, suite, title, sources_json, formulas_json, opts_json. The
+    # drawing looks them up by the item's id; the local file stays as a cache and a fallback.
+    hub_extras_table = function() "hub_content_extras",
+    hub_extras_ids = function(df) {
+      idc <- intersect(c("diagram_id", "design_id", "graph_id", "map_id", "sankey_id", "book_name", "table_title"), names(df))[1]
+      tic <- intersect(c("title", "graph_title", "map_title", "table_title", "book_name", "diagram_name"), names(df))[1]
+      if (is.na(idc)) return(NULL)
+      ids <- as.character(df[[idc]]); tis <- if (is.na(tic)) ids else as.character(df[[tic]])
+      keep <- !is.na(ids) & nzchar(ids) & !duplicated(ids)
+      data.frame(item_id = ids[keep], title = ifelse(is.na(tis[keep]), "", tis[keep]), stringsAsFactors = FALSE)
+    },
+    hub_extras_save = function(group, df) {
+      if (!is.null(getOption("bos.bq_dry_run")) || !exists("hub_extras_find", mode = "function")) return(invisible(0L))
+      it <- tryCatch(self$hub_extras_ids(df), error = function(e) NULL); if (is.null(it) || !nrow(it)) return(invisible(0L))
+      rows <- list()
+      for (i in seq_len(nrow(it))) {
+        ex <- tryCatch(hub_extras_find(it$title[i]), error = function(e) NULL)
+        if (is.null(ex) || (!NROW(ex$sources) && !NROW(ex$formulas))) next
+        rows[[length(rows) + 1]] <- data.frame(item_id = it$item_id[i], suite = group, title = it$title[i], created_at = Sys.time(),
+          sources_json = as.character(jsonlite::toJSON(ex$sources, dataframe = "rows", na = "null")),
+          formulas_json = as.character(jsonlite::toJSON(ex$formulas, dataframe = "rows", na = "null")),
+          opts_json = "{}", stringsAsFactors = FALSE)
+      }
+      if (!length(rows)) return(invisible(0L))
+      out <- do.call(rbind, rows)
+      r <- tryCatch(bq_table_upload(bq_table(self$bq_project_id, self$bq_dataset_id, self$hub_extras_table()), out,
+                                    create_disposition = "CREATE_IF_NEEDED", write_disposition = "WRITE_APPEND"), error = function(e) e)
+      if (inherits(r, "error")) { cat("[hub extras] not saved to BigQuery:", app_err_text(r), "\n"); return(invisible(0L)) }
+      for (i in seq_len(nrow(out))) self$hub_extras_cache[[out$item_id[i]]] <- list(sources = out$sources_json[i], formulas = out$formulas_json[i])
+      invisible(nrow(out))
+    },
+    # list(sources = data.frame, formulas = data.frame) for one item id, or NULL (nothing stored / not connected)
+    hub_extras_load = function(item_id) {
+      id <- as.character(item_id %||% ""); if (!nzchar(id)) return(NULL)
+      hit <- self$hub_extras_cache[[id]]
+      if (is.null(hit)) {
+        if (!isTRUE(self$bq_authenticated) || is.null(self$bq_dataset_id)) return(NULL)
+        q <- sprintf("SELECT sources_json, formulas_json FROM `%s.%s.%s` WHERE item_id = '%s' ORDER BY created_at DESC LIMIT 1",
+                     self$bq_project_id, self$bq_dataset_id, self$hub_extras_table(), gsub("'", "\\\\'", id))
+        r <- tryCatch(suppressMessages(as.data.frame(bq_table_download(bq_project_query(self$bq_project_id, q), quiet = TRUE))), error = function(e) NULL)
+        hit <- if (is.data.frame(r) && nrow(r)) list(sources = r$sources_json[1], formulas = r$formulas_json[1]) else list(sources = "", formulas = "")
+        self$hub_extras_cache[[id]] <- hit   # also caches "nothing stored", so each item is asked for once per session
+      }
+      if (!nzchar(hit$sources %||% "") && !nzchar(hit$formulas %||% "")) return(NULL)
+      df <- function(j) tryCatch(as.data.frame(jsonlite::fromJSON(j %||% "[]"), stringsAsFactors = FALSE), error = function(e) data.frame())
+      list(sources = df(hit$sources), formulas = df(hit$formulas))
+    },
 
     bq_insert_books = function(data_frame, table_name = NULL) {
       required_cols <- c("id", "created_at", "book_name", "author", "genre", "topic",
@@ -1551,6 +1633,7 @@ APIManager <- R6::R6Class(
       table_ref <- bq_table(self$bq_project_id, self$bq_dataset_id, table_name %||% self$bq_group_table(group))
       tryCatch(bq_table_upload(table_ref, data_frame, create_disposition = "CREATE_IF_NEEDED", write_disposition = "WRITE_APPEND"),
                error = function(e) stop(paste0("BigQuery could not save ", what, ": ", app_err_text(e)), call. = FALSE))
+      tryCatch(self$hub_extras_save(group, data_frame), error = function(e) NULL)   # 1.4.21: sources / formulas with the item
       nrow(data_frame)
     }
   )

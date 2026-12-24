@@ -22,12 +22,12 @@ techdesign_infographic_ui <- function(id) {
             " describe a topic. The Editing Tool plans the story and picks a block type for each section (big numbers, donut, pencil or bar chart, people pictogram, region tile map, quote cards, branching tree, steps, icon rows and more). ",
             "It researches the figures on the web with quotes and source URLs, the app checks each quote against the cited page, and then draws the whole poster itself from a fixed library of icons and themes. ",
             "Choose a long poster or a deck of slides (16:9, 4:3, 1:1, 4:5, 9:16, A4) and download it as PowerPoint, PDF, HTML, JPEG, PNG or GIF. Each version is stored as one row in the Technical Designs table."),
+        tags$h5(style = "margin-top:6px;font-weight:700;color:#002C3C;", "File this infographic under"),   # 1.4.22: drop-downs first
+        p(style = "color:#7f8c8d;font-size:12px;margin-top:-4px;", "Category > Domain > Topic: the Saved Infographics list below and the saved files in your Drive folder use these, like every other tab."),
+        cdt_new_ui(ns, "ig"),
         textAreaInput(ns("topic"), "What is the infographic about? *", rows = 3, width = "100%",
                       placeholder = "e.g., The future of big data: where it comes from, why it matters, the risks and the opportunities."),
         textInput(ns("extra"), "Extra instructions (optional):", width = "100%", placeholder = "e.g., aimed at city managers; focus on Europe; keep it positive but balanced"),
-        tags$h5(style = "margin-top:6px;font-weight:700;color:#002C3C;", "File this infographic under"),
-        p(style = "color:#7f8c8d;font-size:12px;margin-top:-4px;", "Category > Domain > Topic: the Saved Infographics list below and the saved files in your Drive folder use these, like every other tab."),
-        cdt_new_ui(ns, "ig"),
         fluidRow(
           column(4, selectInput(ns("format"), "Page format:", choices = IG_FORMAT_CHOICES, selected = "poster")),
           column(4, conditionalPanel("input.format == 'poster'", ns = ns, sliderInput(ns("n_sections"), "Number of sections:", min = 4, max = 10, value = 8, step = 1)),
@@ -244,6 +244,9 @@ techdesign_infographic_server <- function(id, api_manager) {
         d <- file_under(parse_infographic_text(input$gen_text)); eid <- editing_id(); did <- eid %||% generate_new_design_id(IG_GROUP)
         miss <- c(Category = d$meta$category %||% "", Domain = d$meta$domain %||% "", Topic = d$meta$tax_topic %||% ""); miss <- names(miss)[!nzchar(trimws(miss))]
         if (length(miss)) { set_status("status-error", "fa fa-times-circle", paste0("Choose the ", paste(miss, collapse = ", "), " under 'File this infographic under' before saving.")); return() }
+        asked <- d$meta$sections_asked %||% 0L
+        if (asked > 0 && length(d$sections) < asked && !isTRUE(input$ig_accept_fewer)) {
+          set_status("status-error", "fa fa-times-circle", sprintf("This infographic has %d of the %d sections asked for. Generate it again, or remove 'sections_asked' from the text to save it with fewer sections.", length(d$sections), asked)); return() }
         show_text(d)
         api_manager$bq_insert_techdesign(ig_to_row(d, did, d$meta$title, change_type = if (is.null(eid)) "create" else "update"))
         editing_id(did); draw(d); want_sel(did)

@@ -75,7 +75,7 @@ generate_sixsigma_ui <- function(id) {
         actionButton(ns("reparse"), "Re-Parse & Update Preview", icon = icon("sync"), class = "btn-default"),
 
         br(), br(),
-        htmlOutput(ns("status")),
+        htmlOutput(ns("status")), uiOutput(ns("hub_quality")),
         br(),
         DT::dataTableOutput(ns("preview_table"))
       )
@@ -228,6 +228,15 @@ generate_sixsigma_server <- function(id, api_manager) {
           prompt = prompt,
           progress_callback = function(msg) { progress_msg(msg) }
         )
+        # Hub quality gate: parse and check the reply, one automatic repair call, problems shown before saving
+        if (exists("hub_validate_repair")) {
+          response_text <- hub_validate_repair(response_text, diagram_type, prompt,
+            parse_fn = function(t) parse_sixsigma_text(t, diagram_id = "check", is_template = FALSE, created_by = "claude_agent"),
+            call_fn = function(pr) api_manager$call_claude(prompt = pr, progress_callback = function(msg) progress_msg(msg)),
+            progress = function(msg) progress_msg(msg))
+          hub_gate <- list(p = attr(response_text, "hub_problems"), r = isTRUE(attr(response_text, "hub_repaired")))
+          output$hub_quality <- renderUI(hub_problems_ui(hub_gate$p, hub_gate$r))
+        }
         elapsed <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1)
         was_truncated <- claude_incomplete(response_text)
 
@@ -325,7 +334,7 @@ generate_sixsigma_server <- function(id, api_manager) {
 
     text_save_server("save_text", tab_id = id, spec = function() {
       .t <- paste(input$diagram_text_edit %||% "", collapse = "\n")
-      list(title = "Six Sigma diagram (generated)", text = .t, folders = save_text_folders(.t))
+      save_text_spec(.t, "Six Sigma diagram (generated)")
     }, drive = "bns")
 
     output$status <- renderUI({ tags$div() })

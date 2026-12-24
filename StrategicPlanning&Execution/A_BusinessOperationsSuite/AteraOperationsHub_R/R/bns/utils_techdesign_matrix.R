@@ -14,7 +14,7 @@
 TDM_GROUP <- "market_matrix"
 TDM_CONF <- c("sourced", "partial", "judgment")
 TDM_PALETTE <- c("#2563EB", "#7C3AED", "#EA580C", "#CA8A04", "#0D9488",
-                 "#DB2777", "#64748B", "#16A34A", "#0891B2", "#B91C1C")
+                 "#DB2777", "#64748B", "#16A34A", "#0891B2", "#C0392B")
 TDM_CELL_COLS <- c("row", "col", "score", "confidence", "metric", "value", "as_of",
                    "quote", "source_ids", "rationale", "verified")
 

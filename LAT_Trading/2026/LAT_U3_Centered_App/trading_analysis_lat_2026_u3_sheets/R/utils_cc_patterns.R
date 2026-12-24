@@ -59,6 +59,9 @@ cc_zigzag <- function(h, l, thr) {
 }
 # swing points known at candle e, plus the provisional extreme since the last one (prov = TRUE)
 cc_pivots_at <- function(zz, e, h, l) {
+  if (cc_fast$on) { k <- which(zz$conf <= e); idx <- zz$idx[k]; pr <- zz$price[k]; ty <- zz$type[k]; cf <- zz$conf[k]; pv <- rep(FALSE, length(k)); m <- length(k)
+    if (m && idx[m] < e) { rng <- (idx[m] + 1):e; up <- ty[m] == "H"; j <- if (up) rng[which.min(l[rng])] else rng[which.max(h[rng])]; idx <- c(idx, j); pr <- c(pr, if (up) l[j] else h[j]); ty <- c(ty, if (up) "L" else "H"); cf <- c(cf, e); pv <- c(pv, TRUE) }
+    return(cc_fdf(list(idx = idx, price = pr, type = ty, conf = cf, prov = pv))) }
   p <- zz[zz$conf <= e, , drop = FALSE]; p$prov <- rep(FALSE, nrow(p))
   if (nrow(p)) { last <- p[nrow(p), ]; rng <- if (last$idx < e) (last$idx + 1):e else integer(0)
     if (length(rng)) { if (last$type == "H") { j <- rng[which.min(l[rng])]; p <- rbind(p, data.frame(idx = j, price = l[j], type = "L", conf = e, prov = TRUE)) }
@@ -76,7 +79,21 @@ cc_occ <- function(key, i0, i1, entry, invalid, target, note = "", level = NA_re
        lines = lines, conf = conf, status = status, atr_default = atr_default, dir = dir, sig = if (is.null(sig)) paste(key, i0) else sig,
        marks = marks, shade0 = if (is.null(shade0)) as.integer(i0) else as.integer(shade0))
 }
-cc_seg <- function(x0, y0, x1, y1, color = "#7c3aed", dash = "solid") data.frame(x0 = x0, y0 = y0, x1 = x1, y1 = y1, color = color, dash = dash, stringsAsFactors = FALSE)
+# 22 Dec 2026: speed. During a scan the small tables (swing points, line segments) are plain lists with the data-frame
+# behaviour the detectors use ([ , ], nrow, rbind, tail): the same results in about a third of the time. cc_scan() turns the
+# lines it returns back into data frames.
+cc_fast <- new.env(); cc_fast$on <- FALSE
+cc_fdf <- function(x) { class(x) <- "cc_fdf"; x }
+`[.cc_fdf` <- function(x, i, j, drop = FALSE) { y <- unclass(x); if (!missing(j)) y <- y[j]; if (!missing(i)) for (k in seq_along(y)) y[[k]] <- y[[k]][i]; if (drop && !missing(j) && length(y) == 1) y[[1]] else cc_fdf(y) }
+dim.cc_fdf <- function(x) { y <- unclass(x); c(if (length(y)) length(y[[1]]) else 0L, length(y)) }
+rbind.cc_fdf <- function(..., deparse.level = 1) { a <- Filter(Negate(is.null), list(...)); y <- unclass(a[[1]]); for (b in a[-1]) { b <- unclass(b); for (k in names(y)) y[[k]] <- c(y[[k]], as.vector(b[[k]])) }; cc_fdf(y) }
+tail.cc_fdf <- function(x, n = 6L, ...) { m <- dim(x)[1]; x[seq.int(max(1L, m - n + 1L), length.out = min(n, m)), ] }
+head.cc_fdf <- function(x, n = 6L, ...) x[seq_len(min(n, dim(x)[1])), ]
+as.data.frame.cc_fdf <- function(x, ...) as.data.frame(unclass(x), stringsAsFactors = FALSE)
+for (m in list(c("[", "cc_fdf"), c("dim", "cc_fdf"), c("rbind", "cc_fdf"), c("as.data.frame", "cc_fdf"))) registerS3method(m[1], m[2], get(paste(m, collapse = ".")), envir = baseenv())
+for (m in c("tail", "head")) registerS3method(m, "cc_fdf", get(paste0(m, ".cc_fdf")), envir = asNamespace("utils"))
+cc_unfast <- function(o) { if (inherits(o$lines, "cc_fdf")) o$lines <- as.data.frame(o$lines); o }
+cc_seg <- function(x0, y0, x1, y1, color = "#7c3aed", dash = "solid") if (cc_fast$on) { n <- max(length(x0), length(y0), length(x1), length(y1)); cc_fdf(list(x0 = rep_len(x0, n), y0 = rep_len(y0, n), x1 = rep_len(x1, n), y1 = rep_len(y1, n), color = rep_len(color, n), dash = rep_len(dash, n))) } else data.frame(x0 = x0, y0 = y0, x1 = x1, y1 = y1, color = color, dash = dash, stringsAsFactors = FALSE)
 cc_dir_of <- function(bias) if (identical(bias, "bullish")) 1L else if (identical(bias, "bearish")) -1L else NA_integer_
 
 # ---- context: everything the detectors share --------------------------------------------------------------
@@ -391,6 +408,7 @@ cc_det_strategies <- function(ctx) {
 # =========================================================================================================
 cc_fitline <- function(x, y) { if (length(x) < 2) return(NULL); m <- stats::lm.fit(cbind(1, x), y); co <- m$coefficients
   list(a = co[1], b = co[2], res = max(abs(y - (co[1] + co[2] * x)))) }
+cc_slope <- function(x, y) { ok <- is.finite(x) & is.finite(y); x <- x[ok] - mean(x[ok]); d <- sum(x * x); if (d > 0) sum(x * y[ok]) / d else NA_real_ }   # least-squares slope without building a model
 cc_lv <- function(ln, x) ln$a + ln$b * x
 
 cc_clusters <- function(idx, price, tol, min_n) {   # greedy clustering of levels within tol
@@ -663,7 +681,7 @@ cc_det_pivot_at <- function(ctx, e) {
   # ---- diamond (rare) and broadening
   for (w in c(60, 40)) { if (e - w < 20) next; x0 <- e - w + 1; mid <- x0 + w %/% 2
     P1 <- pc[pc$idx >= x0 & pc$idx < mid, , drop = FALSE]; P2 <- pc[pc$idx >= mid & pc$idx <= e, , drop = FALSE]
-    sl <- function(P, t) { Q <- P[P$type == t, , drop = FALSE]; if (nrow(Q) < 2) NA else stats::coef(stats::lm(price ~ idx, Q))[2] }
+    sl <- function(P, t) { Q <- P[P$type == t, , drop = FALSE]; if (nrow(Q) < 2) NA else cc_slope(Q$idx, Q$price) }
     a1 <- sl(P1, "H"); b1 <- sl(P1, "L"); a2 <- sl(P2, "H"); b2 <- sl(P2, "L"); if (any(is.na(c(a1, b1, a2, b2)))) next
     if (a1 > 0 && b1 < 0 && a2 < 0 && b2 > 0) { wmax <- which.max(h[x0:e]) + x0 - 1; wmin <- which.min(l[x0:e]) + x0 - 1; ht <- max(h[x0:e]) - min(l[x0:e])
       prior <- c[x0] - c[max(1, x0 - 20)]
@@ -767,8 +785,8 @@ cc_det_pivot_at <- function(ctx, e) {
       fh <- max(h[fl]); fln <- min(l[fl])
       if (side > 0 && (fh > h[p] + 0.2 * a || h[p] - fln > 0.5 * pole || fh - fln > 0.5 * pole)) next
       if (side < 0 && (fln < l[p] - 0.2 * a || fh - l[p] > 0.5 * pole || fh - fln > 0.5 * pole)) next
-      slp <- stats::coef(stats::lm(c[fl] ~ fl))[2] / a
-      hs_ <- stats::coef(stats::lm(h[fl] ~ fl))[2]; ls_ <- stats::coef(stats::lm(l[fl] ~ fl))[2]
+      slp <- cc_slope(fl, c[fl]) / a
+      hs_ <- cc_slope(fl, h[fl]); ls_ <- cc_slope(fl, l[fl])
       key <- if (hs_ < 0 && ls_ > 0) "pennant" else if (side > 0 && slp <= 0.05) "bull_flag" else if (side < 0 && slp >= -0.05) "bear_flag" else NA
       if (is.na(key)) next
       inv <- if (side > 0) fln - 0.2 * a else fh + 0.2 * a; tg <- if (side > 0) fh + pole else fln - pole
@@ -817,6 +835,9 @@ cc_key_stats <- function(hist) {
 cc_scan <- function(b, minutes = 15, settings = list(), daily = NULL, show_from = 1L, hist_step = NULL, progress = NULL) {
   ctx <- cc_ctx(b, minutes, settings, daily); n <- ctx$n
   if (n < 40) stop("Only ", n, " candles: at least 40 are needed (choose a longer history or a smaller candle).")
+  if (!isTRUE(cc_fast$compiled)) { cc_fast$pivot <- compiler::cmpfun(cc_det_pivot_at); cc_fast$course <- compiler::cmpfun(cc_det_course); cc_fast$compiled <- TRUE }   # compiled once per run; R was compiling the inner functions again at every candle
+  cc_det_pivot_at <- cc_fast$pivot; cc_det_course <- cc_fast$course
+  cc_fast$on <- TRUE; on.exit(cc_fast$on <- FALSE, add = TRUE)
   vec <- c(cc_det_candles(ctx), cc_det_gaps(ctx), cc_det_spikes(ctx), cc_det_indicators(ctx), cc_det_divergence(ctx), cc_det_strategies(ctx), tryCatch(cc_det_course(ctx), error = function(e) { cat("[C.C] course patterns:", conditionMessage(e), "\n"); list() }))
   if (!is.null(progress)) progress(0.4)
   # pivot detectors through the history (sampled) and at the last candle
@@ -867,7 +888,7 @@ cc_scan <- function(b, minutes = 15, settings = list(), daily = NULL, show_from 
     mv <- (mean(ctx$c[after[seq_len(min(4, length(after)))]]) - ctx$c[o$i1]) / ctx$a[o$i1] * o$dir
     o$status <- if (mv >= 0.3) "confirmed" else if (mv <= -0.3) "failed" else if (length(after) < 2) "pending" else "forming"
     o$conf <- o$conf + if (o$status == "confirmed") 15 else 0; o })
-  cur <- Filter(function(o) o$status != "failed", cur)
+  cur <- Filter(function(o) o$status != "failed", cur); cc_fast$on <- FALSE; cur <- lapply(cur, cc_unfast)
   # ************* course tools chosen by the user: only the patterns of the ticked groups count as alive (records keep every pattern)
   grp <- unlist(settings$groups); if (length(grp)) cur <- Filter(function(o) cc_groups_ok(o$key, grp), cur)
   # best instance per key

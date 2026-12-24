@@ -67,6 +67,7 @@ business_consulting_ui <- function(id) {
           div(class = "alert alert-info",
               tags$strong("Inputs used: "), htmlOutput(ns("inputs_summary"), inline = TRUE)),
 
+          category_topic_dropdown_ui(ns),   # 1.4.22: drop-downs first
           fluidRow(
             column(9, textAreaInput(ns("user_context"), "Additional context about the problem: *", height = "110px",
                                     placeholder = "e.g. We need a 12-month plan to enter the German market while also addressing the sensor QC issue identified above.")),
@@ -78,7 +79,6 @@ business_consulting_ui <- function(id) {
           ),
 
           hr(),
-          category_topic_dropdown_ui(ns),
           fluidRow(
             column(4, textInput(ns("table_title"), "Case Title:", value = "Business Consulting Case")),
             column(4, textInput(ns("row_dimension_label"), "What do the ROWS represent?", value = "Key Recommendations")),

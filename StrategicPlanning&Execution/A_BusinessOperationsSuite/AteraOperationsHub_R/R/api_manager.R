@@ -427,17 +427,36 @@ APIManager <- R6::R6Class("APIManager",
     # progress_callback(msg) for a live status line during long calls.
     # No length limit set by the app: at least 16,000 output tokens per part, and an answer stopped by the limit is
     # continued automatically (up to 3 times) and joined. truncated = still unfinished after that.
-    call_claude = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL) {
+    # Content options of the tab (R/hub_content.R): rules added, web search on for sources, reply blocks cut off.
+    hub_session = NULL,
+    call_claude = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL, hub = TRUE, attachments = NULL) {
+      ho <- if (isTRUE(hub) && is.function(get0("hub_active_opts", mode = "function"))) tryCatch(hub_active_opts(self$hub_session), error = function(e) NULL) else NULL
+      tools <- NULL
+      if (!is.null(ho)) {
+        prompt <- paste0(prompt, hub_rules_text(ho$latex, ho$sources, ho$kind))
+        if (isTRUE(ho$sources)) tools <- list(list(type = "web_search_20250305", name = "web_search", max_uses = 5L))
+      }
+      r <- self$call_claude_base(prompt, progress_callback, max_tokens, system, timeout, tools = tools, attachments = attachments)
+      if (!is.null(ho)) {
+        pr <- hub_process_reply(r$text, ho, progress = progress_callback)
+        r$text <- pr$body; r$sources <- pr$sources; r$formulas <- pr$formulas
+      }
+      r
+    },
+
+    call_claude_base = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL, tools = NULL, attachments = NULL) {
       if (is.null(timeout)) timeout <- self$claude_timeout %||% 600
       text <- ""; last <- NULL; continued <- 0L
       for (round in 1:4) {
-        msgs <- list(list(role = "user", content = prompt))
+        first <- if (length(attachments)) c(attachments, list(list(type = "text", text = prompt))) else prompt
+        msgs <- list(list(role = "user", content = first))
         if (nzchar(text)) {
           continued <- continued + 1L
           if (!is.null(progress_callback)) progress_callback(sprintf("The answer was cut off at %d characters - asking Claude to continue (part %d)...", nchar(text), continued + 1L))
           msgs <- c(msgs, list(list(role = "assistant", content = sub("\\s+$", "", text)), list(role = "user", content = claude_continue_prompt(text))))
         }
-        res <- self$call_claude_once(prompt, progress_callback, max(max_tokens, 16000), system, max(timeout, 600), messages = msgs)
+        res <- self$call_claude_once(prompt, progress_callback, max(max_tokens, 16000), system, max(timeout, 600), messages = msgs,
+                                     tools = if (nzchar(text)) NULL else tools)
         text <- if (nzchar(text)) claude_join_continuation(text, res$text) else res$text
         last <- res
         if (!identical(res$stop_reason, "max_tokens")) break
@@ -445,7 +464,7 @@ APIManager <- R6::R6Class("APIManager",
       list(text = text, stop_reason = last$stop_reason, truncated = identical(last$stop_reason, "max_tokens"), continued = continued)
     },
 
-    call_claude_once = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL, messages = NULL) {
+    call_claude_once = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL, messages = NULL, tools = NULL) {
       if (is.null(timeout)) timeout <- self$claude_timeout %||% 600
       if (is.null(self$claude_api_key) || nchar(self$claude_api_key) == 0) {
         stop("Claude API key not configured - set it in API Settings > Claude API Config")
@@ -453,23 +472,35 @@ APIManager <- R6::R6Class("APIManager",
       if (!is.null(progress_callback)) progress_callback("Contacting Claude API...")
 
       body_list <- list(
-        model = self$claude_model,
+        model = if (exists("hub_model_for")) hub_model_for(self$hub_session, self$claude_model) else self$claude_model,   # 1.4.21
         max_tokens = max_tokens,
         messages = if (is.null(messages)) list(list(role = "user", content = prompt)) else messages
       )
       if (!is.null(system)) body_list$system <- system
+      if (length(tools)) body_list$tools <- tools
+      eff <- if (exists("hub_effort_for")) hub_effort_for(self$hub_session) else ""   # 1.4.22
+      if (nzchar(eff)) body_list$output_config <- list(effort = eff)
+      cat(sprintf("[Claude] model=%s | effort=%s\n", body_list$model, if (nzchar(eff)) eff else "default (high)"))
 
-      response <- httr::POST(
-        url = "https://api.anthropic.com/v1/messages",
-        httr::add_headers(
-          "x-api-key" = self$claude_api_key,
-          "anthropic-version" = "2023-06-01",
-          "content-type" = "application/json"
-        ),
-        body = jsonlite::toJSON(body_list, auto_unbox = TRUE),
-        encode = "json",
-        httr::timeout(timeout)
-      )
+      # retried on overload / rate limit / dropped connection (2, 6 and 15 s), like the Knowledge client
+      for (attempt in 1:4) {
+        response <- tryCatch(httr::POST(
+          url = "https://api.anthropic.com/v1/messages",
+          httr::add_headers(
+            "x-api-key" = self$claude_api_key,
+            "anthropic-version" = "2023-06-01",
+            "content-type" = "application/json"
+          ),
+          body = jsonlite::toJSON(body_list, auto_unbox = TRUE),
+          encode = "json",
+          httr::timeout(timeout)
+        ), error = function(e) e)
+        retry <- inherits(response, "error") || httr::status_code(response) %in% c(429, 500, 502, 503, 504, 529)
+        if (!retry || attempt == 4) break
+        if (!is.null(progress_callback)) progress_callback(sprintf("Claude is busy - trying again (%d of 3)...", attempt))
+        Sys.sleep(c(2, 6, 15)[attempt])
+      }
+      if (inherits(response, "error")) stop(conditionMessage(response))
 
       status <- httr::status_code(response)
       if (status != 200) {
@@ -480,7 +511,11 @@ APIManager <- R6::R6Class("APIManager",
       if (!is.null(progress_callback)) progress_callback("Processing response...")
 
       parsed <- httr::content(response, "parsed")
-      text <- paste(vapply(parsed$content, function(block) block$text %||% "", character(1)), collapse = "")
+      # with web search the answer is the text after the last search result (what comes before is "I'll search...")
+      types <- vapply(parsed$content, function(block) block$type %||% "text", character(1))
+      last_tool <- suppressWarnings(max(c(0L, which(types %in% c("web_search_tool_result", "server_tool_use", "web_fetch_tool_result")))))
+      keep <- if (last_tool > 0) parsed$content[seq_along(parsed$content) > last_tool] else parsed$content
+      text <- paste(vapply(keep, function(block) block$text %||% "", character(1)), collapse = "")
 
       list(
         text = text,
@@ -991,11 +1026,10 @@ APIManager <- R6::R6Class("APIManager",
     # =====================================================================
 
     smtp_test_connection = function(host, port, username, password) {
-      test_cmd <- sprintf(
-        'curl -v --url "smtps://%s:%s" --user "%s:%s" --ssl-reqd 2>&1',
-        host, port, username, password
-      )
-      result <- system(test_cmd, intern = TRUE, ignore.stderr = FALSE)
+      # 1.4.30: arguments passed one by one (no shell), so a password with quotes or spaces cannot break the command
+      result <- suppressWarnings(system2("curl", c("-v", "--url", shQuote(sprintf("smtps://%s:%s", host, port)),
+                                                   "--user", shQuote(paste0(username, ":", password)), "--ssl-reqd"),
+                                         stdout = TRUE, stderr = TRUE))
       ok <- any(grepl("250|220|AUTH", result, ignore.case = TRUE))
       self$smtp_tested <- ok
       if (!ok) stop("Connection test failed - please check credentials")
@@ -2218,6 +2252,33 @@ setup_funding_country_cityregion_cascade <- function(input, output, session, api
 # "business_area" / "project" / "business_focus" / "load_btn" inside its own
 # module namespace, so this one function works for all three unchanged.
 # ---------------------------------------------------------------------------
+
+# 1.4.24 (owner 06:50): the canvas View tabs get the same two buttons as the other groups, under the canvas:
+#   "Save to BigQuery" (stores the canvas on screen as a new version) and
+#   "Save, draw & export (HTML, PDF, PNG)" (stores it, then saves the files ticked in the Save bar to the folder).
+canvas_view_actions_ui <- function(ns) shiny::fluidRow(style = "margin:10px 0 6px 0;",
+  shiny::column(6, shiny::actionButton(ns("cv_pipe"), "Save, draw & export (HTML, PDF, PNG)", icon = shiny::icon("wand-magic-sparkles"), class = "btn-warning btn-lg", width = "100%",
+                                       title = "Save this canvas to BigQuery, then save it as HTML, PDF and PNG in the save folder")),
+  shiny::column(6, shiny::actionButton(ns("cv_bq"), "Save to BigQuery", icon = shiny::icon("cloud-upload-alt"), class = "btn-success btn-lg", width = "100%",
+                                       title = "Store the canvas shown as a new version in BigQuery")))
+
+canvas_view_actions_server <- function(input, session, api_manager, loaded, insert, saver) {
+  store <- function() {
+    r <- loaded()
+    if (is.null(r)) { shiny::showNotification("Load a canvas first (or make one in the Generate tab) - the template is not stored.", type = "warning"); return(FALSE) }
+    if (!isTRUE(api_manager$bq_authenticated)) { shiny::showNotification("Please authenticate first (API Settings > BigQuery Config)", type = "error"); return(FALSE) }
+    f <- lapply(as.list(r[1, , drop = FALSE]), function(v) if (length(v)) as.character(v[[1]]) else "")
+    id <- tryCatch(insert(f), error = function(e) e)
+    if (inherits(id, "error")) { shiny::showNotification(paste("Not saved to BigQuery:", conditionMessage(id)), type = "error", duration = 15); return(FALSE) }
+    shiny::showNotification(paste("\u2713 Saved to BigQuery:", as.character(id)[1]), type = "message"); TRUE
+  }
+  shiny::observeEvent(input$cv_bq, store())
+  shiny::observeEvent(input$cv_pipe, {
+    if (!store()) return()
+    shiny::showNotification("Saving the files (HTML, PDF, PNG)...", type = "message")
+    saver$auto_save(function(...) shiny::showNotification("\u2713 Saved to BigQuery and to the folder.", type = "message"))
+  })
+}
 
 setup_canvas_selection_cascade <- function(input, output, session, api_manager, kind = NULL) {
   taxonomy <- reactive({

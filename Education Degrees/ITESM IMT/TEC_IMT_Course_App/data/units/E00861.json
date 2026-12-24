@@ -1,0 +1,1102 @@
+{
+ "course": "E00861",
+ "overview": {
+  "lead": "Amplificadores operacionales y electr\u00f3nica digital b\u00e1sica: los bloques con los que se acondicionan se\u00f1ales de sensores y se construyen las primeras aplicaciones con microcontrolador.",
+  "paras": [
+   "El amplificador operacional es el componente m\u00e1s vers\u00e1til de la electr\u00f3nica anal\u00f3gica: con dos resistencias se convierte en amplificador, sumador, integrador, filtro o comparador.",
+   "La segunda mitad pasa al mundo digital: compuertas, flip-flops, contadores y registros, hasta las secciones de un microcontrolador y el dise\u00f1o de aplicaciones con \u00e9l, que se profundiza en Microcontroladores."
+  ],
+  "outcomes": [
+   "Analizar circuitos con amplificador operacional ideal y conocer sus limitaciones.",
+   "Dise\u00f1ar etapas de acondicionamiento de se\u00f1al.",
+   "Usar comparadores y circuitos no lineales.",
+   "Analizar circuitos digitales secuenciales.",
+   "Describir la arquitectura de un microcontrolador."
+  ],
+  "themes": [
+   "Op-amps lineales",
+   "Op-amps no lineales",
+   "L\u00f3gica digital",
+   "Microcontroladores"
+  ],
+  "headline": [
+   {
+    "value": "8",
+    "label": "temas"
+   },
+   {
+    "value": "G = 1 + Rf/R1",
+    "label": "ganancia no inversora"
+   },
+   {
+    "value": "Requisito de",
+    "label": "Laboratorio de electr\u00f3nica industrial"
+   }
+  ],
+  "visuals": []
+ },
+ "tabs": [
+  {
+   "id": "opamps",
+   "kind": "unit",
+   "n": 1,
+   "title": "Amplificadores operacionales",
+   "tagline": "El bloque universal.",
+   "topics": [
+    "Op-amp ideal",
+    "Inversor y no inversor",
+    "Integrador",
+    "Comparadores",
+    "Limitaciones reales"
+   ],
+   "lead": "Con retroalimentaci\u00f3n negativa, un op-amp ajusta su salida para que sus dos entradas tengan el mismo voltaje. Con esa regla y la de que no entra corriente, se analiza casi cualquier circuito.",
+   "sections": [
+    {
+     "h": "Las dos reglas del op-amp ideal",
+     "p": [
+      "Con retroalimentaci\u00f3n negativa: V+ = V\u2212 (cortocircuito virtual) y las entradas no consumen corriente."
+     ]
+    },
+    {
+     "h": "Configuraciones lineales",
+     "bullets": [
+      "**Inversor**: G = \u2212Rf/R1.",
+      "**No inversor**: G = 1 + Rf/R1, alta impedancia de entrada.",
+      "**Seguidor**: G = 1, separa etapas.",
+      "**Diferencial**: amplifica V2 \u2212 V1, rechaza el ruido com\u00fan.",
+      "**Integrador**: Vo = \u2212(1/RC)\u222bVin dt."
+     ]
+    },
+    {
+     "h": "Acondicionamiento de se\u00f1al",
+     "p": [
+      "Un sensor da 0 a 50 mV; el ADC del microcontrolador acepta 0 a 5 V: se necesita una ganancia de 100, un filtro pasabajas antiseparaci\u00f3n y, a veces, un corrimiento de nivel. El amplificador de instrumentaci\u00f3n es la versi\u00f3n precisa del diferencial."
+     ]
+    },
+    {
+     "h": "Circuitos no lineales",
+     "p": [
+      "Sin retroalimentaci\u00f3n el op-amp es un comparador: su salida satura seg\u00fan qu\u00e9 entrada es mayor. El disparador Schmitt a\u00f1ade hist\u00e9resis para evitar rebotes con se\u00f1ales ruidosas. Tambi\u00e9n hay rectificadores de precisi\u00f3n y limitadores."
+     ]
+    },
+    {
+     "h": "Limitaciones reales",
+     "p": [
+      "Voltaje de desplazamiento (offset), corrientes de polarizaci\u00f3n, ancho de banda finito (producto ganancia-ancho de banda) y rapidez de respuesta (slew rate)."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Cortocircuito virtual",
+     "def": "V+ = V\u2212 con retroalimentaci\u00f3n negativa."
+    },
+    {
+     "term": "Amplificador de instrumentaci\u00f3n",
+     "def": "Diferencial de alta precisi\u00f3n con tres op-amps."
+    },
+    {
+     "term": "Hist\u00e9resis",
+     "def": "Dos umbrales distintos para subir y bajar."
+    },
+    {
+     "term": "Producto GBW",
+     "def": "Ganancia \u00d7 ancho de banda \u2248 constante."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Inversor",
+     "expr": "Vo = \u2212(Rf/R1)\u00b7Vin",
+     "note": null
+    },
+    {
+     "name": "No inversor",
+     "expr": "Vo = (1 + Rf/R1)\u00b7Vin",
+     "note": null
+    },
+    {
+     "name": "Ancho de banda",
+     "expr": "BW = GBW / G",
+     "note": "Un op-amp de 1 MHz con G = 100 tiene 10 kHz de ancho de banda."
+    }
+   ],
+   "visuals": [
+    {
+     "type": "line",
+     "title": "Ancho de banda contra ganancia (op-amp de GBW = 1 MHz)",
+     "x": [
+      1,
+      2,
+      5,
+      10,
+      20,
+      50,
+      100,
+      200,
+      500,
+      1000
+     ],
+     "xlab": "Ganancia",
+     "ylab": "Ancho de banda (kHz)",
+     "series": [
+      {
+       "name": "BW = GBW / G",
+       "values": [
+        1000.0,
+        500.0,
+        200.0,
+        100.0,
+        50.0,
+        20.0,
+        10.0,
+        5.0,
+        2.0,
+        1.0
+       ],
+       "color": "#2563EB",
+       "markers": true
+      }
+     ],
+     "takeaway": "Cada d\u00e9cima de ganancia se paga con una d\u00e9cima de ancho de banda: para ganancias grandes conviene repartirla en dos etapas.",
+     "xlog": true,
+     "ylog": true
+    },
+    {
+     "type": "line",
+     "title": "Disparador Schmitt: una se\u00f1al ruidosa y su salida limpia",
+     "x": [
+      0.0,
+      0.01,
+      0.02,
+      0.03,
+      0.04,
+      0.05,
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1,
+      0.11,
+      0.12,
+      0.13,
+      0.14,
+      0.15,
+      0.16,
+      0.17,
+      0.18,
+      0.19,
+      0.2,
+      0.21,
+      0.22,
+      0.23,
+      0.24,
+      0.25,
+      0.26,
+      0.27,
+      0.28,
+      0.29,
+      0.3,
+      0.31,
+      0.32,
+      0.33,
+      0.34,
+      0.35,
+      0.36,
+      0.37,
+      0.38,
+      0.39,
+      0.4,
+      0.41,
+      0.42,
+      0.43,
+      0.44,
+      0.45,
+      0.46,
+      0.47,
+      0.48,
+      0.49,
+      0.5,
+      0.51,
+      0.52,
+      0.53,
+      0.54,
+      0.55,
+      0.56,
+      0.57,
+      0.58,
+      0.59,
+      0.6,
+      0.61,
+      0.62,
+      0.63,
+      0.64,
+      0.65,
+      0.66,
+      0.67,
+      0.68,
+      0.69,
+      0.7,
+      0.71,
+      0.72,
+      0.73,
+      0.74,
+      0.75,
+      0.76,
+      0.77,
+      0.78,
+      0.79,
+      0.8,
+      0.81,
+      0.82,
+      0.83,
+      0.84,
+      0.85,
+      0.86,
+      0.87,
+      0.88,
+      0.89,
+      0.9,
+      0.91,
+      0.92,
+      0.93,
+      0.94,
+      0.95,
+      0.96,
+      0.97,
+      0.98,
+      0.99,
+      1.0,
+      1.01,
+      1.02,
+      1.03,
+      1.04,
+      1.05,
+      1.06,
+      1.07,
+      1.08,
+      1.09,
+      1.1,
+      1.11,
+      1.12,
+      1.13,
+      1.14,
+      1.15,
+      1.16,
+      1.17,
+      1.18,
+      1.19,
+      1.2,
+      1.21,
+      1.22,
+      1.23,
+      1.24,
+      1.25,
+      1.26,
+      1.27,
+      1.28,
+      1.29,
+      1.3,
+      1.31,
+      1.32,
+      1.33,
+      1.34,
+      1.35,
+      1.36,
+      1.37,
+      1.38,
+      1.39,
+      1.4,
+      1.41,
+      1.42,
+      1.43,
+      1.44,
+      1.45,
+      1.46,
+      1.47,
+      1.48,
+      1.49,
+      1.5,
+      1.51,
+      1.52,
+      1.53,
+      1.54,
+      1.55,
+      1.56,
+      1.57,
+      1.58,
+      1.59,
+      1.6,
+      1.61,
+      1.62,
+      1.63,
+      1.64,
+      1.65,
+      1.66,
+      1.67,
+      1.68,
+      1.69,
+      1.7,
+      1.71,
+      1.72,
+      1.73,
+      1.74,
+      1.75,
+      1.76,
+      1.77,
+      1.78,
+      1.79,
+      1.8,
+      1.81,
+      1.82,
+      1.83,
+      1.84,
+      1.85,
+      1.86,
+      1.87,
+      1.88,
+      1.89,
+      1.9,
+      1.91,
+      1.92,
+      1.93,
+      1.94,
+      1.95,
+      1.96,
+      1.97,
+      1.98,
+      1.99,
+      2.0
+     ],
+     "xlab": "t (s)",
+     "ylab": "Voltaje (V)",
+     "series": [
+      {
+       "name": "Entrada con ruido",
+       "values": [
+        0.0,
+        0.3108,
+        0.1875,
+        -0.0451,
+        0.1283,
+        0.5113,
+        0.5393,
+        0.2664,
+        0.2707,
+        0.6423,
+        0.8255,
+        0.5906,
+        0.435,
+        0.7133,
+        1.0161,
+        0.8863,
+        0.6181,
+        0.7423,
+        1.0975,
+        1.112,
+        0.8041,
+        0.7495,
+        1.0743,
+        1.2343,
+        0.9667,
+        0.75,
+        0.9667,
+        1.2343,
+        1.0743,
+        0.7495,
+        0.8041,
+        1.112,
+        1.0975,
+        0.7423,
+        0.6181,
+        0.8863,
+        1.0161,
+        0.7133,
+        0.435,
+        0.5906,
+        0.8255,
+        0.6423,
+        0.2707,
+        0.2664,
+        0.5393,
+        0.5113,
+        0.1283,
+        -0.0451,
+        0.1875,
+        0.3108,
+        0.0,
+        -0.3108,
+        -0.1875,
+        0.0451,
+        -0.1283,
+        -0.5113,
+        -0.5393,
+        -0.2664,
+        -0.2707,
+        -0.6423,
+        -0.8255,
+        -0.5906,
+        -0.435,
+        -0.7133,
+        -1.0161,
+        -0.8863,
+        -0.6181,
+        -0.7423,
+        -1.0975,
+        -1.112,
+        -0.8041,
+        -0.7495,
+        -1.0743,
+        -1.2343,
+        -0.9667,
+        -0.75,
+        -0.9667,
+        -1.2343,
+        -1.0743,
+        -0.7495,
+        -0.8041,
+        -1.112,
+        -1.0975,
+        -0.7423,
+        -0.6181,
+        -0.8863,
+        -1.0161,
+        -0.7133,
+        -0.435,
+        -0.5906,
+        -0.8255,
+        -0.6423,
+        -0.2707,
+        -0.2664,
+        -0.5393,
+        -0.5113,
+        -0.1283,
+        0.0451,
+        -0.1875,
+        -0.3108,
+        -0.0,
+        0.3108,
+        0.1875,
+        -0.0451,
+        0.1283,
+        0.5113,
+        0.5393,
+        0.2664,
+        0.2707,
+        0.6423,
+        0.8255,
+        0.5906,
+        0.435,
+        0.7133,
+        1.0161,
+        0.8863,
+        0.6181,
+        0.7423,
+        1.0975,
+        1.112,
+        0.8041,
+        0.7495,
+        1.0743,
+        1.2343,
+        0.9667,
+        0.75,
+        0.9667,
+        1.2343,
+        1.0743,
+        0.7495,
+        0.8041,
+        1.112,
+        1.0975,
+        0.7423,
+        0.6181,
+        0.8863,
+        1.0161,
+        0.7133,
+        0.435,
+        0.5906,
+        0.8255,
+        0.6423,
+        0.2707,
+        0.2664,
+        0.5393,
+        0.5113,
+        0.1283,
+        -0.0451,
+        0.1875,
+        0.3108,
+        0.0,
+        -0.3108,
+        -0.1875,
+        0.0451,
+        -0.1283,
+        -0.5113,
+        -0.5393,
+        -0.2664,
+        -0.2707,
+        -0.6423,
+        -0.8255,
+        -0.5906,
+        -0.435,
+        -0.7133,
+        -1.0161,
+        -0.8863,
+        -0.6181,
+        -0.7423,
+        -1.0975,
+        -1.112,
+        -0.8041,
+        -0.7495,
+        -1.0743,
+        -1.2343,
+        -0.9667,
+        -0.75,
+        -0.9667,
+        -1.2343,
+        -1.0743,
+        -0.7495,
+        -0.8041,
+        -1.112,
+        -1.0975,
+        -0.7423,
+        -0.6181,
+        -0.8863,
+        -1.0161,
+        -0.7133,
+        -0.435,
+        -0.5906,
+        -0.8255,
+        -0.6423,
+        -0.2707,
+        -0.2664,
+        -0.5393,
+        -0.5113,
+        -0.1283,
+        0.0451,
+        -0.1875,
+        -0.3108,
+        -0.0
+       ],
+       "color": "#8E99AB"
+      },
+      {
+       "name": "Salida Schmitt (\u00b10.4)",
+       "values": [
+        -1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2,
+        -1.2
+       ],
+       "color": "#2563EB",
+       "shape": "hv"
+      }
+     ],
+     "takeaway": "Con hist\u00e9resis la salida cambia una sola vez por cruce, aunque el ruido cruce el cero varias veces."
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "Amplificadores operacionales: el recorrido del tema",
+     "subtitle": "Tema 1 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Las dos reglas del op-amp ideal",
+       "text": "Con retroalimentaci\u00f3n negativa: V+ = V\u2212 (cortocircuito virtual) y las entradas no consumen corriente."
+      },
+      {
+       "label": "Configuraciones lineales",
+       "text": "Inversor: G = \u2212Rf/R1."
+      },
+      {
+       "label": "Acondicionamiento de se\u00f1al",
+       "text": "Un sensor da 0 a 50 mV; el ADC del microcontrolador acepta 0 a 5 V: se necesita una ganancia de\u2026"
+      },
+      {
+       "label": "Circuitos no lineales",
+       "text": "Sin retroalimentaci\u00f3n el op-amp es un comparador: su salida satura seg\u00fan qu\u00e9 entrada es mayor."
+      },
+      {
+       "label": "Limitaciones reales",
+       "text": "Voltaje de desplazamiento (offset), corrientes de polarizaci\u00f3n, ancho de banda finito (producto\u2026"
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: Amplificadores operacionales",
+     "subtitle": "4 conceptos clave",
+     "centre": "Amplificadores operacionales",
+     "items": [
+      {
+       "label": "Cortocircuito virtual",
+       "text": "V+ = V\u2212 con retroalimentaci\u00f3n negativa."
+      },
+      {
+       "label": "Amplificador de instrumentaci\u00f3n",
+       "text": "Diferencial de alta precisi\u00f3n con tres op-amps."
+      },
+      {
+       "label": "Hist\u00e9resis",
+       "text": "Dos umbrales distintos para subir y bajar."
+      },
+      {
+       "label": "Producto GBW",
+       "text": "Ganancia \u00d7 ancho de banda \u2248 constante."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Con retroalimentaci\u00f3n negativa: V+ = V\u2212.",
+    "Ganancia grande = poco ancho de banda.",
+    "Hist\u00e9resis contra el ruido."
+   ],
+   "check": [
+    {
+     "q": "Inversor con R1 = 10 k\u03a9 y Rf = 47 k\u03a9: \u00bfganancia?",
+     "a": "\u22124.7."
+    },
+    {
+     "q": "\u00bfPara qu\u00e9 sirve un seguidor de voltaje si su ganancia es 1?",
+     "a": "Para separar etapas: alta impedancia de entrada y baja de salida."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Acondicionar un termopar",
+    "setup": "Termopar tipo K de \u2248 41 \u00b5V/\u00b0C para 0 a 500 \u00b0C; ADC de 0 a 5 V.",
+    "steps": [
+     "Se\u00f1al m\u00e1xima: 500\u00b741 \u00b5V = 20.5 mV.",
+     "Ganancia requerida: 5/0.0205 = 244.",
+     "No inversor: 1 + Rf/R1 = 244 \u2192 Rf = 243 k\u03a9 con R1 = 1 k\u03a9 (usar 240 k\u03a9).",
+     "Con un op-amp de 1 MHz, BW = 4 kHz, de sobra para una temperatura."
+    ],
+    "result": "G \u2248 241 con R1 = 1 k\u03a9 y Rf = 240 k\u03a9."
+   },
+   "tab": "Tema 1"
+  },
+  {
+   "id": "digital",
+   "kind": "unit",
+   "n": 2,
+   "title": "L\u00f3gica digital y microcontroladores",
+   "tagline": "Del flip-flop al programa.",
+   "topics": [
+    "Compuertas",
+    "Flip-flops",
+    "Contadores y registros",
+    "Microcontrolador"
+   ],
+   "lead": "Los circuitos digitales trabajan con dos niveles. Las compuertas combinan, los flip-flops recuerdan, y un microcontrolador junta millones de ellos con un programa que decide qu\u00e9 hacer.",
+   "sections": [
+    {
+     "h": "Compuertas y familias l\u00f3gicas",
+     "p": [
+      "AND, OR, NOT, NAND, NOR, XOR. Las familias TTL y CMOS difieren en niveles de voltaje, consumo y velocidad; conectar entre familias exige revisar niveles."
+     ]
+    },
+    {
+     "h": "Flip-flops",
+     "p": [
+      "El flip-flop D copia su entrada en el flanco del reloj; el JK puede alternar. Son la unidad de memoria de un bit y la base de los circuitos secuenciales."
+     ]
+    },
+    {
+     "h": "Contadores y registros",
+     "p": [
+      "Un contador binario divide la frecuencia del reloj; un registro de corrimiento convierte datos serie en paralelo (y al rev\u00e9s), como en el manejo de pantallas o de muchos LED con pocos pines."
+     ]
+    },
+    {
+     "h": "Secciones de un microcontrolador",
+     "p": [
+      "CPU, memoria de programa (flash) y de datos (RAM), puertos de entrada y salida, temporizadores, convertidor A/D, comunicaci\u00f3n serial e interrupciones, todo en un chip."
+     ]
+    },
+    {
+     "h": "Programar aplicaciones",
+     "p": [
+      "Configurar perif\u00e9ricos, leer entradas, decidir y escribir salidas en un ciclo infinito o por interrupciones. Microcontroladores profundiza en el 8051 y el PIC."
+     ]
+    }
+   ],
+   "concepts": [
+    {
+     "term": "Flanco de reloj",
+     "def": "Instante del cambio de 0 a 1 en que act\u00faa un flip-flop."
+    },
+    {
+     "term": "Registro de corrimiento",
+     "def": "Cadena de flip-flops que desplaza bits."
+    },
+    {
+     "term": "Convertidor A/D",
+     "def": "Pasa un voltaje a un n\u00famero."
+    },
+    {
+     "term": "Interrupci\u00f3n",
+     "def": "Evento que suspende el programa para atenderlo."
+    }
+   ],
+   "formulas": [
+    {
+     "name": "Resoluci\u00f3n del ADC",
+     "expr": "LSB = Vref / 2\u207f",
+     "note": "10 bits y 5 V: 4.9 mV."
+    },
+    {
+     "name": "Contador m\u00f3dulo N",
+     "expr": "f_sal = f_reloj / N",
+     "note": null
+    }
+   ],
+   "visuals": [
+    {
+     "type": "layers",
+     "title": "Del transistor al programa",
+     "items": [
+      {
+       "label": "Programa",
+       "text": "L\u00f3gica de la aplicaci\u00f3n"
+      },
+      {
+       "label": "Microcontrolador",
+       "text": "CPU, memoria, perif\u00e9ricos"
+      },
+      {
+       "label": "Bloques secuenciales",
+       "text": "Registros, contadores"
+      },
+      {
+       "label": "Flip-flops y compuertas",
+       "text": "Memoria y l\u00f3gica de un bit"
+      },
+      {
+       "label": "Transistores",
+       "text": "Interruptores CMOS"
+      }
+     ],
+     "reading": [
+      "Cada nivel se construye con el de abajo; el dise\u00f1ador mecatr\u00f3nico trabaja sobre todo en los dos superiores."
+     ]
+    },
+    {
+     "type": "bar",
+     "title": "Resoluci\u00f3n de un ADC con referencia de 5 V",
+     "labels": [
+      "8 bits",
+      "10 bits",
+      "12 bits",
+      "16 bits"
+     ],
+     "values": [
+      19.531,
+      4.883,
+      1.221,
+      0.076
+     ],
+     "horizontal": false,
+     "suffix": " mV",
+     "takeaway": "Cada bit extra divide entre dos el escal\u00f3n: un ADC de 12 bits distingue 1.2 mV.",
+     "colors": [
+      "#8E99AB",
+      "#2563EB",
+      "#2563EB",
+      "#111827"
+     ]
+    },
+    {
+     "type": "chevrons",
+     "cols": 3,
+     "auto": true,
+     "title": "L\u00f3gica digital y microcontroladores: el recorrido del tema",
+     "subtitle": "Tema 2 \u00b7 hoja de ruta",
+     "items": [
+      {
+       "label": "Compuertas y familias l\u00f3gicas",
+       "text": "AND, OR, NOT, NAND, NOR, XOR."
+      },
+      {
+       "label": "Flip-flops",
+       "text": "El flip-flop D copia su entrada en el flanco del reloj; el JK puede alternar."
+      },
+      {
+       "label": "Contadores y registros",
+       "text": "Un contador binario divide la frecuencia del reloj; un registro de corrimiento convierte datos\u2026"
+      },
+      {
+       "label": "Secciones de un microcontrolador",
+       "text": "CPU, memoria de programa (flash) y de datos (RAM), puertos de entrada y salida, temporizadores\u2026"
+      },
+      {
+       "label": "Programar aplicaciones",
+       "text": "Configurar perif\u00e9ricos, leer entradas, decidir y escribir salidas en un ciclo infinito o por interrupciones."
+      }
+     ],
+     "reading": [
+      "Cada paso es una secci\u00f3n de las notas de estudio, en orden."
+     ]
+    },
+    {
+     "type": "hub",
+     "auto": true,
+     "title": "Mapa de conceptos: L\u00f3gica digital y microcontroladores",
+     "subtitle": "4 conceptos clave",
+     "centre": "L\u00f3gica digital y microcontroladores",
+     "items": [
+      {
+       "label": "Flanco de reloj",
+       "text": "Instante del cambio de 0 a 1 en que act\u00faa un flip-flop."
+      },
+      {
+       "label": "Registro de corrimiento",
+       "text": "Cadena de flip-flops que desplaza bits."
+      },
+      {
+       "label": "Convertidor A/D",
+       "text": "Pasa un voltaje a un n\u00famero."
+      },
+      {
+       "label": "Interrupci\u00f3n",
+       "text": "Evento que suspende el programa para atenderlo."
+      }
+     ],
+     "reading": [
+      "Los conceptos sobre los que se construye el tema."
+     ]
+    }
+   ],
+   "takeaways": [
+    "Los flip-flops dan memoria a la l\u00f3gica.",
+    "La resoluci\u00f3n del ADC limita la medici\u00f3n.",
+    "Un microcontrolador es l\u00f3gica digital programable."
+   ],
+   "check": [
+    {
+     "q": "\u00bfCu\u00e1ntos flip-flops necesita un contador de 0 a 9?",
+     "a": "Cuatro (2\u2074 = 16 \u2265 10)."
+    },
+    {
+     "q": "\u00bfQu\u00e9 perif\u00e9rico usar\u00edas para medir el periodo de una se\u00f1al?",
+     "a": "Un temporizador en modo captura."
+    }
+   ],
+   "cases": [],
+   "example": {
+    "title": "Resoluci\u00f3n de una medici\u00f3n",
+    "setup": "Temperatura acondicionada a 0-5 V para 0-500 \u00b0C, con un ADC de 10 bits.",
+    "steps": [
+     "LSB = 5/1024 = 4.88 mV.",
+     "En temperatura: 500/1024 = 0.49 \u00b0C por cuenta.",
+     "Una lectura de 512 cuentas es 512\u00b70.488 = 250 \u00b0C."
+    ],
+    "result": "Resoluci\u00f3n de 0.49 \u00b0C."
+   },
+   "tab": "Tema 2"
+  }
+ ]
+}

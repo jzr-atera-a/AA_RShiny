@@ -34,6 +34,12 @@ explore_contacts_ui <- function(id) {
             column(4, actionButton(ns("delete_record"), "Delete Selected Record", class = "btn-danger", icon = icon("trash"), style = "width: 100%;"))
           ),
           br(), uiOutput(ns("update_status_ui")))
+    ),
+    # 1.4.30: what we sent to the selected contact (emails, invites, posts) and the follow-ups still open
+    fluidRow(
+      box(title = "Contact timeline", status = "info", solidHeader = TRUE, width = 12,
+          p(style = "font-size:12px;color:#4A5A63;", "Every message sent from the app is logged (Send Email, Send Invites, LinkedIn, Slack) together with drafts saved in Customise Message. A follow-up date adds a Commitment."),
+          uiOutput(ns("timeline_kpis")), DTOutput(ns("timeline")))
     )
   )
 }
@@ -158,6 +164,25 @@ explore_contacts_server <- function(id, api_manager) {
           }
         }
       }
+    })
+
+    # ---- 1.4.30: contact timeline -----------------------------------------------------------------
+    timeline <- reactive({
+      sel <- selected_row(); if (is.null(sel) || !length(sel)) return(NULL)
+      f <- filtered_data(); if (sel > nrow(f)) return(NULL)
+      tryCatch(hub_contact_timeline(api_manager, f[sel, , drop = FALSE]), error = function(e) NULL)
+    })
+    output$timeline_kpis <- renderUI({
+      d <- timeline(); if (is.null(d)) return(tags$p(style = "color:#7F8C8D;", "Select a contact in the table above."))
+      fu <- suppressWarnings(as.Date(d$follow_up[nzchar(d$follow_up)])); fu <- fu[!is.na(fu)]
+      tile <- function(lab, val) tags$div(style = "display:inline-block;margin:0 18px 8px 0;", tags$div(style = "font-size:11px;color:#4A5A63;", lab), tags$div(style = "font-size:20px;font-weight:800;color:#002C3C;", val))
+      tagList(tile("Messages", nrow(d)), tile("Last contacted", if (nrow(d)) substr(d$when[1], 1, 10) else "never"),
+              tile("Open follow-ups", sum(fu >= Sys.Date())), tile("Overdue follow-ups", sum(fu < Sys.Date())))
+    })
+    output$timeline <- renderDT({
+      d <- timeline(); req(!is.null(d))
+      datatable(d, rownames = FALSE, colnames = c("When", "Channel", "Subject / text", "Campaign", "Follow up by"),
+                options = list(dom = "tp", pageLength = 8, ordering = FALSE), class = "compact")
     })
 
     observeEvent(input$customise_comm, {

@@ -1,0 +1,217 @@
+@diagram
+id: alert
+title: From detection to staff alert
+subtitle: What happens between a camera frame and a phone buzzing
+where: M2 > Alerts
+
+@component
+id: C1
+name: Camera frame
+tech: time stamped at capture
+kind: sensor
+col: 0
+row: 1
+
+@component
+id: C2
+name: YOLO detector
+tech: TensorRT, drone and bird classes
+kind: edge
+col: 1
+row: 1
+
+@component
+id: C3
+name: Bearing and range
+tech: pinhole model, apparent size
+kind: edge
+col: 2
+row: 1
+
+@component
+id: C4
+name: Acoustic bearing
+tech: SRP-PHAT on the UMA-16
+kind: sensor
+col: 2
+row: 2
+
+@component
+id: C5
+name: Kalman tracker
+tech: constant velocity, gated matching
+kind: edge
+col: 3
+row: 1
+
+@component
+id: C6
+name: Wall-crossing check
+tech: perimeter, predicted drop point
+kind: edge
+col: 4
+row: 1
+
+@component
+id: C7
+name: Alert
+tech: high priority with two sensors
+kind: hub
+col: 5
+row: 1
+
+@component
+id: C8
+name: Staff phone
+tech: banner, sound, acknowledge
+kind: client
+col: 6
+row: 0
+
+@component
+id: C9
+name: Console banner
+tech: on every page
+kind: client
+col: 6
+row: 2
+
+@component
+id: C10
+name: Evidence log
+tech: crop and hash chain
+kind: store
+col: 5
+row: 2
+
+@connection
+from: C1
+to: C2
+type: data
+label: frame
+
+@connection
+from: C2
+to: C3
+type: data
+label: boxes
+
+@connection
+from: C3
+to: C5
+type: data
+label: bearing, range
+
+@connection
+from: C4
+to: C5
+type: data
+label: bearing
+
+@connection
+from: C5
+to: C6
+type: data
+label: tracks
+
+@connection
+from: C6
+to: C7
+type: event
+label: crossing
+
+@connection
+from: C7
+to: C8
+type: event
+label: alert
+
+@connection
+from: C7
+to: C9
+type: event
+label: alert
+
+@connection
+from: C7
+to: C10
+type: creates
+label: evidence
+
+@connection
+from: C8
+to: C7
+type: feedback
+label: acknowledged
+
+@scene
+order: 1
+move: build
+caption: The alert chain, from the first pixel to the phone
+components: N/A
+flow: N/A
+packet: N/A
+detail: N/A
+
+@scene
+order: 2
+move: flow
+caption: One camera frame becomes a confirmed track
+components: N/A
+flow: C1>C2>C3>C5>C6
+packet: camera frame
+detail: N/A
+
+@scene
+order: 3
+move: flow
+caption: An acoustic bearing confirms the same track
+components: N/A
+flow: C4>C5
+packet: acoustic bearing
+detail: N/A
+
+@scene
+order: 4
+move: overload
+caption: Many cameras at full rate can swamp one detector
+components: N/A
+flow: C1>C2
+packet: frames
+detail: frames queue, alerts arrive late
+
+@scene
+order: 5
+move: scale
+caption: A second camera node takes half of the cameras
+components: C2
+flow: N/A
+packet: N/A
+detail: 2
+
+@scene
+order: 6
+move: flow
+caption: One crossing alerts every phone and screen and logs evidence
+components: C6,C7,C8,C9,C10
+flow: N/A
+packet: wall crossed
+detail: N/A
+
+@scene
+order: 7
+move: flow
+caption: The first acknowledgement clears it everywhere
+components: N/A
+flow: C8>C7
+packet: acknowledged
+detail: N/A
+
+@scene
+order: 8
+move: result
+caption: Crossing to staff alert in one unbroken chain
+components: N/A
+flow: N/A
+packet: N/A
+detail: Target: under two seconds, measured in M3

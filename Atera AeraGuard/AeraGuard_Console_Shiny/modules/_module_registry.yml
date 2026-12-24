@@ -1,0 +1,299 @@
+# modules/_module_registry.yml
+# AeraGuard Console: one tab group per contract milestone, as in the
+# AeraGuard Perimeter phone app (v1.0.5), plus Overview, the Hurn trial plan
+# and Connections. `groups` sets the sidebar order; each module names its
+# group and is ordered inside it by `priority`. Disable a module with
+# `enabled: false`. Module file = modules/<id>.R with <id>_ui and <id>_server.
+
+app:
+  name: "AeraGuard Console"
+  version: "1.9.2"
+  description: "Hub console for AeraGuard: live picture and staff alerts, the Hurn trial plan, milestones M1 to M4, evidence, metrics and the Google records. The R Shiny counterpart of the AeraGuard Perimeter phone app."
+  author: "Atera Analytics"
+  project: "CfI: Counter UAS Demonstrations in Prison Environments (1 Feb to 31 Mar 2027)"
+  updated: "2026-12-23"
+
+settings:
+  verbose: false
+
+groups:
+  - id: overview
+    label: "Overview"
+    icon: "satellite-dish"
+    colour: "#01495A"
+  - id: jetson
+    label: "Jetson · Live"
+    icon: "microchip"
+    colour: "#76B900"
+    sections:
+      - id: sec_jet_connect
+        label: "Connect"
+        icon: "wifi"
+        blurb: "Find the Jetson or the fusion hub on this Wi-Fi, check and pin its certificate, connect the live feed; every SAPIENT node the hub fuses"
+        modules: [jetson_link, fusion_hub]
+        tab_labels: {jetson_link: "Connect", fusion_hub: "Fusion hub"}
+      - id: sec_jet_live
+        label: "Live view"
+        icon: "cube"
+        blurb: "The prison in 3D with the Jetson's tracks, and its camera views"
+        modules: [jetson_scene, jetson_cameras]
+        tab_labels: {jetson_scene: "3D prison", jetson_cameras: "Cameras"}
+      - id: sec_jet_node
+        label: "Node and objectives"
+        icon: "bullseye"
+        blurb: "The Jetson's health, and the project's success criteria measured live"
+        modules: [jetson_health, jetson_objectives]
+        tab_labels: {jetson_health: "Node health", jetson_objectives: "Objectives"}
+      - id: sec_jet_flights
+        label: "Test flights"
+        icon: "paper-plane"
+        blurb: "Fly our own Tello test drone on a planned path, control it, and check the system detects it"
+        modules: [drone_control, drone_detection]
+        tab_labels: {drone_control: "Drone control", drone_detection: "Detection check"}
+  - id: plan
+    label: "Plan · Hurn"
+    icon: "clipboard-list"
+    colour: "#B0457B"
+    sections:
+      - id: sec_plan_site
+        label: "Site and kit"
+        icon: "map-marked-alt"
+        blurb: "The Hurn test location, the trial kit ranked by impact and the test drones"
+        modules: [test_site, equipment, drones_plan]
+      - id: sec_plan_answers
+        label: "Answers and brief"
+        icon: "comments"
+        blurb: "QinetiQ test-plan answers from the kit, and the competition brief check"
+        modules: [qinetiq_answers, brief_check]
+        tab_labels: {qinetiq_answers: "QinetiQ answers", brief_check: "Brief check"}
+  - id: m1
+    label: "M1 · 12 Feb"
+    icon: "video"
+    colour: "#3D7EA6"
+    sections:
+      - id: sec_m1_sensors
+        label: "Sensors"
+        icon: "video"
+        blurb: "Camera nodes, the acoustic array and the detector results"
+        modules: [sensor_nodes, acoustic_sensor, detector]
+      - id: sec_m1_gate
+        label: "SAPIENT and gate"
+        icon: "network-wired"
+        blurb: "Every sensor on SAPIENT, then the 12 February go / no-go"
+        modules: [sapient, sapient_check, gate]
+  - id: ai
+    label: "AI · Detector"
+    icon: "brain"
+    colour: "#8E44AD"
+    sections:
+      - id: sec_ai_data
+        label: "Data"
+        icon: "database"
+        blurb: "Open datasets, synthetic daylight and thermal images, and labelling"
+        modules: [ai_datasets, ai_synthetic, ai_labelling]
+      - id: sec_ai_train
+        label: "Train and test"
+        icon: "dumbbell"
+        blurb: "Train the drone / bird detector, evaluate it by condition, run it on footage"
+        modules: [ai_training, ai_evaluation, ai_inference]
+      - id: sec_ai_setup
+        label: "Python and models"
+        icon: "microchip"
+        blurb: "The Python backend, trained models and export to the Jetson"
+        modules: [ai_setup]
+  - id: lab
+    label: "Lab · Open tools"
+    icon: "flask"
+    colour: "#16A085"
+    sections:
+      - id: sec_lab_sensing
+        label: "Sensing labs"
+        icon: "wave-square"
+        blurb: "Simulate and train the acoustic array, radar and RF options with open tools and data"
+        modules: [acoustic_lab, radar_rf_lab]
+      - id: sec_lab_fusion
+        label: "Fusion and terrain"
+        icon: "project-diagram"
+        blurb: "Stone Soup tracker scoring, LiDAR line of sight, simulated flights and PX4 logs"
+        modules: [fusion_lab, motion_lab, terrain_lab, flight_sim]
+      - id: sec_lab_licences
+        label: "Licences and set-up"
+        icon: "balance-scale"
+        blurb: "Every open tool and dataset, its licence and commercial use; the lab's Python check"
+        modules: [open_sources]
+  - id: m2
+    label: "M2 · 26 Feb"
+    icon: "project-diagram"
+    colour: "#00A39A"
+    sections:
+      - id: sec_m2_live
+        label: "Live"
+        icon: "broadcast-tower"
+        blurb: "Fused tracks, staff alerts and the evidence log"
+        modules: [live_picture, alerts, evidence_log]
+      - id: sec_m2_twin
+        label: "Twin and siting"
+        icon: "building"
+        blurb: "The site twin, sensor siting and track replay"
+        modules: [digital_twin, siting_planner, track_replay]
+  - id: m3
+    label: "M3 · 12 Mar"
+    icon: "chart-line"
+    colour: "#6C5CE7"
+    sections:
+      - id: sec_m3_flights
+        label: "Flights and metrics"
+        icon: "chart-line"
+        blurb: "Self-verification flights, ground truth, metrics and heatmaps"
+        modules: [flight_plan, test_drones, metrics, heatmaps]
+      - id: sec_m3_docs
+        label: "Compliance and documents"
+        icon: "file-alt"
+        blurb: "EMC, safety and ingress checks; instructions and specifications"
+        modules: [precompliance, documents]
+  - id: m4
+    label: "M4 · 31 Mar"
+    icon: "flag-checkered"
+    colour: "#2E9E5B"
+    sections:
+      - id: sec_m4_trial
+        label: "Trial"
+        icon: "flag-checkered"
+        blurb: "Install at the range, the test-day log and the independent results"
+        modules: [install, test_days, results]
+      - id: sec_m4_report
+        label: "Report and showcase"
+        icon: "file-signature"
+        blurb: "The final report and the April showcase"
+        modules: [final_report, cost_model, showcase]
+        tab_labels: {final_report: "Final report", cost_model: "Cost per site", showcase: "Showcase"}
+  - id: project
+    label: "Project · Records"
+    icon: "briefcase"
+    colour: "#6C3483"
+    sections:
+      - id: sec_proj_records
+        label: "Records"
+        icon: "clipboard-list"
+        blurb: "Risks, actions, issues and decisions; days and costs against the plan and budget"
+        modules: [raid_log, timesheets]
+        tab_labels: {raid_log: "RAID log", timesheets: "Timesheets and costs"}
+      - id: sec_proj_mo
+        label: "Monitoring Officer"
+        icon: "user-tie"
+        blurb: "Milestones and payments, the monthly evidence pack, and everything still needing revision"
+        modules: [mo_pack, revision_register]
+        tab_labels: {mo_pack: "Evidence pack", revision_register: "Needs revision"}
+  - id: connections
+    label: "Connections"
+    icon: "plug"
+    colour: "#E2862B"
+    sections:
+      - id: sec_settings
+        label: "Settings"
+        icon: "sliders-h"
+        blurb: "Simulated alerts on or off, alert sound, banner and notifications, redraw speed, first map layer"
+        modules: [console_settings]
+        tab_labels: {console_settings: "Settings"}
+      - id: sec_conn_links
+        label: "Links"
+        icon: "plug"
+        blurb: "The hub, Google, test drones and the Quest server"
+        modules: [hub_connection, google_cloud, drones_connection, quest_server]
+        tab_labels: {hub_connection: "Hub", google_cloud: "Google", drones_connection: "Drones", quest_server: "Quest server"}
+      - id: sec_system
+        label: "System"
+        icon: "cogs"
+        blurb: "Connection lights, debug console, audit trail, hub events and release notes"
+        modules: [system_connections, debug_console, audit_log_view, session_log, whats_new]
+        tab_labels: {system_connections: "Connections", debug_console: "Debug Console", audit_log_view: "Audit", session_log: "Hub events", whats_new: "What's new"}
+  - id: quest
+    label: "Meta Quest · 3D"
+    icon: "vr-cardboard"
+    colour: "#0064E0"
+    sections:
+      - id: sec_quest
+        label: "Quest 3D"
+        icon: "vr-cardboard"
+        blurb: "The prison, every map, the live picture and the test drone's path in 3D on the Meta Quest 3, with dashboards round the table"
+        modules: [quest_xr]
+        tab_labels: {quest_xr: "Quest 3D"}
+
+modules:
+  how_it_works:     {enabled: true, group: overview, priority: 20, name: "How it works", description: "Animated architecture diagrams of the whole system: play the story at 0.25x to 2x, record a video", icon: "project-diagram"}
+  live_status:      {enabled: true, group: overview, priority: 10, name: "Live status", description: "Hub link, feed level, node health and today's numbers", icon: "heartbeat"}
+
+  jetson_link:       {enabled: true, group: jetson, priority: 10, name: "Connect", description: "Find the Jetson on the Wi-Fi, pin its certificate and connect the live feed", icon: "wifi"}
+  fusion_hub:        {enabled: true, group: jetson, priority: 15, name: "Fusion hub", description: "SAPIENT fusion hub: both camera nodes, the acoustic node and any commercial SAPIENT sensor fused into one picture", icon: "project-diagram"}
+  jetson_scene:      {enabled: true, group: jetson, priority: 20, name: "3D prison", description: "Walls, wings, cameras and fields of view with live drone tracks in 3D", icon: "cube"}
+  jetson_cameras:    {enabled: true, group: jetson, priority: 30, name: "Cameras", description: "Camera frames with detector boxes and evidence crops from the Jetson", icon: "video"}
+  jetson_health:     {enabled: true, group: jetson, priority: 40, name: "Node health", description: "Jetson temperatures, GPU, frame rates, detector speed, SAPIENT links", icon: "heartbeat"}
+  quest_xr:          {enabled: true, group: quest, priority: 10, name: "Quest 3D", description: "Meta Quest 3 WebXR view: maps as 3D layers, live tracks, test drone path, floating dashboards", icon: "vr-cardboard"}
+  drone_control:     {enabled: true, group: jetson, priority: 60, name: "Drone control", description: "Connect a Tello test drone (or the simulator), plan a path round the prison, fly it, take over, return and land", icon: "gamepad"}
+  drone_detection:   {enabled: true, group: jetson, priority: 70, name: "Detection check", description: "The test drone's own position against the system's tracks: seen, range, error, class, alert", icon: "eye"}
+  jetson_objectives: {enabled: true, group: jetson, priority: 50, name: "Objectives", description: "Success criteria measured live: drones at once, alert time, 200 ms telemetry, evidence", icon: "bullseye"}
+
+  test_site:        {enabled: true, group: plan, priority: 10, name: "Test site", description: "Hurn Proving Ground location, proposed layout and Bournemouth Airport", icon: "map-marked-alt"}
+  equipment:        {enabled: true, group: plan, priority: 20, name: "Equipment", description: "Trial kit ranked by impact, budget against Q12, power, RF and licences", icon: "boxes"}
+  drones_plan:      {enabled: true, group: plan, priority: 30, name: "Drones", description: "Own programmable drone and the operator's drones, checked against the requirements", icon: "paper-plane"}
+  qinetiq_answers:  {enabled: true, group: plan, priority: 40, name: "QinetiQ answers", description: "The 16 test-plan questions, answered from the current kit and set-up", icon: "comments"}
+  brief_check:      {enabled: true, group: plan, priority: 50, name: "Brief check", description: "Competition 2570 must-haves, exclusions and deliverables", icon: "tasks"}
+
+  sensor_nodes:     {enabled: true, group: m1, priority: 10, name: "Sensor nodes", description: "Camera node health, placement and detections", icon: "video"}
+  acoustic_sensor:  {enabled: true, group: m1, priority: 20, name: "Acoustic sensor", description: "Microphone array bearings, sound level and detections", icon: "wave-square"}
+  detector:         {enabled: true, group: m1, priority: 30, name: "Detector", description: "Drone and bird model evaluations by condition", icon: "crosshairs"}
+  sapient:          {enabled: true, group: m1, priority: 40, name: "SAPIENT", description: "Sensor registration, message rates and Dstl harness results", icon: "network-wired"}
+  sapient_check:    {enabled: true, group: m1, priority: 45, name: "SAPIENT check", description: "Build BSI Flex 335 v2 messages, check them against the Dstl harness rules, send to the harness", icon: "check-double"}
+  gate:             {enabled: true, group: m1, priority: 50, name: "Gate", description: "12 February go or no-go checklist and sign-off", icon: "clipboard-check"}
+
+  acoustic_lab:     {enabled: true, group: lab, priority: 10, name: "Acoustic lab", description: "UMA-16 array simulation (Acoular), bearing finding, drone / no-drone classifier", icon: "wave-square"}
+  radar_rf_lab:     {enabled: true, group: lab, priority: 20, name: "Radar and RF", description: "Micro-Doppler and 2.4 GHz energy patterns: simulation, open data, classifiers", icon: "satellite-dish"}
+  fusion_lab:       {enabled: true, group: lab, priority: 30, name: "Fusion lab", description: "Stone Soup tracker on simulated sensors: Pd by range, time to track, false tracks, GOSPA", icon: "project-diagram"}
+  motion_lab:       {enabled: true, group: lab, priority: 35, name: "Motion classifier", description: "Drone or bird from how the track moves: train, check and export the node's weights", icon: "route"}
+  terrain_lab:      {enabled: true, group: lab, priority: 40, name: "Terrain (LiDAR)", description: "Environment Agency LiDAR: line of sight through trees and buildings, viewsheds", icon: "mountain"}
+  flight_sim:       {enabled: true, group: lab, priority: 50, name: "Flights", description: "Simulated M3 flights and PX4 logs as ground truth", icon: "route"}
+  open_sources:     {enabled: true, group: lab, priority: 60, name: "Licences", description: "Open tools and datasets, licences, commercial use, Python check", icon: "balance-scale"}
+  ai_setup:         {enabled: true, group: ai, priority: 10, name: "Python and models", description: "YOLO backend check, trained models, export to the Jetson", icon: "microchip"}
+  ai_datasets:      {enabled: true, group: ai, priority: 20, name: "Datasets", description: "Open drone datasets (daylight, thermal, multi-sensor), import, splits", icon: "database"}
+  ai_synthetic:     {enabled: true, group: ai, priority: 30, name: "Synthetic data", description: "Labelled daylight and thermal drones and birds by angle, distance, lighting", icon: "magic"}
+  ai_labelling:     {enabled: true, group: ai, priority: 40, name: "Labelling", description: "Draw boxes and record conditions for supervised learning", icon: "vector-square"}
+  ai_training:      {enabled: true, group: ai, priority: 50, name: "Training", description: "YOLO training with angle and lighting augmentation, live curves", icon: "dumbbell"}
+  ai_evaluation:    {enabled: true, group: ai, priority: 60, name: "Evaluation", description: "Precision, recall and mAP by camera, lighting, distance, angle", icon: "vial"}
+  ai_inference:     {enabled: true, group: ai, priority: 70, name: "Inference", description: "Run a model on images or video, daylight or thermal", icon: "crosshairs"}
+
+  live_picture:     {enabled: true, group: m2, priority: 10, name: "Live picture", description: "Fused tracks, drop zones and sensors on the site map", icon: "broadcast-tower"}
+  alerts:           {enabled: true, group: m2, priority: 20, name: "Alerts", description: "Staff alerts, acknowledgement and crossing-to-alert time", icon: "bell"}
+  evidence_log:     {enabled: true, group: m2, priority: 30, name: "Evidence log", description: "Hash-chained detections: verify, export, check a pack", icon: "shield-alt"}
+  digital_twin:     {enabled: true, group: m2, priority: 40, name: "Digital twin", description: "Walls, wings, yards, line of sight and drop prediction", icon: "building"}
+  siting_planner:   {enabled: true, group: m2, priority: 50, name: "Siting planner", description: "Coverage of the crossing band and the fewest sensors per site", icon: "map-pin"}
+  track_replay:     {enabled: true, group: m2, priority: 60, name: "Track replay", description: "Replay recorded tracks and alerts", icon: "history"}
+
+  flight_plan:      {enabled: true, group: m3, priority: 10, name: "Flight plan", description: "Self-verification flights: pattern, drone, weather, status", icon: "calendar-alt"}
+  test_drones:      {enabled: true, group: m3, priority: 20, name: "Test drones", description: "Ground truth from test drones and imported flight logs", icon: "plane"}
+  metrics:          {enabled: true, group: m3, priority: 30, name: "Metrics", description: "Detection by range, false alarms per hour, alert time, continuity", icon: "chart-bar"}
+  heatmaps:         {enabled: true, group: m3, priority: 40, name: "Heatmaps", description: "Detections, misses, false alarms and coverage on the map", icon: "th"}
+  precompliance:    {enabled: true, group: m3, priority: 50, name: "Pre-compliance", description: "EMC, electrical safety and ingress checks", icon: "plug"}
+  documents:        {enabled: true, group: m3, priority: 60, name: "Documents", description: "Operating instructions, specifications and Drive folders", icon: "file-alt"}
+
+  install:          {enabled: true, group: m4, priority: 10, name: "Install", description: "One-day install at the range: checklist and timer", icon: "tools"}
+  test_days:        {enabled: true, group: m4, priority: 20, name: "Test days", description: "Log of runs, weather, issues and actions", icon: "calendar-day"}
+  results:          {enabled: true, group: m4, priority: 30, name: "Results", description: "Independent results beside our self-verification", icon: "trophy"}
+  final_report:     {enabled: true, group: m4, priority: 40, name: "Final report", description: "Section status and the report outline", icon: "file-signature"}
+  showcase:         {enabled: true, group: m4, priority: 50, name: "Showcase", description: "April 2027 showcase: Quest 3 scenario and talking points", icon: "vr-cardboard"}
+
+  cost_model:       {enabled: true, group: m4, priority: 45, name: "Cost per site", description: "Whole-life cost per site from the siting planner, and across the estate", icon: "coins"}
+  raid_log:         {enabled: true, group: project, priority: 10, name: "RAID log", description: "Risks, actions, issues and decisions reviewed weekly (Q10)", icon: "clipboard-list"}
+  timesheets:       {enabled: true, group: project, priority: 20, name: "Timesheets and costs", description: "Days and costs against the 66-day plan and the Q12 budget", icon: "user-clock"}
+  mo_pack:          {enabled: true, group: project, priority: 30, name: "Evidence pack", description: "Milestones, payments and the Monitoring Officer's monthly evidence pack", icon: "file-archive"}
+  revision_register: {enabled: true, group: project, priority: 40, name: "Needs revision", description: "Every item labelled NEEDS REVISION, with owner and what done means", icon: "exclamation-circle"}
+
+  hub_connection:   {enabled: true, group: connections, priority: 10, name: "Hub", description: "Demo hub or the real hub's live feed, site and feed level", icon: "server"}
+  google_cloud:     {enabled: true, group: connections, priority: 20, name: "Google", description: "BigQuery tables, Drive folders and map tiles", icon: "cloud"}
+  drones_connection: {enabled: true, group: connections, priority: 30, name: "Drones", description: "How test drones connect (from the phone) and what the console receives", icon: "wifi"}
+  quest_server:     {enabled: true, group: connections, priority: 40, name: "Quest server", description: "The phone's Quest 3 viewer and the scenario the console prepares", icon: "vr-cardboard"}
+  session_log:      {enabled: true, group: connections, priority: 50, name: "Hub events", description: "Link events, alerts and site loads from the hub", icon: "list"}
+  console_settings: {enabled: true, group: connections, priority: 5, name: "Settings", description: "The console's settings: simulated alerts on or off, alert sound, banner, notifications, redraw speed, first map layer", icon: "sliders-h"}
+  system_connections: {enabled: true, group: connections, priority: 60, name: "Connections", description: "Every outside service, its light, the reason and when it was checked", icon: "traffic-light"}
+  debug_console:    {enabled: true, group: connections, priority: 70, name: "Debug Console", description: "Session log files, level filter and a Diagnostics zip with no secrets", icon: "bug"}
+  audit_log_view:   {enabled: true, group: connections, priority: 80, name: "Audit", description: "Every upload, saved record, acknowledgement and job, newest first", icon: "clipboard-list"}
+  whats_new:        {enabled: true, group: connections, priority: 90, name: "What's new", description: "Release notes", icon: "star"}

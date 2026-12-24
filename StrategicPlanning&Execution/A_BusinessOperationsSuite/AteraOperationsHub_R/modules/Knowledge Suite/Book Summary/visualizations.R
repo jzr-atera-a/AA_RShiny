@@ -1,3 +1,18 @@
+# Hub (WP6) helpers for the chapter cards: formulas typeset, reference status, labelled numbers, computed summary.
+hub_book_formula <- function(x) { x <- trimws(as.character(x)); if (grepl("\\\\[a-zA-Z]+|\\^|_\\{|\\\\frac", x) && !grepl("^\\$|^\\\\\\(", x)) paste0("\\(", x, "\\)") else htmltools::htmlEscape(x) }
+hub_book_ref_badge <- function(url) {
+  t <- tryCatch(hub_domain_tier(as.character(url)), error = function(e) "unknown")
+  if (identical(t, "trusted")) '<span style="background:#27AE60;color:#fff;border-radius:8px;padding:1px 8px;font-size:11px">reputable site</span>'
+  else if (identical(t, "refused")) '<span style="background:#C0392B;color:#fff;border-radius:8px;padding:1px 8px;font-size:11px">not a reputable source</span>'
+  else '<span style="background:#E67E22;color:#fff;border-radius:8px;padding:1px 8px;font-size:11px">not verified - tick the source option and generate again</span>' }
+hub_book_metric_label <- function(desc, j) { d <- trimws(unlist(strsplit(as.character(desc %||% ""), "[;,|]"))); d <- d[nzchar(d)]
+  if (length(d) >= j && nchar(d[j]) <= 40) htmltools::htmlEscape(d[j]) else paste("Value", j) }
+hub_book_summary_panel <- function(data) {
+  ok <- function(v) !is.na(v) & nzchar(trimws(as.character(v))) & !tolower(trimws(as.character(v))) %in% c("n/a", "na")
+  nf <- sum(ok(data$formula)); nr <- sum(ok(data$reference_url)); nn <- sum(ok(data$numeric_data)); ch <- length(unique(data$chapter))
+  tr <- if (nr) sum(vapply(data$reference_url[ok(data$reference_url)], function(u) identical(tryCatch(hub_domain_tier(u), error = function(e) ""), "trusted"), TRUE)) else 0
+  sprintf('<div style="background:#F6FAFA;border:1px solid #D5E3E2;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:#002C3C"><b>Computed by the app:</b> %d chapter(s), %d section(s); %d formula(s); %d section(s) with numbers; %d reference(s), %d on reputable sites.</div>',
+          ch, nrow(data), nf, nn, nr, tr) }
 # modules/Book Summary/visualizations.R
 # ---- module --------------------------------------------------------------------------------------
 # id:           visualizations
@@ -282,7 +297,7 @@ visualizations_server <- function(id, api_manager) {
               solidHeader = TRUE,
               width = 12,
               collapsible = TRUE,
-              plotlyOutput(ns("numeric_chart"), height = "500px")
+              uiOutput(ns("numeric_chart"))   # Hub chart layer (WP2)
             )
           )
         })
@@ -317,7 +332,7 @@ visualizations_server <- function(id, api_manager) {
                 html_parts <- c(html_parts, '<div class="formula-box">')
                 html_parts <- c(html_parts, '<h5><i class="fa fa-calculator"></i> Mathematical Formula:</h5>')
                 html_parts <- c(html_parts, sprintf('<div style="font-size: 1.2em; margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">%s</div>',
-                                                    as.character(row$formula)))
+                                                    hub_book_formula(row$formula)))
 
                 if (!is.na(row$formula_explanation) && trimws(as.character(row$formula_explanation)) != "") {
                   html_parts <- c(html_parts, sprintf('<p style="color: #555; font-style: italic; margin-top: 10px;">%s</p>',
@@ -329,7 +344,7 @@ visualizations_server <- function(id, api_manager) {
               # Reference
               if (!is.na(row$reference_url) && trimws(as.character(row$reference_url)) != "") {
                 html_parts <- c(html_parts, '<div class="reference-box">')
-                html_parts <- c(html_parts, '<h5><i class="fa fa-link"></i> Reference Resource:</h5>')
+                html_parts <- c(html_parts, sprintf('<h5><i class="fa fa-link"></i> Reference Resource: %s</h5>', hub_book_ref_badge(row$reference_url)))
                 html_parts <- c(html_parts, sprintf('<a href="%s" target="_blank">%s <i class="fa fa-external-link-alt" style="margin-left: 5px; font-size: 0.8em;"></i></a>',
                                                     as.character(row$reference_url), as.character(row$reference_url)))
 
@@ -353,8 +368,8 @@ visualizations_server <- function(id, api_manager) {
                   }
 
                   for (j in seq_along(nums)) {
-                    html_parts <- c(html_parts, sprintf('<div class="metric-box"><div class="metric-label">METRIC %d</div><div class="metric-value">%s</div></div>',
-                                                        j, nums[j]))
+                    html_parts <- c(html_parts, sprintf('<div class="metric-box"><div class="metric-label">%s</div><div class="metric-value">%s</div></div>',
+                                                        hub_book_metric_label(row$numeric_data_description, j), nums[j]))
                   }
 
                   html_parts <- c(html_parts, '</div>')
@@ -394,7 +409,7 @@ visualizations_server <- function(id, api_manager) {
                   html_parts <- c(html_parts, '<div class="formula-box">')
                   html_parts <- c(html_parts, '<h5><i class="fa fa-calculator"></i> Mathematical Formula:</h5>')
                   html_parts <- c(html_parts, sprintf('<div style="font-size: 1.2em; margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">%s</div>',
-                                                      as.character(row$formula)))
+                                                      hub_book_formula(row$formula)))
 
                   if (!is.na(row$formula_explanation) && trimws(as.character(row$formula_explanation)) != "") {
                     html_parts <- c(html_parts, sprintf('<p style="color: #555; font-style: italic; margin-top: 10px;">%s</p>',
@@ -406,7 +421,7 @@ visualizations_server <- function(id, api_manager) {
                 # Reference
                 if (!is.na(row$reference_url) && trimws(as.character(row$reference_url)) != "") {
                   html_parts <- c(html_parts, '<div class="reference-box">')
-                  html_parts <- c(html_parts, '<h5><i class="fa fa-link"></i> Reference Resource:</h5>')
+                  html_parts <- c(html_parts, sprintf('<h5><i class="fa fa-link"></i> Reference Resource: %s</h5>', hub_book_ref_badge(row$reference_url)))
                   html_parts <- c(html_parts, sprintf('<a href="%s" target="_blank">%s <i class="fa fa-external-link-alt" style="margin-left: 5px; font-size: 0.8em;"></i></a>',
                                                       as.character(row$reference_url), as.character(row$reference_url)))
 
@@ -430,8 +445,8 @@ visualizations_server <- function(id, api_manager) {
                     }
 
                     for (j in seq_along(nums)) {
-                      html_parts <- c(html_parts, sprintf('<div class="metric-box"><div class="metric-label">METRIC %d</div><div class="metric-value">%s</div></div>',
-                                                          j, nums[j]))
+                      html_parts <- c(html_parts, sprintf('<div class="metric-box"><div class="metric-label">%s</div><div class="metric-value">%s</div></div>',
+                                                          hub_book_metric_label(row$numeric_data_description, j), nums[j]))
                     }
 
                     html_parts <- c(html_parts, '</div>')
@@ -452,11 +467,11 @@ visualizations_server <- function(id, api_manager) {
           html_parts <- c(html_parts, '<script>if (typeof MathJax !== "undefined") { MathJax.Hub.Queue(["Typeset", MathJax.Hub]); }</script>')
 
           # Combine all parts and return as HTML
-          export_capture_wrapper(session$ns, HTML(paste(html_parts, collapse = "")), data$book_name[1], meta = data)
+          export_capture_wrapper(session$ns, HTML(paste(c(hub_book_summary_panel(data), html_parts), collapse = "")), data$book_name[1], meta = data, type = "Book Summary")
         })
 
         # Numeric chart
-        output$numeric_chart <- renderPlotly({
+        output$numeric_chart <- renderUI({
           chart_data <- data.frame(chapter = character(), metric = character(), value = numeric(),
                                    stringsAsFactors = FALSE)
 
@@ -477,15 +492,17 @@ visualizations_server <- function(id, api_manager) {
             }
           }
 
-          if (nrow(chart_data) == 0) {
-            return(plot_ly() %>% layout(title = "No numeric data available"))
-          }
-
-          plot_ly(chart_data, x = ~chapter, y = ~value, color = ~metric,
-                  type = 'scatter', mode = 'lines+markers') %>%
-            layout(title = "Numeric Data Trends Across Chapters",
-                   xaxis = list(title = "Chapter"),
-                   yaxis = list(title = "Value"))
+          if (nrow(chart_data) == 0) return(tags$p(class = "text-muted", "No numeric data in this summary."))
+          ch <- unique(chart_data$chapter); chart_data$x <- match(chart_data$chapter, ch)
+          ttl_col <- intersect(c("chapter_title", "title", "chapter_name"), names(data))
+          chap_lab <- if (length(ttl_col)) vapply(seq_along(ch), function(k) { t <- as.character(data[[ttl_col[1]]][k]); if (has_real_value(t)) paste0(k, ". ", substr(t, 1, 22)) else ch[k] }, "") else ch
+          comps <- do.call(rbind, lapply(seq_len(nrow(chart_data)), function(r) data.frame(component_type = "data_point", series_name = chart_data$metric[r], sequence_order = chart_data$x[r],
+                   value_axis = c("x", "y"), value_numeric = c(chart_data$x[r], chart_data$value[r]), label_text = chap_lab[chart_data$x[r]], sub_text = NA, unit_label = NA, color_hint = NA,
+                   metric_name = NA, axis_min = NA, axis_max = NA, items_packed = NA, stringsAsFactors = FALSE)))
+          comps <- rbind(comps, data.frame(component_type = c("axis", "axis", "title"), series_name = NA, sequence_order = NA, value_axis = c("x", "y", NA), value_numeric = NA,
+                   label_text = c(NA, NA, paste(data$book_name[1], "- numbers by chapter")), sub_text = NA, unit_label = NA, color_hint = NA, metric_name = c("Chapter", "Value (as given in the summary)", NA),
+                   axis_min = NA, axis_max = NA, items_packed = NA, stringsAsFactors = FALSE))
+          export_capture_wrapper(session$ns, hub_chart(comps, "book_numbers", "line_chart"), paste(data$book_name[1], "numbers"), meta = data, type = "Line Chart")
         })
 
         output$status <- renderUI({
@@ -511,7 +528,7 @@ visualizations_server <- function(id, api_manager) {
     output$book_header <- renderUI({ tags$div() })
     output$chapters_html <- renderUI({ tags$div() })
     output$numeric_chart_section <- renderUI({ tags$div() })
-    output$numeric_chart <- renderPlotly({ plot_ly() })
+    output$numeric_chart <- renderUI(NULL)
 
     output$total_chapters <- renderValueBox({
       valueBox(0, "Chapters", icon = icon("book-open"), color = "aqua")

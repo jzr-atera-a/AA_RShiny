@@ -1653,7 +1653,7 @@ weekly_activity_week4_ui <- function(id) {
     ),
     fluidRow(
       box(title = "Options Chain — Strike Ladder", status = "info", solidHeader = TRUE, width = 12,
-          withSpinner(DT::dataTableOutput(ns("chainTable"))))
+          withSpinner(save_dataTableOutput(ns("chainTable"))))
     ),
 
     weekly_grid_ui(ns, sections[[2]]$specs, sections[[2]]$title),
@@ -1679,7 +1679,7 @@ weekly_activity_week4_server <- function(id, data_manager) {
     weekly_grid_server(output, sections[[2]]$specs)
 
     output$optionsChain <- renderPlotly({ chain$plot })
-    output$chainTable <- DT::renderDataTable({
+    output$chainTable <- save_renderDataTable({
       DT::datatable(chain$table, options = list(dom = 't', pageLength = nrow(chain$table)), rownames = FALSE)
     })
 
