@@ -40,6 +40,7 @@ claude_diagrams_ui <- function(id) {
                         placeholder = "Example: Create a comprehensive flowchart analyzing the project lifecycle...",
                         height = "200px", width = "100%"),
           checkboxInput(ns("claude_use_loaded_context"), "Include loaded context from CSV", value = TRUE),
+          hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
           actionButton(ns("generate_claude_diagram_btn"), "Generate with Claude", class = "generate-btn",
                        icon = icon("wand-magic-sparkles"), style = "font-size: 16px; padding: 12px 30px;"))
     ),
@@ -115,10 +116,10 @@ claude_diagrams_server <- function(id, api_manager) {
       fmt <- input$claude_diagram_output_format; kind <- input$claude_diagram_type_select
       ref <- if (!is.null(input$claude_diagram_ref_file)) hub_fund_ref(input$claude_diagram_ref_file$datapath, input$claude_diagram_ref_file$name) else list(blocks = list(), note = "")
       prompt <- hub_fund_prompt(kind, fmt, trimws(input$claude_diagram_instructions), ctx, if (length(ref$blocks)) paste("see the attached", ref$note) else ref$note)
-      ask <- function(pr) api_manager$call_claude(pr, max_tokens = 8000, attachments = if (length(ref$blocks)) ref$blocks else NULL)$text
+      ask <- function(pr, hub = TRUE) api_manager$call_claude(pr, max_tokens = 8000, attachments = if (length(ref$blocks)) ref$blocks else NULL, hub = hub)$text
       result <- tryCatch({
-        r <- hub_fund_clean(ask(prompt), fmt); p1 <- hub_fund_check(r$code, fmt)
-        if (length(p1)) { r2 <- hub_fund_clean(ask(paste0(prompt, "\n\nYOUR PREVIOUS REPLY HAD THESE PROBLEMS:\n- ", paste(p1, collapse = "\n- "), "\nReply again in the same form.")), fmt)
+        raw <- ask(prompt); values$raw_reply <- raw; r <- hub_fund_clean(raw, fmt); p1 <- hub_fund_check(r$code, fmt)
+        if (length(p1)) { r2 <- hub_fund_clean(ask(paste0(prompt, "\n\nYOUR PREVIOUS REPLY HAD THESE PROBLEMS:\n- ", paste(p1, collapse = "\n- "), "\nReply again in the same form."), hub = FALSE), fmt)
           if (length(hub_fund_check(r2$code, fmt)) <= length(p1)) r <- r2 }
         values$title <- if (nzchar(r$title)) r$title else HUB_FUND_KIND[[kind]]; values$problems <- hub_fund_check(r$code, fmt); values$notes <- r$notes
         hub_fund_theme(r$code, fmt)
@@ -132,7 +133,9 @@ claude_diagrams_server <- function(id, api_manager) {
                                   sprintf("\nContext used: %d application section(s)%s.", nrow(ctx), if (nzchar(ref$note) || length(ref$blocks)) " and the reference file" else ""))
 
         fmt <- input$claude_diagram_output_format
-        output$claude_diagram_preview_display <- renderUI(pa_preview_ui(result, fmt))
+        # 1.4.38: explanation and verified sources under the diagram, kept with it
+        hub_extras_tag(values$raw_reply, values$title, "funding_diagram")
+        output$claude_diagram_preview_display <- renderUI(tagList(pa_preview_ui(result, fmt), hub_visual_foot_ui(HUB_FUND_KIND[[kind]], values$title, "funding_diagram")))
 
         output$claude_diagram_analysis <- renderText(values$analysis)
         output$claude_diagram_status_ui <- renderUI(create_status_ui(TRUE, " Diagram generated successfully by Claude!"))
@@ -143,11 +146,11 @@ claude_diagrams_server <- function(id, api_manager) {
     })
 
     store <- pa_store_server(input, output, session, values, function() isolate(input$claude_diagram_type_select), function() isolate(input$claude_diagram_instructions), "Claude",
-                             show = function(code, type, row) output$claude_diagram_preview_display <- renderUI(pa_preview_ui(code, type)),
+                             show = function(code, type, row) { ti <- isolate(values$title); output$claude_diagram_preview_display <- renderUI(tagList(pa_preview_ui(code, type), hub_visual_foot_ui("Diagram", ti %||% "", "funding_diagram"))) },
                              auto_save = function(done) dsave$auto_save(done))
     dsave <- diagram_save_server("save_diagram", "claude_diagrams", session$ns("claude_diagram_preview_display"), "html", function() {
       sp <- diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$claude_diagram_type_select), isolate(input$claude_diagram_instructions), "Claude")
-      if (!is.null(values$title)) { sp$title <- values$title; sp$html <- diagram_code_page(values$diagram_code, values$diagram_type, values$title) }
+      if (!is.null(values$title)) { sp$title <- values$title; sp$html <- hub_page_with_foot(diagram_code_page(values$diagram_code, values$diagram_type, values$title), HUB_FUND_KIND[[isolate(input$claude_diagram_type_select)]] %||% "Diagram", values$title) }
       sp$type <- HUB_FUND_KIND[[isolate(input$claude_diagram_type_select)]] %||% "Diagram"
       sp$folders <- isolate(store$folders()); sp   # Drive: <Group>/<Section>/<Category>/<Domain>/<Topic>
     })

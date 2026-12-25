@@ -55,7 +55,7 @@ td_actions_server <- function(input, session, api_manager, get_design, on_story 
     if (is.null(on_story)) { showNotification("Write the story from Generate or the Library tab (this tab redraws from its tables).", type = "warning"); return() }
     id <- showNotification("Claude is writing the storyboard...", duration = NULL, type = "message")
     on.exit(removeNotification(id), add = TRUE)
-    resp <- tryCatch(api_manager$call_claude(prompt = generate_td_story_prompt(d, input$story_angle %||% ""), max_tokens = 3000), error = function(e) e)
+    resp <- tryCatch(hub_quiet(api_manager$call_claude(prompt = generate_td_story_prompt(d, input$story_angle %||% ""), max_tokens = 3000)), error = function(e) e)
     if (inherits(resp, "error")) { showNotification(paste("Claude call failed:", conditionMessage(resp)), type = "error", duration = 8); return() }
     txt <- if (is.list(resp)) (resp$text %||% resp$content %||% "") else as.character(resp)
     sc <- parse_td_story(txt)
@@ -160,6 +160,7 @@ techdesign_module_ui <- function(id, group) {
         radioButtons(ns("detail"), "Level of detail:", inline = TRUE,
                      choices = c("Compact" = "1", "Standard" = "2", "Detailed" = "3"), selected = "2"),
         hr(),
+        hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Design", icon = icon("magic"), class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("preview"), "Re-Parse & Draw", icon = icon("sync"), class = "btn-info btn-lg", style = "width: 100%;")),

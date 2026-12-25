@@ -90,6 +90,7 @@ business_consulting_ui <- function(id) {
             column(4, sliderInput(ns("words_per_cell"), "Max Words per Cell:", min = 10, max = 100, value = 40, step = 10))
           ),
 
+          hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
           actionButton(ns("generate"), "Generate Business Consulting Case", icon = icon("magic"),
                       class = "btn-primary btn-lg", style = "width: 100%;"),
 

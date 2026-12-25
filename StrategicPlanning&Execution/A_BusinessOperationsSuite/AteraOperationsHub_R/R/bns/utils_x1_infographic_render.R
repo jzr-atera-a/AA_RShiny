@@ -623,7 +623,20 @@ ig_section_parts <- function(sec, th, pad_top = 58, pad_bot = 44) {
   intro <- ig_text(IG_M, yy, ig_wrap(sec$intro %||% sec$text_intro, IG_CW * 0.86, 14.5, FALSE, 3), 14.5, th$muted, 400, lh = 20)
   if (intro$h > 0) yy <- yy + intro$h + 22
   blk <- fn(sec, th, yy)
-  list(svg = paste(c(head, intro$svg, blk$svg), collapse = ""), h = yy + blk$h + pad_bot)
+  # 1.4.37 Animate: each section is one story step (caption = its heading and intro); the block's own items appear one by one
+  cap <- paste0(as.character(sec$heading %||% ""), if (nzchar(as.character(sec$intro %||% sec$text_intro %||% ""))) paste0(": ", as.character(sec$intro %||% sec$text_intro)) else "")
+  if (!nzchar(cap)) cap <- gsub("_", " ", as.character(sec$type %||% ""))
+  list(svg = paste0('<g data-anim-step="__IGK__" data-anim-cap="', htmltools::htmlEscape(substr(cap, 1, 140), attribute = TRUE), '">',
+                    paste(c(head, intro$svg), collapse = ""), '<g data-anim-items="1">', blk$svg, '</g></g>'), h = yy + blk$h + pad_bot)
+}
+# number the section steps of one page in order and put their captions on the page's <svg>
+ig_anim_page <- function(svg) {
+  if (!grepl("__IGK__", svg, fixed = TRUE)) return(svg)
+  parts <- strsplit(svg, "__IGK__", fixed = TRUE)[[1]]; k <- length(parts) - 1L
+  svg <- paste0(c(rbind(parts[seq_len(k)], as.character(seq_len(k)))), collapse = ""); svg <- paste0(svg, parts[k + 1])
+  caps <- regmatches(svg, gregexpr('data-anim-cap="[^"]*"', svg))[[1]]
+  caps <- vapply(caps, function(x) { x <- sub('^data-anim-cap="', "", sub('"$', "", x)); x <- gsub("&quot;", '"', gsub("&#39;", "'", gsub("&lt;", "<", gsub("&gt;", ">", gsub("&amp;", "&", x))))); x }, "", USE.NAMES = FALSE)
+  sub("<svg ", paste0("<svg", sprintf(' data-anim-caps="%s"', htmltools::htmlEscape(as.character(jsonlite::toJSON(caps)), attribute = TRUE)), " "), svg, fixed = TRUE)
 }
 
 ig_defs_css <- function(th) {
@@ -734,7 +747,7 @@ ig_build_pages <- function(d, fmt, n) {
       yy <- yy + p$h + gap
     }
     gi1 <- secidx[idx[1]]; bgcol <- if (gi1 %% 2 == 1) th$bandA else th$bandB
-    pages <- c(pages, sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="%d" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block"><title>%s</title>%s%s%s%s<g transform="translate(%s,%s) scale(%s)">%s</g>%s%s%s</svg>',
+    pages <- c(pages, sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="%d" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block;margin:0 auto"><title>%s</title>%s%s%s%s<g transform="translate(%s,%s) scale(%s)">%s</g>%s%s%s</svg>',
                               k, W, H, W, H, ig_e(m$title), ig_defs_css(th), ig_rect(0, 0, W, H, bgcol), paste(bandsv, collapse = ""), hero$svg, ig_n(ox), ig_n(oy), formatC(s, format = "f", digits = 4),
                               paste(bodies, collapse = ""), if (last) foot$svg else "", ig_page_chrome(th, W, H, k, total, m$title, last), ""))
   }
@@ -753,6 +766,7 @@ ig_layout <- function(d) {
 render_infographic <- function(d, lay = NULL) {
   wid <- paste0("ig", sample(10000:99999, 1), sample(10000:99999, 1))
   if (is.null(lay)) lay <- ig_layout(d)
+  lay$pages <- lapply(lay$pages, ig_anim_page)
   if (lay$n <= 1 && identical(lay$fmt, "poster")) {
     return(htmltools::tagList(htmltools::HTML(sprintf('<div class="ig-card" id="%s" data-ig-w="%d" data-ig-h="%s" data-ig-pages="1" style="background:#fff;border-radius:12px;box-shadow:0 4px 15px rgba(0,44,60,.15);padding:0;margin:8px 0;overflow:hidden">%s</div>', wid, lay$w, ig_n(lay$h), lay$pages[[1]]))))
   }

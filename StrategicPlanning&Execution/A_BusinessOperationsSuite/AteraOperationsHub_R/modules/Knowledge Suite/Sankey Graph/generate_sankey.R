@@ -52,6 +52,7 @@ generate_sankey_ui <- function(id) {
 
         hr(),
 
+        hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Sankey", icon = icon("magic"),
                                  class = "btn-primary btn-lg", style = "width: 100%;")),

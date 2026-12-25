@@ -153,7 +153,7 @@ rv3_venn <- function(df) {
     m <- sort(unique(m[!is.na(m) & m >= 1 & m <= n])); if (length(m) >= 2) m else NULL
   }
   defs <- '<defs><filter id="vnShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-opacity=".25"/></filter></defs>'
-  circ <- paste(sprintf('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" fill-opacity="%.2f" stroke="%s" stroke-width="2.5"/>', px, py, R, col, if (n <= 3) .62 else .42, col), collapse = "")
+  circ <- sprintf('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" fill-opacity="%.2f" stroke="%s" stroke-width="2.5"/>', px, py, R, col, if (n <= 3) .62 else .42, col)   # one per set (1.4.36: Play steps)
   # set names in each set's own (exclusive) region
   setlab <- character(0); callouts <- character(0)
   bb <- rbind(c(min(px - R), min(py - R), max(px + R), max(py + R)))   # what is drawn: circles, then callouts (to crop the picture)
@@ -162,8 +162,8 @@ rv3_venn <- function(df) {
     nm <- toupper(rv3_txt(sets$label_text[i])); sb <- rv3_txt(sets$sub_text[i])
     nl <- rv3_wrap(nm, if (n <= 3) 16 else 12, 2)
     fs <- min(if (n <= 4) 18 else 15, floor((if (n <= 3) 210 else 150) / max(1, max(nchar(nl))) / 0.62))
-    setlab <- c(setlab, rv3_tspans(nl, p[1], p[2] - (if (nzchar(sb)) 8 else 0) - (length(nl) - 1) * 9, 18, fs, "#FFFFFF", "800", style = "paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px;"),
-                if (nzchar(sb)) rv3_tspans(rv3_wrap(paste0("(", sb, ")"), 20, 2), p[1], p[2] + 12 + (length(nl) - 1) * 9, 15, 12.5, "#FFFFFF", "600", style = "paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px;") else "")
+    setlab <- c(setlab, rv3_step(i, rv3_tspans(nl, p[1], p[2] - (if (nzchar(sb)) 8 else 0) - (length(nl) - 1) * 9, 18, fs, "#FFFFFF", "800", style = "paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px;"),
+                if (nzchar(sb)) rv3_tspans(rv3_wrap(paste0("(", sb, ")"), 20, 2), p[1], p[2] + 12 + (length(nl) - 1) * 9, 15, 12.5, "#FFFFFF", "600", style = "paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px;") else ""))
     # the set's own members, outside the circle, in the set's colour
     it <- rv3_items(sets$items_packed[i]); if (!length(it)) next
     ox <- cx + (d + R + 26) * cos(ang[i]); oy <- cy + (d + R + 26) * sin(ang[i])
@@ -172,8 +172,8 @@ rv3_venn <- function(df) {
     hh <- 20 + 16 * length(lines); top <- if (sin(ang[i]) < -.3) oy - hh else if (sin(ang[i]) > .3) oy + 4 else oy - hh / 2
     wmax <- 7.2 * max(nchar(c(nm, lines))); x0 <- if (anc == "start") ox else if (anc == "end") ox - wmax else ox - wmax / 2
     bb <- rbind(bb, c(x0, top, x0 + wmax, top + hh + 4))
-    callouts <- c(callouts, sprintf('<text x="%.1f" y="%.1f" text-anchor="%s" font-family="%s" font-size="14" font-weight="800" fill="%s">%s</text>', ox, top + 14, anc, RV3_FONT, col[i], rv2_e(nm)),
-                  rv3_tspans(lines, ox, top + 33, 16, 13, "#37474F", "400", anc))
+    callouts <- c(callouts, rv3_step(i, sprintf('<text x="%.1f" y="%.1f" text-anchor="%s" font-family="%s" font-size="14" font-weight="800" fill="%s">%s</text>', ox, top + 14, anc, RV3_FONT, col[i], rv2_e(nm)),
+                  rv3_tspans(lines, ox, top + 33, 16, 13, "#37474F", "400", anc)))
   }
   # numbered overlap badges in the real region (letters A, B, ...; the core gets a target)
   rows <- list(); badges <- character(0); k <- 0
@@ -200,9 +200,11 @@ rv3_venn <- function(df) {
   }
   # crop the picture to what is drawn (no empty band above or below)
   x0 <- min(bb[, 1]) - 16; y0 <- min(bb[, 2]) - 16; x1 <- max(bb[, 3]) + 16; y1 <- max(bb[, 4]) + 16
-  inner <- paste0(defs, circ, paste(setlab, collapse = ""), paste(badges, collapse = ""), paste(callouts, collapse = ""))
-  svg <- sprintf('<div style="overflow-x:auto;max-width:100%%;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="%.0f %.0f %.0f %.0f" width="%.0f" height="%.0f" style="width:%.0f%%;max-width:none;height:auto;max-height:none !important;display:block;margin:4px auto 0;font-family:%s;" role="img" data-anim="reveal">%s</svg></div>',
-                 x0, y0, x1 - x0, y1 - y0, x1 - x0, y1 - y0, RV3_STATE$pct %||% 72, RV3_FONT, inner)
+  vn_caps <- c(vapply(seq_len(n), function(i) paste0(rv3_txt(sets$label_text[i]), if (nzchar(rv3_txt(sets$sub_text[i]))) paste0(" (", rv3_txt(sets$sub_text[i]), ")") else ""), ""),
+               if (length(rows)) paste0("Where they overlap: ", length(rows), " combination", if (length(rows) == 1) "" else "s") else "Where the sets overlap")
+  inner <- paste0(defs, paste(vapply(seq_len(n), function(i) rv3_step(i, circ[i]), ""), collapse = ""), paste(setlab, collapse = ""), rv3_step(n + 1, paste(badges, collapse = "")), paste(callouts, collapse = ""))
+  svg <- sprintf('<div style="overflow-x:auto;max-width:100%%;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="%.0f %.0f %.0f %.0f" width="%.0f" height="%.0f" style="width:%.0f%%;max-width:none;height:auto;max-height:none !important;display:block;margin:4px auto 0;font-family:%s;" role="img"%s>%s</svg></div>',
+                 x0, y0, x1 - x0, y1 - y0, x1 - x0, y1 - y0, RV3_STATE$pct %||% 72, RV3_FONT, rv3_anim_caps(vn_caps), inner)
   pairs <- if (n >= 2) choose(n, 2) else 0
   note <- rv3_note(sprintf('<b>%d sets</b>, %d overlap%s described (out of %d possible pairs, plus larger groups). %s',
     n, length(rows), if (length(rows) == 1) "" else "s", pairs,
@@ -557,8 +559,10 @@ rv3_experience <- function(df) {
         L + pw + 40, ly0 + 30, RV3_FONT, RV3_INK, formatC(100 * f$pr, format = "f", digits = 0), rv3_pct(f$lr, 0), L + pw + 40, ly0 + 47, RV3_FONT, RV3_MUTED, f$r2, f$n) else "")
   }
   ann <- character(0)
-  for (q in which(nzchar(lab))[seq_len(min(6, sum(nzchar(lab))))]) ann <- c(ann, sprintf('<text x="%.1f" y="%.1f" font-family="%s" font-size="11" fill="%s">%s</text>', X(x[q]) + 8, Y(y[q]) - 8, RV3_FONT, RV3_MUTED, rv2_e(substr(lab[q], 1, 30))))
-  svg <- rv3_svg(W, H, paste0(paste(grid, collapse = ""), axes, paste(marks, collapse = ""), paste(ann, collapse = ""), paste(leg, collapse = "")))
+  iq <- which(nzchar(lab)); if (length(iq)) { ends <- unlist(lapply(split(iq, s[iq]), function(z) z[c(1, length(z))])); iq <- utils::head(unique(c(ends, iq)), 10) }   # 1.4.38: first and last point of every curve always keep their label
+  for (q in iq) ann <- c(ann, sprintf('<text x="%.1f" y="%.1f" font-family="%s" font-size="11" fill="%s">%s</text>', X(x[q]) + 8, Y(y[q]) - 8, RV3_FONT, RV3_MUTED, rv2_e(substr(lab[q], 1, 30))))
+  svg <- rv3_svg(W, H, paste0(paste(grid, collapse = ""), axes, rv3_step(1, paste(marks, collapse = ""), paste(ann, collapse = "")), rv3_step(2, paste(leg, collapse = ""))),
+                 rv3_anim_caps(c("Each dot is the unit cost at a cumulative volume; the line is the fitted learning curve, dashed where it is a forecast", "The fitted learning rate of each series")))
   rows <- lapply(ser, function(k) { f <- fit[[k]]; if (is.null(f)) return(c(rv2_e(k), "-", "-", "-", "-", "-"))
     c(paste0('<b>', rv2_e(k), '</b>'), paste0(formatC(100 * f$pr, format = "f", digits = 0), "%"), rv3_pct(f$lr, 1), sprintf("%.2f", f$r2),
       paste(rv2_e(cur), rv3_fmt(f$ylast, 2), "at", rv3_fmt(f$xmax), rv2_e(vol)),
@@ -592,7 +596,8 @@ rv3_mix <- function(df) {
                  RV3_FONT, RV3_INK, RV3_INK, if (!is.na(big)) sprintf('<text x="640" y="140" font-weight="800" fill="#C0392B">Biggest gap: %s</text><text x="640" y="160" fill="%s">%s \u2192 %s (+%s)</text>', rv2_e(rv3_txt(p$label_text[big])), RV3_MUTED, rv3_fmt(cur[big], 1), rv3_fmt(tgt[big], 1), rv3_fmt(gap[big], 1)) else "")
   seg <- rv3_sub(df)
   segtxt <- if (nzchar(seg)) paste0(sprintf('<text x="640" y="210" font-family="%s" font-size="13" font-weight="700" fill="%s">Target customer</text>', RV3_FONT, RV3_INK), rv3_tspans(rv3_wrap(seg, 40, 4), 640, 230, 16, 12.5, RV3_MUTED, "400", "start")) else ""
-  svg <- rv3_svg(W, H, paste0(rings, spokes, poly(cur, "#008A82", "#008A82", "0"), poly(tgt, "none", "#E67E22", "7,5"), leg, segtxt))
+  svg <- rv3_svg(W, H, paste0(rings, spokes, rv3_step(1, poly(cur, "#008A82", "#008A82", "0")), rv3_step(2, poly(tgt, "none", "#E67E22", "7,5")), rv3_step(3, leg, segtxt)),
+                 rv3_anim_caps(c("Strength today on each P (1-10)", "The target for each P", if (!is.na(big)) paste0("Biggest gap: ", rv3_txt(p$label_text[big])) else "Today against the target")))
   cards <- paste(vapply(seq_len(n), function(i) paste0('<div style="flex:1 1 230px;background:#fff;border:1px solid #D5E3E2;border-radius:10px;overflow:hidden;">',
     '<div style="background:', col[i], ';color:#fff;padding:8px 12px;display:flex;align-items:center;gap:10px;"><span style="font-size:22px;font-weight:900;line-height:1;background:rgba(255,255,255,.22);border-radius:50%;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;">', i, '</span><span style="font-weight:800;">', rv2_e(rv3_txt(p$label_text[i])), '</span>',
     if (!is.na(big) && i == big) '<span style="margin-left:auto;background:#fff;color:#C0392B;border-radius:9px;padding:1px 7px;font-size:11px;font-weight:800;">biggest gap</span>' else "", '</div>',
@@ -682,11 +687,14 @@ rv3_spider <- function(df) {
            rv3_tspans(nm, l[1] + (if (a == "start") 6 else if (a == "end") -6 else 0), yb + 12, 15, 13.5, fc, "800", a),
            rv3_tspans(scale, l[1] + (if (a == "start") 6 else if (a == "end") -6 else 0), yb + 12 + 15 * length(nm), 13, 11, "#78909C", "400", a)) }, ""), collapse = "")
   order_draw <- c(setdiff(seq_len(ns), subj), subj)
-  polys <- paste(vapply(order_draw, function(j) { v <- nrm[, j]; if (sum(!is.na(v)) < 3) return(""); v[is.na(v)] <- 0
-    paste0(sprintf('<polygon points="%s" fill="%s" fill-opacity="%s" stroke="%s" stroke-width="%s" stroke-dasharray="%s" stroke-linejoin="round"/>', pts(v),
+  # 1.4.36: Play shows the profiles one by one (rivals, benchmark and target first, the one assessed last), then the scores
+  polys <- paste(vapply(seq_along(order_draw), function(si) { j <- order_draw[si]; v <- nrm[, j]; if (sum(!is.na(v)) < 3) return(""); v[is.na(v)] <- 0
+    rv3_step(si, sprintf('<polygon points="%s" fill="%s" fill-opacity="%s" stroke="%s" stroke-width="%s" stroke-dasharray="%s" stroke-linejoin="round"/>', pts(v),
                    if (is_tgt[j]) "none" else col[j], if (j == subj) ".30" else ".10", col[j], if (j == subj) "3.2" else "2.2", dash[j]),
            paste(vapply(seq_len(n), function(i) if (is.na(nrm[i, j])) "" else sprintf('<circle cx="%.1f" cy="%.1f" r="%s" fill="%s" stroke="#fff" stroke-width="1.5"><title>%s - %s: %s</title></circle>',
              P(nrm[i, j], i)[1], P(nrm[i, j], i)[2], if (j == subj) "5.5" else "4", col[j], rv2_e(sname[j]), rv2_e(rv3_txt(ax$label_text[i])), nf(raw[i, j])), ""), collapse = "")) }, ""), collapse = "")
+  sp_caps <- c(vapply(order_draw, function(j) paste0(sname[j], if (j == subj) " (the one assessed)" else if (is_tgt[j]) " (target)" else "", ": overall ", rv3_fmt(overall[j], 0), " / 100"), ""),
+               if (!is.na(big)) paste0("Biggest gap for ", sname[subj], ": ", rv3_txt(ax$label_text[big])) else "Overall scores, ranked")
   vlabels <- paste(vapply(seq_len(n), function(i) { if (is.na(raw[i, subj])) return(""); q <- P(nrm[i, subj], i, Rr); dx <- 14 * cos(ang[i] + pi / 2); dy <- 14 * sin(ang[i] + pi / 2)
     sprintf('<text x="%.1f" y="%.1f" text-anchor="middle" font-family="%s" font-size="11.5" font-weight="800" fill="#00695C" style="paint-order:stroke;stroke:#fff;stroke-width:3px;">%s</text>', q[1] + dx, q[2] + dy + 4, RV3_FONT, nf(raw[i, subj])) }, ""), collapse = "")
   # right-hand panel: overall weighted score per series (ranked), profile shape
@@ -706,7 +714,7 @@ rv3_spider <- function(df) {
     for (g in seq_along(ug)) panel <- paste0(panel, sprintf('<rect x="%d" y="%.1f" width="22" height="6" rx="3" fill="%s"/><text x="%d" y="%.1f" font-family="%s" font-size="12.5" fill="%s">%s</text>', px, y3 + 12 + 20 * (g - 1), gcol[ug[g]], px + 30, y3 + 19 + 20 * (g - 1), RV3_FONT, RV3_INK, rv2_e(ug[g]))) }
   q <- rv3_sub(df)
   head <- if (nzchar(q)) rv3_tspans(rv3_wrap(q, 120, 2), 30, 28, 17, 14, RV3_MUTED, "600", "start") else ""
-  svg <- rv3_svg(W, H, paste0(head, bands, ringlab, arcs, spokes, polys, vlabels, panel))
+  svg <- rv3_svg(W, H, paste0(head, bands, ringlab, arcs, spokes, polys, rv3_step(length(order_draw), vlabels), rv3_step(length(order_draw) + 1, panel)), rv3_anim_caps(sp_caps))
   # ---- strengths / weaknesses cards for the subject ----
   v <- nrm[, subj]; okk <- which(!is.na(v)); top <- okk[order(-v[okk])][seq_len(min(3, length(okk)))]; bot <- okk[order(v[okk])][seq_len(min(3, length(okk)))]
   li <- function(ii, colr) paste(vapply(ii, function(i) sprintf('<li style="margin:3px 0;"><b>%s</b> \u2013 %s (%s / 100)%s</li>', rv2_e(rv3_txt(ax$label_text[i])),

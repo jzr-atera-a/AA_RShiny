@@ -17,14 +17,28 @@
 # capture (the guard below) instead of stacking a second sink on top of it.
 .debug_log_max_lines <- 5000
 
+# 1.4.39: R locks debug_log_buffer while a capture is open. If the record of that capture was lost (workspace cleared or
+# another app in the same R session), the app stopped at start with "cannot change value of locked binding". The open
+# capture is now found and used again; if there is none, the variable is unlocked first. The log can never stop the app.
+.debug_log_unlock <- function() if (exists("debug_log_buffer", envir = .GlobalEnv, inherits = FALSE) && bindingIsLocked("debug_log_buffer", .GlobalEnv)) unlockBinding("debug_log_buffer", .GlobalEnv)
+.debug_log_find <- function() tryCatch({
+  k <- showConnections(all = TRUE); i <- as.integer(rownames(k)[k[, "description"] == "debug_log_buffer" & k[, "class"] == "textConnection" & k[, "isopen"] == "opened"])
+  if (length(i) && sink.number() > 0) getConnection(max(i)) else NULL }, error = function(e) NULL)
+if (!isTRUE(tryCatch(isOpen(get(".debug_log_conn", envir = .GlobalEnv)), error = function(e) FALSE))) {
+  .debug_log_old <- .debug_log_find(); if (!is.null(.debug_log_old)) assign(".debug_log_conn", .debug_log_old, envir = .GlobalEnv)
+}
+
 if (!exists(".debug_log_conn", envir = .GlobalEnv) ||
     !isTRUE(tryCatch(isOpen(get(".debug_log_conn", envir = .GlobalEnv)), error = function(e) FALSE))) {
 
-  assign("debug_log_buffer", character(0), envir = .GlobalEnv)
-  .debug_log_conn <- textConnection("debug_log_buffer", open = "w", local = FALSE)
-  sink(.debug_log_conn, type = "output", split = TRUE)
-  assign(".debug_log_conn", .debug_log_conn, envir = .GlobalEnv)
-  cat("\u2713 [Debug Console] Log capture initialized\n")
+  tryCatch({
+    .debug_log_unlock()
+    assign("debug_log_buffer", character(0), envir = .GlobalEnv)
+    .debug_log_conn <- textConnection("debug_log_buffer", open = "w", local = FALSE)
+    sink(.debug_log_conn, type = "output", split = TRUE)
+    assign(".debug_log_conn", .debug_log_conn, envir = .GlobalEnv)
+    cat("\u2713 [Debug Console] Log capture initialized\n")
+  }, error = function(e) cat("[Debug Console] Log capture is off in this session:", conditionMessage(e), "\n"))
 } else {
   cat("\u2713 [Debug Console] Reusing existing log capture (already active this R session)\n")
 }
@@ -38,8 +52,9 @@ get_debug_log_lines <- function() {
 clear_debug_log <- function() {
   # The bound variable can't be reset in place without closing and
   # reopening the connection, so swap in a fresh one.
-  sink(type = "output")
-  close(get(".debug_log_conn", envir = .GlobalEnv))
+  if (sink.number() > 0) sink(type = "output")
+  try(close(get(".debug_log_conn", envir = .GlobalEnv)), silent = TRUE)
+  .debug_log_unlock()
   assign("debug_log_buffer", character(0), envir = .GlobalEnv)
   new_conn <- textConnection("debug_log_buffer", open = "w", local = FALSE)
   sink(new_conn, type = "output", split = TRUE)
@@ -134,6 +149,7 @@ session_log_start()
 source("R/live_log.R")      # live progress logs + step-by-step job runner (audio tabs)
 source("R/utils_timezone.R")          # time zone dropdown + prompt rules + "[time_zone]:" header (from DaysPlanningFundingTravel)
 source("R/hub_content.R")           # one quality layer: tokens, Content options, sources, formulas, names, folders
+source("R/hub_directory.R")         # 1.4.38: the internal directory of every diagram (Start Here > Diagram Directory)
 source("R/hub_charts.R")             # WP2 chart layer (annotated SVG charts on the Hub tokens)
 source("R/hub_comms.R")              # WP11 posts and messages: vision, variants, pre-publish gate
 source("R/hub_outreach.R")           # 1.4.30 one backbone for sending: campaign tags, send, log, follow-ups, contact timeline
@@ -268,6 +284,7 @@ create_server <- function() {
     auto_keys_wire(api_manager, session, layout)   # Titan / OpenAI / Slack connect when their tab group is opened
     ga_wire(input, output, session)                  # Website Analytics: GA4 + Drive connections, Period bar, chart saving
     bns_wire(input, output, session, layout)         # Knowledge Suite: its Claude + BigQuery connection, Drive saving, tabs built on first open
+    hub_enrich_wire(input, session)                  # "Find verified sources and explanation" under every visual
     std_save_wire(input, output, session)            # standard Save bars: the save folder, the Knowledge pages' bars, zip downloads
     app_extras_wire(input, output, session, layout, loader$registry)   # Search, recent tabs, What's new
 

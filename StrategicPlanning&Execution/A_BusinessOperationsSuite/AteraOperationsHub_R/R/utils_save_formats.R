@@ -19,12 +19,26 @@ SAVE_TEMPLATE_DIR <- "R/save_templates"
 
 # Bands (rows, 0-based [start, end)) of at most `band` rows covering the whole picture. Each cut moves up (at most a
 # fifth of a band) to a row that looks the same as the row above it (no text or drawing crosses it).
+# 1.4.43: a cut goes BETWEEN blocks when it can: the lowest gap (a few rows of one colour across the whole width) in the
+# lower 45% of the page, so a boxed block (Formulas, Explanation) is not cut in two. NA when there is none.
+save_gap_cut <- function(img, w, from, to, need = 4L) {
+  if (to - from < need + 2L) return(NA_integer_)
+  reg <- magick::image_crop(img, sprintf("%dx%d+0+%d", w, to - from, from))
+  a <- as.integer(magick::image_data(reg, "rgb")); d <- dim(a)          # rows x columns x 3
+  flat <- rep(TRUE, d[1])
+  for (k in 1:3) { m <- a[, , k, drop = FALSE]; dim(m) <- d[1:2]; flat <- flat & (apply(abs(m - m[, 1]), 1, max) <= 6) }
+  run <- 0L
+  for (r in seq(d[1], 1L)) { run <- if (flat[r]) run + 1L else 0L; if (run >= need) return(as.integer(from + r - 1L + need %/% 2L)) }
+  NA_integer_
+}
 save_page_bands <- function(img, band) {
   info <- magick::image_info(img); w <- info$width; h <- info$height
   band <- max(1L, as.integer(band)); out <- list(); y <- 0L
   while (y < h) {
     end <- y + band
     if (end >= h) { out[[length(out) + 1]] <- c(y, h); break }
+    gap <- save_gap_cut(img, w, max(y + 1L, end - (band * 45L) %/% 100L), end)
+    if (!is.na(gap) && gap > y) { out[[length(out) + 1]] <- c(y, gap); y <- gap; next }
     lowest <- max(y + 1L, end - band %/% 5L)
     reg <- magick::image_crop(img, sprintf("%dx%d+0+%d", w, end - lowest + 2L, lowest - 1L))
     a <- as.integer(magick::image_data(reg, "rgb"))     # rows x columns x 3
@@ -60,7 +74,9 @@ save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer =
   cw <- pw - 2 * m
   fh <- if (!is.null(fimg)) { fi <- magick::image_info(fimg); max(cw * fi$height / fi$width, 14 / 72) } else if (isTRUE(footer$pages)) 14 / 72 else 0
   reserve <- if (fh > 0) fh + 6 / 72 else 0
-  lay <- .save_layout(w, h, pw, ph, m, if (isTRUE(one_page)) Inf else 1.2, reserve)   # one_page: shrunk onto one page (canvases)
+  # 1.4.44: always the full page width (owner, 25 Dec 2026): what does not fit goes on the next page, cut in a gap;
+  # nothing is shrunk to squeeze onto one page. one_page: shrunk onto one page (canvases).
+  lay <- .save_layout(w, h, pw, ph, m, if (isTRUE(one_page)) Inf else 1, reserve)
   bands <- if (lay$single) list(c(0L, h)) else save_page_bands(img, lay$band)
   grDevices::pdf(out_file, width = pw, height = ph, title = title %|s|% "Atera Operations Hub", onefile = TRUE, useDingbats = FALSE)
   on.exit(grDevices::dev.off(), add = TRUE)
@@ -73,10 +89,10 @@ save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer =
     bw <- w * lay$scale; bh <- (b[2] - b[1]) * lay$scale
     x0 <- (pw - bw) / 2
     if (!is.null(footer$bg) && !toupper(footer$bg) %in% c("#FFFFFF", "WHITE")) graphics::rect(0, 0, pw, ph, col = footer$bg, border = NA)
-    top <- if (lay$single) (ph + reserve + bh) / 2 else ph - m
+    top <- ph - m   # 1.4.44: every page starts at the top of the page (owner, 25 Dec 2026); centred left to right by x0
     graphics::rasterImage(as.raster(crop), x0, top - bh, x0 + bw, top, interpolate = TRUE)
     if (!is.null(fimg)) graphics::rasterImage(as.raster(fimg), m, m * 0.6, m + cw, m * 0.6 + fh, interpolate = TRUE)
-    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 4 / 72, sprintf("Page %d of %d", match(list(b), bands), length(bands)),
+    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 4 / 72, sprintf("Page %d of %d", (footer$offset %||% 0L) + match(list(b), bands), footer$total %||% length(bands)),
                                              adj = c(1, 0), cex = 0.75, col = footer$fg %||% "#555E6B")
   }
   length(bands)
@@ -117,7 +133,7 @@ save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer =
   invisible(out_file)
 }
 
-# The picture on 16:9 slides. Up to half again taller than a slide: one slide, shrunk to fit. Taller: full slide
+# The picture on 16:9 slides. Fits a slide at full width: one slide. Taller: full slide
 # width, continued on the next slides (each slide crops its band of the same embedded picture). Returns the slides.
 save_paged_pptx <- function(png_file, out_file, title = "", footer = NULL, one_page = FALSE) {
   img <- magick::image_read(png_file); info <- magick::image_info(img); w <- info$width; h <- info$height
@@ -129,7 +145,7 @@ save_paged_pptx <- function(png_file, out_file, title = "", footer = NULL, one_p
   hex <- function(c) toupper(sub("^#", "", c %||% "FFFFFF"))
   bgx <- if (!is.null(footer$bg) && hex(footer$bg) != "FFFFFF") sprintf('<p:bg><p:bgPr><a:solidFill><a:srgbClr val="%s"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>', hex(footer$bg)) else ""
   width_fit <- cw / w
-  single <- isTRUE(one_page) || h * width_fit <= ch * 1.5
+  single <- isTRUE(one_page) || h * width_fit <= ch   # 1.4.44: full slide width always; the rest goes on the next slides
   scale <- if (single) min(cw / w, ch / h) else width_fit
   bands <- if (single) list(c(0L, h)) else save_page_bands(img, floor(ch / scale))
   files <- list()

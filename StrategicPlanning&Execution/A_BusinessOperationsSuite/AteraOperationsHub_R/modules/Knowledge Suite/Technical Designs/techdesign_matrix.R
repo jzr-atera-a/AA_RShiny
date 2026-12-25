@@ -43,6 +43,7 @@ techdesign_matrix_ui <- function(id) {
                       "Web research makes one call per column (about 20-60 seconds each), so 8 columns can take several minutes. Web search must be enabled for your organisation in the Anthropic Console."))
         ),
         hr(),
+        hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Matrix", icon = icon("magic"), class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("preview"), "Re-Parse & Draw", icon = icon("sync"), class = "btn-info btn-lg", style = "width: 100%;")),
@@ -146,7 +147,7 @@ techdesign_matrix_server <- function(id, api_manager) {
       research <- identical(input$research, "web")
       editing_id(NULL)
       run <- function(prog) {
-        tdm_run_pipeline(api_manager, topic, n_rows = input$n_rows %||% 14, n_cols = input$n_cols %||% 8,
+        hub_studio_run("Market Matrix", tdm_run_pipeline, api_manager, topic, n_rows = input$n_rows %||% 14, n_cols = input$n_cols %||% 8,
                          tree_mode = input$tree_mode %||% "computed", research = research, max_uses = input$max_uses %||% 4,
                          verify = isTRUE(input$verify), extra = input$extra %||% "", progress = prog)
       }

@@ -18,6 +18,7 @@ social_tab_ui <- function(id, aud) {
       hr(),
       textAreaInput(ns("context"), "Optional: your specific situation (the Editing Tool tailors the boxes to it):", rows = 3, width = "100%",
                     placeholder = "e.g., Seed round pitch to a climate fund that has backed two battery start-ups; my BATNA is a smaller angel round."),
+        hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
       fluidRow(
         column(4, actionButton(ns("tailor"), "Tailor with the Editing Tool", icon = icon("magic"), class = "btn-primary", style = "width:100%;")),
         column(4, actionButton(ns("reset"), "Back to the built-in design", icon = icon("undo"), class = "btn-default", style = "width:100%;")),

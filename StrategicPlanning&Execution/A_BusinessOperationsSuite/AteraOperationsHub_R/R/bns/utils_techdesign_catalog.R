@@ -181,7 +181,7 @@ generate_techdesign_prompt <- function(group, design_type, design_label, guidanc
     "@tradeoff\nkind: <pro|con|risk|cost|scaling>\ntext: <one sentence>\n",
     "\nThen 2-5 references, each a block starting with @reference:\n",
     "@reference\ntitle: <real book, paper or documentation title>\nauthor: <author or organisation, or N/A>\n",
-    "url: <only a URL you are certain exists, otherwise N/A>\n",
+    "url: <the exact address of a page the web search returned in this conversation, otherwise N/A>\n",
     if (exists("td_story_block_format")) td_story_block_format() else ""   # 1.4.31 Story mode
   )
 

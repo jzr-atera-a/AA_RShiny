@@ -86,6 +86,7 @@ de_canvas_generate_server <- function(id, api_manager) {
 
       tryCatch({
         result <- api_manager$call_claude(prompt, max_tokens = 4000)
+        hub_extras_tag(result$text, paste("DE Canvas", paste(c(input$de_business_area, input$de_project, input$de_business_focus), collapse = " / ")), "de_canvas")   # its sources and explanation, found by the canvas name
         updateTextAreaInput(session, "de_claude_output", value = result$text)
         updateTextAreaInput(session, "de_bulk_text", value = result$text)
         output$de_generate_status <- renderUI(tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),
@@ -119,7 +120,7 @@ de_canvas_generate_server <- function(id, api_manager) {
       output$deBulkStatus <- renderUI(tags$div(class = "status-info", tags$i(class = "fa fa-spinner fa-spin"), " Parsing canvas data..."))
 
       tryCatch({
-        text <- input$de_bulk_text
+        text <- gsub("(?i)\\[Raison\\s+d.{1,3}tre\\]", paste0("[", DE_CANVAS_LABELS[1], "]"), input$de_bulk_text, perl = TRUE)   # 1.4.38: also with a curly apostrophe or a plain E
         values_list <- setNames(lapply(DE_CANVAS_LABELS, function(label) {
           str_match(text, paste0("(?i)\\[", label, "\\]\\s*\n([\\s\\S]*?)(?=\n\\[|$)"))[, 2]
         }), DE_CANVAS_FIELDS)

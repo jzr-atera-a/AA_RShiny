@@ -396,6 +396,7 @@ mindmap_viewer_logic <- function(input, output, session, api_manager,
     var link = gLink.selectAll("path").data(links, function(d) { return d.target.data.id; });
 
     var linkEnter = link.enter().append("path")
+        .attr("data-anim-flow", "1")                                                 // 1.4.37 Animate: ideas flow from the root outwards
         .attr("stroke", function(d) { return d.target.branchColor; })
         .attr("d", function() {
           var o = {x: source.x0 == null ? source.x : source.x0, y: source.y0 == null ? source.y : source.y0};

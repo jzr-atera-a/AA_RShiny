@@ -46,6 +46,7 @@ generate_sixsigma_ui <- function(id) {
 
         hr(),
 
+        hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Diagram", icon = icon("magic"),
                                  class = "btn-primary btn-lg", style = "width: 100%;")),
@@ -191,7 +192,7 @@ generate_sixsigma_server <- function(id, api_manager) {
         tags$div(class = "status-info", tags$i(class = "fa fa-spinner fa-spin"), " ", progress_msg())
       })
 
-      title_hint <- trimws(input$title_hint %||% "")
+      title_hint <- hub_clean_title(input$title_hint)
       diagram_type <- input$diagram_type_select
       diagram_group <- input$diagram_group_select
 
@@ -316,6 +317,7 @@ generate_sixsigma_server <- function(id, api_manager) {
       tryCatch({
         diag_id <- current_diagram_id() %||% generate_new_sixsigma_id(cdt$topic)
         parsed_df <- parse_sixsigma_text(current_text, diagram_id = diag_id, is_template = FALSE, created_by = "claude_agent")
+        parsed_df$anim_spec <- { ho <- hub_opts_now(session); hub_anim_spec(parsed_df$diagram_type[1], !identical(ho$anim, FALSE), ho$anim_speed %||% 1) }
         rows_uploaded <- api_manager$bq_insert_sixsigma(parsed_df)
 
         output$status <- renderUI({

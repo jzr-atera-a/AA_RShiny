@@ -76,17 +76,29 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL
   order <- unique(c(names(STD_VISUAL_FORMATS), names(STD_TEXT_FORMATS)))
   for (f in intersect(order, formats)) {
     bytes <- switch(f,
-      html = enc(std_brand_html(std_add_page_controls(if (isTRUE(spec$text_only)) save_table_html(title, sub, text, data)
+      html = enc(hub_inline_fa(std_brand_html(std_add_page_controls(if (isTRUE(spec$text_only)) save_table_html(title, sub, text, data)
                  else if (!is.null(spec$html) && nzchar(spec$html)) spec$html
                  else if (!is.null(spec$plot)) plotly_page_html(spec$plot, title)
-                 else diagram_image_page(title, sub, png, data)), brand)),
+                 else diagram_image_page(title, sub, png, data)), brand))),
       pdf = if (length(spec$tables) && !isTRUE(spec$graphics)) {   # tables: rebuilt as real tables (R/utils_table_rich.R), not a shrunk picture
               o <- file.path(tmp, "o.pdf"); n <- rt_pdf(spec$tables, o, page, title, footer = pdf_footer)
+              if (length(spec$caption)) {   # 1.4.44: explanation, formulas and sources after the table (they were left out)
+                cf <- file.path(tmp, "cap.png"); writeBin(spec$caption, cf); oc <- file.path(tmp, "cap.pdf")
+                ok <- tryCatch({   # page numbers run on across both parts: "Page 3 of 3", not "Page 1 of 1"
+                  n2 <- save_paged_pdf(cf, oc, page, title, footer = c(pdf_footer, list(top = TRUE)))
+                  if (isTRUE(pdf_footer$pages)) {
+                    n <- rt_pdf(spec$tables, o, page, title, footer = c(pdf_footer, list(total = n + n2)))
+                    save_paged_pdf(cf, oc, page, title, footer = c(pdf_footer, list(top = TRUE, offset = n, total = n + n2)))
+                  }
+                  o2 <- file.path(tmp, "o2.pdf"); qpdf::pdf_combine(c(o, oc), o2); n <- n + n2; file.copy(o2, o, overwrite = TRUE) }, error = function(e) FALSE)
+                if (!isTRUE(ok)) notes <- c(notes, "PDF: the explanation, formulas and sources could not be added after the table.")
+              }
               notes <- c(notes, sprintf("PDF: %s, %d page%s - the table as text in its own colours (header repeated on every page).", page, n, if (n == 1) "" else "s")); rd(o)
             } else { o <- file.path(tmp, "o.pdf"); n <- save_paged_pdf(png_file, o, page, title, footer = pdf_footer, one_page = isTRUE(spec$one_page))
               notes <- c(notes, sprintf("PDF: %s, %d page%s (%d x %d px picture of the whole content).", page, n, if (n == 1) "" else "s",
                                         magick::image_info(img)$width, magick::image_info(img)$height)); rd(o) },
-      pptx = if (length(spec$tables) && !isTRUE(spec$graphics)) { o <- file.path(tmp, "o.pptx"); rt_pptx(spec$tables, o, title, footer = pdf_footer); rd(o) } else { o <- file.path(tmp, "o.pptx"); save_paged_pptx(png_file, o, title, footer = pdf_footer, one_page = isTRUE(spec$one_page)); rd(o) },
+      pptx = if (length(spec$tables) && !isTRUE(spec$graphics) && !isTRUE(spec$has_caption)) {   # with a caption: the whole visual, so nothing is left out (1.4.44)
+                o <- file.path(tmp, "o.pptx"); rt_pptx(spec$tables, o, title, footer = pdf_footer); rd(o) } else { o <- file.path(tmp, "o.pptx"); save_paged_pptx(png_file, o, title, footer = pdf_footer, one_page = isTRUE(spec$one_page)); rd(o) },
       png = png,
       jpg = magick::image_write(pic, format = "jpeg", quality = 92),
       gif = magick::image_write(pic, format = "gif"),
@@ -124,7 +136,7 @@ STD_PAGE_CONTROLS <- paste0(
   'var box=document.createElement("div");box.id="bosScroll";var keep=[].slice.call(B.childNodes).filter(function(n){return !(n.tagName==="SCRIPT"||n.tagName==="FOOTER");});',
   'keep.forEach(function(n){box.appendChild(n);});B.insertBefore(box,B.firstChild);',
   'var cols=!!box.querySelector("table,.diagram-grid,[data-bos-grid]");var bar=document.createElement("div");bar.className="bos-ctl";',
-  'bar.innerHTML=(cols?\'<label>Column width <input id="bosCw" type="range" min="10" max="200" step="10" value="30"><output id="bosCwV">30ch</output></label>\':"")+',
+  'bar.innerHTML=(cols?\'<label>Column width <input id="bosCw" type="range" min="5" max="400" step="5" value="30"><output id="bosCwV">30ch</output></label>\':"")+',
   '\'<label>Scroll left - right <input id="bosSx" type="range" min="0" max="100" value="0"></label><span id="bosHint" style="color:#5b7577"></span>\';B.insertBefore(bar,box);',
   'var sx=document.getElementById("bosSx"),cw=document.getElementById("bosCw"),hint=document.getElementById("bosHint");',
   'function can(e){var o=getComputedStyle(e).overflowX;return (o==="auto"||o==="scroll")&&e.scrollWidth-e.clientWidth>1;}',
@@ -220,8 +232,11 @@ std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_met
       writeBin(f$bytes, p); p
     }, ""), error = function(e) e)
     if (inherits(paths, "error")) return(list(ok = FALSE, text = paste0("The file could not be written in\n", dir, "\n", conditionMessage(paths))))
+    # 1.4.38: success is said only for files that are really on the disk with content
+    bad <- paths[!file.exists(paths) | is.na(file.size(paths)) | file.size(paths) < 1]
+    if (length(bad)) return(list(ok = FALSE, text = paste0("Not saved: ", paste(basename(bad), collapse = ", "), "\nThe file is not in ", dir, " after writing it. Check that the drive is connected and that the folder allows new files.")))
     for (p in paths) cat(sprintf("[Save] %s (%d bytes)\n", p, file.size(p)))
-    return(list(ok = TRUE, text = sprintf("✓ Saved %d file(s) in\n%s\n%s", length(paths), dir, paste0("• ", basename(paths), collapse = "\n"))))
+    return(list(ok = TRUE, open = std_open_button(session, paths), text = sprintf("✓ Saved and checked %d file(s) in\n%s\n%s", length(paths), dir, paste0("• ", basename(paths), " (", ceiling(file.size(paths) / 1024), " KB)", collapse = "\n"))))
   }
   if (dest == "zip") {
     dir <- tempfile("std_"); dir.create(dir)
@@ -269,6 +284,40 @@ std_deliver <- function(session, files, where, dest, drive_kind = "hub", bns_met
                                                             paste0("• ", vapply(res$up, `[[`, "", "name"), collapse = "\n"), res$note))
 }
 
+# ------------------------------------------------------------------ "Open the folder" (1.4.40)
+# Shown only after a save to the folder was checked on disk. The browser sends back a number, never a path: the paths stay
+# here, in the session, so a page can only ask for files that this session has just saved.
+std_open_button <- function(session, paths) {
+  if (is.null(session) || !length(paths)) return("")
+  ud <- session$userData; ud$std_saved <- c(ud$std_saved, list(unname(paths)))
+  as.character(tags$div(class = "bos-open-saved", tags$button(type = "button", class = "btn btn-primary btn-sm",
+    onclick = sprintf("Shiny.setInputValue('bos_open_saved',{id:%d,nonce:Date.now()},{priority:'event'})", length(ud$std_saved)),
+    title = "Opens the folder on this computer with the saved file selected", icon("folder-open"), " Open the folder")))
+}
+# The command for this system: Windows File Explorer (file selected), Finder (file selected), or the folder on Linux.
+std_open_command <- function(file, dir, os = .Platform$OS.type, sys = Sys.info()[["sysname"]]) {
+  if (os == "windows") { w <- function(p) gsub("/", "\\", p, fixed = TRUE)
+    return(list(cmd = "explorer", args = if (length(file)) paste0("/select,\"", w(file), "\"") else paste0("\"", w(dir), "\""))) }
+  if (identical(sys, "Darwin")) return(list(cmd = "open", args = if (length(file)) c("-R", shQuote(file)) else shQuote(dir)))
+  list(cmd = "xdg-open", args = shQuote(dir))
+}
+std_open_saved <- function(paths, run = NULL) {
+  dir <- dirname(paths[1]); here <- paths[file.exists(paths)]
+  if (!length(here) && !dir.exists(dir)) return(paste("The folder is no longer there:", dir))
+  win <- .Platform$OS.type == "windows"
+  full <- function(p) normalizePath(p, winslash = "/", mustWork = FALSE)
+  k <- std_open_command(if (length(here)) full(here[1]) else character(0), full(dir))
+  # Explorer answers with an error code even when it worked, so its answer is not used
+  r <- tryCatch({ if (is.function(run)) run(k$cmd, k$args)
+    else if (win) system2(k$cmd, k$args, wait = FALSE, invisible = FALSE)
+    else { if (!nzchar(Sys.which(k$cmd))) stop("this computer has no file explorer command (", k$cmd, ")"); system2(k$cmd, k$args, wait = FALSE, stdout = FALSE, stderr = FALSE) }
+    "" }, error = function(e) conditionMessage(e))
+  if (nzchar(r) && win) r <- tryCatch({ shell.exec(full(dir)); "" }, error = function(e) conditionMessage(e))
+  if (nzchar(r)) return(paste0("The folder could not be opened: ", r, "\nThe files are in ", dir))
+  cat("[Save] opened the folder", dir, "\n")
+  if (length(here) < length(paths)) paste("Opened, but these files are no longer there:", paste(basename(setdiff(paths, here)), collapse = ", ")) else ""
+}
+
 # ------------------------------------------------------------------ the bar for text, lists and tables (module)
 
 text_save_ui <- function(id, title = "Save") {
@@ -288,7 +337,7 @@ text_save_ui <- function(id, title = "Save") {
 text_save_server <- function(id, tab_id, spec, drive = "hub") {
   moduleServer(id, function(input, output, session) {
     zip_file <- reactiveVal(NULL)
-    status <- function(cls, txt, link = "") output$status <- renderUI(tagList(tags$div(class = paste("bos-ds-status", cls), txt),
+    status <- function(cls, txt, link = "", open = "") output$status <- renderUI(tagList(tags$div(class = paste("bos-ds-status", cls), txt), HTML(open %||% ""),
       if (nzchar(link)) tags$div(class = "bos-ds-link", tags$a(href = link, target = "_blank", icon("external-link-alt"), " Open in Drive"))))
     run <- function(dest) {
       sp <- tryCatch(spec(), error = function(e) list(ready = FALSE, why = conditionMessage(e)))
@@ -305,7 +354,7 @@ text_save_server <- function(id, tab_id, spec, drive = "hub") {
                     error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
       if (isTRUE(r$choose)) session$sendCustomMessage("bos-choose-folder", list())
       if (!is.null(r$zip)) { zip_file(r$zip); session$sendCustomMessage("bos-download", list(id = session$ns("dl"))) }
-      status(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$link %||% "")
+      status(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$link %||% "", r$open)
     }
     observeEvent(input$to_folder, run("folder"))
     observeEvent(input$to_drive, run("drive"))
@@ -386,6 +435,7 @@ std_save_head <- function() tagList(
   tags$style(HTML("
     .bos-std-folder { font-size: 12.5px; color: #5b6475; margin: 4px 0 6px; }
     .bos-std-pagewrap { font-size: 12.5px; margin-right: 10px; }
+    .bos-open-saved { margin: 8px 0 2px; white-space: normal; } .bos-open-saved .btn { color: #fff !important; background: #008A82; border-color: #008A82; }
     .bos-std-status { margin-top: 6px; white-space: pre-wrap; font-size: 12.5px; }
     .bos-std-bar .checkbox-inline, .bos-look-bar .checkbox-inline { margin: 0 10px 4px 0; padding-left: 18px; }
     .bos-look-bar { margin-top: 8px; padding: 8px 10px; border: 1px solid #d9e2e6; border-radius: 6px; background: #F4FAF9; color: #002C3C; }
@@ -423,12 +473,12 @@ std_save_wire <- function(input, output, session) {
   observeEvent(input$bos_std_job, {
     j <- input$bos_std_job
     auto <- nzchar(j$auto %||% "")
-    say <- function(cls, txt) {
-      session$sendCustomMessage("bos-std-status", list(bar = j$bar, cls = cls, text = txt))
+    say <- function(cls, txt, open = "") {
+      session$sendCustomMessage("bos-std-status", list(bar = j$bar, cls = cls, text = txt, open = open %||% ""))
       if (auto) {   # the last step of "Save, draw & export": say how it ended
         if (identical(cls, "bos-ds-err")) auto_pipe_fail(session, 3, txt)
         else auto_pipe_say(session, paste0("Save, draw & export finished: saved to BigQuery, drawn, and saved as ", paste(toupper(unlist(j$formats)), collapse = ", "), ".
-", txt), stay = TRUE)
+", txt), stay = TRUE, open = open)
       }
     }
     png <- if (nzchar(j$png %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$png)) else NULL
@@ -439,7 +489,9 @@ std_save_wire <- function(input, output, session) {
                   footer = if (nzchar(j$footer %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$footer)) else NULL)
     spec <- list(title = j$title %|g|% "Visualisation", html = j$html %||% "", text = j$md %||% "", bg = brand$bg,
                  tables = tryCatch(rt_parse(j$tables %||% ""), error = function(e) NULL),   # tables cell by cell (rich PDF / PowerPoint / Excel)
-                 graphics = isTRUE(j$graphics))   # a diagram besides the tables: PDF / PowerPoint keep the whole content as shown
+                 graphics = isTRUE(j$graphics),
+                 caption = if (nzchar(j$caption %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$caption)) else NULL,
+                 has_caption = isTRUE(j$has_caption))   # 1.4.44: the explanation / formulas / sources under a table   # a diagram besides the tables: PDF / PowerPoint keep the whole content as shown
     b <- tryCatch(std_build_files(spec, unlist(j$formats), png, j$page %|g|% "A4", brand = brand), error = function(e) e)
     if (inherits(b, "error")) return(say("bos-ds-err", paste("The files could not be made:", conditionMessage(b))))
     where <- diagram_placement(j$module %|g|% "knowledge", spec$title, path = folders[nzchar(trimws(folders))],
@@ -451,7 +503,15 @@ std_save_wire <- function(input, output, session) {
     r <- tryCatch(std_deliver(session, b$files, where, j$dest, drive_kind = "bns", bns_meta = meta), error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
     if (isTRUE(r$choose)) session$sendCustomMessage("bos-choose-folder", list())
     if (!is.null(r$zip)) { std_zip(r$zip); session$sendCustomMessage("bos-download", list(id = "bos_std_dl")) }
-    say(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"))
+    say(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$open)
+  })
+  observeEvent(input$bos_open_saved, {   # "Open the folder" under a finished save, and in the "finished" message
+    p <- tryCatch(session$userData$std_saved[[as.integer(input$bos_open_saved$id)]], error = function(e) NULL)
+    if (is.null(p)) return(showNotification("Save the files again first, then open the folder.", type = "warning"))
+    msg <- std_open_saved(p)
+    if (nzchar(msg)) showNotification(tags$div(style = "white-space:pre-wrap", msg), type = "warning", duration = 12)
+    h <- tryCatch(isolate(session$clientData$url_hostname), error = function(e) "") %||% ""
+    if (nzchar(h) && !h %in% c("127.0.0.1", "localhost", "::1", "[::1]")) showNotification("The folder opens on the computer that runs the app, not on this device.", type = "message")
   })
 }
 

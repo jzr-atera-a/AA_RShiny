@@ -45,7 +45,7 @@ hc_card <- function(title, svg, legend = "", stats = character(0), notes = chara
                                  paste(sprintf('<div style="font-size:12px;color:%s;margin:2px 0;">%s</div>', HUB_MUTED, notes), collapse = ""), '</div>') else ""
   if (!isTRUE(getOption("hub.latex", FALSE))) formula <- character(0)
   fm <- if (length(formula)) paste0('<div class="hub-formulas" style="font-size:12px;color:', HUB_INK, ';margin-top:6px;">', paste(formula, collapse = " &nbsp;&middot;&nbsp; "), '</div>') else ""
-  paste0('<div class="hub-chart" style="background:#fff;border:1px solid ', HUB_LINE, ';border-left:5px solid ', HUB_HINT[["accent_teal"]], ';border-radius:12px;padding:16px 18px;font-family:', HUB_FONT, ';">',
+  paste0('<div class="hub-chart" style="background:#fff;border:1px solid ', HUB_LINE, ';border-left:5px solid ', HUB_HINT[["accent_teal"]], ';border-radius:12px;padding:16px 18px;font-family:', HUB_FONT, ';" data-anim-type="hub_chart">',   # 1.4.37: every Hub chart animates (axes, bars grow, lines draw)
          '<div style="font-size:20px;font-weight:700;color:', HUB_INK, ';margin-bottom:6px;">', hub_esc(title), '</div>', legend, svg,
          if (nzchar(st) || nzchar(nt)) paste0('<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;background:', HUB_PANEL, ';border-radius:8px;">', st, nt, '</div>') else "", fm, '</div>')
 }
@@ -81,7 +81,7 @@ hc_frame <- function(xr, yr, W = 1060, H = 430, m = c(t = 36, r = 30, b = 64, l 
   } else sy2 <- NULL
   list(sx = sx, sy = sy, sy2 = sy2, W = W, H = H, m = m, pw = pw, ph = ph, xr = xr, yr = yr, grid = paste(g, collapse = ""))
 }
-hc_svg <- function(f, body) sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="display:block;max-width:%dpx;font-family:%s" role="img">%s%s</svg>',
+hc_svg <- function(f, body) sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="display:block;margin:0 auto;max-width:%dpx;font-family:%s" role="img">%s%s</svg>',
                                     f$W, f$H, f$W, HUB_FONT, f$grid, paste(body, collapse = ""))
 # Label placement: keep callouts from overlapping by nudging them vertically.
 hc_place <- function(xs, ys, h = 30, w = 150) {
@@ -256,7 +256,7 @@ hub_chart_funnel <- function(df, type = "funnel") {
   stats <- c(sprintf("Overall: %s%% of the first stage reach the last", hc_fmt(tail(v, 1) / v[1] * 100, 1)),
              sprintf("Largest drop: %s &rarr; %s (only %s%% continue)", hub_esc(p$label_text[worst]), hub_esc(p$label_text[worst + 1]), hc_fmt(rates[worst] * 100, 1)),
              sprintf("Average stage-to-stage retention %s%%", hc_fmt(exp(mean(log(rates))) * 100, 1)))
-  hc_card(ttl, sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="display:block;max-width:%dpx;font-family:%s">%s</svg>', W, H, W, HUB_FONT, paste(body, collapse = "")), "", stats)
+  hc_card(ttl, sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="display:block;margin:0 auto;max-width:%dpx;font-family:%s">%s</svg>', W, H, W, HUB_FONT, paste(body, collapse = "")), "", stats)
 }
 
 # ---------- 4. Six Sigma: control chart, scatter, normal distribution, capability ------------------------------
@@ -285,23 +285,55 @@ hub_chart_control <- function(df, type = "control_chart") {
   hc_card(ttl, hc_svg(f, body), hc_legend(c(metric, "Control limits", "Out of control"), c(HUB_HINT[["accent_teal"]], HUB_HINT[["accent_red"]], HUB_HINT[["accent_red"]]), c(FALSE, TRUE, FALSE)), stats,
           formula = "\\(UCL,LCL=\\bar{x}\\pm 3\\frac{\\overline{MR}}{1.128}\\)")
 }
+# 1.4.38: named points (label placed where it is free), works from ONE point up (the trend needs 3), and for a risk / return
+# chart the app ranks the points by return per unit of risk.
+hc_place_labels <- function(px, py, lab, f, size = 11.5) {
+  n <- length(px); w <- nchar(lab) * size * 0.56; h <- size + 3; box <- list(); out <- vector("list", n)
+  x0 <- f$m[["l"]]; x1 <- f$sx.max; y0 <- f$m[["t"]]; y1 <- f$sy.max
+  hit <- function(b) { for (q in box) if (b[1] < q[3] && b[3] > q[1] && b[2] < q[4] && b[4] > q[2]) return(TRUE); any(px > b[1] - 5 & px < b[3] + 5 & py > b[2] - 5 & py < b[4] + 5) }
+  for (i in order(py)) {
+    cand <- list(c(9, 4, 0), c(-9, 4, 2), c(0, -11, 1), c(0, 20, 1), c(9, -9, 0), c(-9, -9, 2), c(9, 17, 0), c(-9, 17, 2), c(0, -26, 1), c(0, 35, 1), c(14, -24, 0), c(-14, -24, 2), c(14, 32, 0), c(-14, 32, 2))
+    best <- NULL
+    for (k in cand) { bx <- px[i] + k[1] - c(0, w[i] / 2, w[i])[k[3] + 1]; by <- py[i] + k[2] - size; b <- c(bx, by, bx + w[i], by + h)
+      if (b[1] < x0 || b[3] > x1 || b[2] < y0 || b[4] > y1) next
+      if (!hit(b)) { best <- list(x = px[i] + k[1], y = py[i] + k[2], a = c("start", "middle", "end")[k[3] + 1], b = b); break } }
+    if (is.null(best)) { left <- px[i] + 9 + w[i] > x1; best <- list(x = px[i] + if (left) -9 else 9, y = py[i] + 4, a = if (left) "end" else "start", b = c(0, 0, 0, 0)) }
+    box[[length(box) + 1]] <- best$b; out[[i]] <- best }
+  out
+}
 hub_chart_scatter <- function(df, type = "scatter_plot") {
   ttl <- hc_title(df); p <- df[df$component_type == "data_point", , drop = FALSE]; ax <- tolower(as.character(p$value_axis))
   px <- p[ax %in% "x", , drop = FALSE]; py <- p[ax %in% "y", , drop = FALSE]; k <- intersect(px$sequence_order, py$sequence_order)
-  x <- hc_num(px$value_numeric[match(k, px$sequence_order)]); y <- hc_num(py$value_numeric[match(k, py$sequence_order)]); ok <- is.finite(x) & is.finite(y); x <- x[ok]; y <- y[ok]
-  if (length(x) < 3) return(NULL)
-  fit <- stats::lm(y ~ x); b <- stats::coef(fit); r <- stats::cor(x, y); n <- length(x); tval <- r * sqrt((n - 2) / (1 - r^2)); pv <- 2 * stats::pt(-abs(tval), n - 2)
-  f <- hc_frame(range(x) + c(-0.05, 0.05) * diff(range(x)), range(y) + c(-0.1, 0.12) * diff(range(y)), xlab = hc_axis_name(df, "x", "X"), ylab = hc_axis_name(df, "y", "Y"))
-  xs <- seq(min(x), max(x), length.out = 60); pr <- stats::predict(fit, data.frame(x = xs), interval = "confidence")
-  body <- c(sprintf('<polygon points="%s" fill="%s" fill-opacity="0.15"/>', paste(c(sprintf("%.1f,%.1f", f$sx(xs), f$sy(pr[, "upr"])), rev(sprintf("%.1f,%.1f", f$sx(xs), f$sy(pr[, "lwr"])))), collapse = " "), HUB_HINT[["accent_orange"]]),
-            sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="2.5"/>', f$sx(min(x)), f$sy(b[1] + b[2] * min(x)), f$sx(max(x)), f$sy(b[1] + b[2] * max(x)), HUB_HINT[["accent_orange"]]),
-            sprintf('<circle cx="%.1f" cy="%.1f" r="5.5" fill="%s" fill-opacity="0.85" stroke="#fff" stroke-width="1.5"/>', f$sx(x), f$sy(y), HUB_HINT[["accent_teal"]]),
-            hc_text(f$m[["l"]] + 12, f$m[["t"]] + 16, sprintf("y = %s %s %s x    r = %s    R\u00b2 = %s", hc_fmt(b[1]), if (b[2] < 0) "\u2212" else "+", hc_fmt(abs(b[2])), hc_fmt(r, 3), hc_fmt(r^2, 3)), 12, HUB_INK, "start", "700"))
-  strength <- if (abs(r) >= 0.7) "strong" else if (abs(r) >= 0.4) "moderate" else "weak"
-  hc_card(ttl, hc_svg(f, body), hc_legend(c("Observations", "Least-squares line", "95% confidence band"), c(HUB_HINT[["accent_teal"]], HUB_HINT[["accent_orange"]], hub_tint(HUB_HINT[["accent_orange"]], 0.35))),
-          c(sprintf("Least squares: y = %s + %s x (n = %d)", hc_fmt(b[1]), hc_fmt(b[2]), n), sprintf("Pearson r = %s (%s %s), R\u00b2 = %s: the line explains %s%% of the variation", hc_fmt(r, 3), strength, if (r > 0) "positive" else "negative", hc_fmt(r^2, 3), hc_fmt(r^2 * 100, 1)),
-            sprintf("Significance: t = %s, p = %s (%s at 5%%)", hc_fmt(tval, 2), format.pval(pv, digits = 2), if (pv < 0.05) "significant" else "not significant"), "Correlation is not causation: confirm with a designed experiment."),
-          formula = "\\(r=\\frac{\\sum(x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum(x_i-\\bar x)^2\\sum(y_i-\\bar y)^2}}\\)")
+  x <- hc_num(px$value_numeric[match(k, px$sequence_order)]); y <- hc_num(py$value_numeric[match(k, py$sequence_order)]); ok <- is.finite(x) & is.finite(y)
+  lab <- as.character(px$label_text[match(k, px$sequence_order)]); lb2 <- as.character(py$label_text[match(k, py$sequence_order)])
+  lab <- ifelse(vapply(lab, hc_real, TRUE), lab, ifelse(vapply(lb2, hc_real, TRUE), lb2, "")); lab <- hub_strip_marks(trimws(gsub("\\s*\\(S[0-9, S]+\\)", "", lab)))
+  x <- x[ok]; y <- y[ok]; lab <- unname(lab[ok]); n <- length(x)
+  if (n < 1) return(NULL)
+  xl <- hc_axis_name(df, "x", "X"); yl <- hc_axis_name(df, "y", "Y"); named <- any(nzchar(lab))
+  pad <- function(v, a, b) { r <- range(v); d <- diff(r); if (d < 1e-9) d <- max(1, abs(r[1])); q <- r + c(-a, b) * d; if (r[1] >= 0) q[1] <- max(0, q[1]); q }
+  f <- hc_frame(pad(x, 0.06, 0.08), pad(y, 0.12, 0.14), xlab = xl, ylab = yl)
+  f$sx.max <- 1060 - f$m[["r"]]; f$sy.max <- 430 - f$m[["b"]]
+  body <- character(0); stats <- character(0); leg <- hc_legend(if (named) "Each point is one item" else "Observations", HUB_HINT[["accent_teal"]])
+  if (n >= 3 && diff(range(x)) > 1e-9) {
+    fit <- stats::lm(y ~ x); b <- stats::coef(fit); xs <- seq(min(x), max(x), length.out = 60)
+    r <- if (diff(range(y)) > 1e-9) stats::cor(x, y) else 0; tval <- r * sqrt((n - 2) / max(1e-12, 1 - r^2)); pv <- 2 * stats::pt(-abs(tval), n - 2)
+    pr <- suppressWarnings(stats::predict(fit, data.frame(x = xs), interval = "confidence")); lo <- f$m[["t"]]; hi <- f$sy(pad(y, 0.12, 0.14)[1]); cl <- function(v) pmin(pmax(v, lo), hi)
+    body <- c(body, sprintf('<polygon points="%s" fill="%s" fill-opacity="0.15"/>', paste(c(sprintf("%.1f,%.1f", f$sx(xs), cl(f$sy(pr[, "upr"]))), rev(sprintf("%.1f,%.1f", f$sx(xs), cl(f$sy(pr[, "lwr"]))))), collapse = " "), HUB_HINT[["accent_orange"]]),
+      sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="2.5"/>', f$sx(min(x)), f$sy(b[1] + b[2] * min(x)), f$sx(max(x)), f$sy(b[1] + b[2] * max(x)), HUB_HINT[["accent_orange"]]),
+      hc_text(f$m[["l"]] + 12, f$m[["t"]] - 10, sprintf("y = %s %s %s x    r = %s    R\u00b2 = %s", hc_fmt(b[1]), if (b[2] < 0) "\u2212" else "+", hc_fmt(abs(b[2])), hc_fmt(r, 3), hc_fmt(r^2, 3)), 12, HUB_INK, "start", "700"))
+    leg <- hc_legend(c(if (named) "Each point is one item" else "Observations", "Least-squares line", "95% confidence band"), c(HUB_HINT[["accent_teal"]], HUB_HINT[["accent_orange"]], hub_tint(HUB_HINT[["accent_orange"]], 0.35)))
+    strength <- if (abs(r) >= 0.7) "strong" else if (abs(r) >= 0.4) "moderate" else "weak"
+    stats <- c(sprintf("Least squares: y = %s + %s x (n = %d)", hc_fmt(b[1]), hc_fmt(b[2]), n), sprintf("Pearson r = %s (%s %s), R\u00b2 = %s: the line explains %s%% of the variation", hc_fmt(r, 3), strength, if (r > 0) "positive" else "negative", hc_fmt(r^2, 3), hc_fmt(r^2 * 100, 1)),
+      sprintf("Significance: t = %s, p = %s (%s at 5%%)", hc_fmt(tval, 2), format.pval(pv, digits = 2), if (pv < 0.05) "significant" else "not significant"), "Correlation is not causation.")
+  } else stats <- sprintf("Only %d point%s in the data: a trend line needs at least 3. Generate again and ask for one point per item.", n, if (n > 1) "s" else "")
+  cols <- if (named) HUB_PAL[(seq_len(n) - 1) %% length(HUB_PAL) + 1] else rep(HUB_HINT[["accent_teal"]], n)
+  dots <- sprintf('<circle cx="%.1f" cy="%.1f" r="%s" fill="%s" fill-opacity="0.9" stroke="#fff" stroke-width="1.5"/>', f$sx(x), f$sy(y), if (named) "7" else "5.5", cols)
+  if (named) { pl <- hc_place_labels(f$sx(x), f$sy(y), ifelse(nzchar(lab), lab, " "), f)
+    dots <- paste0(dots, vapply(seq_len(n), function(i) if (nzchar(lab[i])) hc_text(pl[[i]]$x, pl[[i]]$y, lab[i], 11.5, HUB_INK, pl[[i]]$a, "600", style = "paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round") else "", "")) }
+  body <- c(body, dots); notes <- character(0)
+  if (named && n >= 2 && grepl("volatil|risk|deviation", xl, ignore.case = TRUE) && grepl("return", yl, ignore.case = TRUE) && all(x > 0)) {
+    o <- order(-y / x); notes <- c("Return per unit of risk (y \u00f7 x, no risk-free rate taken off), best first:", sprintf("%d. %s: %s", seq_along(o), hub_esc(lab[o]), hc_fmt((y / x)[o], 2))) }
+  hc_card(ttl, hc_svg(f, body), leg, stats, notes, formula = if (n >= 3) "\\(r=\\frac{\\sum(x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum(x_i-\\bar x)^2\\sum(y_i-\\bar y)^2}}\\)" else character(0))
 }
 hub_chart_normal <- function(df, type = "normal_distribution") {
   ttl <- hc_title(df); p <- df[df$component_type == "data_point", , drop = FALSE]; mu <- hc_num(p$value_numeric[1]); s <- hc_num(p$axis_min[1])
@@ -417,7 +449,7 @@ hub_dag_svg <- function(rows, type = "current_reality_tree", W = 1120) {
     if (length(slines[[i]])) body <- c(body, hc_text(x[i] + bw[i] / 2, y[i] + 20 + length(lines[[i]]) * 15, slines[[i]], 10.5, "#FFFFFF", "middle", "normal", 13, "opacity:.85"))
     if (ti[i] > 1 && type == "current_reality_tree") body <- c(body, sprintf('<circle cx="%.1f" cy="%.1f" r="11" fill="#fff" stroke="%s" stroke-width="2"/>', x[i] + bw[i] - 4, y[i] + 4, col),
                                                              hc_text(x[i] + bw[i] - 4, y[i] + 8, lv[i], 11, col, "middle", "700")) }
-  svg <- sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %.0f" width="100%%" style="display:block;max-width:%dpx;font-family:%s" role="img">%s%s</svg>', W, H, W, HUB_FONT, defs, paste(body, collapse = ""))
+  svg <- sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %.0f" width="100%%" style="display:block;margin:0 auto;max-width:%dpx;font-family:%s" role="img">%s%s</svg>', W, H, W, HUB_FONT, defs, paste(body, collapse = ""))
   stats <- character(0)
   if (type == "current_reality_tree" && length(best)) {
     stats <- c(sprintf("Highest leverage: <b>%s</b> drives %d of %d undesirable effects (gold border)", hub_esc(paste(lab[best], collapse = "; ")), max(lv[deep]), length(topk)),
@@ -455,7 +487,7 @@ hub_pyramid_card <- function(df, type) {
       line <- paste(it, collapse = "   \u00b7   "); body <- c(body, hc_text(cx, y + 78, hc_wrap(line, floor(w1 / 6.8), 1), 11.5, "#FFFFFF", "middle", "600")) }
   }
   H <- top + n * (rowH + gap) + 10
-  svg <- sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="display:block;max-width:%dpx;font-family:%s" role="img">%s</svg>', W, H, W, HUB_FONT, paste(body, collapse = ""))
+  svg <- sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="100%%" style="display:block;margin:0 auto;max-width:%dpx;font-family:%s" role="img">%s</svg>', W, H, W, HUB_FONT, paste(body, collapse = ""))
   stats <- c(sprintf("%d tiers, from %s (top) to %s (base)", n, hub_esc(b$label_text[1]), hub_esc(b$label_text[n])),
              if (type == "purpose_of_strategy") "Read top-down: each tier must serve the one above it; read bottom-up: each initiative should trace to the purpose." else "Fewer people at the top hold more authority; more people at the base do more of the hands-on work.")
   htmltools::HTML(hc_card(hc_title(df), svg, "", stats))
@@ -513,7 +545,7 @@ hub_message_pyramid <- function(parsed) {
       y <- y + h + 12 }
     maxy <- max(maxy, y)
   }
-  svg <- sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %.0f" width="100%%" style="display:block;max-width:%dpx;font-family:%s" role="img">%s</svg>', W, maxy + 6, W, HUB_FONT, paste(body, collapse = ""))
+  svg <- sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %.0f" width="100%%" style="display:block;margin:0 auto;max-width:%dpx;font-family:%s" role="img">%s</svg>', W, maxy + 6, W, HUB_FONT, paste(body, collapse = ""))
   ne <- vapply(ev, nrow, 0L); words <- length(strsplit(trimws(root$node_label), "\\s+")[[1]])
   stats <- c(sprintf("%d key point(s) %s; evidence per point: %s", P, if (P >= 3 && P <= 5) "(within the 3-5 the pyramid principle recommends)" else "(the pyramid principle recommends 3-5)", paste(ne, collapse = ", ")),
              sprintf("Core message: %d words %s", words, if (words <= 25) "(short enough to say in one breath)" else "(shorten to under 25 words)"),

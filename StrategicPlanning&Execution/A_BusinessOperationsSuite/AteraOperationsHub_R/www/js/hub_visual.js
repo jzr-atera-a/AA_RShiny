@@ -41,3 +41,31 @@
   }
   register();
 })();
+
+/* 1.4.38: "Find verified sources and explanation" under every visual. Sends the visual's own text; the answer replaces the footer. */
+(function () {
+  function textOf(root) {
+    var c = root.cloneNode(true);
+    c.querySelectorAll("script,style,.hub-foot,.ha-bar,.hub-enrich,.MathJax_Preview,.MJX_Assistive_MathML,[data-bos-skip]").forEach(function (n) { n.remove(); });
+    c.querySelectorAll("text,td,th,p,li,div,h1,h2,h3,h4,tspan").forEach(function (n) { n.appendChild(document.createTextNode(" ")); });
+    return (c.textContent || "").replace(/\s+/g, " ").trim().slice(0, 9000);
+  }
+  window.hubVisualText = textOf;
+  window.hubEnrich = function (btn) {
+    var foot = btn.closest(".hub-foot"), root = foot.closest(".hub-visual,.canvas-sheet") || foot.parentElement.closest(".shiny-html-output") || foot.parentElement;
+    var id = "hf" + Date.now(); foot.setAttribute("data-foot-nonce", id); btn.disabled = true;
+    var m = foot.querySelector(".hub-enrich-msg"); if (m) m.textContent = "Searching the web and checking every link. This can take a minute or two...";
+    Shiny.setInputValue("hub_enrich", { nonce: id, text: textOf(root), title: foot.getAttribute("data-foot-title"), type: foot.getAttribute("data-foot-type"),
+      key: foot.getAttribute("data-foot-key"), suite: foot.getAttribute("data-foot-suite") }, { priority: "event" });
+  };
+  function reg() {
+    if (!window.Shiny || !Shiny.addCustomMessageHandler) return setTimeout(reg, 200);
+    Shiny.addCustomMessageHandler("hub-enrich-done", function (r) {
+      var foot = document.querySelector('.hub-foot[data-foot-nonce="' + r.nonce + '"]'); if (!foot) return;
+      if (r.html) { var d = document.createElement("div"); d.innerHTML = r.html; var n = d.firstElementChild; foot.parentNode.replaceChild(n, foot); foot = n; }
+      foot.querySelectorAll(".hub-enrich button").forEach(function (b) { b.disabled = false; });
+      var m = foot.querySelector(".hub-enrich-msg"); if (m) { m.textContent = r.msg || ""; m.style.color = r.cls === "ok" ? "#1E7E34" : "#B23B00"; m.style.fontWeight = "700"; }
+    });
+  }
+  reg();
+})();

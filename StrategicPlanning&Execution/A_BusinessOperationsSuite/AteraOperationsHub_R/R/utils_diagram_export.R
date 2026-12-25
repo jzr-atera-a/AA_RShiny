@@ -150,9 +150,9 @@ diagram_build_files <- function(spec, formats, png = NULL) {
   enc <- function(x) charToRaw(enc2utf8(x))
   for (f in intersect(names(DIAGRAM_FORMATS), formats)) {
     bytes <- switch(f,
-      html = enc(if (!is.null(spec$html)) spec$html
+      html = enc(hub_inline_fa(if (!is.null(spec$html)) spec$html
                  else if (!is.null(spec$plot)) plotly_page_html(spec$plot, spec$title)
-                 else diagram_image_page(spec$title, spec$subtitle, png, spec$data)),
+                 else diagram_image_page(spec$title, spec$subtitle, png, spec$data))),
       pdf = diagram_pdf(img),
       png = png,
       jpg = magick::image_write(img, format = "jpeg", quality = 92),
@@ -189,7 +189,7 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
   moduleServer(id, function(input, output, session) {
     pending <- reactiveVal(NULL)   # list(action, nonce, formats, spec)
     zip_file <- reactiveVal(NULL)
-    status <- function(cls, txt, link = "") output$status <- renderUI(tagList(tags$div(class = paste("bos-ds-status", cls), txt),
+    status <- function(cls, txt, link = "", open = "") output$status <- renderUI(tagList(tags$div(class = paste("bos-ds-status", cls), txt), HTML(open %||% ""),
       if (nzchar(link %||% "")) tags$div(class = "bos-ds-link", tags$a(href = link, target = "_blank", icon("external-link-alt"), " Open in Drive"))))
 
     # formats / done: used by "Save, draw & export" (R/utils_upload_gate.R) - fixed formats, and done(ok, text) at the end
@@ -216,8 +216,8 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
                     error = function(e) list(ok = FALSE, text = paste("Saving failed:", conditionMessage(e))))
       if (isTRUE(r$choose)) session$sendCustomMessage("bos-choose-folder", list())
       if (!is.null(r$zip)) { zip_file(r$zip); session$sendCustomMessage("bos-download", list(id = session$ns("dl"))) }
-      status(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$link)
-      if (is.function(job$done)) job$done(isTRUE(r$ok), paste(c(r$text, b$notes), collapse = "\n"))
+      status(if (isTRUE(r$ok)) "bos-ds-ok" else "bos-ds-err", paste(c(r$text, b$notes), collapse = "\n"), r$link, r$open)
+      if (is.function(job$done)) job$done(isTRUE(r$ok), structure(paste(c(r$text, b$notes), collapse = "\n"), open = r$open))
     }
 
     observeEvent(input$to_folder, start("folder"))
@@ -248,12 +248,21 @@ diagram_save_server <- function(id, tab_id, target, kind = c("plotly", "html"), 
 # ------------------------------------------------------------------ generated diagrams (Diagram Generator, Claude Diagrams)
 
 # Mermaid preview: white panel, labels as plain SVG text (so the picture can be taken), rendered once mermaid.js is there.
+# 1.4.38: the library is loaded here once (a script tag inside a redrawn panel did not always start it), a failed drawing
+# says why instead of leaving raw code, and the finished picture gets the Play bar.
+DIAGRAM_MERMAID_ANIM <- "function hubMmAnim(e){ if (!e.querySelector('svg')) return; e.setAttribute('data-anim-type','generic_svg'); var n=0; (function w(){ if (window.HubAnim) HubAnim.scan(e.parentNode); else if (n++ < 50) setTimeout(w,100); })(); }"
 diagram_mermaid_ui <- function(code) tags$div(
   style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px;",
-  tags$script(src = "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"),
   tags$div(class = "mermaid", code),
-  tags$script(HTML("(function run(n){ if (window.mermaid) { mermaid.initialize({startOnLoad:false, securityLevel:'strict', flowchart:{htmlLabels:false}});
-                     mermaid.run({querySelector: '.mermaid:not([data-processed])'}); } else if (n < 100) setTimeout(function(){ run(n + 1); }, 100); })(0);")))
+  tags$script(HTML(paste0(DIAGRAM_MERMAID_ANIM, "
+    (function(){
+      function say(t){ document.querySelectorAll('.mermaid:not([data-hub-done])').forEach(function(e){ if (e.querySelector('svg')) return; var p=document.createElement('p'); p.style.cssText='color:#B23B00;font-weight:700'; p.textContent=t; e.parentNode.insertBefore(p,e); }); }
+      function draw(){ mermaid.initialize({startOnLoad:false, securityLevel:'strict', flowchart:{htmlLabels:false}});
+        mermaid.run({querySelector: '.mermaid:not([data-processed])'}).then(function(){ document.querySelectorAll('.mermaid:not([data-hub-done])').forEach(function(e){ e.setAttribute('data-hub-done','1'); hubMmAnim(e); }); })
+          .catch(function(x){ say('This Mermaid code could not be drawn: ' + String((x && (x.message || x.str)) || x).slice(0,200)); }); }
+      if (window.mermaid) return draw();
+      var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js'; s.onload=draw; s.onerror=function(){ say('The Mermaid drawing library could not be loaded (no internet?).'); }; document.head.appendChild(s);
+    })();"))))
 
 # A stand-alone page for generated code (the .html file saved to Drive).
 diagram_code_page <- function(code, type, title) {
@@ -262,7 +271,7 @@ diagram_code_page <- function(code, type, title) {
                  '</title><style>body{font-family:system-ui,Segoe UI,Roboto,sans-serif;margin:24px;background:#fff}</style>')
   if (type == "mermaid")
     return(paste0(head, '<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script></head><body><h2>', htmltools::htmlEscape(title),
-                  '</h2><pre class="mermaid" style="font-family:Arial,Helvetica,sans-serif;background:none;border:0">', htmltools::htmlEscape(code), '</pre><script>mermaid.initialize({startOnLoad:true});</script></body></html>'))
+                  '</h2><pre class="mermaid" style="font-family:Arial,Helvetica,sans-serif;background:none;border:0">', htmltools::htmlEscape(code), '</pre><script>', DIAGRAM_MERMAID_ANIM, ' mermaid.initialize({startOnLoad:false}); mermaid.run().then(function(){ document.querySelectorAll(".mermaid").forEach(hubMmAnim); });</script></body></html>'))
   paste0(head, '</head><body><h2>', htmltools::htmlEscape(title), '</h2>', if (exists("hub_safe_svg")) hub_safe_svg(code) else code, '</body></html>')
 }
 
@@ -385,7 +394,7 @@ pa_store_server <- function(input, output, session, values, kind_label, instruct
 pa_preview_ui <- function(code, type) {
   # 1.4.21 security: model-written SVG is cleaned (hub_safe_svg: also for rows saved before); model-written HTML runs
   # in a sandbox - its scripts work (charts), but it cannot touch the app, its inputs or its cookies
-  if (identical(type, "svg")) tags$div(style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px; overflow:auto;",
+  if (identical(type, "svg")) tags$div(`data-anim-type` = "generic_svg", style = "border: 2px solid #00A39A; padding: 20px; background: white; border-radius: 8px; overflow:auto;",
                                        HTML(if (exists("hub_safe_svg")) hub_safe_svg(code) else htmltools::htmlEscape(code)))
   else if (identical(type, "html")) tags$iframe(srcdoc = code, sandbox = "allow-scripts allow-popups", width = "100%", height = "600px", style = "border: 2px solid #00A39A; border-radius: 8px;")
   else diagram_mermaid_ui(code)

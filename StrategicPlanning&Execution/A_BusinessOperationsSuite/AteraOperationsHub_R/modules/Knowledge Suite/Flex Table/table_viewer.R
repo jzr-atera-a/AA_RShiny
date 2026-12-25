@@ -382,7 +382,7 @@ table_viewer_server <- function(id, api_manager) {
           html <- c(html, '</table></div></div>')
           html <- c(html, '<script>if (typeof MathJax !== "undefined") { MathJax.Hub.Queue(["Typeset", MathJax.Hub]); }</script>')
 
-          export_capture_wrapper(session$ns, HTML(paste(html, collapse = "")), data$table_title[1], meta = data, type = "Comparison Table")
+          export_capture_wrapper(session$ns, HTML(paste0('<div data-anim-type="comparison_table">', paste(html, collapse = ""), '</div>')), data$table_title[1], meta = data, type = "Comparison Table")
         })
 
         output$status <- renderUI({

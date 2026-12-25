@@ -283,7 +283,7 @@ dt_workbench_server <- function(input, output, session, api_manager, set_text) {
     if (!isTRUE(api_manager$claude_authenticated)) { showNotification("Set up the Editing Tool key first (API Configuration > Claude).", type = "error"); return() }
     explain_text(list(status = "busy"))
     tryCatch({
-      txt <- api_manager$call_claude(prompt = dt_explain_prompt(dt_summary_text(nodes(), meta(), s)))
+      txt <- hub_quiet(api_manager$call_claude(prompt = dt_explain_prompt(dt_summary_text(nodes(), meta(), s))))
       explain_text(list(status = "ok", text = as.character(txt)))
     }, error = function(e) explain_text(list(status = "error", text = app_err_text(e))))
   })

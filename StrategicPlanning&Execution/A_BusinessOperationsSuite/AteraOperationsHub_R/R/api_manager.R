@@ -229,12 +229,16 @@ get_top_colors <- function(file_path, n = 5) {
 
 # Model ids Anthropic has retired (for example claude-sonnet-4-5, retired 2026-11-30) are moved to the current model of
 # the same family, so a model saved in a setting, a config file or an environment variable keeps working.
+.live_model_said <- new.env()
 live_claude_model <- function(m) {
   v <- trimws(as.character(m %||% ""))
   if (!length(v) || !nzchar(v[1])) return("claude-sonnet-5-5")
   v <- v[1]
   if (grepl("^claude-([0-9]|(sonnet|opus|haiku)-[1-4]([^0-9]|$))", v)) {
-    return(if (grepl("opus", v)) "claude-opus-5-5" else if (grepl("haiku", v)) "claude-haiku-5-5" else "claude-sonnet-5-5")
+    to <- if (grepl("opus", v)) "claude-opus-5-5" else if (grepl("haiku", v)) "claude-haiku-5-5" else "claude-sonnet-5-5"
+    if (is.null(.live_model_said[[v]])) { .live_model_said[[v]] <- TRUE   # 1.4.44: say once where a retired id came in
+      cat(sprintf("[Claude] %s is retired; using %s instead. It came from: %s\n", v, to, paste(utils::head(vapply(sys.calls(), function(x) deparse(x[[1]])[1], ""), 6), collapse = " > "))) }
+    return(to)
   }
   v
 }
@@ -433,20 +437,23 @@ APIManager <- R6::R6Class("APIManager",
       ho <- if (isTRUE(hub) && is.function(get0("hub_active_opts", mode = "function"))) tryCatch(hub_active_opts(self$hub_session), error = function(e) NULL) else NULL
       tools <- NULL
       if (!is.null(ho)) {
-        prompt <- paste0(prompt, hub_rules_text(ho$latex, ho$sources, ho$kind))
-        if (isTRUE(ho$sources)) tools <- list(list(type = "web_search_20250305", name = "web_search", max_uses = 5L))
+        prompt <- paste0(prompt, hub_rules_text(ho$latex, ho$sources, ho$kind, isTRUE(ho$explain), ho$n_src %||% 2L))
+        if (isTRUE(ho$sources)) tools <- list(list(type = "web_search_20250305", name = "web_search", max_uses = 8L))
       }
       r <- self$call_claude_base(prompt, progress_callback, max_tokens, system, timeout, tools = tools, attachments = attachments)
       if (!is.null(ho)) {
-        pr <- hub_process_reply(r$text, ho, progress = progress_callback)
-        r$text <- pr$body; r$sources <- pr$sources; r$formulas <- pr$formulas
+        ws <- list(list(type = "web_search_20250305", name = "web_search", max_uses = 8L))
+        more <- function(p, search) { q <- self$call_claude_base(p, progress_callback, 6000, NULL, timeout, tools = if (isTRUE(search)) ws else NULL); structure(q$text, claude_search_urls = q$search_urls) }
+        pr <- hub_process_reply(r$text, ho, progress = progress_callback, more = more, search_urls = r$search_urls)
+        hub_extras_notice(pr, ho)
+        r$text <- pr$body; r$sources <- pr$sources; r$formulas <- pr$formulas; r$explanation <- pr$explanation
       }
       r
     },
 
     call_claude_base = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL, tools = NULL, attachments = NULL) {
       if (is.null(timeout)) timeout <- self$claude_timeout %||% 600
-      text <- ""; last <- NULL; continued <- 0L
+      text <- ""; last <- NULL; continued <- 0L; found <- data.frame(url = character(0), title = character(0))
       for (round in 1:4) {
         first <- if (length(attachments)) c(attachments, list(list(type = "text", text = prompt))) else prompt
         msgs <- list(list(role = "user", content = first))
@@ -458,10 +465,11 @@ APIManager <- R6::R6Class("APIManager",
         res <- self$call_claude_once(prompt, progress_callback, max(max_tokens, 16000), system, max(timeout, 600), messages = msgs,
                                      tools = if (nzchar(text)) NULL else tools)
         text <- if (nzchar(text)) claude_join_continuation(text, res$text) else res$text
+        if (is.data.frame(res$search_urls)) found <- rbind(found, res$search_urls)
         last <- res
         if (!identical(res$stop_reason, "max_tokens")) break
       }
-      list(text = text, stop_reason = last$stop_reason, truncated = identical(last$stop_reason, "max_tokens"), continued = continued)
+      list(text = text, stop_reason = last$stop_reason, truncated = identical(last$stop_reason, "max_tokens"), continued = continued, search_urls = found)
     },
 
     call_claude_once = function(prompt, progress_callback = NULL, max_tokens = 3000, system = NULL, timeout = NULL, messages = NULL, tools = NULL) {
@@ -472,7 +480,7 @@ APIManager <- R6::R6Class("APIManager",
       if (!is.null(progress_callback)) progress_callback("Contacting Claude API...")
 
       body_list <- list(
-        model = if (exists("hub_model_for")) hub_model_for(self$hub_session, self$claude_model) else self$claude_model,   # 1.4.21
+        model = live_claude_model(if (exists("hub_model_for")) hub_model_for(self$hub_session, self$claude_model) else self$claude_model),   # 1.4.44: never a retired id   # 1.4.21
         max_tokens = max_tokens,
         messages = if (is.null(messages)) list(list(role = "user", content = prompt)) else messages
       )
@@ -516,11 +524,16 @@ APIManager <- R6::R6Class("APIManager",
       last_tool <- suppressWarnings(max(c(0L, which(types %in% c("web_search_tool_result", "server_tool_use", "web_fetch_tool_result")))))
       keep <- if (last_tool > 0) parsed$content[seq_along(parsed$content) > last_tool] else parsed$content
       text <- paste(vapply(keep, function(block) block$text %||% "", character(1)), collapse = "")
+      if (last_tool > 0 && is.function(kp <- get0("claude_keep_answer", envir = if (exists("BNS_ENV")) BNS_ENV else globalenv()))) {   # 1.4.41: content written before the last search
+        tx <- vapply(parsed$content[seq_len(last_tool)], function(block) if (identical(block$type, "text")) block$text %||% "" else "\u0001", character(1))
+        text <- kp(text, strsplit(paste(tx, collapse = ""), "\u0001", fixed = TRUE)[[1]])
+      }
 
       list(
         text = text,
         stop_reason = parsed$stop_reason %||% NA,
-        truncated = identical(parsed$stop_reason, "max_tokens")
+        truncated = identical(parsed$stop_reason, "max_tokens"),
+        search_urls = claude_reply_urls(parsed$content)
       )
     },
 
@@ -2276,7 +2289,8 @@ canvas_view_actions_server <- function(input, session, api_manager, loaded, inse
   shiny::observeEvent(input$cv_pipe, {
     if (!store()) return()
     shiny::showNotification("Saving the files (HTML, PDF, PNG)...", type = "message")
-    saver$auto_save(function(...) shiny::showNotification("\u2713 Saved to BigQuery and to the folder.", type = "message"))
+    # 1.4.40: says "saved" only when the files are there (before, it said so even when the files had failed)
+    saver$auto_save(function(ok, txt) if (isTRUE(ok)) auto_pipe_say(session, paste0("Save, draw & export finished: saved to BigQuery, and saved as HTML, PDF, PNG.\n", txt), stay = TRUE, open = attr(txt, "open")) else auto_pipe_fail(session, 3, txt))
   })
 }
 

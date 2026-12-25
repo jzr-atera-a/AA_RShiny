@@ -192,7 +192,7 @@ generate_summary_prompt <- function(book_title, author, genre = "", topic = "", 
   if (include_math) {
     fields_example <- '[formula]: $$LaTeX mathematical expression$$ (use $...$ for inline, $$...$$ for display math)
 [formula_explanation]: Clear explanation of what the formula represents and its significance in 1-2 sentences
-[reference_url]: https://example.com/relevant-resource
+[reference_url]: <address of a page found by the web search, or N/A>
 [reference_description]: Brief description of what the URL contains
 [numeric_data]: num1,num2,num3,num4,num5,num6
 [numeric_data_description]: Explanation of what each number represents'
@@ -207,13 +207,12 @@ generate_summary_prompt <- function(book_title, author, genre = "", topic = "", 
    - Always include the description field explaining what each value represents
 
 6. REFERENCE URLS:
-   - Provide actual, helpful URLs when possible
-   - Use reputable sources: Khan Academy, Coursera, academic institutions, official docs
-   - If you cannot provide a specific URL, suggest search terms'
+   - [reference_url] must be the exact address of a page you found with the web search tool in this conversation (publisher, author, university, official or journal page); otherwise write N/A
+   - Never write a URL from memory and never invent one: the app removes every address that the search did not return'
   } else {
     fields_example <- '[formula]: N/A
 [formula_explanation]: N/A
-[reference_url]: https://example.com/relevant-resource
+[reference_url]: <address of a page found by the web search, or N/A>
 [reference_description]: Brief description of what the URL contains
 [numeric_data]: N/A
 [numeric_data_description]: N/A'
@@ -224,9 +223,8 @@ generate_summary_prompt <- function(book_title, author, genre = "", topic = "", 
    - Do not invent a formula or numbers just to fill the field, and do not omit these bracket lines - include them with "N/A" as the value so the format stays consistent
 
 5. REFERENCE URLS:
-   - Provide actual, helpful URLs when possible
-   - Use reputable sources: Khan Academy, Coursera, academic institutions, official docs
-   - If you cannot provide a specific URL, suggest search terms'
+   - [reference_url] must be the exact address of a page you found with the web search tool in this conversation (publisher, author, university, official or journal page); otherwise write N/A
+   - Never write a URL from memory and never invent one: the app removes every address that the search did not return'
   }
 
   chapter_coverage <- if (isTRUE(has_index_files)) {
@@ -2585,7 +2583,8 @@ maps_wrap_ui <- function(id, label, kinds, note = NULL) {
   shiny::tagList(
     shiny::fluidRow(shiny::column(12, shiny::div(class = "selection-controls-box", style = "padding:10px 14px;margin-bottom:10px;",
       shiny::selectInput(ns("pick"), label, choices = kinds, width = "100%"),
-      if (!is.null(note)) shiny::div(style = "font-size:12.5px;color:#4A5A63;margin-top:-4px;", note)))),
+      if (!is.null(note)) shiny::div(style = "font-size:12.5px;color:#4A5A63;margin-top:-4px;", note),
+      if (id %in% c("maps_generate", "maps_edit")) hub_anim_row(ns)))),   # Include animation + default speed
     lapply(unname(kinds), function(m) shiny::conditionalPanel(sprintf("input['%s'] == '%s'", ns("pick"), m),
       get(paste0(m, "_ui"), envir = BNS_ENV)(m))))
 }
@@ -3649,7 +3648,13 @@ HUB_ANIM_REVEAL <- c("pareto", "histogram", "control_chart", "normal_distributio
 # tagged with its type and the engine finds the parts in meaning order (no renderer was changed for this).
 HUB_ANIM_RECIPES <- c("sipoc", "value_chain", "five_whys", "frame_diagnose_choose_act", "purpose_of_strategy", "vrio", "active_waiting",
                       "smed_analysis", "cost_of_quality", "balanced_scorecard", "bcg_matrix", "ansoff_matrix", "tows_matrix", "house_of_quality",
-                      "six_sigma_roles_hierarchy", "five_s", "blue_ocean_errc", "business_model_canvas", "lean_canvas")
+                      "six_sigma_roles_hierarchy", "five_s", "blue_ocean_errc", "business_model_canvas", "lean_canvas",
+                      # 1.4.37: every remaining Strategy / Six Sigma diagram (charts, tables, panels, phases) - see www/js/hub_anim.js MORE
+                      "pareto", "histogram", "control_chart", "normal_distribution", "scatter_plot", "process_capability", "product_lifecycle",
+                      "technology_adoption_lifecycle", "trend_to_commoditization", "value_curve", "kano_model", "disruptive_innovation",
+                      "economic_profit_mobility", "gage_rr", "dmaic_process", "dmadv_process", "five_lean_principles", "fishbone", "mckinsey_7s",
+                      "swot", "pestel", "seven_wastes", "porters_generic_strategies", "ge_mckinsey_matrix", "stakeholder_analysis", "andon_board",
+                      "check_sheet", "doe_table", "fmea_table", "poka_yoke_devices", "pugh_matrix", "raci_matrix", "rules_table", "weighted_decision_matrix")
 hub_anim_mark <- function(v, diagram_type) {
   if (diagram_type %in% HUB_ANIM_RECIPES) {
     if (length(htmltools::findDependencies(v))) return(v)
@@ -3663,10 +3668,56 @@ hub_anim_mark <- function(v, diagram_type) {
   h <- as.character(v); if (!grepl("<svg", h, fixed = TRUE)) return(v)
   htmltools::HTML(gsub("<svg(?![^>]*data-anim)", '<svg data-anim="reveal"', h, perl = TRUE))
 }
+# 1.4.37: the animation chosen at Generate is saved with the diagram (column anim_spec, JSON, same on every row) so the app
+# knows, when it pulls the diagram back from BigQuery, whether to offer Play and how the animation runs.
+HUB_ANIM_STEPS_TYPES <- c("venn_diagram", "issue_tree", "pyramid_principle", "feedback_loop", "supply_chain_map", "customer_funnel",
+                          "experience_curve", "marketing_mix", "bsc_strategy_map", "spider_chart")
+hub_anim_kind <- function(diagram_type) {
+  if (diagram_type %in% HUB_ANIM_STEPS_TYPES) "steps" else if (diagram_type %in% HUB_ANIM_RECIPES) "recipe" else "flow"
+}
+HUB_ANIM_HOW <- c(steps = "Story steps drawn in order with a caption each, then the flows together",
+                  recipe = "The parts in the framework's own order with captions; bars grow, lines draw, the deciding cells are marked",
+                  flow = "Every arrow draws itself, then dots travel along the arrows from source to target")
+hub_anim_spec <- function(diagram_type, on = TRUE, speed = 1) {
+  k <- hub_anim_kind(diagram_type)
+  as.character(jsonlite::toJSON(list(v = 1L, on = isTRUE(on), type = diagram_type, kind = k, speed = as.numeric(speed), how = HUB_ANIM_HOW[[k]]), auto_unbox = TRUE))
+}
+hub_anim_choice_ui <- function(ns) hub_anim_row(ns)   # 1.4.38: the shared full-width row (R/hub_content.R)
+hub_anim_speed_value <- function(x) { v <- suppressWarnings(as.numeric(sub("x$", "", as.character(x %||% "1x")))); if (is.na(v) || !v %in% c(.25, .5, 1, 2)) 1 else v }
+hub_anim_spec_of <- function(components_df) {   # NULL when the diagram was saved before 1.4.37 (it animates: Play is offered)
+  if (is.null(components_df) || !"anim_spec" %in% names(components_df)) return(NULL)
+  x <- components_df$anim_spec; x <- x[!is.na(x) & nzchar(x)]; if (!length(x)) return(NULL)
+  tryCatch(jsonlite::fromJSON(x[1]), error = function(e) NULL)
+}
+hub_anim_apply_spec <- function(v, components_df) {
+  sp <- hub_anim_spec_of(components_df); if (is.null(sp)) return(v)
+  if (length(htmltools::findDependencies(v))) return(v)
+  h <- as.character(v)
+  attr <- if (isFALSE(sp$on)) ' data-anim-off="1"' else sprintf(' data-anim-speed="%s"', format(as.numeric(sp$speed %||% 1)))
+  if (!grepl('<div class="(diagram-card[^"]*|hub-chart)"', h)) return(htmltools::HTML(paste0("<div", attr, ">", h, "</div>")))   # trees and other drawings with their own frame
+  htmltools::HTML(sub('<div class="(diagram-card[^"]*|hub-chart)"', paste0('<div class="\\1"', attr), h))
+}
+# 1.4.44: diagrams stored before 1.4.43 can carry "Title: ..." and source marks (S1) on a title, a column heading or an
+# axis label. They are cleaned when drawn, so an old diagram looks like a new one (nothing in BigQuery is changed).
+hub_clean_stored <- function(df) {
+  if (is.null(df) || !nrow(df) || !"component_type" %in% names(df)) return(df)
+  strip <- function(x) gsub("\\s?\\((S[0-9]+(\\s*[,;&]\\s*S[0-9]+)*)\\)", "", x, perl = TRUE)
+  ty <- tolower(as.character(df$component_type))
+  head <- ty %in% c("title", "axis", "axis_label", "column_header", "header")
+  if ("grid_row" %in% names(df)) head <- head | (ty == "table_cell" & suppressWarnings(as.integer(as.character(df$grid_row))) %in% 1L)
+  for (col in intersect(c("label_text", "title", "axis_label"), names(df))) {
+    v <- as.character(df[[col]]); v[head & !is.na(v)] <- strip(v[head & !is.na(v)])
+    if (col %in% c("label_text", "title") && exists("hub_clean_title")) v[ty == "title" & !is.na(v)] <- vapply(v[ty == "title" & !is.na(v)], hub_clean_title, "")
+    df[[col]] <- v
+  }
+  if ("diagram_name" %in% names(df) && exists("hub_clean_title")) df$diagram_name <- vapply(as.character(df$diagram_name), function(x) if (is.na(x)) x else hub_clean_title(x), "", USE.NAMES = FALSE)
+  df
+}
 render_diagram <- function(components_df, diagram_type) {   # Hub: items scored, badges and evidence panel added (WP4)
+  components_df <- hub_clean_stored(components_df)
   if (exists("hub_item_log_reset")) hub_item_log_reset(components_df)
   v <- render_diagram_core(components_df, diagram_type)
-  hub_anim_mark(if (exists("hub_finish_visual")) hub_finish_visual(v) else v, diagram_type)
+  hub_anim_apply_spec(hub_anim_mark(if (exists("hub_finish_visual")) hub_finish_visual(if (exists("hub_complete_visual")) hub_complete_visual(v, components_df) else v) else v, diagram_type), components_df)
 }
 render_diagram_core <- function(components_df, diagram_type) {
   shape <- DIAGRAM_RENDER_SHAPE[[diagram_type]] %||% diagram_type
@@ -4429,14 +4480,17 @@ sixsigma_type_instructions <- function(diagram_type, title_hint) {
       'Title block:\n[component_type]: title\n[layout_role]: title\n[label_text]: <diagram title>\n'
     ),
     "scatter_plot" = paste0(
-      'DIAGRAM_TYPE = scatter_plot (correlation analysis). Supply ONLY the raw (x,y) coordinate pairs - DO NOT ',
-      'calculate or state a correlation coefficient or a trend line; the renderer computes the linear trend ',
-      'line and correlation coefficient itself from your raw points.\n\n',
-      'For EACH point (8-15 of them):\n[component_type]: data_point\n[layout_role]: node\n',
-      '[sequence_order]: <point index>\n[value_axis]: x\n[value_numeric]: <x value>\n\n',
-      '(repeat the same sequence_order with [value_axis]: y and the y value as a SEPARATE block)\n\n',
+      'DIAGRAM_TYPE = scatter_plot. Supply ONLY the raw (x,y) values and the NAME of each point - DO NOT ',
+      'calculate or state a correlation coefficient, a ratio or a trend line; the app computes them from your raw points.\n\n',
+      'HOW MANY POINTS: when the request names the items to compare (for example ten asset classes, countries, products), give ONE point ',
+      'per named item, with its real published value. Otherwise 8-15 points. Never fewer than 5. Search the web for each missing value; if one ',
+      'publisher does not give it, use another reputable one or a clearly named proxy, and say which in the EXPLANATION block. All points must use the same ',
+      'period, currency and unit. Never invent a value or give one from memory: every value must come from a page you found in this conversation. Leave out only an item for which no published value exists, and name it in LIMIT.\n\n',
+      'For EACH point two blocks. First the x value:\n[component_type]: data_point\n[layout_role]: node\n',
+      '[sequence_order]: <point index>\n[label_text]: <name of the point, max 28 characters, e.g. Gold>\n[sub_text]: <where the value comes from: index or dataset name and period>\n[value_axis]: x\n[value_numeric]: <x value, plain number>\n\n',
+      'then the y value as a SEPARATE block with the same sequence_order and label_text, [value_axis]: y and the y value.\n\n',
       'Axis blocks (exactly 2):\n[component_type]: axis\n[layout_role]: axis\n[value_axis]: <x|y>\n',
-      '[metric_name]: <what this axis measures, specific to the topic>\n\n',
+      '[metric_name]: <what this axis measures, with its unit, max 60 characters>\n\n',
       'Title block:\n[component_type]: title\n[layout_role]: title\n[label_text]: <diagram title>\n'
     ),
 
@@ -4786,9 +4840,10 @@ setup_sixsigma_group_type_cascade <- function(input, output, session)
 #     never read from anything Claude wrote.
 
 render_sixsigma <- function(components_df, diagram_type) {   # Hub: items scored, badges and evidence panel added (WP4)
+  components_df <- hub_clean_stored(components_df)
   if (exists("hub_item_log_reset")) hub_item_log_reset(components_df)
   v <- render_sixsigma_core(components_df, diagram_type)
-  hub_anim_mark(if (exists("hub_finish_visual")) hub_finish_visual(v) else v, diagram_type)
+  hub_anim_apply_spec(hub_anim_mark(if (exists("hub_finish_visual")) hub_finish_visual(if (exists("hub_complete_visual")) hub_complete_visual(v, components_df) else v) else v, diagram_type), components_df)
 }
 render_sixsigma_core <- function(components_df, diagram_type) {
   cat(sprintf("🎨 [Six Sigma Analysis][DEBUG] Rendering diagram_type=%s with %d component row(s)\n",
@@ -5879,6 +5934,9 @@ render_sankey <- function(components_df) {
     .data(graph.links)
     .join("path")
       .attr("d", d3.sankeyLinkHorizontal())
+      .attr("data-anim-flow", "1")                                                   // 1.4.37 Animate: packets flow source -> target
+      .attr("data-anim-col", function(d) { return d.source.color; })
+      .attr("data-anim-r", function(d) { return Math.max(3.5, Math.min(14, d.width / 2.2)); })
       .attr("stroke", function(d) { return "url(#" + d.gradId + ")"; })
       .attr("stroke-width", function(d) { return Math.max(1, d.width); })
       .attr("stroke-opacity", 0.42)
@@ -6356,18 +6414,20 @@ export_capture_wrapper <- function(ns, content, export_title, meta = NULL, type 
   # the caption (formulas, verified sources, type and title) sits INSIDE the saved area, so every format carries it
   # 1.4.21: sources / formulas come from BigQuery by the item's id (kept with the item); the local file by title is
   # only the fallback (not connected yet, or an item saved before 1.4.21)
-  extras <- tryCatch({
-    iid <- hub_meta_item_id(meta)
-    a <- tryCatch(shiny::getDefaultReactiveDomain()$userData$bns$api, error = function(e) NULL)
-    ex <- if (nzchar(iid) && !is.null(a) && is.function(a$hub_extras_load)) a$hub_extras_load(iid) else NULL
-    ex %||% hub_extras_find(ttl)
-  }, error = function(e) NULL)
-  cap <- tryCatch(hub_caption_html(ty, ttl, extras), error = function(e) "")
+  iid <- tryCatch(hub_meta_item_id(meta), error = function(e) "")
+  extras <- tryCatch(hub_extras_for(iid, ttl), error = function(e) NULL)
+  about <- if (is.data.frame(meta) && "diagram_type" %in% names(meta) && nrow(meta)) hub_about(as.character(meta$diagram_type[1])) else hub_about(ty)
+  cap <- tryCatch(hub_visual_foot(ty, ttl, extras, key = iid, suite = tab_id, about = about), error = function(e) { cat("[caption]", conditionMessage(e), "\n"); "" })
+  # the animation choice saved with the item (diagrams and Six Sigma carry it in anim_spec; every other visual here)
+  own_spec <- is.data.frame(meta) && "anim_spec" %in% names(meta) && any(!is.na(meta$anim_spec) & nzchar(meta$anim_spec))
+  anim <- if (own_spec || is.null(extras$opts)) list() else if (identical(extras$opts$anim, FALSE)) list(`data-anim-off` = "1") else list(`data-anim-speed` = format(as.numeric(extras$opts$anim_speed %||% 1)))
+  # drawings without an animation of their own: built part by part (www/js/hub_anim.js, generic_svg)
+  if (tab_id %in% c("techdesign_matrix", "lib_links")) content <- tags$div(`data-anim-type` = "generic_svg", content)
   do.call(tags$div, c(list(
     id = ns("export_target"), class = "export-capture-target hub-visual",
     `data-export-title` = ttl, `data-file-type` = ty,
     `data-save-path` = paste(gsub("|", "/", gd_save_path(meta, ttl), fixed = TRUE), collapse = "|")),
-    gd_target_attrs(ns, meta),
+    gd_target_attrs(ns, meta), anim,
     list(content, HTML(cap))
   ))
 }
@@ -6681,6 +6741,9 @@ SS_FONT <- "Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif"
 ss_flow_svg <- function(nodes, terminators = TRUE) {
   nodes <- nodes[order(suppressWarnings(as.numeric(nodes$sequence_order))), , drop = FALSE]
   n <- nrow(nodes); if (!n) return("")
+  # 1.4.38: the list items of a station or step (its time, its checks) were dropped; they follow the sub text in the box
+  if ("items_packed" %in% names(nodes)) for (k in seq_len(n)) { it <- hub_strip_marks(hub_items(nodes$items_packed[k], group = as.character(nodes$label_text[k] %||% "")))
+    if (length(it)) nodes$sub_text[k] <- paste(c(if (has_real_value(nodes$sub_text[k])) nodes$sub_text[k], it), collapse = " \u00b7 ") }
   branch_of <- function(lbl) { u <- toupper(trimws(lbl %||% "")); if (grepl("^(YES|Y)\\b", u)) "yes" else if (grepl("^(NO|N)\\b", u)) "no" else "" }
   strip_yn <- function(lbl) { s <- sub("^\\s*(YES|Yes|yes|Y|NO|No|no|N)\\b\\s*[-:\u2013\u2014,.)]*\\s*", "", lbl); if (nzchar(s)) paste0(toupper(substr(s, 1, 1)), substr(s, 2, nchar(s))) else lbl }
   # ---- nodes -> levels (a level is one shape, or a Yes / No pair of lanes after a decision)
@@ -6703,7 +6766,7 @@ ss_flow_svg <- function(nodes, terminators = TRUE) {
     dia <- identical(nodes$component_type[k], "shape_diamond"); lbl <- nodes$label_text[k]
     if (nzchar(branch_of(lbl)) && !dia) lbl <- strip_yn(lbl)
     list(dia = dia, lab = ss_wrap(lbl, if (dia) dia_n else lab_n, if (dia) 5 else 5),
-         sub = if (has_real_value(nodes$sub_text[k])) ss_wrap(nodes$sub_text[k], if (dia) 32 else sub_n, if (dia) 4 else 6) else character(0))
+         sub = if (has_real_value(nodes$sub_text[k])) ss_wrap(nodes$sub_text[k], if (dia) 32 else sub_n, if (dia) 5 else 9) else character(0))
   })
   boxH <- max(84, vapply(txt, function(t) if (t$dia) 0 else 26 + length(t$lab) * LH + if (length(t$sub)) 10 + length(t$sub) * 14 else 0, 0))
   diaH <- if (any(vapply(txt, function(t) t$dia, TRUE))) max(118, vapply(txt, function(t) if (t$dia) 2 * (length(t$lab) * 15) + 34 else 0, 0)) else 0
@@ -6805,6 +6868,9 @@ ss_flow_svg <- function(nodes, terminators = TRUE) {
 ss_phase_svg <- function(nodes) {
   nodes <- nodes[order(suppressWarnings(as.numeric(nodes$sequence_order))), , drop = FALSE]
   n <- nrow(nodes); if (!n) return("")
+  # 1.4.38: the list items of a station or step (its time, its checks) were dropped; they follow the sub text in the box
+  if ("items_packed" %in% names(nodes)) for (k in seq_len(n)) { it <- hub_strip_marks(hub_items(nodes$items_packed[k], group = as.character(nodes$label_text[k] %||% "")))
+    if (length(it)) nodes$sub_text[k] <- paste(c(if (has_real_value(nodes$sub_text[k])) nodes$sub_text[k], it), collapse = " \u00b7 ") }
   pal <- if (exists("HUB_PAL")) unname(HUB_PAL) else c("#002C3C", "#00525A", "#008A82", "#00A39A", "#008A82", "#3E7C8C", "#5B8A96", "#37474F")
   per <- min(n, 5L); nr <- ceiling(n / per); cw <- 210L; gap <- 12L; W <- per * cw + (per - 1) * gap + 40
   heads <- lapply(seq_len(n), function(k) ss_wrap(nodes$label_text[k], 20, 2))

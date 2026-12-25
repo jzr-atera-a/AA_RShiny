@@ -441,7 +441,7 @@ render_question_wheel <- function(components_df = NULL, show_list = TRUE) {
   }
 
   HTML(sprintf(
-    '<div class="diagram-card qw-card"><div class="chapter-title"><i class="fa fa-chart-pie"></i> %s</div>%s<p class="qw-hint"><i class="fa fa-hand-pointer"></i> Click any slice, any of the four centre sections or the middle of the wheel for more context.</p><div class="qw-wrap">%s</div><div class="qw-legend">%s</div>%s<script type="application/json" class="qw-data">%s</script></div>',
+    '<div class="diagram-card qw-card" data-anim-type="decision_questions_wheel"><div class="chapter-title"><i class="fa fa-chart-pie"></i> %s</div>%s<p class="qw-hint"><i class="fa fa-hand-pointer"></i> Click any slice, any of the four centre sections or the middle of the wheel for more context.</p><div class="qw-wrap">%s</div><div class="qw-legend">%s</div>%s<script type="application/json" class="qw-data">%s</script></div>',
     qw_esc(m$title),
     if (nzchar(m$decision)) sprintf('<p class="qw-decision"><strong>Decision:</strong> %s</p>', qw_esc(m$decision)) else "",
     svg, legend, list_html, json))

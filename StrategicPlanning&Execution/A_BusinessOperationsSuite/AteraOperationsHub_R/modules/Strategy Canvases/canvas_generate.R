@@ -47,6 +47,7 @@ canvas_generate_ui <- function(id) {
       textAreaInput(ns("desc"), "Describe the business idea: *", width = "100%", height = "170px",
                     placeholder = "Target customers, the problem you solve, your solution, competitive advantages, revenue model and any other relevant details..."),
       # 1.4.23: the same three actions as the other groups, on one row
+      hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
       fluidRow(column(4, actionButton(ns("generate"), "Generate with Claude", icon = icon("magic"), class = "btn-primary btn-lg", width = "100%")),
                column(4, actionButton(ns("pipe"), "Save, draw & export (HTML, PDF, PNG)", icon = icon("wand-magic-sparkles"), class = "btn-warning btn-lg", width = "100%",
                                       title = "Save to BigQuery, open it in its view tab, then save HTML, PDF and PNG in the save folder")),

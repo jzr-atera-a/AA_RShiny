@@ -207,7 +207,7 @@ rt_pdf <- function(tables, out_file, page = "A4", title = "", footer = NULL) {
     for (i in p$rows) y <- draw_row(i, y)
     graphics::rect(xs[1], y, xs[length(xs)], ytop, border = "#9FB8BC", lwd = 0.8)
     if (!is.null(fimg)) graphics::rasterImage(as.raster(fimg), m, m * 0.6, m + fw, m * 0.6 + fh, interpolate = TRUE)
-    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 0.06, sprintf("Page %d of %d", k, n), adj = c(1, 0), cex = 0.75, col = fg)
+    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 0.06, sprintf("Page %d of %d", k, footer$total %||% n), adj = c(1, 0), cex = 0.75, col = fg)
   }
   n
 }

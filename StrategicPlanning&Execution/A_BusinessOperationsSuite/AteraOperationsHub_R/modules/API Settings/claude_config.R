@@ -51,7 +51,7 @@ claude_config_server <- function(id, api_manager) {
     # where the current key came from (local key folder / environment / by hand)
     output$auto_note <- renderUI({
       invalidateLater(3000); st <- api_manager$cred_status
-      if (!is.null(st$claude)) cred_banner(!isTRUE(st$claude_failed), st$claude, " Model: ", api_manager$claude_model, ".")
+      if (!is.null(st$claude)) cred_banner(!isTRUE(st$claude_failed), st$claude, " Model: ", live_claude_model(api_manager$claude_model), ".")
       else if (isTRUE(st$done)) cred_banner(FALSE, cred_not_found_text(api_manager, "Claude key (ap_claude_1_line.txt)"))
     })
 

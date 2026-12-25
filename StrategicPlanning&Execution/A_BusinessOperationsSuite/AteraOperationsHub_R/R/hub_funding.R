@@ -48,7 +48,7 @@ hub_fund_clean <- function(reply, fmt) {
   title <- trimws(sub("^TITLE:\\s*", "", regmatches(r, regexpr("(?m)^TITLE:[^\\n]*", r, perl = TRUE)))); title <- if (length(title)) title else ""
   notes <- trimws(sub("^NOTES:\\s*", "", regmatches(r, regexpr("(?s)NOTES:.*$", r, perl = TRUE)))); notes <- if (length(notes)) notes else ""
   code <- regmatches(r, regexpr("(?s)```[a-zA-Z]*\\s*\\n.*?```", r, perl = TRUE))
-  code <- if (length(code)) sub("(?s)^```[a-zA-Z]*\\s*\\n", "", sub("```\\s*$", "", code), perl = TRUE) else r
+  code <- if (length(code)) sub("(?s)^```[a-zA-Z]*\\s*\\n", "", sub("```\\s*$", "", code), perl = TRUE) else gsub("(?s)(?m)^TITLE:[^\\n]*\\n|\\n(NOTES:|\\|\\|\\|).*$", "", r, perl = TRUE)   # 1.4.38: no code fence - the title and notes lines are not code
   if (fmt == "svg") { s <- regmatches(code, regexpr("(?s)<svg.*</svg>", code, perl = TRUE)); code <- hub_safe_svg(if (length(s)) s else code) }
   if (fmt == "mermaid") code <- gsub("(?m)^%%\\{init.*\\}%%\\s*$", "", code, perl = TRUE)
   list(title = title, notes = notes, code = trimws(code))

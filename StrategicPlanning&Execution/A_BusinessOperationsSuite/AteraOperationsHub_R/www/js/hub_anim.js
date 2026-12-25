@@ -22,6 +22,7 @@ window.HubAnimFactory = function () {
     ".ha-bar button:hover{background:#E1F2EF}.ha-bar .ha-on{display:none;align-items:center;gap:8px;flex-wrap:wrap}.ha-bar.run .ha-on{display:flex}.ha-bar.run .ha-go{display:none}" +
     ".ha-bar input[type=range]{width:110px;accent-color:#008A82;vertical-align:middle}.ha-bar .ha-sp{min-width:34px;font-weight:700}" +
     ".ha-bar .ha-cap{flex:1 1 260px;font-weight:700;color:#002C3C;font-size:13.5px}.ha-bar .ha-n{color:#008A82;font-weight:800;margin-right:6px;font-size:11.5px}" +
+    ".ha-bar.run{position:sticky;top:0;z-index:30;background:#fff;box-shadow:0 2px 6px rgba(0,44,60,.12);padding:3px 4px;border-radius:8px}" +
     "@media print{.ha-bar{display:none}}";
   function css() { if (document.getElementById("ha-css")) return; var s = document.createElement("style"); s.id = "ha-css"; s.textContent = CSS; document.head.appendChild(s); }
   function el(t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
@@ -56,10 +57,10 @@ window.HubAnimFactory = function () {
   function geom(e) {
     var L = 0; try { L = e.getTotalLength(); } catch (x) {} if (!(L > 4)) return null;
     var rev = !e.hasAttribute("marker-end") && e.hasAttribute("marker-start");
-    var col = e.getAttribute("stroke"); if (!col || col === "none" || /^url/.test(col)) { try { col = getComputedStyle(e).stroke; } catch (x) {} }
+    var col = e.getAttribute("data-anim-col") || e.getAttribute("stroke"); if (!col || col === "none" || /^url/.test(col)) { try { col = getComputedStyle(e).stroke; } catch (x) {} }
     if (!col || col === "none" || /^url/.test(col)) col = "#008A82";
     var p0 = e.getPointAtLength(rev ? L : 0);
-    return {e: e, L: L, rev: rev, col: col, x0: p0.x, y0: p0.y, at: function (k) { return e.getPointAtLength(rev ? L * (1 - k) : L * k); }};
+    return {e: e, L: L, rev: rev, col: col, r: +e.getAttribute("data-anim-r") || 0, x0: p0.x, y0: p0.y, at: function (k) { return e.getPointAtLength(rev ? L * (1 - k) : L * k); }};
   }
   function order(gs, v) { var wide = v[2] >= v[3]; return gs.sort(function (a, b) { return wide ? (a.x0 - b.x0) || (a.y0 - b.y0) : (a.y0 - b.y0) || (a.x0 - b.x0); }); }
   // ---- remembering and restoring what the animation touches ----
@@ -79,7 +80,7 @@ window.HubAnimFactory = function () {
       if (v.dash == null) e.removeAttribute("stroke-dasharray"); else e.setAttribute("stroke-dasharray", v.dash); e.removeAttribute("stroke-dashoffset");
       if (v.me) e.setAttribute("marker-end", v.me); if (v.ms) e.setAttribute("marker-start", v.ms); delete v.dash; });
   }
-  function dot(S, g) { return el("circle", {r: S.r, fill: g.col, stroke: "#fff", "stroke-width": Math.max(1.2, S.r / 3.2), "pointer-events": "none"}, S.fx); }
+  function dot(S, g) { return el("circle", {r: g.r || S.r, fill: g.col, stroke: "#fff", "stroke-width": Math.max(1.2, S.r / 3.2), "pointer-events": "none"}, S.fx); }
   function send(S, g) { var c = dot(S, g); return tween(S, g.L / S.spd * 1000, function (k) { var p = g.at(k); c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1)); }).then(function () { c.remove(); }); }
   // every arrow keeps sending packets, phase by reading order (stateless: the picture depends only on the clock)
   function flowRounds(S, gs, rounds, my) {
@@ -116,13 +117,20 @@ window.HubAnimFactory = function () {
         var gs = order(mine.reduce(function (a, e) { return a.concat(e.matches("path,line,polyline") ? conns(e.parentNode).filter(function (c) { return c === e; }) : conns(e)); }, []).map(geom).filter(Boolean), v);
         all = all.concat(gs);
         var fade = tween(S, 500, function (t) { mine.forEach(function (e) { e.setAttribute("opacity", t.toFixed(3)); }); before.forEach(function (e) { e.setAttribute("opacity", (1 - .5 * t).toFixed(3)); }); }, io);
+        try { var bh = svg.getBoundingClientRect().height; if (!S.seeking && bh > window.innerHeight * 1.2 && mine[0]) { var r0 = mine[0].getBoundingClientRect(); if (r0.top < 60 || r0.bottom > window.innerHeight) mine[0].scrollIntoView({behavior: "smooth", block: "center"}); } } catch (x) {}
+        var items = []; mine.forEach(function (e) { [].forEach.call(e.querySelectorAll("[data-anim-items]"), function (w) { [].forEach.call(w.children, function (c) { if (!/^(defs|title|style)$/i.test(c.tagName)) items.push(c); }); }); });
+        if (items.length > 40) items = [];   // too many small parts: show the block at once
+        items.forEach(function (c) { setOp(S, c, 0); });
+        if (items.length) fade = fade.then(function () { var each = Math.max(120, Math.min(420, 2600 / items.length)), c0 = Promise.resolve();
+          items.forEach(function (c) { c0 = c0.then(function () { return tween(S, each, function (t) { c.setAttribute("opacity", t.toFixed(3)); }); }); }); return c0; });
         return fade.then(function () { return Promise.all(gs.map(function (g) { return drawIn(S, g, 550); })); })
           .then(function () { return Promise.all(gs.map(function (g) { return Promise.all([0, 1, 2].map(function (d) { return wait(S, d * 320).then(function () { return send(S, g); }); })); })); })
           .then(function () { return wait(S, 900 + 55 * words(caps[idx])); });
       });
     });
     return chain.then(function () { if (my !== S.run) throw "stop";
-      return tween(S, 500, function (t) { els.forEach(function (e) { e.setAttribute("opacity", Math.max(+e.getAttribute("opacity"), .5 + .5 * t).toFixed(3)); }); }); })
+      return tween(S, 500, function (t) { els.forEach(function (e) { e.setAttribute("opacity", Math.max(+e.getAttribute("opacity"), .5 + .5 * t).toFixed(3)); });
+        S.saved.forEach(function (v, e) { if (els.indexOf(e) < 0 && e.getAttribute("opacity") !== null && +e.getAttribute("opacity") < 1) e.setAttribute("opacity", Math.max(+e.getAttribute("opacity"), t).toFixed(3)); }); }); })
       .then(function () { if (my !== S.run) return; caption(S, "ALL TOGETHER", all.length ? "Every step at once" : (caps[caps.length - 1] || ""));
         if (all.length) return flowRounds(S, all, 2, my); finish(S); });
   }
@@ -165,6 +173,8 @@ window.HubAnimFactory = function () {
     bar.querySelector(".ha-stop").addEventListener("click", function () { stop(S); caption(S, "", ""); });
     S.pause.addEventListener("click", function () { S.paused = !S.paused; S.pause.textContent = S.paused ? "Continue" : "Pause"; kick(); });
     var sl = bar.querySelector(".ha-speed"), lab = bar.querySelector(".ha-sp");
+    var ds = root.closest("[data-anim-speed]"), d0 = ds ? SPEEDS.indexOf(+ds.getAttribute("data-anim-speed")) : -1;   // the speed saved with the diagram
+    if (d0 >= 0) { S.speed = SPEEDS[d0]; sl.value = d0; lab.textContent = S.speed + "x"; }
     sl.addEventListener("input", function () { S.speed = SPEEDS[+sl.value] || 1; lab.textContent = S.speed + "x"; });
     return S;
   }
@@ -323,6 +333,218 @@ window.HubAnimFactory = function () {
       steps.push({els: [], mark: conv, cap: conv.length ? conv.length + " internal step" + (conv.length > 1 ? "s" : "") + " can be done before the stop - the changeover gets shorter" : "Move internal steps outside the stop to shorten the changeover"});
       return {steps: steps, final: "Do outside the stop everything that can be done outside it"}; }
   };
+  // =================================================================================================================
+  // 1.4.37: every remaining diagram gets a real animation (no curtain). Charts: axes, zones, bars grow, lines draw with
+  // their points, reference lines, then what to read. Tables: row by row in meaning order, the deciding cells marked.
+  // Panels: one block at a time in the framework's own order. Phase diagrams: phase by phase with a packet passing.
+  // =================================================================================================================
+  var GRID = /^#(d5e3e2|4a5a63|e0e0e0|eceff1|cfd8dc|dde7e6)$/i;
+  function attr(e, a) { return (e.getAttribute(a) || "").trim(); }
+  function mainSvg(root) { var a = [].filter.call(root.querySelectorAll("svg"), function (s) { return s.getAttribute("viewBox") && !s.closest(".hub-evidence,.ha-bar"); });
+    a.sort(function (x, y) { return vb(y)[2] * vb(y)[3] - vb(x)[2] * vb(x)[3]; }); return a[0] || null; }
+  function legendOf(root) { return [].slice.call(root.querySelectorAll("span")).filter(function (s) { return !s.closest("svg") && s.querySelector("svg line,svg rect,svg circle"); })
+    .map(function (s) { var m = s.querySelector("svg line,svg rect,svg circle"); return {name: T(s), col: (attr(m, "stroke") && attr(m, "stroke") !== "none" ? attr(m, "stroke") : attr(m, "fill")).toLowerCase()}; }); }
+  function colName(leg, col) { col = (col || "").toLowerCase(); for (var i = 0; i < leg.length; i++) if (leg[i].col === col) return leg[i].name; return ""; }
+  function fop(e) { var o = attr(e, "fill-opacity") || attr(e, "opacity"); return o === "" ? 1 : +o; }
+  function chartPlan(root, final, opt) {
+    opt = opt || {}; var svg = mainSvg(root); if (!svg) return null; var v = vb(svg), leg = legendOf(root);
+    var all = [].filter.call(svg.querySelectorAll("line,rect,polyline,polygon,path,circle,ellipse,text,foreignObject"), function (e) { return !e.closest("defs,marker,text,foreignObject,.ha-fx") || e.tagName === "text" && !e.parentNode.closest("text") && !e.closest("defs,marker,foreignObject"); });
+    all = all.filter(function (e) { return !(e.parentNode && e.parentNode.closest && e.parentNode.closest("text")); });
+    var axes = [], zones = [], bars = [], series = {}, sOrder = [], refs = [], pts = [], areas = [], owner = new Map(), last = null;
+    all.forEach(function (e) { var tg = e.tagName.toLowerCase(), st = attr(e, "stroke").toLowerCase(), fi = attr(e, "fill").toLowerCase();
+      if (tg === "text" || tg === "foreignobject") { var isAx = /^#4a5a63$/i.test(fi) || /rotate/.test(attr(e, "transform")) || (+attr(e, "y") > v[1] + v[3] * .9);
+        if (isAx || !last) axes.push(e); else { if (!owner.has(last)) owner.set(last, []); owner.get(last).push(e); } return; }
+      if (tg === "line") { if (GRID.test(st) || !st) { axes.push(e); return; } refs.push(e); last = e; return; }
+      if (tg === "rect") { var w = +attr(e, "width"), h = +attr(e, "height"); if (!(w > 0 && h > 0)) return;
+        if (fop(e) <= .25 || w > v[2] * .6) { zones.push(e); last = e; return; } bars.push(e); last = e; return; }
+      if (tg === "circle" || tg === "ellipse") { pts.push(e); last = e; return; }
+      if (tg === "polyline" || tg === "path" || tg === "polygon") { var filled = fi && fi !== "none" && fop(e) > 0;
+        if (filled && tg !== "polyline") { areas.push(e); last = e; return; }
+        if (GRID.test(st)) { axes.push(e); return; } var k = st || "x"; if (!series[k]) { series[k] = []; sOrder.push(k); } series[k].push(e); last = e; } });
+    function withLabels(list) { var out = list.slice(); list.forEach(function (e) { (owner.get(e) || []).forEach(function (t) { out.push(t); }); }); return out; }
+    var xt = axes.filter(function (t) { return t.tagName === "text" && /700|bold/.test(attr(t, "font-weight")) && !/rotate/.test(attr(t, "transform")); }).map(T)[0] || "",
+        yt = axes.filter(function (t) { return t.tagName === "text" && /rotate/.test(attr(t, "transform")); }).map(T)[0] || "";
+    var steps = [];
+    if (axes.length) steps.push({els: axes, cap: opt.axesCap || ((xt || yt) ? "The axes: " + (yt ? yt : "value") + (xt ? " against " + xt : "") : "The axes and scale")});
+    if (zones.length) steps.push({els: withLabels(zones), cap: opt.zoneCap || (leg.filter(function (l) { return zones.some(function (z) { return attr(z, "fill").toLowerCase() === l.col; }); }).map(function (l) { return l.name; }).join(", ") || "The zones to read the chart against")});
+    if (bars.length) { bars.sort(function (a, b) { return (+attr(a, "x")) - (+attr(b, "x")) || (+attr(a, "y")) - (+attr(b, "y")); });
+      var horiz = bars.every(function (b) { return +attr(b, "x") <= bars[0].getAttribute("x") * 1 + .5; }) && bars.length > 1;
+      if (horiz) bars.sort(function (a, b) { return (+attr(a, "y")) - (+attr(b, "y")); });
+      var names = leg.filter(function (l) { return bars.some(function (b) { return attr(b, "fill").toLowerCase() === l.col; }); }).map(function (l) { return l.name; });
+      var labs = bars.map(function (b) { return owner.get(b) || []; }), after = labs.reduce(function (a, l) { return a.concat(l); }, []);
+      var cat = bars.map(function (b) { var bx = +attr(b, "x") + (+attr(b, "width")) / 2, by = +attr(b, "y") + (+attr(b, "height")), best = null, bd = 1e9;
+        axes.forEach(function (t) { if (t.tagName !== "text" || /700|bold/.test(attr(t, "font-weight"))) return; var tx = +attr(t, "x"), ty = +attr(t, "y"); if (horiz || ty < by - 2) return; var d = Math.abs(tx - bx); if (d < bd) { bd = d; best = t; } });
+        return best && bd < (+attr(b, "width")) ? T(best) : ""; });
+      var top = 0; bars.forEach(function (b, i) { if ((horiz ? +attr(b, "width") : +attr(b, "height")) > (horiz ? +attr(bars[top], "width") : +attr(bars[top], "height"))) top = i; });
+      var catTxt = cat.filter(Boolean).length >= 2 ? short(cat.filter(Boolean).join(", "), 70) + (cat[top] ? " - the largest is " + cat[top] : "") : "";
+      steps.push({els: bars.concat(after), grow: bars, after: after, labs: labs, growFrom: horiz ? "left" : "bottom",
+        cap: opt.barCap ? opt.barCap + (catTxt ? ": " + catTxt : "") : ((names.length ? names.join(" / ") + ": " : "") + (catTxt || bars.length + " bars, " + (horiz ? "top to bottom" : "left to right")))}); }
+    if (areas.length) steps.push({els: withLabels(areas), cap: opt.areaCap || (leg.filter(function (l) { return areas.some(function (a) { return attr(a, "fill").toLowerCase() === l.col; }); }).map(function (l) { return l.name; }).join(", ") || "The shape of the curve")});
+    var used = [];
+    sOrder.forEach(function (k) { var ls = series[k], dots = pts.filter(function (c) { var s2 = (attr(c, "stroke") + "|" + attr(c, "fill")).toLowerCase(); return s2.indexOf(k) >= 0; });
+      dots.forEach(function (d) { used.push(d); }); dots.sort(function (a, b) { return (+attr(a, "cx")) - (+attr(b, "cx")); });
+      steps.push({els: withLabels(ls.concat(dots)), lines: ls, pop: dots, lineMs: 1600, cap: colName(leg, k) || (opt.lineCap || "The line, left to right")}); });
+    var free = pts.filter(function (c) { return used.indexOf(c) < 0; }); free.sort(function (a, b) { return (+attr(a, "cx")) - (+attr(b, "cx")); });
+    if (free.length) steps.push({els: withLabels(free), pop: free, cap: opt.pointCap || (leg.filter(function (l) { return free.some(function (c) { return attr(c, "fill").toLowerCase() === l.col; }); }).map(function (l) { return l.name; }).join(", ") || free.length + " points")});
+    if (refs.length) { var rn = []; refs.forEach(function (r) { var n = colName(leg, attr(r, "stroke")); if (n && rn.indexOf(n) < 0) rn.push(n); });
+      steps.push({els: withLabels(refs), lines: refs, lineMs: 900, cap: opt.refCap || (rn.length ? rn.join(", ") : "Reference lines")}); }
+    if (opt.mark) { var m = opt.mark(svg, pts, bars); if (m && m.els.length) steps.push({els: [], mark: m.els, cap: m.cap}); }
+    if (!steps.length) return null;
+    return {steps: steps, final: final};
+  }
+  function phasePlan(root, final) { var svg = mainSvg(root); if (!svg) return null; var b = svgBands(svg); if (b.length < 2) return null;
+    return {steps: b.map(function (x, i) { var tx = x.els.filter(function (e) { return e.tagName === "text"; }).map(T).filter(Boolean);
+      return {els: x.els, cap: (i + 1) + ". " + x.name + (tx.length > 1 ? ": " + short(tx.slice(1).join(" - "), 90) : ""), pass: i ? [[b[i - 1].el, x.el]] : null}; }), final: final}; }
+  function panelPlan(root, rxs, capFn, final, opts) { var ps = panels(root); if (rxs) { var o = ordered(ps, rxs); ps.forEach(function (p) { if (o.indexOf(p) < 0) o.push(p); }); ps = o; }
+    if (!ps.length) return null; var uniq = []; ps.forEach(function (p) { if (!uniq.some(function (u) { return u.el === p.el || u.el.contains(p.el); })) uniq.push(p); }); ps = uniq;
+    return {steps: ps.map(function (p, i) { var it = itemsOf(p.el); return {els: [p.el], cap: capFn ? capFn(p, i, it) : p.name + (it.length ? ": " + short(list(it, 3), 90) : ""), pass: opts && opts.chain && i ? [[ps[i - 1].el, p.el]] : null}; }), final: final}; }
+  function tableOf(root) { return [].filter.call(root.querySelectorAll("table"), function (t) { return !t.closest(".hub-evidence"); })[0] || null; }
+  function rowPlan(root, opt) { var tb = tableOf(root); if (!tb) return null; var rows = rowsOf(tb); if (rows.length < 2) return null;
+    var head = cellsOf(rows[0]), body = rows.slice(1), hn = head.map(T);
+    var steps = [{els: head, cap: opt.headCap ? opt.headCap(hn) : "Columns: " + short(hn.filter(Boolean).join(", "), 100)}];
+    body.forEach(function (r, i) { var c = cellsOf(r); if (!c.length) return; var st = {els: c, seq: opt.cellByCell ? c.slice(1) : null, cap: opt.rowCap ? opt.rowCap(c, i, hn) : short(T(c[0]), 50) + (c.length > 1 ? ": " + short(c.slice(1).map(T).filter(Boolean).join(" | "), 80) : "")};
+      if (opt.markCells) { var mk = opt.markCells(c, hn); if (mk && mk.length) st.mark = mk; } steps.push(st); });
+    if (opt.end) { var e = opt.end(tb, rows, hn); if (e) steps.push(e); }
+    return {steps: steps, final: opt.final}; }
+  function num(s) { var m = String(s).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : NaN; }
+  var MORE = {
+    decision_questions_wheel: function (root) { var svg = root.querySelector("svg.qw-svg"); if (!svg) return null; var ks = kids(svg), sl = [], cur = null, rest = [];
+      ks.forEach(function (c) { if (c.classList && c.classList.contains("qw-slice")) { cur = {el: c, els: [c]}; sl.push(cur); } else if (cur && sl.length < 20 && !(c.classList && /qw-(quad|core|hub)/.test(c.getAttribute("class") || ""))) cur.els.push(c); else rest.push(c); });
+      if (!sl.length) return null; var hub = rest.filter(function (c) { return c.tagName !== "defs" && c.tagName !== "style"; });
+      var steps = sl.map(function (x, i) { return {els: x.els, cap: "Q" + (i + 1) + ". " + short(x.el.getAttribute("aria-label") || T(x.el.querySelector("title")), 100)}; });
+      if (hub.length) steps.push({els: hub, cap: "The four quadrants and the verdict at the centre"});
+      return {steps: steps, final: "Twenty questions clockwise from 9 o'clock: the colours show which are answered clearly"}; },
+    hub_chart: function (root) { return chartPlan(root, "Read it against the axes: the notes under the chart give the figures the app computed"); },
+    pareto: function (root) { return chartPlan(root, "Fix the vital few on the left first: they cause most of the problem", {barCap: "Causes from the biggest to the smallest", refCap: "The 80% line: where the vital few end"}); },
+    histogram: function (root) { return chartPlan(root, "Where most results fall, and how widely they spread", {barCap: "How many results fall in each range"}); },
+    control_chart: function (root) { return chartPlan(root, "Points outside the limits are special causes: investigate those, not the normal variation", {
+      mark: function (svg, pts) { var red = pts.filter(function (c) { return /#c0392b/i.test(attr(c, "fill")) || /#c0392b/i.test(attr(c, "stroke")) && /#c0392b/i.test(attr(c, "fill")); });
+        return {els: red, cap: red.length ? red.length + " point" + (red.length > 1 ? "s" : "") + " out of control: look for a special cause" : "Every point is inside the limits: the process is stable"}; }}); },
+    normal_distribution: function (root) { return chartPlan(root, "Most results sit near the mean; the further out, the rarer they are"); },
+    scatter_plot: function (root) { return chartPlan(root, "The trend shows how one measure moves with the other", {pointCap: "Each point is one observation"}); },
+    process_capability: function (root) { return chartPlan(root, "The process is capable only if its spread fits inside the specification limits", {refCap: "The specification limits and the target"}); },
+    product_lifecycle: function (root) { return chartPlan(root, "Introduction, growth, maturity, decline: the strategy changes at each stage"); },
+    technology_adoption_lifecycle: function (root) { return chartPlan(root, "Innovators and early adopters first; the chasm must be crossed to reach the majority"); },
+    trend_to_commoditization: function (root) { return chartPlan(root, "Over time, differentiation fades and prices converge: commoditisation"); },
+    value_curve: function (root) { return chartPlan(root, "Where the curves part is where the offer stands out"); },
+    kano_model: function (root) { return chartPlan(root, "Basics only prevent dissatisfaction; performance pays in line; delighters lift satisfaction most"); },
+    disruptive_innovation: function (root) { return chartPlan(root, "The entrant starts below what customers need, then improves faster and overtakes the incumbent"); },
+    economic_profit_mobility: function (root) { return chartPlan(root, "Few companies move up the profit curve: it takes big moves, not small steps"); },
+    gage_rr: function (root) { return chartPlan(root, "If measurement variation is large next to part variation, fix the gauge before the process"); },
+    dmaic_process: function (root) { return phasePlan(root, "Define, Measure, Analyse, Improve, Control: each phase hands its result to the next"); },
+    dmadv_process: function (root) { return phasePlan(root, "Define, Measure, Analyse, Design, Verify: a new process designed right first time"); },
+    five_lean_principles: function (root) { return phasePlan(root, "Value, value stream, flow, pull, perfection - then start again"); },
+    fishbone: function (root) { var svg = mainSvg(root); if (!svg) return null; var ks = kids(svg), steps = [], head = [], i = 0;
+      for (; i < ks.length; i++) { if (ks[i].tagName === "line" && head.length > 2) break; head.push(ks[i]); }
+      var spine = head.filter(function (e) { return e.tagName === "line"; });
+      steps.push({els: head, lines: spine, lineMs: 900, cap: "The effect: " + short(head.filter(function (e) { return e.tagName === "text"; }).map(T).filter(function (x) { return !/^effect$/i.test(x); }).join(" "), 90)});
+      var bone = null, bones = [];
+      for (; i < ks.length; i++) { var e = ks[i]; if (e.tagName === "line") { bone = {line: e, els: [e]}; bones.push(bone); } else if (bone) bone.els.push(e); }
+      bones.forEach(function (b) { var tx = b.els.filter(function (e) { return e.tagName !== "line" && e.tagName !== "rect"; }).map(T).filter(Boolean);
+        var causes = tx.slice(1).join(" ").split("\u2022").map(function (x) { return x.replace(/\s*\d+\s*$/, "").trim(); }).filter(Boolean);
+        steps.push({els: b.els, lines: [b.line], lineMs: 700, cap: short(tx[0] || "Cause", 40) + (causes.length ? ": " + short(causes.join(", "), 80) : "")}); });
+      return {steps: steps, final: "Every bone feeds the effect: test the likeliest causes first"}; },
+    mckinsey_7s: function (root) { var svg = mainSvg(root); if (!svg) return null; var ks = kids(svg);
+      var grey = ks.filter(function (e) { return e.tagName === "line" && /#b0bec5/i.test(attr(e, "stroke")); }), spokes = ks.filter(function (e) { return e.tagName === "line" && !/#b0bec5/i.test(attr(e, "stroke")); });
+      var gs = ks.filter(function (e) { return e.tagName === "g"; }), first = gs.length ? ks.indexOf(gs[0]) : ks.length;
+      var centre = ks.slice(0, first).filter(function (e) { return grey.indexOf(e) < 0 && spokes.indexOf(e) < 0 && e.tagName !== "defs"; });
+      var cards = gs.map(function (g) { var j = ks.indexOf(g), els = [g]; for (var n = j + 1; n < ks.length && ks[n].tagName !== "g"; n++) els.push(ks[n]); return els; });
+      var steps = [{els: centre, cap: "Shared values at the centre: " + short(centre.map(T).filter(Boolean).join(" "), 80)}];
+      cards.forEach(function (els, i) { var nm = els.filter(function (e) { return e.tagName === "text"; }).map(T).filter(Boolean); if (!nm.length) nm = [T(els[0].querySelector("title"))]; steps.push({els: els.concat(spokes[i] ? [spokes[i]] : []), lines: spokes[i] ? [spokes[i]] : [], lineMs: 500, cap: short(nm.join(" - "), 100)}); });
+      if (grey.length) steps.push({els: grey, lines: grey, lineMs: 1200, cap: "Every element connects to every other: change one and the rest must follow"});
+      return {steps: steps, final: "The seven elements must stay aligned around the shared values"}; },
+    swot: function (root) { return panelPlan(root, [/strength/i, /weak/i, /opportun/i, /threat/i], function (p, i, it) { return ["Inside, helpful", "Inside, harmful", "Outside, helpful", "Outside, harmful"][i] + " - " + p.name + ": " + short(list(it, 3), 80); },
+      "Build on strengths, fix weaknesses, seize opportunities, guard against threats"); },
+    pestel: function (root) { return panelPlan(root, [/politic/i, /econom/i, /social/i, /tech/i, /environ/i, /legal/i], null, "Six outside forces the business does not control but must plan for"); },
+    seven_wastes: function (root) { return panelPlan(root, null, function (p, i, it) { return "Waste " + (i + 1) + " - " + p.name + ": " + short(list(it, 2), 80); }, "Remove these seven and the work that is left is the value the customer pays for"); },
+    porters_generic_strategies: function (root) { return panelPlan(root, [/^cost leader/i, /^differentiation$/i, /cost focus/i, /differentiation focus/i], function (p, i, it) { return ["Broad market, lowest cost", "Broad market, unique offer", "Narrow market, lowest cost", "Narrow market, unique offer"][i] + " - " + p.name + ": " + short(list(it, 2), 70); },
+      "Choose one: trying to be everything ends 'stuck in the middle'"); },
+    ge_mckinsey_matrix: function (root) { var ps = panels(root); if (!ps.length) return null;
+      var rank = function (p) { return /invest|grow/i.test(p.name) ? 0 : /selective/i.test(p.name) ? 1 : 2; }; ps = ps.slice().sort(function (a, b) { return rank(a) - rank(b); });
+      return {steps: ps.map(function (p) { return {els: [p.el], cap: p.name + ": " + short(list(itemsOf(p.el), 2), 80)}; }), final: "Invest where the market is attractive and the business strong; harvest where both are weak"}; },
+    stakeholder_analysis: function (root) {
+      var names = [/^manage closely$/i, /^keep satisfied$/i, /^keep informed$/i, /^monitor$/i], quads = [];
+      names.forEach(function (rx) { var lab = [].filter.call(root.querySelectorAll("div,span"), function (e) { return rx.test(T(e)) && ![].some.call(e.children, function (c) { return T(c); }) && !e.closest(".hub-evidence"); });
+        lab.some(function (l) { for (var q = l.parentElement; q && q !== root; q = q.parentElement) if (/Action:/.test(T(q))) { if ((T(q).match(/Action:/g) || []).length > 1) return false; quads.push({el: q, name: T(l)}); return true; } return false; }); });
+      if (!quads.length) return null;
+      var steps = quads.map(function (q) { var act = (T(q.el).match(/Action:\s*([^.]*)/) || [])[1] || "";
+        var people = [].filter.call(q.el.querySelectorAll("div"), function (d) { if (!/border-left/.test(d.getAttribute("style") || "")) return false; for (var u = d.parentElement; u && u !== q.el; u = u.parentElement) if (/border-left/.test(u.getAttribute("style") || "")) return false; return true; });
+        return {els: [q.el].concat(people), seq: people, cap: q.name + ": " + (people.length ? short(people.map(function (d) { return T(d.querySelector("div[style*='font-weight:700']") || d).replace(/^\d+\s*/, "").replace(/\s*\d+$/, ""); }).join(", "), 60) + " - " : "nobody here - ") + short(act, 60)}; });
+      return {steps: steps, final: "Spend the most effort where power and interest are both high"}; },
+    andon_board: function (root) { return panelPlan(root, null, function (p, i, it) { var col = (p.head.getAttribute("style") || "").match(/background:\s*(#[0-9a-f]{6})/i), c = col ? col[1].toLowerCase() : "";
+        var st = /c0392b|e74c3c/.test(c) ? "RED - stopped" : /e67e22|f39c12|f1c40f/.test(c) ? "AMBER - help needed" : /27ae60|2ecc71/.test(c) ? "GREEN - running" : "status"; return p.name + ": " + st + (it.length ? " (" + short(list(it, 2), 60) + ")" : ""); },
+      "Red stops the line until the problem is fixed; amber calls for help; green runs"); },
+    check_sheet: function (root) { return rowPlan(root, {cellByCell: true, headCap: function (h) { return "Tally by " + short(h.slice(1).join(", "), 80); },
+      rowCap: function (c) { var tot = c.slice(1).reduce(function (a, x) { var n = num(T(x)); return a + (isNaN(n) ? 0 : n); }, 0); return T(c[0]) + ": " + tot + " in total"; },
+      final: "The tallies show which problem happens most, and when"}); },
+    doe_table: function (root) {   // 1.4.38: works with or without a "Run" column; says highest and lowest, never "best" (lower can be better)
+      var tb0 = tableOf(root), h0 = tb0 ? T(cellsOf(rowsOf(tb0)[0])[0]) : "", hasRun = /^(run|trial|test|exp|#|no\.?$)/i.test(h0), nm = function (x) { return short(x.replace(/\s*\(.*$/, ""), 26); };
+      return rowPlan(root, {cellByCell: true, headCap: function (h) { return "Factors: " + short(h.slice(hasRun ? 1 : 0, -1).map(nm).join(", "), 90) + " - tested against " + short(h[h.length - 1], 50); },
+      rowCap: function (c, i, h) { return "Run " + (hasRun ? T(c[0]) : i + 1) + ": " + short(c.slice(hasRun ? 1 : 0, -1).map(function (x, k) { return nm(h[k + (hasRun ? 1 : 0)]) + " " + T(x); }).join(", "), 120) + " \u2192 " + T(c[c.length - 1]); },
+      end: function (tb, rows, h) { var hi = null, lo = null, hv = -Infinity, lv = Infinity, hn = 0, ln = 0; rows.slice(1).forEach(function (r, i) { var n = num(T(r.lastElementChild)); if (isNaN(n)) return; if (n > hv) { hv = n; hi = r; hn = hasRun ? T(r.children[0]) : i + 1; } if (n < lv) { lv = n; lo = r; ln = hasRun ? T(r.children[0]) : i + 1; } });
+        return hi && hi !== lo ? {els: [], mark: cellsOf(hi).concat(cellsOf(lo)), cap: "Highest " + nm(h[h.length - 1]) + ": run " + hn + " (" + hv + "). Lowest: run " + ln + " (" + lv + ")"} : null; },
+      final: "Compare runs that differ in one factor to see what really moves the result"}); },
+    fmea_table: function (root) { return rowPlan(root, {headCap: function () { return "Each failure: severity x occurrence x detection = risk priority (RPN)"; },
+      rowCap: function (c, i, h) { return short(T(c[0]), 50) + " \u2192 " + short(T(c[1]), 40) + " - RPN " + T(c[c.length - 1]); },
+      end: function (tb, rows) { var best = null, bv = -Infinity; rows.slice(1).forEach(function (r) { var n = num(T(r.lastElementChild)); if (n > bv) { bv = n; best = r; } });
+        return best ? {els: [], mark: cellsOf(best), cap: "Highest risk first: " + short(T(best.children[0]), 60) + " (RPN " + bv + ")"} : null; },
+      final: "Act on the highest RPN first, then score again"}); },
+    poka_yoke_devices: function (root) { var tb = tableOf(root); if (!tb) return null; var rows = rowsOf(tb), head = cellsOf(rows[0]); var steps = [{els: head, cap: "Prevention stops the mistake; detection catches it at once"}];
+      for (var k = 0; k < head.length; k++) { var col = rows.slice(1).map(function (r) { return r.children[k]; }).filter(Boolean);
+        steps.push({els: col, seq: col, cap: T(head[k]) + ": " + short(col.map(T).filter(Boolean).slice(0, 2).join(", "), 80)}); }
+      return {steps: steps, final: "Prevent where you can; detect where you cannot"}; },
+    pugh_matrix: function (root) { return rowPlan(root, {cellByCell: true, headCap: function (h) { return "Every option is compared with the baseline (datum)"; },
+      rowCap: function (c) { return short(T(c[0]), 50) + ": " + c.slice(2).map(T).join("  "); },
+      end: function (tb, rows) { var sc = panels(root).filter(function (p) { return /^[+\u2212-]?\d+$/.test(p.name); }), best = null, bv = -Infinity;
+        sc.forEach(function (p) { var n = num(p.name.replace("\u2212", "-")); if (n > bv) { bv = n; best = p; } });
+        return best ? {els: sc.map(function (p) { return p.el; }), mark: [best.el], cap: "Net scores: the best option scores " + best.name} : null; },
+      final: "Keep the strongest option; borrow the best points of the others"}); },
+    raci_matrix: function (root) { return rowPlan(root, {headCap: function (h) { return "Roles: " + short(h.slice(1).join(", "), 90); },
+      rowCap: function (c, i, h) { var who = function (L) { return c.slice(1).map(function (x, k) { return /\b/.test(T(x)) && new RegExp("(^|\\b)" + L + "(\\b|$)").test(T(x)) ? h[k + 1] : null; }).filter(Boolean).join(", "); };
+        var r = who("R"), a = who("A"); return short(T(c[0]), 40) + ": " + (r && r !== a ? r + " does it, " + (a || "nobody") + " is accountable" : (a || "nobody") + " is accountable and does it"); },
+      markCells: function (c) { return c.slice(1).filter(function (x) { return /(^|\b)A(\b|$)/.test(T(x)); }); },
+      final: "One person accountable per task; everyone else knows if they do, advise or are told"}); },
+    rules_table: function (root) { return rowPlan(root, {headCap: function () { return "The rules, in the order to apply them"; },
+      rowCap: function (c) { return short(T(c[0]), 110); }, final: "Apply them in order; each rule has its reason and an example"}); },
+    weighted_decision_matrix: function (root) { return rowPlan(root, {cellByCell: true, headCap: function (h) { return short(h.slice(2).map(function (x) { return x.replace(/\u2605.*$/, "").trim(); }).join(" vs "), 80) + ": scored on weighted criteria"; },
+      rowCap: function (c) { return short(T(c[0]), 40) + " (weight " + T(c[1]).replace(/[a-z ].*$/i, "") + ")"; },
+      end: function () { var sc = panels(root).filter(function (p) { return /^\d+(\.\d+)?$/.test(p.name); }), best = null, bv = -Infinity;
+        sc.forEach(function (p) { if (+p.name > bv) { bv = +p.name; best = p; } });
+        return best ? {els: sc.map(function (p) { return p.el; }), mark: [best.el], cap: "Weighted totals: the highest is " + best.name} : null; },
+      final: "The highest weighted total wins - check it still feels right"}); }
+  };
+  // 1.4.38: Strategy Canvases, funding SVGs, comparison tables, book cards and any other drawing without its own recipe
+  MORE.canvas_sheet = function (root) {
+    var road = [].slice.call(root.querySelectorAll("[data-step]")).sort(function (a, b) { return a.getAttribute("data-step") - b.getAttribute("data-step"); });
+    if (road.length) return {steps: road.map(function (e, i) { return {els: [e], cap: short(T(e), 110), pass: i ? [[road[i - 1], e]] : null}; }), final: "Twenty-four steps, from the first market to a scaled product"};
+    var bs = [].filter.call(root.querySelectorAll(".x-cat[data-cat]"), function (e) { return !e.closest(".rm-legend") && T(e); });
+    if (!bs.length) return null;
+    if (root.querySelector(".customer-segments")) { var ord = ["customer-segments", "value-propositions", "channels", "customer-relationships", "revenue-streams", "key-resources", "key-activities", "key-partners", "cost-structure"];
+      bs.sort(function (a, b) { var f = function (e) { for (var i = 0; i < ord.length; i++) if (e.classList.contains(ord[i])) return i; return 99; }; return f(a) - f(b); }); }
+    return {steps: bs.map(function (b) { var t = T(b.querySelector(".section-title,h3,h4,.de-box-title") || b); return {els: [b], cap: short(t.replace(/^[^A-Za-z0-9]+/, ""), 40) + ": " + short(T(b).replace(t, ""), 80)}; }), final: "The whole canvas: each block must fit the others"}; };
+  MORE.comparison_table = function (root) { return rowPlan(root, {final: "Compare the rows column by column"}); };
+  MORE.generic_svg = function (root) {
+    var svg = mainSvg(root) || root.querySelector("svg"); if (!svg) return null; var v = vb(svg), A = v[2] * v[3], m0 = svg.getBoundingClientRect(), k = m0.width / v[2] || 1;
+    function bx(e) { var r = e.getBoundingClientRect(); return {x: (r.left - m0.left) / k, y: (r.top - m0.top) / k, w: r.width / k, h: r.height / k}; }
+    var skip = "defs,marker,clipPath,mask,pattern,symbol,.ha-fx", boxes = [], lines = [], texts = [];
+    svg.querySelectorAll("rect,circle,ellipse,polygon,path,line,polyline,text,image").forEach(function (e) { if (e.closest(skip)) return; var t = e.tagName.toLowerCase(), b = bx(e), f = (attr(e, "fill") || getComputedStyle(e).fill || "").toLowerCase();
+      if (t === "text") { if (T(e)) texts.push({e: e, b: b}); return; }
+      if (b.w * b.h > A * .55) return;                                             // background
+      if (t === "line" || t === "polyline" || ((t === "path") && (f === "none" || f === "transparent"))) { lines.push(e); return; }
+      if (b.w < 3 && b.h < 3) return; boxes.push({e: e, b: b, els: [e], tx: []}); });
+    boxes.sort(function (p, q) { return q.b.w * q.b.h - p.b.w * p.b.h; });
+    var tops = []; boxes.forEach(function (p) { var h = tops.filter(function (q) { return p.b.x >= q.b.x - 2 && p.b.y >= q.b.y - 2 && p.b.x + p.b.w <= q.b.x + q.b.w + 2 && p.b.y + p.b.h <= q.b.y + q.b.h + 2 && q.b.w * q.b.h < A * .25; })[0]; if (h) h.els.push(p.e); else tops.push(p); });
+    var free = []; texts.forEach(function (t) { var cx = t.b.x + t.b.w / 2, cy = t.b.y + t.b.h / 2, h = tops.filter(function (q) { return cx >= q.b.x && cx <= q.b.x + q.b.w && cy >= q.b.y && cy <= q.b.y + q.b.h; }).sort(function (p, q) { return p.b.w * p.b.h - q.b.w * q.b.h; })[0]; if (h) { h.els.push(t.e); h.tx.push(T(t.e)); } else free.push(t.e); });
+    if (tops.length + lines.length < 2) return null;
+    var row = Math.max(12, v[3] / 14); tops.sort(function (p, q) { var a = Math.round(p.b.y / row), b = Math.round(q.b.y / row); return a - b || p.b.x - q.b.x; });
+    var per = Math.max(1, Math.ceil(tops.length / 14)), steps = []; if (free.length) steps.push({els: free, cap: short(T(free[0]), 90)});
+    for (var i = 0; i < tops.length; i += per) { var g = tops.slice(i, i + per); steps.push({els: g.reduce(function (a, q) { return a.concat(q.els); }, []), cap: short(g.map(function (q) { return q.tx.join(" "); }).filter(Boolean).join(" | "), 110) || "The next part"}); }
+    if (lines.length) steps.push({els: lines, lines: lines, lineMs: 1500, cap: "How the parts connect"});
+    return {steps: steps, final: "The whole picture"}; };
+  MORE.blocks = function (root) {      // cards or sections marked data-anim-block, in page order
+    var bs = [].slice.call(root.querySelectorAll("[data-anim-block]")).slice(0, 40); if (bs.length < 2) return null;
+    return {steps: bs.map(function (b) { return {els: [b], cap: short(b.getAttribute("data-anim-block") || T(b), 110)}; }), final: "All parts together"}; };
+  for (var mk in MORE) RECIPES[mk] = MORE[mk];
   function canvas(root, order, final) { var bs = [].slice.call(root.querySelectorAll(".diagram-bmc-block"));
     var named = bs.map(function (b) { return {el: b, name: T(b.querySelector(".section-tag"))}; }), done = [], steps = [];
     order.forEach(function (rx) { var m = named.filter(function (n) { return rx.test(n.name) && done.indexOf(n) < 0; })[0];
@@ -340,7 +562,9 @@ window.HubAnimFactory = function () {
     o.appendChild(dot);
     return tween(S, Math.max(250, d / 150 * 1000), function (k) { dot.style.left = (p0.x + (p1.x - p0.x) * k).toFixed(1) + "px"; dot.style.top = (p0.y + (p1.y - p0.y) * k).toFixed(1) + "px"; })
       .then(function () { dot.remove(); return tween(S, 300, function (k) { to.style.boxShadow = k < 1 ? "0 0 0 " + (3 * Math.sin(Math.PI * k)).toFixed(1) + "px rgba(0,138,130,.55)" : ""; }); }); }
-  function sOp(S, e, o) { if (!S.hsaved.has(e)) S.hsaved.set(e, {op: e.style.opacity, bs: e.style.boxShadow, bg: e.style.outline}); e.style.opacity = o; }
+  function sSave(S, e) { if (!S.hsaved.has(e)) S.hsaved.set(e, {op: e.style.opacity, bs: e.style.boxShadow, bg: e.style.outline, tf: e.style.transform, tb: e.style.transformBox, to: e.style.transformOrigin, fl: e.style.filter}); }
+  function sOp(S, e, o) { sSave(S, e); e.style.opacity = o; }
+  function isSvgEl(e) { return e instanceof SVGElement; }
   function runRecipe(S, my) {
     var R = RECIPES[S.type], plan = null; try { plan = R && R(S.root); } catch (x) { plan = null; }
     if (!plan || !plan.steps || !plan.steps.length) { caption(S, "", "This diagram has nothing to animate."); finish(S); return Promise.resolve(); }
@@ -352,10 +576,10 @@ window.HubAnimFactory = function () {
         if (my !== S.run) throw "stop";
         caption(S, "STEP " + (idx + 1) + " / " + steps.length, st.cap || "");
         var before = []; steps.slice(0, idx).forEach(function (p) { p.els.forEach(function (e) { if (st.els.indexOf(e) < 0 && before.indexOf(e) < 0) before.push(e); }); });
-        var seq = st.seq || [], first = st.els.filter(function (e) { return seq.indexOf(e) < 0; });
+        var seq = (st.seq || []).concat(st.grow || [], st.lines || [], st.pop || [], st.after || []), first = st.els.filter(function (e) { return seq.indexOf(e) < 0; });
         var fade = tween(S, 450, function (t) { first.forEach(function (e) { e.style.opacity = t.toFixed(3); }); before.forEach(function (e) { e.style.opacity = Math.max(.45, 1 - .55 * t).toFixed(3); }); });
         var go = fade;
-        if (seq.length) go = go.then(function () { var c = Promise.resolve(); seq.forEach(function (e) { c = c.then(function () { return tween(S, 260, function (t) { e.style.opacity = t.toFixed(3); }); }); }); return c; });
+        if (st.seq && st.seq.length) go = go.then(function () { var c = Promise.resolve(); st.seq.forEach(function (e) { c = c.then(function () { return tween(S, 260, function (t) { e.style.opacity = t.toFixed(3); }); }); }); return c; });
         if (st.dimEls && st.dimEls.length) go = go.then(function () { st.dimEls.forEach(function (e) { sOp(S, e, ".22"); if (all.indexOf(e) < 0) all.push(e); }); });
         if (st.draw) go = go.then(function () { return Promise.all(st.draw.map(function (dr) { var g = geom(dr.path); if (!g) return null;
           var xs = dr.dots.map(function (c) { return +c.getAttribute("cx"); }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
@@ -364,7 +588,17 @@ window.HubAnimFactory = function () {
         if (st.pass) go = go.then(function () { var ps = st.pass.filter(function (p) { return p[0] && p[1]; });
           if (st.par) return Promise.all(ps.map(function (p) { return hpass(S, p[0], p[1], st.pstyle); }));
           var c = Promise.resolve(); ps.forEach(function (p) { c = c.then(function () { return hpass(S, p[0], p[1], st.pstyle); }); }); return c; });
-        if (st.mark && st.mark.length) go = go.then(function () { return tween(S, 600, function (t) { st.mark.forEach(function (r) { sOp(S, r, 1); r.style.outline = t > .05 ? "3px solid rgba(39,174,96," + t.toFixed(2) + ")" : ""; }); }); });
+        if (st.grow && st.grow.length) go = go.then(function () { var n = st.grow.length, each = Math.max(140, Math.min(600, 2200 / n)), c = Promise.resolve();
+          st.grow.forEach(function (e) { sSave(S, e); e.style.transformBox = "fill-box"; e.style.transformOrigin = st.growFrom === "left" ? "0% 50%" : "50% 100%"; e.style.transform = st.growFrom === "left" ? "scaleX(0)" : "scaleY(0)"; e.style.opacity = 1; });
+          (st.after || []).forEach(function (e) { sOp(S, e, 0); });
+          st.grow.forEach(function (e, gi) { c = c.then(function () { return tween(S, each, function (t) { e.style.transform = (st.growFrom === "left" ? "scaleX(" : "scaleY(") + t.toFixed(3) + ")"; }, io); })
+            .then(function () { var lab = (st.labs && st.labs[gi]) || []; lab.forEach(function (x) { x.style.opacity = 1; }); }); });
+          return c; });
+        if (st.lines && st.lines.length) go = go.then(function () { return Promise.all(st.lines.map(function (e) { var g = geom(e); if (!g) { e.style.opacity = 1; return null; } g.rev = false; var d = drawIn(S, g, st.lineMs || 1400); e.style.opacity = 1; return d; })); });
+        if (st.pop && st.pop.length) go = go.then(function () { var each = Math.max(60, Math.min(260, 1800 / st.pop.length)), c = Promise.resolve();
+          st.pop.forEach(function (e) { sOp(S, e, 0); }); st.pop.forEach(function (e) { c = c.then(function () { return tween(S, each, function (t) { e.style.opacity = t.toFixed(3); }); }); }); return c; });
+        if (st.mark && st.mark.length) go = go.then(function () { return tween(S, 600, function (t) { st.mark.forEach(function (r) { sOp(S, r, 1);
+          if (isSvgEl(r)) r.style.filter = t > .05 ? "drop-shadow(0 0 " + (4 * t).toFixed(1) + "px rgba(192,57,43,.95))" : ""; else r.style.outline = t > .05 ? "3px solid rgba(39,174,96," + t.toFixed(2) + ")" : ""; }); }); });
         return go.then(function () { return wait(S, 900 + 55 * words(st.cap)); });
       });
     });
@@ -372,10 +606,11 @@ window.HubAnimFactory = function () {
       return tween(S, 500, function (t) { all.forEach(function (e) { e.style.opacity = Math.max(+(e.style.opacity || 0), t).toFixed(3); }); }); })
       .then(function () { if (my !== S.run) return; caption(S, "", plan.final || ""); S.running = false; S.loop = null; S.bar.classList.remove("run"); S.go.innerHTML = "&#9654; Replay"; S.keepCap = true; });
   }
-  function hrestore(S) { if (!S.hsaved) return; S.hsaved.forEach(function (v, e) { e.style.opacity = v.op || ""; e.style.boxShadow = v.bs || ""; e.style.outline = v.bg || ""; });
+  function hrestore(S) { if (!S.hsaved) return; S.hsaved.forEach(function (v, e) { e.style.opacity = v.op || ""; e.style.boxShadow = v.bs || ""; e.style.outline = v.bg || ""; e.style.transform = v.tf || ""; e.style.transformBox = v.tb || ""; e.style.transformOrigin = v.to || ""; e.style.filter = v.fl || ""; });
     S.hsaved = new Map(); if (S.ov) { S.ov.remove(); S.ov = null; } if (S.posFix) { S.root.style.position = ""; S.posFix = false; } }
   function attachRecipe(root) {
-    if (root.__ha || !root.isConnected || !RECIPES[root.getAttribute("data-anim-type")]) return;
+    if (root.__ha || !root.isConnected || !RECIPES[root.getAttribute("data-anim-type")] || root.closest("[data-anim-off]")) return;
+    if (root.getAttribute("data-anim-type") === "generic_svg") { var gs = root.querySelector("svg"); if (!gs) return; if (kind(gs)) { root.removeAttribute("data-anim-type"); attach(gs); return; } }
     var bar = makeBar(); var title = root.querySelector(".chapter-title") || root.firstElementChild;
     if (title && title.parentNode === root) root.insertBefore(bar, title.nextSibling); else root.insertBefore(bar, root.firstChild);
     var S = state(root, bar, "recipe"); S.type = root.getAttribute("data-anim-type"); S.hsaved = new Map();
@@ -398,7 +633,7 @@ window.HubAnimFactory = function () {
           (n.matches("svg") ? [n] : [].slice.call(n.querySelectorAll("svg"))).forEach(function (sv) { try { attach(sv); } catch (x) {} }); }); }, 300);
     }).observe(document.body, {childList: true, subtree: true}); }
   // test hook: play to a fixed clock time (used by the app's own frame tests)
-  function seek(svg, ms) { var S = svg.__ha; if (S && S.skip) S = null; if (!S) return Promise.resolve(-1); start(S); S.paused = true; var t = 0;
+  function seek(svg, ms) { var S = svg.__ha; if (S && S.skip) S = null; if (!S) return Promise.resolve(-1); S.seeking = true; start(S); S.paused = true; var t = 0;
     return (function step() { if (t >= ms) return Promise.resolve(S.clock); tick(S, 20); t += 20; return new Promise(function (r) { setTimeout(r, 0); }).then(step); })(); }
   return {scan: scan, stopAll: stopAll, watch: watch, seek: seek, _stats: function () { return {live: live.length, running: live.filter(function (S) { return S.running; }).length}; }};
 };

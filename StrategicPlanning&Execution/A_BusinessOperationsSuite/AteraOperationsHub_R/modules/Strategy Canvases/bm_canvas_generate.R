@@ -88,6 +88,7 @@ bm_canvas_generate_server <- function(id, api_manager) {
 
       tryCatch({
         result <- api_manager$call_claude(prompt, max_tokens = 4000)
+        hub_extras_tag(result$text, paste("Business Model Canvas", paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")), "bm_canvas")   # its sources and explanation, found by the canvas name
         updateTextAreaInput(session, "claude_output", value = result$text)
         updateTextAreaInput(session, "bulk_text", value = result$text)
         output$generate_status <- renderUI(tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),

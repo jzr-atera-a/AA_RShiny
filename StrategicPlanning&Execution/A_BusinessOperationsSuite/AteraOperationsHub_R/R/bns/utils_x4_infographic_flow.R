@@ -112,12 +112,13 @@ ig_flow_cell_svg <- function(sec, pc, th, w, h, k) {
   head <- toupper(if (nzchar(as.character(sec$heading %||% ""))) as.character(sec$heading) else if (identical(sec$type, "callout")) "Remember" else as.character(IG_TYPE_LABELS[[sec$type]] %||% "")); fs <- 15.5; rw <- min(w - 30, max(150, nchar(head) * fs * 0.68 + 58))
   lines <- ig_wrap(head, rw - 62, fs, TRUE, 1)
   ribbon <- sprintf('<polygon points="21,0 %s,0 %s,21 %s,42 21,42" fill="%s"/>', ig_n(rw), ig_n(rw + 18), ig_n(rw), col)
-  list(svg = paste0(
+  cap <- paste0(if (nzchar(as.character(sec$heading %||% ""))) as.character(sec$heading) else gsub("_", " ", sec$type %||% ""), if (nzchar(as.character(sec$intro %||% ""))) paste0(": ", sec$intro) else "")
+  list(svg = paste0('<g data-anim-step="__IGK__" data-anim-cap="', htmltools::htmlEscape(substr(cap, 1, 140), attribute = TRUE), '">',
     ig_rect(0, 26, w, h - 26, th$panel, 26, NULL, 1, ' fill-opacity="0.58"'),
     sprintf('<text x="%s" y="102" font-size="%s" font-weight="800" fill="none" stroke="%s" stroke-width="2" stroke-opacity="0.15" text-anchor="end">%02d</text>', ig_n(w - 14), ig_n(min(96, h * 0.42)), col, k),
     ribbon, ig_text(46, 12, lines, fs, ig_on(col), 800, ls = 0.6)$svg,
     ig_circle(21, 21, 23, th$panel, col, 5), ig_text(21, 21 - 10.5, as.character(k), 20, col, 800, "middle")$svg,
-    pc$intro, sprintf('<g transform="translate(%s,%s) scale(%s)">%s</g>', ig_n(tx), ig_n(ty), formatC(s, format = "f", digits = 4), pc$blk$svg)), scale = s)
+    pc$intro, sprintf('<g transform="translate(%s,%s) scale(%s)"><g data-anim-items="1">%s</g></g>', ig_n(tx), ig_n(ty), formatC(s, format = "f", digits = 4), pc$blk$svg), '</g>'), scale = s)
 }
 
 # ---- rows (reading order is a snake: left to right, then right to left, ...) -------------------------------------
@@ -235,7 +236,7 @@ ig_build_flow <- function(d, fmt, n) {
     }
     foot <- if (has_src) ig_footer_compact(d, th, W, H, max_src) else list(svg = "", h = chrome_h)
     hdr <- ig_flow_header(th, W, hb, kick, as.character(title), sub, k, total)
-    pages <- c(pages, sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="%d" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block"><title>%s</title>%s%s%s%s%s%s%s%s%s%s</svg>',
+    pages <- c(pages, sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="%d" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block;margin:0 auto"><title>%s</title>%s%s%s%s%s%s%s%s%s%s</svg>',
                               k, as.integer(W), as.integer(round(H)), as.integer(W), as.integer(round(H)), ig_e(m$title), ig_defs_css(th), ig_rect(0, 0, W, H, th$bandA), ig_flow_decor(th, W, H), hdr,
                               ig_flow_rail(th, rowspec, W, mL, mR), ig_flow_arrows(th, rowspec), paste(body, collapse = ""), if (has_src) foot$svg else "",
                               ig_chrome_legend(th, W, H, cnt, has_src), ig_page_chrome(th, W, H, k, total, m$title, has_src)))

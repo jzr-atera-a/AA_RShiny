@@ -98,14 +98,16 @@ ig_panel_content <- function(sec, th, w) {
   it <- ig_text(20, 42, ig_wrap(sec$intro %||% "", w - 40, 12, FALSE, 2), 12, th$muted, 400, lh = 15)
   hh <- if (it$h > 0) 42 + it$h + 12 else 46
   blk <- fn(sec, th, hh)
-  list(wr = wr, head = paste0(if (nzchar(as.character(sec$heading %||% ""))) ig_rect(20, 17, 5, 17, ig_acc(th, 1), 2.5) else "", ht$svg, it$svg), hh = hh, blk = blk, nat = hh + blk$h + 18)
+  list(wr = wr, head = paste0(if (nzchar(as.character(sec$heading %||% ""))) ig_rect(20, 17, 5, 17, ig_acc(th, 1), 2.5) else "", ht$svg, it$svg), hh = hh, blk = blk, nat = hh + blk$h + 18,
+       cap = paste0(as.character(sec$heading %||% gsub("_", " ", sec$type %||% "")), if (nzchar(as.character(sec$intro %||% ""))) paste0(": ", sec$intro) else ""))
 }
 
 ig_panel_svg <- function(pc, th, w, h, idx) {
   avail <- h - pc$hh - 14; s <- if (pc$blk$h > 0) min(1, avail / pc$blk$h) else 1
   vc <- max(0, (avail - pc$blk$h * s) / 2); tx <- (w - pc$wr * s) / 2; ty <- pc$hh + vc - s * pc$hh
-  list(svg = paste0(ig_rect(0, 0, w, h, th$panel, 16, th$panel_line, 1.5), ig_rect(16, 0, w - 32, 4, ig_acc(th, idx), 2), pc$head,
-                    sprintf('<g transform="translate(%s,%s) scale(%s)">%s</g>', ig_n(tx), ig_n(ty), formatC(s, format = "f", digits = 4), pc$blk$svg)), scale = s)
+  list(svg = paste0('<g data-anim-step="__IGK__" data-anim-cap="', htmltools::htmlEscape(substr(pc$cap %||% "", 1, 140), attribute = TRUE), '">',
+                    ig_rect(0, 0, w, h, th$panel, 16, th$panel_line, 1.5), ig_rect(16, 0, w - 32, 4, ig_acc(th, idx), 2), pc$head,
+                    sprintf('<g transform="translate(%s,%s) scale(%s)"><g data-anim-items="1">%s</g></g>', ig_n(tx), ig_n(ty), formatC(s, format = "f", digits = 4), pc$blk$svg), '</g>'), scale = s)
 }
 
 # ---- slide chrome ----------------------------------------------------------------------------
@@ -141,7 +143,7 @@ ig_group_slides <- function(secs, n_slides, per) {
 
 ig_cover_page <- function(d, th, W, H, total, LW) {
   m <- d$meta; cs <- 1.3; old <- ig_geom(); ig_set_width(W / cs, 48); hero <- ig_hero(m, th, fill_h = H / cs, slant = 0); ig_set_width(old[["w"]], old[["m"]])
-  sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="1" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block"><title>%s</title>%s%s<g transform="scale(%s)">%s</g>%s</svg>',
+  sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="1" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block;margin:0 auto"><title>%s</title>%s%s<g transform="scale(%s)">%s</g>%s</svg>',
           W, H, W, H, ig_e(m$title), ig_defs_css(th), ig_rect(0, 0, W, H, th$bandB), cs, hero$svg, ig_page_chrome(th, W, H, 1, total, m$title, TRUE))
 }
 
@@ -174,7 +176,7 @@ ig_build_dashboard <- function(d, fmt, n) {
     stl <- m$slide_titles %||% list(); stt <- if (g <= length(stl) && is.list(stl[[g]])) stl[[g]] else list()
     title <- if (nzchar(as.character(stt$title %||% ""))) stt$title else if (length(ps) > 0 && nzchar(as.character(ps[[1]]$heading %||% ""))) ps[[1]]$heading else m$title
     hdr <- ig_dash_header(th, W, hb, as.character(stt$kicker %||% m$kicker %||% ""), as.character(title), as.character(stt$subtitle %||% ""), m$title, k, total)
-    pages <- c(pages, sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="%d" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block"><title>%s</title>%s%s%s%s%s%s%s</svg>',
+    pages <- c(pages, sprintf('<svg xmlns="http://www.w3.org/2000/svg" class="ig-svg ig-page" data-ig-page="%d" viewBox="0 0 %d %d" width="%d" height="%d" style="max-width:100%%;height:auto;display:block;margin:0 auto"><title>%s</title>%s%s%s%s%s%s%s</svg>',
                               k, W, H, W, H, ig_e(m$title), ig_defs_css(th), ig_rect(0, 0, W, H, th$bandA), hdr, paste(body, collapse = ""), if (last) foot$svg else "",
                               ig_chrome_legend(th, W, H, cnt, last && nrow(d$sources) > 0), ig_page_chrome(th, W, H, k, total, m$title, last && nrow(d$sources) > 0)))
   }

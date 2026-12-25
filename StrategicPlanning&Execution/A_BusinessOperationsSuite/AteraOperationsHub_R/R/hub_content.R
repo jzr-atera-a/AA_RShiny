@@ -104,6 +104,8 @@ hub_options_bar <- function(mid, latex = TRUE) {
     shiny::span(style = paste0("font-weight:700;color:", HUB_INK, ";"), shiny::icon("sliders-h"), " Content options"),
     if (latex) shiny::checkboxInput(idl, "Include LaTeX expressions", value = FALSE, width = "auto"),
     shiny::checkboxInput(ids, "Include a reputable, verifiable source URL", value = TRUE, width = "auto"),
+    shiny::div(class = "hub-nsrc", style = "width:190px;margin-top:-6px;",   # 1.4.44: how many URLs (owner, 24 Dec 2026)
+      shiny::sliderInput(paste0("hubopt_nsrc__", mid), "Number of URLs", min = 1, max = 10, value = 2, step = 1, ticks = TRUE, width = "180px")),
     shiny::div(class = "hub-model-pick", style = "display:flex;gap:10px;align-items:center;",
       shiny::selectInput(idm, "Model", choices = mch, selected = hub_default_model_for_tab(mid), width = "230px"),
       shiny::selectInput(ide, "Effort", choices = ech, selected = "", width = "150px"),
@@ -116,6 +118,12 @@ hub_options_bar <- function(mid, latex = TRUE) {
 
 # The options of the tab the person is on (a module id). Works for both Claude clients.
 hub_active_tab <- function(session) {
+  # 1.4.42: the tab is the module that is making the call. The sidebar value can stay on the Start page (app_home)
+  # while another tab is on screen; the source, explanation and LaTeX rules were then silently left out of the prompt.
+  d <- shiny::getDefaultReactiveDomain()
+  own <- tryCatch(strsplit(d$ns("x"), "-", fixed = TRUE)[[1]], error = function(e) character(0))
+  own <- own[own %in% c(HUB_GENERATOR_TABS, HUB_POST_TABS)]
+  if (length(own)) return(own[[length(own)]])
   input <- session$input
   sec <- tryCatch(input$sidebar_menu, error = function(e) NULL) %||% ""
   inner <- tryCatch(input[[paste0("tabs_", sec)]], error = function(e) NULL)
@@ -136,7 +144,7 @@ hub_model_for <- function(session, default) {
   m <- getOption("hub.strong_model", HUB_STRONG_MODEL)
   if (!nzchar(m %||% "")) return(default)
   sec <- tryCatch(shiny::isolate(session$input$sidebar_menu), error = function(e) NULL) %||% ""
-  if (grepl(HUB_STRONG_SECTIONS, sec)) m else default
+  if (grepl(HUB_STRONG_SECTIONS, sec) || grepl("^techdesign_", mid)) m else default
 }
 # 1.4.22: the Effort drop-down of the open tab ("" = the API default, high: nothing is sent)
 hub_effort_for <- function(session) {
@@ -156,7 +164,29 @@ hub_active_opts <- function(session) {
   list(tab = mid,
        latex = isTRUE(tryCatch(input[[paste0("hubopt_latex__", mid)]], error = function(e) FALSE)) && !mid %in% HUB_POST_TABS,
        sources = !identical(tryCatch(input[[paste0("hubopt_src__", mid)]], error = function(e) TRUE), FALSE),
-       kind = if (mid %in% HUB_POST_TABS) "post" else "diagram")
+       n_src = hub_nsrc_value(tryCatch(input[[paste0("hubopt_nsrc__", mid)]], error = function(e) NULL)),
+       kind = if (mid %in% HUB_POST_TABS) "post" else "diagram",
+       explain = !mid %in% HUB_POST_TABS,                       # 1.4.38: every diagram comes with its explanation
+       anim = !identical(tryCatch(input[[paste0("hubopt_anim__", mid)]], error = function(e) TRUE), FALSE),
+       anim_speed = hub_speed_value(tryCatch(input[[paste0("hubopt_speed__", mid)]], error = function(e) NULL)))
+}
+hub_nsrc_value <- function(x) { v <- suppressWarnings(as.integer(x %||% 2L)); if (length(v) != 1 || is.na(v)) 2L else max(1L, min(10L, v)) }
+hub_speed_value <- function(x) { v <- suppressWarnings(as.numeric(sub("x$", "", as.character(x %||% "1x")))); if (length(v) != 1 || is.na(v) || !v %in% c(.25, .5, 1, 2)) 1 else v }
+# 1.4.38: one full-width row right above the Generate button of EVERY Generate tab: Include animation + default speed.
+# Global input ids (hubopt_anim__<tab>, hubopt_speed__<tab>), read with the other Content options (hub_active_opts).
+hub_anim_row <- function(ns) {
+  mid <- sub("-.*$", "", ns("x"))
+  shiny::div(class = "hub-anim-row", `data-hub-tab` = mid,
+    style = paste0(HUB_FONT_CSS, "display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center;margin:4px 0 12px;padding:8px 14px;border:2px solid #00A39A;border-radius:8px;background:#F4FAF9;"),
+    shiny::div(style = "font-weight:700;font-size:15px;color:#002C3C;",
+               shiny::checkboxInput(paste0("hubopt_anim__", mid), shiny::tagList(shiny::icon("play-circle"), " Include animation"), value = TRUE, width = "auto")),
+    shiny::div(style = "width:260px;", shinyWidgets::sliderTextInput(paste0("hubopt_speed__", mid), "Default speed", choices = c("0.25x", "0.5x", "1x", "2x"), selected = "1x", grid = TRUE, width = "240px")),
+    shiny::span(style = "font-size:12px;color:#4A5A63;", "Saved with the diagram. It plays only when Play is pressed."))
+}
+# the root session's options, from inside any module
+hub_opts_now <- function(session = shiny::getDefaultReactiveDomain()) {
+  r <- tryCatch(session$rootScope(), error = function(e) session)
+  tryCatch(shiny::isolate(hub_active_opts(r)), error = function(e) NULL)
 }
 
 # ------------------------------------------------------------------------------------------- 3. prompt rules
@@ -164,15 +194,45 @@ HUB_REPUTABLE_HINT <- paste(
   "government and regulators, central banks, stock and derivatives exchanges, universities, peer-reviewed journals,",
   "standards bodies, statistical offices, established publishers and the original author's or organisation's own site")
 
-hub_rules_text <- function(latex = FALSE, sources = TRUE, kind = "diagram") {
-  out <- c("", "", "=== CONTENT OPTIONS (apply on top of every rule above) ===")
+# 1.4.44: LaTeX ticked = formulas are REQUIRED (owner, 24 Dec 2026). Every diagram has at least one: the rule by which it
+# scores, ranks, weights, totals, compares or combines its items, or the standard formula of the method or the domain.
+hub_formula_rules <- function() c(
+  "FORMULAS (REQUIRED, the person ticked 'Include LaTeX expressions'; never leave this block out and never write NONE):",
+  "Give 2 to 6 formulas in LaTeX. Use, in this order: (1) the rule this diagram itself uses to score, rank, weight, total, average, compare or combine its items (for example RPN = S \\times O \\times D, a weighted score \\sum_i w_i s_i, a share p_i = x_i / \\sum x, a difference, a growth rate);",
+  "(2) the standard formulas of the method or framework shown; (3) the standard formulas of the subject (finance, statistics, operations, engineering...) that the items depend on.",
+  "Each formula must be correct and standard, and its symbols must match the items of THIS diagram. Do not put numbers in a formula unless they are in the body.",
+  "After the body (and after the sources block, if any) write exactly:",
+  "|||FORMULAS|||",
+  "F1 | What it calculates (a few words) | LaTeX without dollar signs, e.g. P = \\frac{H + L + C}{3} | One line: what each symbol means",
+  "(one line per formula, fields separated by ' | ', at most 6 lines)")
+HUB_EXPLAIN_KEYS <- c(WHAT = "What it shows", HOW = "How to read it", KEY = "Key takeaways", ACTION = "What to do with it", LIMIT = "Limits")
+hub_explain_rules <- function() c(
+  "EXPLANATION (required, never leave it out): after the body, on new lines, write exactly this block so the reader understands the diagram without other help:",
+  "|||EXPLANATION|||",
+  "WHAT | One or two sentences: what this diagram shows and why it matters for this topic",
+  "HOW | One or two sentences: how to read it (axes, rows, colours, arrows, order)",
+  "KEY | First key takeaway, naming the items or figures of THIS diagram",
+  "KEY | Second key takeaway",
+  "KEY | Third key takeaway",
+  "ACTION | One sentence: what to do or decide with it",
+  "LIMIT | One sentence: the main assumption, or which figures are illustrative and not measured",
+  "(plain text, no markdown; write figures in it only if they are in the body or in a cited source)")
+hub_rules_text <- function(latex = FALSE, sources = TRUE, kind = "diagram", explain = kind != "post", n_src = 2L) {
+  n_src <- hub_nsrc_value(n_src)
+  out <- c("", "", "=== CONTENT OPTIONS (apply on top of every rule above) ===",
+           "The app cuts the extra blocks named below off the reply before it reads the body. They are REQUIRED even where a rule above says to return only the body, only JSON, or nothing else. The body itself keeps every format rule above.")
   if (isTRUE(sources)) {
     out <- c(out,
       "SOURCES: use the web search tool to find reputable pages that support the facts, figures, dates and claims in this content.",
       paste0("Prefer ", HUB_REPUTABLE_HINT, ". Never use forums, social media, wikis, Q&A sites, content farms or AI-written aggregators."),
-      "Cite only pages you found with the search tool in this conversation. Do not write any URL in the body of the reply.",
+      "Cite only pages you found with the search tool in this conversation. Do not write any URL in the body of the reply, except in a field whose name asks for one (such as [reference_url]); there too only a page the search returned.",
       "In the body, mark a supported item by ending it with (S1), (S2)... Keep every other format rule of the body unchanged.",
-      "After the body, on new lines, write exactly this block (1 to 6 sources):",
+      "Never put a mark on a title, a column heading, an axis label, or a figure that is illustrative or was supplied by the person: no source supports those.",
+      "Every cited page must be the exact page (not a home page or a search page), open without a login, and be a normal web page where possible (a PDF only when there is no web page).",
+      "Do ALL searching first. Write the first line of the body only after the last search: anything written before a search is lost.",
+      "Open or read the search result before citing it: the app opens every URL and looks for your quoted sentence, and refuses the source when the page or the sentence is not there.",
+      sprintf("After the body, on new lines, write exactly this block with EXACTLY %d source%s%s:", n_src, if (n_src == 1) "" else "s",
+              if (n_src >= 2) sprintf(" (from at least %d different sites)", min(n_src, 3L)) else ""),
       "|||SOURCES|||",
       "S1 | Author or organisation | Year | Title of the page or paper | URL | One sentence copied word for word from that page that supports the content | Which items it supports",
       "(one line per source, fields separated by ' | ', nothing after the last source line)")
@@ -181,14 +241,11 @@ hub_rules_text <- function(latex = FALSE, sources = TRUE, kind = "diagram") {
   }
   if (isTRUE(latex) && kind != "post") {
     out <- c(out,
-      "FORMULAS: where a formula defines a quantity used in this content (a ratio, a target, an expected value, a score, a complexity), give it.",
-      "Never invent a formula just to have one. After the body (and after the sources block, if any) write:",
-      "|||FORMULAS|||",
-      "F1 | What it calculates (a few words) | LaTeX without dollar signs, e.g. P = \\frac{H + L + C}{3} | One line: what each symbol means",
-      "(at most 8 lines; if no formula applies write the single line NONE under |||FORMULAS|||)")
+      hub_formula_rules())
   } else if (kind != "post") {
     out <- c(out, "FORMULAS: write no LaTeX and no formulas block.")
   }
+  if (isTRUE(explain) && kind != "post") out <- c(out, hub_explain_rules())
   if (kind == "post") out <- c(out, "Write plain text only: no markdown, no LaTeX.")
   paste(out, collapse = "\n")
 }
@@ -196,22 +253,34 @@ hub_rules_text <- function(latex = FALSE, sources = TRUE, kind = "diagram") {
 # ------------------------------------------------------------------------------- reply blocks -> body + extras
 hub_split_reply <- function(text) {
   text <- as.character(text %||% "")
-  res <- list(body = text, sources = hub_empty_sources(), formulas = hub_empty_formulas())
+  res <- list(body = text, sources = hub_empty_sources(), formulas = hub_empty_formulas(), explanation = hub_empty_explanation())
   if (!nzchar(text)) return(res)
-  pos <- regexpr("\\|\\|\\|(SOURCES|FORMULAS)\\|\\|\\|", text, perl = TRUE)
+  pos <- regexpr("\\|\\|\\|(SOURCES|FORMULAS|EXPLANATION)\\|\\|\\|", text, perl = TRUE)
   if (pos < 1) return(res)
   res$body <- sub("\\s+$", "", substr(text, 1, pos - 1))
   tail <- substr(text, pos, nchar(text))
-  st <- gregexpr("\\|\\|\\|(SOURCES|FORMULAS)\\|\\|\\|", tail, perl = TRUE)[[1]]
+  st <- gregexpr("\\|\\|\\|(SOURCES|FORMULAS|EXPLANATION)\\|\\|\\|", tail, perl = TRUE)[[1]]
   parts <- substring(tail, st, c(st[-1] - 1, nchar(tail)))
   for (p in parts) {
     if (startsWith(p, "|||SOURCES|||")) res$sources <- hub_parse_sources(sub("^\\|\\|\\|SOURCES\\|\\|\\|", "", p))
+    if (startsWith(p, "|||EXPLANATION|||")) res$explanation <- hub_parse_explanation(sub("^\\|\\|\\|EXPLANATION\\|\\|\\|", "", p))
     if (startsWith(p, "|||FORMULAS|||")) res$formulas <- hub_parse_formulas(sub("^\\|\\|\\|FORMULAS\\|\\|\\|", "", p))
   }
   res
 }
 hub_empty_sources <- function() data.frame(id = character(0), author = character(0), year = character(0), title = character(0),
                                           url = character(0), quote = character(0), supports = character(0), stringsAsFactors = FALSE)
+hub_empty_explanation <- function() data.frame(part = character(0), text = character(0), stringsAsFactors = FALSE)
+hub_parse_explanation <- function(x) {
+  out <- hub_empty_explanation()
+  for (l in .hub_lines(x)) {
+    m <- regmatches(l, regexec("^[-*#\\s]*\\**\\[?(WHAT|HOW|KEY|ACTION|LIMIT)\\s*[0-9]*\\]?\\**\\s*[|:]\\s*(.+)$", l, perl = TRUE))[[1]]
+    if (length(m) == 3) { t <- trimws(gsub("\\*\\*|^\\||\\|$", "", m[3])); if (nzchar(t)) out[nrow(out) + 1, ] <- list(m[2], t) }
+  }
+  out
+}
+# complete enough to show: what it shows, how to read it and one takeaway
+hub_explanation_ok <- function(e) is.data.frame(e) && all(c("WHAT", "HOW", "KEY") %in% e$part)
 hub_empty_formulas <- function() data.frame(id = character(0), label = character(0), latex = character(0), meaning = character(0),
                                            stringsAsFactors = FALSE)
 .hub_lines <- function(x) { l <- trimws(strsplit(x, "\n", fixed = TRUE)[[1]]); l[nzchar(l) & !grepl("^\\(|^```", l)] }
@@ -284,7 +353,8 @@ hub_quote_found <- function(quote, page_text) {
 }
 # fetcher(url) -> list(status, final_url, text); injectable for tests.
 hub_fetch <- function(url, timeout = 10) {
-  r <- tryCatch(httr::GET(url, httr::timeout(timeout), httr::user_agent("Mozilla/5.0 (AteraHub source check)")), error = function(e) e)
+  r <- tryCatch(httr::GET(url, httr::timeout(timeout), httr::user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 AteraHub-source-check"),
+                          httr::add_headers(Accept = "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.8", `Accept-Language` = "en-GB,en;q=0.9")), error = function(e) e)
   if (inherits(r, "error")) return(list(status = 0L, final_url = url, text = "", error = conditionMessage(r)))
   ct <- tolower(httr::headers(r)[["content-type"]] %||% "")
   txt <- if (grepl("pdf", ct)) "" else tryCatch(httr::content(r, as = "text", encoding = "UTF-8"), error = function(e) "")
@@ -292,10 +362,16 @@ hub_fetch <- function(url, timeout = 10) {
 }
 # 1.4.21: the checks run in the app's own thread, so they have a total time limit (HUB_VERIFY_BUDGET seconds, each page
 # at most what is left of it) and a cap on links (HUB_VERIFY_MAX); links not reached are listed as not checked.
-HUB_VERIFY_BUDGET <- 25
+HUB_VERIFY_BUDGET <- 40
 HUB_VERIFY_MAX <- 8
 hub_verify_sources <- function(src, fetcher = hub_fetch, progress = NULL, budget = getOption("hub.verify_budget", HUB_VERIFY_BUDGET),
-                               max_links = getOption("hub.verify_max", HUB_VERIFY_MAX)) {
+                               max_links = getOption("hub.verify_max", HUB_VERIFY_MAX), search_urls = NULL) {
+  # search_urls (1.4.38): the pages Claude's live web search really returned for this reply (url, title). Many reputable
+  # sites (journals, banks, exchanges) answer an automatic check with 401 / 403 / 429 although the page exists; such a page
+  # counts only when it is on the trusted list AND the live search returned exactly that address. The check text says so.
+  su <- if (is.data.frame(search_urls)) as.character(search_urls$url) else as.character(search_urls %||% character(0))
+  .key <- function(u) sub("/+$", "", sub("[?#].*$", "", sub("^https?://(www\\.)?", "", tolower(u))))
+  in_search <- function(u) length(su) > 0 && .key(u) %in% .key(su)
   if (!nrow(src)) return(cbind(src, ok = logical(0), tier = character(0), check = character(0)))
   src$ok <- FALSE; src$tier <- ""; src$check <- ""
   t0 <- Sys.time(); fetched <- 0L
@@ -307,12 +383,20 @@ hub_verify_sources <- function(src, fetcher = hub_fetch, progress = NULL, budget
     if (!is.null(progress)) progress(sprintf("Checking source %d of %d: %s", i, nrow(src), hub_host(u)))
     fetched <- fetched + 1L
     f <- if ("timeout" %in% names(formals(fetcher))) fetcher(u, timeout = min(10, max(1, floor(left)))) else fetcher(u)
+    if (isTRUE(f$status %in% c(401L, 403L, 405L, 429L, 503L)) && tier == "trusted" && in_search(u) && !sub("^https?://[^/]+", "", sub("[?#].*$", "", u)) %in% c("", "/")) {
+      src$ok[i] <- TRUE; src$check[i] <- sprintf("verified by the live web search; the site blocks automatic checks (HTTP %s)", f$status); next }
     if (!isTRUE(f$status >= 200 && f$status < 400)) { src$check[i] <- sprintf("refused: the page did not open (HTTP %s)", f$status); next }
     if (hub_site(hub_host(f$final_url)) != hub_site(hub_host(u))) { src$check[i] <- "refused: the link redirects to another site"; next }
     path <- sub("^https?://[^/]+", "", f$final_url); path <- sub("[?#].*$", "", path)
     if (path %in% c("", "/", "/index.html", "/home")) { src$check[i] <- "refused: the link leads to a home page, not the cited page"; next }
     qf <- if (isTRUE(f$pdf)) NA else hub_quote_found(src$quote[i], f$text)
-    if (identical(qf, FALSE)) { src$check[i] <- "refused: the quoted sentence is not on the page"; next }
+    if (identical(qf, FALSE)) {
+      # the page opened, but its text is built by the browser or the quote was reworded: accept only when the page's own
+      # text carries the cited title and the live search returned this address
+      tw <- unique(strsplit(.hub_norm(src$title[i]), " ", fixed = TRUE)[[1]]); tw <- tw[nchar(tw) > 3]; pg <- .hub_norm(f$text)
+      hit <- length(tw) >= 2 && mean(vapply(tw, function(w) grepl(w, pg, fixed = TRUE), TRUE)) >= 0.8
+      if (hit && in_search(u)) { src$ok[i] <- TRUE; src$check[i] <- "verified: page opens and matches the title (exact sentence not found)"; next }
+      src$check[i] <- "refused: the quoted sentence is not on the page"; next }
     src$ok[i] <- TRUE
     src$check[i] <- if (is.na(qf)) "verified: page opens (quote not checkable)" else "verified: page opens and contains the quote"
   }
@@ -335,11 +419,11 @@ hub_extras_read <- function() {
   f <- hub_extras_file(); if (!file.exists(f)) return(list())
   tryCatch(jsonlite::fromJSON(f, simplifyVector = FALSE), error = function(e) list())
 }
-hub_extras_put <- function(body, sources, formulas, tab = "", opts = NULL) {
-  if (!nrow(sources) && !nrow(formulas) && !isTRUE(opts$sources) && !isTRUE(opts$latex)) return(invisible(NULL))
+hub_extras_put <- function(body, sources, formulas, tab = "", opts = NULL, explanation = hub_empty_explanation()) {
+  if (!nrow(sources) && !nrow(formulas) && !NROW(explanation) && !isTRUE(opts$sources) && !isTRUE(opts$latex)) return(invisible(NULL))
   all <- hub_extras_read()
   rec <- list(tab = tab, at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S"), key = substr(.hub_norm(body), 1, 4000),
-              sources = sources, formulas = formulas, opts = opts %||% list())
+              sources = sources, formulas = formulas, explanation = explanation, opts = opts %||% list())
   all <- c(list(rec), all)[seq_len(min(500L, length(all) + 1L))]
   try(jsonlite::write_json(all, hub_extras_file(), auto_unbox = TRUE, dataframe = "rows", pretty = FALSE), silent = TRUE)
   invisible(rec)
@@ -347,28 +431,163 @@ hub_extras_put <- function(body, sources, formulas, tab = "", opts = NULL) {
 .hub_df <- function(x, empty) { if (is.null(x) || !length(x)) return(empty)
   d <- tryCatch(do.call(rbind, lapply(x, function(r) as.data.frame(lapply(r, function(v) if (is.null(v)) NA else v), stringsAsFactors = FALSE))), error = function(e) empty)
   if (is.null(d) || !nrow(d)) empty else d }
-# The newest record whose generated text holds the item's title.
+# The newest record whose generated text holds the item's title. A field the newest one lacks (a later call without its
+# own block) is taken from the next older record of the same title. "Title (v2)" finds the record of "Title".
 hub_extras_find <- function(title) {
-  t <- .hub_norm(title); if (nchar(t) < 3) return(NULL)
-  for (r in hub_extras_read()) if (grepl(t, r$key %||% "", fixed = TRUE))
-    return(list(sources = .hub_df(r$sources, hub_empty_sources()), formulas = .hub_df(r$formulas, hub_empty_formulas()), at = r$at))
+  t0 <- .hub_norm(title); if (nchar(t0) < 3) return(NULL)
+  all <- hub_extras_read(); if (!length(all)) return(NULL)
+  for (t in unique(c(t0, .hub_norm(sub("\\s*\\(v[0-9]+\\)\\s*$", "", title))))) {
+    if (nchar(t) < 3) next
+    hit <- Filter(function(r) grepl(t, r$key %||% "", fixed = TRUE), all); if (!length(hit)) next
+    out <- list(sources = hub_empty_sources(), formulas = hub_empty_formulas(), explanation = hub_empty_explanation(), opts = hit[[1]]$opts %||% list(), at = hit[[1]]$at)
+    want_src <- !identical(hit[[1]]$opts$sources, FALSE)
+    for (r in hit) {
+      if (!nrow(out$sources) && want_src) out$sources <- .hub_df(r$sources, hub_empty_sources())
+      if (!nrow(out$formulas) && identical(r, hit[[1]])) out$formulas <- .hub_df(r$formulas, hub_empty_formulas())
+      if (!nrow(out$explanation)) out$explanation <- .hub_df(r$explanation, hub_empty_explanation())
+    }
+    return(out)
+  }
   NULL
 }
+# A repair rewrote the text: its extras must be found by the repaired text too.
+hub_extras_rekey <- function(old_text, new_text) {
+  ko <- substr(.hub_norm(old_text), 1, 4000); kn <- substr(.hub_norm(new_text), 1, 4000); if (identical(ko, kn)) return(invisible(FALSE))
+  all <- hub_extras_read(); i <- which(vapply(all, function(r) identical(r$key, ko), TRUE))[1]; if (is.na(i)) return(invisible(FALSE))
+  all[[i]]$key <- kn; try(jsonlite::write_json(all, hub_extras_file(), auto_unbox = TRUE, dataframe = "rows", pretty = FALSE), silent = TRUE); invisible(TRUE)
+}
+# the pages the live web search returned in one reply (blocks of the Messages API)
+claude_reply_urls <- function(content) {
+  u <- character(0); t <- character(0)
+  for (b in content) if (identical(b$type, "web_search_tool_result") && is.list(b$content)) for (r in b$content) if (is.list(r) && !is.null(r$url)) { u <- c(u, as.character(r$url)); t <- c(t, as.character(r$title %||% "")) }
+  data.frame(url = u, title = t, stringsAsFactors = FALSE)
+}
+hub_sources_ok <- function(src) if (is.data.frame(src) && nrow(src) && "ok" %in% names(src)) sum(isTRUE_vec(src$ok)) else 0L
+# "(S1)", "(S1, S3)" marks in the body whose source was refused are taken out, so no mark points at nothing.
+hub_clean_marks <- function(body, keep) {
+  m <- gregexpr("\\s?\\((S[0-9]+(\\s*[,;&]\\s*S[0-9]+)*)\\)", body, perl = TRUE)
+  regmatches(body, m) <- lapply(regmatches(body, m), function(v) vapply(v, function(z) {
+    ids <- regmatches(z, gregexpr("S[0-9]+", z))[[1]]; k <- ids[ids %in% keep]
+    if (length(k)) paste0(if (startsWith(z, " ")) " " else "", "(", paste(k, collapse = ", "), ")") else "" }, "", USE.NAMES = FALSE))
+  body
+}
+# 1.4.43: no source mark on a title, a column heading or an axis label (a mark there reads as if the source backed the
+# figures under it). The sources stay listed under the diagram.
+hub_clean_heading_marks <- function(body) {
+  l <- strsplit(paste(body, collapse = "\n"), "\n", fixed = TRUE)[[1]]
+  if (!length(l)) return(body)
+  strip <- function(x) gsub("\\s?\\((S[0-9]+(\\s*[,;&]\\s*S[0-9]+)*)\\)", "", x, perl = TRUE)
+  start <- grep("^\\s*\\[component_type\\]\\s*:", l)
+  if (length(start)) {
+    end <- c(start[-1] - 1L, length(l))
+    for (i in seq_along(start)) {
+      b <- start[i]:end[i]
+      type <- tolower(trimws(sub("^[^:]*:", "", l[start[i]])))
+      head <- type %in% c("title", "axis", "column_header", "header") || (type == "table_cell" && any(grepl("^\\s*\\[grid_row\\]\\s*:\\s*1\\s*$", l[b])))
+      if (head) { k <- b[grepl("^\\s*\\[(label_text|title|axis_label)\\]\\s*:", l[b])]; l[k] <- strip(l[k]) }
+    }
+  }
+  sep <- grep("^\\s*\\|?\\s*:?-{3,}:?\\s*\\|", l)          # markdown tables: the line above |---| is the heading row
+  for (k in sep[sep > 1]) l[k - 1L] <- strip(l[k - 1L])
+  paste(l, collapse = "\n")
+}
+# An address in a [reference_url] style field stays only when the live search returned it and the check did not refuse it.
+hub_clean_urls <- function(body, allowed = character(0), refused = character(0)) {
+  key <- function(u) sub("/+$", "", sub("^https?://(www\\.)?", "", tolower(sub("[.,;]+$", "", u))))
+  l <- strsplit(body, "\n", fixed = TRUE)[[1]]; i <- grep("^\\s*\\[?[A-Za-z_ ]*(url|link)\\]?\\s*:\\s*https?://", l, ignore.case = TRUE, perl = TRUE)
+  for (k in i) { u <- regmatches(l[k], regexpr("https?://\\S+", l[k])); if (!key(u) %in% key(allowed) || key(u) %in% key(refused)) l[k] <- sub("https?://.*$", "N/A", l[k]) }
+  paste(l, collapse = "\n")
+}
+# The follow-up question when no source passed the check or the explanation is missing (own web search, body untouched).
+hub_extras_prompt <- function(body, need_src, need_exp, refused = NULL, first_id = 1L, type = "", title = "", n_src = 2L, need_fm = FALSE) paste0(
+  "Below is the content of a finished diagram", if (nzchar(type)) paste0(" (", type, ")") else "", if (nzchar(title)) paste0(' titled "', title, '"') else "",
+  ". Do not rewrite it. Return ONLY the block(s) asked for, nothing before or after them.\n\nDIAGRAM CONTENT:\n", substr(body, 1, 9000), "\n",
+  if (need_src && !is.null(refused) && NROW(refused)) paste0("\nTHESE SOURCES ARE ALREADY USED OR WERE REFUSED BY THE CHECK, do not use them again:\n", paste(sprintf("- %s (%s)", refused$url, refused$check), collapse = "\n"), "\n") else "",
+  if (need_src) sub('S1 \\| Author', paste0('S', first_id, ' | Author'), paste0(hub_rules_text(FALSE, TRUE, "diagram", need_exp, n_src),
+    "\nNumber the sources from S", first_id, ". Search several times if needed; choose pages from regulators, statistical offices, universities, standards bodies or the original publisher that open without a login.")) else
+  if (need_exp) paste(c("", hub_explain_rules()), collapse = "\n") else "",
+  if (need_fm) paste(c("", "", hub_formula_rules()), collapse = "\n") else "")
 
 # The whole step the Claude clients run on each generating call.
-hub_process_reply <- function(text, opts, progress = NULL, fetcher = hub_fetch) {
+# more(prompt, search) -> reply text (attribute claude_search_urls): used up to twice when no source passed the check
+# or the explanation is missing. Nothing is dropped silently: refused sources are kept with the reason.
+HUB_SOURCE_RETRIES <- 2L
+hub_process_reply <- function(text, opts, progress = NULL, fetcher = hub_fetch, more = NULL, search_urls = NULL) {
   options(hub.latex = isTRUE(opts$latex))   # charts drawn from this reply show their formulas only when LaTeX is ticked
   sp <- hub_split_reply(text)
   src <- sp$sources
-  if (nrow(src)) src <- hub_verify_sources(src, fetcher = fetcher, progress = progress)
-  fm <- sp$formulas
+  if (nrow(src)) src <- hub_verify_sources(src, fetcher = fetcher, progress = progress, search_urls = search_urls)
+  ex <- sp$explanation; fm <- sp$formulas; tries <- 0L
+  repeat {
+    want <- hub_nsrc_value(opts$n_src); short <- want - hub_sources_ok(src)   # 1.4.44: ask again until the chosen number pass
+    need_src <- isTRUE(opts$sources) && short >= 1L; need_exp <- isTRUE(opts$explain) && !hub_explanation_ok(ex)
+    need_fm <- isTRUE(opts$latex) && !isTRUE(opts$kind == "post") && !any(vapply(fm$latex, hub_latex_ok, TRUE))   # 1.4.44: formulas are required
+    if (!is.function(more) || tries >= HUB_SOURCE_RETRIES || !(need_src || need_exp || need_fm) || !nzchar(trimws(sp$body))) break
+    tries <- tries + 1L
+    if (!is.null(progress)) progress(sprintf("%s - asking Claude again (%d of %d)...", paste(c(if (need_src) sprintf("%d of %d sources passed the check", want - short, want), if (need_exp) "The explanation is missing", if (need_fm) "No LaTeX formula came back"), collapse = "; "), tries, HUB_SOURCE_RETRIES))
+    nid <- suppressWarnings(max(0L, as.integer(sub("^S", "", src$id)), na.rm = TRUE)) + 1L
+    r <- tryCatch(more(hub_extras_prompt(sp$body, need_src, need_exp, if (nrow(src)) src, nid, n_src = max(1L, short), need_fm = need_fm), need_src), error = function(e) { cat("[hub sources] follow-up call failed:", conditionMessage(e), "\n"); NULL })
+    if (is.null(r)) break
+    s2 <- hub_split_reply(as.character(r))
+    if (need_exp && nrow(s2$explanation)) ex <- s2$explanation
+    if (need_fm && nrow(s2$formulas)) fm <- s2$formulas
+    if (need_src && nrow(s2$sources)) {
+      n2 <- s2$sources; n2$id <- paste0("S", seq(nid, length.out = nrow(n2)))
+      n2 <- hub_verify_sources(n2, fetcher = fetcher, progress = progress, search_urls = attr(r, "claude_search_urls"))
+      src <- if (nrow(src)) rbind(src, n2) else n2
+    }
+  }
+  ok_ids <- if (nrow(src)) src$id[isTRUE_vec(src$ok)] else character(0)
+  body <- if (isTRUE(opts$sources) || nrow(src)) hub_clean_marks(sp$body, ok_ids) else sp$body
+  body <- hub_clean_heading_marks(body)
+  if (isTRUE(opts$sources)) body <- hub_clean_urls(body, c(if (nrow(src)) src$url[isTRUE_vec(src$ok)], if (is.data.frame(search_urls)) search_urls$url), if (nrow(src)) src$url[!isTRUE_vec(src$ok)])
+  if (nrow(ex)) ex$text <- hub_clean_marks(ex$text, ok_ids)
   if (nrow(fm)) fm <- fm[vapply(fm$latex, hub_latex_ok, TRUE), , drop = FALSE]
-  if (nrow(src) || nrow(fm) || isTRUE(opts$sources) || isTRUE(opts$latex)) hub_extras_put(sp$body, src, fm, opts$tab %||% "", opts)
-  list(body = sp$body, sources = src, formulas = fm)
+  hub_extras_put(body, src, fm, opts$tab %||% "", opts, ex)
+  if (nrow(src)) cat(sprintf("[hub sources] %d of %d verified%s\n", hub_sources_ok(src), nrow(src), paste0("\n   ", src$id, " ", src$url, " - ", src$check, collapse = "")))
+  list(body = body, sources = src, formulas = fm, explanation = ex, retries = tries)
+}
+# What the person is told right after generating (all tabs, both clients).
+hub_extras_notice <- function(pr, opts) {
+  if (!isTRUE(opts$explain) && !isTRUE(opts$sources) && !isTRUE(opts$latex)) return(invisible(NULL))
+  n <- hub_sources_ok(pr$sources)
+  if (isTRUE(opts$sources) && n < 1L)
+    try(shiny::showNotification(paste0("No source passed the app's check after ", 1L + (pr$retries %||% 0L), " attempt(s). The diagram says so in its caption; press 'Find verified sources and explanation' under it to try again."), type = "warning", duration = 20), silent = TRUE)
+  if (isTRUE(opts$latex) && !isTRUE(opts$kind == "post") && !NROW(pr$formulas))
+    try(shiny::showNotification(paste0("Claude returned no usable LaTeX formula after ", 1L + (pr$retries %||% 0L), " attempt(s). Generate again, or press 'Find verified sources, formulas and explanation' under the diagram."), type = "warning", duration = 20), silent = TRUE)
+  if (isTRUE(opts$explain) && !hub_explanation_ok(pr$explanation))
+    try(shiny::showNotification("The explanation is incomplete. Press 'Find verified sources, formulas and explanation' under the diagram to write it.", type = "warning", duration = 20), silent = TRUE)
+  invisible(NULL)
 }
 
 # --------------------------------------------------------------------------------------------------- 6. caption
-hub_caption_html <- function(type, title, extras = NULL, show_sources = TRUE) {
+HUB_ABOUT <- new.env(parent = emptyenv())   # about(type label or key) -> the app's own one-line description (R/hub_directory.R)
+hub_explanation_html <- function(ex, about = "") {
+  own <- is.data.frame(ex) && nrow(ex) > 0
+  if (!own && !nzchar(about)) return("")
+  row <- function(lab, txt) sprintf('<div style="margin:5px 0;"><span style="font-weight:700;color:#00695C;">%s.</span> %s</div>', hub_esc(lab), txt)
+  g <- function(k) ex$text[ex$part == k]
+  inner <- if (own) paste0(
+    if (length(g("WHAT"))) row(HUB_EXPLAIN_KEYS[["WHAT"]], hub_esc(paste(g("WHAT"), collapse = " "))) else if (nzchar(about)) row(HUB_EXPLAIN_KEYS[["WHAT"]], hub_esc(about)) else "",
+    if (length(g("HOW"))) row(HUB_EXPLAIN_KEYS[["HOW"]], hub_esc(paste(g("HOW"), collapse = " "))) else "",
+    if (length(g("KEY"))) paste0('<div style="margin:5px 0;"><span style="font-weight:700;color:#00695C;">', HUB_EXPLAIN_KEYS[["KEY"]], '.</span><ul style="margin:3px 0 3px 20px;padding:0;">', paste0("<li>", hub_esc(g("KEY")), "</li>", collapse = ""), "</ul></div>") else "",
+    if (length(g("ACTION"))) row(HUB_EXPLAIN_KEYS[["ACTION"]], hub_esc(paste(g("ACTION"), collapse = " "))) else "",
+    if (length(g("LIMIT"))) row(HUB_EXPLAIN_KEYS[["LIMIT"]], hub_esc(paste(g("LIMIT"), collapse = " "))) else "") else
+    row("About this type of diagram", hub_esc(about))
+  paste0('<div class="hub-explain" style="margin-top:10px;padding:12px 16px;background:', HUB_PANEL, ';border:1px solid ', HUB_LINE, ';border-left:4px solid #008A82;border-radius:8px;font-size:13.5px;line-height:1.5;color:', HUB_INK, ';">',
+         '<div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">Explanation</div>', inner, "</div>")
+}
+# shown when sources were wanted and none passed: the reason per link, never silence
+hub_no_source_html <- function(extras) {
+  src <- extras$sources; asked <- isTRUE(as.logical(extras$opts$sources %||% FALSE))
+  box <- function(b, t) paste0('<div class="hub-nosource" style="margin-top:8px;padding:8px 12px;border:1px solid #E6C35C;border-left:4px solid #E67E22;border-radius:8px;background:#FFF8E1;color:#5B3A00;font-size:12px;"><b>', b, "</b> ", t, "</div>")
+  if (is.null(extras)) return(box("No source is stored with this diagram.", "Its figures have not been checked against any page."))   # 1.4.41: never silence
+  if (!asked && !NROW(src)) return("")
+  why <- if (NROW(src) && "check" %in% names(src)) paste0("<ul style=\"margin:3px 0 0 18px;padding:0;\">", paste0("<li>", hub_esc(hub_host(src$url)), ": ", hub_esc(src$check), "</li>", collapse = ""), "</ul>") else ""
+  paste0('<div class="hub-nosource" style="margin-top:8px;padding:8px 12px;border:1px solid #E6C35C;border-left:4px solid #E67E22;border-radius:8px;background:#FFF8E1;color:#5B3A00;font-size:12px;">',
+         "<b>No verified source yet.</b> Every link found was refused by the app\u2019s check, so none is shown as a source.", why, "</div>")
+}
+hub_caption_html <- function(type, title, extras = NULL, show_sources = TRUE, about = "") {
   src <- extras$sources %||% hub_empty_sources(); fm <- extras$formulas %||% hub_empty_formulas()
   src_ok <- if (nrow(src) && "ok" %in% names(src)) src[isTRUE_vec(src$ok), , drop = FALSE] else src[0, ]
   fm_html <- if (nrow(fm)) paste0(
@@ -383,16 +602,34 @@ hub_caption_html <- function(type, title, extras = NULL, show_sources = TRUE) {
     '<span style="font-weight:700;color:', HUB_INK, ';">Sources</span> ',
     paste0(vapply(seq_len(nrow(src_ok)), function(i) {
       ref <- hub_harvard(src_ok$author[i], src_ok$year[i], src_ok$title[i], src_ok$url[i], as.Date(substr(extras$at %||% as.character(Sys.Date()), 1, 10)))
-      sprintf('<div>[%s] %s</div>', hub_esc(src_ok$id[i]),
+      sprintf('<div title="%s">[%s] %s</div>', hub_esc_attr(src_ok$check[i] %||% ""), hub_esc(src_ok$id[i]),
               sub(hub_esc(src_ok$url[i]), sprintf('<a href="%s" target="_blank" rel="noopener" style="color:#2E86C1;">%s</a>', hub_esc_attr(src_ok$url[i]), hub_esc(src_ok$url[i])), hub_esc(ref), fixed = TRUE))
-    }, ""), collapse = ""), '</div>') else ""
+    }, ""), collapse = ""), '<div style="font-size:11px;">Checked by the app on ', hub_esc(sub("^0", "", format(as.Date(substr(extras$at %||% as.character(Sys.Date()), 1, 10)), "%d %B %Y"))), '. ', paste(sprintf("%s: %s", hub_esc(src_ok$id), hub_esc(sub("^verified:? ?", "", as.character(src_ok$check %||% "verified")))), collapse = "; "), '.</div></div>') else if (show_sources) hub_no_source_html(extras) else ""
   paste0('<div class="hub-caption" style="', HUB_FONT_CSS, 'margin-top:12px;padding-top:8px;border-top:1px solid ', HUB_LINE, ';">',
-         fm_html, src_html,
+         hub_explanation_html(extras$explanation, about), fm_html, src_html,
          '<div style="font-size:11px;color:', HUB_MUTED, ';margin-top:6px;"><b>', hub_esc(type), '</b> &middot; ', hub_esc(title), '</div></div>')
 }
 isTRUE_vec <- function(x) !is.na(x) & (x == TRUE | x == "TRUE" | x == "true")
 
 # ------------------------------------------------------------------------------------- 7. names and folders
+# 1.4.43: a saved HTML page carries its own icon font; the app's relative "../webfonts/..." address does not exist
+# next to a saved file, so the icon before a heading showed as blank.
+hub_inline_fa <- function(html) {
+  html <- paste(html, collapse = "\n")
+  if (!grepl('class="[^"]*\\bfa(-[a-z0-9-]+|s|r|b)?\\b', html)) return(html)
+  dir <- system.file("fontawesome/webfonts", package = "fontawesome")
+  fonts <- c("fa-solid-900", if (grepl('\\bfa-brands\\b|\\bfab\\b', html)) "fa-brands-400", if (grepl('\\bfa-regular\\b|\\bfar\\b', html)) "fa-regular-400")
+  for (n in fonts) {
+    f <- file.path(dir, paste0(n, ".woff2")); if (!nzchar(dir) || !file.exists(f)) next
+    uri <- paste0('url("data:font/woff2;base64,', gsub("\n", "", openssl::base64_encode(readBin(f, "raw", file.size(f)))), '")')
+    html <- gsub(sprintf('url\\(["\']?[^)"\']*%s\\.woff2[^)"\']*["\']?\\)', n), uri, html)
+  }
+  html
+}
+
+# 1.4.43: "Title: My chart" typed into the title box is the title "My chart".
+hub_clean_title <- function(x) trimws(sub("^\\s*((diagram|chart)\\s+)?title\\s*[:\u2013-]\\s+", "", as.character(x %||% ""), ignore.case = TRUE))
+
 content_safe_name <- function(x, max = 90) {
   x <- as.character(x %||% "")
   x <- gsub("\\s*:\\s*", " - ", x)                       # "Trading Rules: Pivot" -> "Trading Rules - Pivot"
@@ -403,7 +640,7 @@ content_safe_name <- function(x, max = 90) {
 }
 # "<Diagram type> - <Title>.<ext>": no tab names, no time stamps.
 content_file_name <- function(type, title, ext) {
-  ty <- content_safe_name(type, 50); ti <- content_safe_name(title, 110)
+  ty <- content_safe_name(type, 50); ti <- content_safe_name(hub_clean_title(title), 110)
   if (!nzchar(ti)) ti <- "Untitled"
   stem <- if (nzchar(ty) && !startsWith(tolower(ti), tolower(ty))) paste0(ty, " - ", ti) else ti
   paste0(stem, ".", tolower(ext))
@@ -564,6 +801,34 @@ hub_evidence_panel <- function(rows = HUB_ITEM_LOG$rows, max_rows = 40) {
          ';">Score (1-10)</th><th style="text-align:left;padding:3px 8px;color:', HUB_MUTED, ';">Evidence</th></tr></thead><tbody>', trs, '</tbody></table>',
          '<div style="font-size:10.5px;color:', HUB_MUTED, ';margin-top:6px;">Scores come from the reply; ranks, averages and colours are computed by the app. Darker means a higher score.</div></div>')
 }
+# 1.4.38 safety net: nothing Claude wrote is lost. Any list item, sub text or subtitle that a renderer did not draw is shown
+# in cards right under the drawing (Five Forces and McKinsey 7S, for example, draw only the name of each part).
+hub_squash <- function(x) { x <- gsub("<[^>]+>", "", as.character(x)); for (z in list(c("&amp;", "&"), c("&lt;", "<"), c("&gt;", ">"), c("&quot;", '"'), c("&#39;", "'"))) x <- gsub(z[1], z[2], x, fixed = TRUE)
+  tolower(gsub("[^[:alnum:]]", "", hub_strip_marks(x))) }
+hub_complete_visual <- function(vis, df) {
+  if (inherits(vis, "htmlwidget") || !is.data.frame(df) || !nrow(df) || !all(c("label_text", "sub_text", "items_packed", "component_type") %in% names(df))) return(vis)
+  html <- paste(as.character(vis), collapse = "\n"); have <- hub_squash(html)
+  real <- function(x) { x <- as.character(x); !is.na(x) & nzchar(trimws(x)) & !toupper(trimws(x)) %in% c("N/A", "NA", "NONE") }
+  gone <- function(x) { q <- hub_squash(x); nchar(q) > 2 && !grepl(substr(q, 1, 24), have, fixed = TRUE) }
+  sub_t <- ""; cards <- character(0); done <- character(0)
+  for (i in seq_len(nrow(df))) {
+    st <- if (real(df$sub_text[i]) && gone(df$sub_text[i])) as.character(df$sub_text[i]) else ""
+    if (identical(as.character(df$component_type[i]), "title")) { if (nzchar(st)) sub_t <- st; next }
+    lab <- if (real(df$label_text[i])) as.character(df$label_text[i]) else ""
+    raw <- if (real(df$items_packed[i])) trimws(unlist(strsplit(as.character(df$items_packed[i]), "\\|\\|\\|(SSITEM|DIAGITEM)\\|\\|\\|", perl = TRUE))) else character(0)
+    raw <- raw[nzchar(raw)]; miss <- raw[vapply(raw, function(z) gone(hub_item_parse(z)$label), TRUE)]
+    if (!length(miss) && !nzchar(st)) next
+    kd <- paste(hub_squash(lab), hub_squash(st), hub_squash(paste(miss, collapse = " "))); if (kd %in% done) next; done <- c(done, kd)   # 1.4.41: the x and y rows of one point give one card
+    it <- if (length(miss)) hub_items(paste(miss, collapse = "|||DIAGITEM|||"), group = lab) else character(0)
+    cards <- c(cards, sprintf('<div style="flex:1 1 230px;min-width:210px;border:1px solid %s;border-top:4px solid %s;border-radius:10px;padding:10px 12px;background:#fff;"><div style="font-weight:700;color:%s;font-size:13.5px;margin-bottom:4px;">%s</div>%s%s</div>',
+      HUB_LINE, HUB_PAL[length(cards) %% length(HUB_PAL) + 1], HUB_INK, hub_esc(if (nzchar(lab)) lab else "Detail"),
+      if (nzchar(st)) sprintf('<div style="font-size:12.5px;color:%s;">%s</div>', HUB_MUTED, hub_esc(st)) else "",
+      if (length(it)) paste0('<ul style="margin:4px 0 0 16px;padding:0;font-size:12.5px;color:', HUB_INK, ';">', paste0("<li>", hub_esc(it), "</li>", collapse = ""), "</ul>") else ""))
+  }
+  if (!nzchar(sub_t) && !length(cards)) return(vis)
+  htmltools::HTML(paste0(if (nzchar(sub_t)) sprintf('<div class="hub-subtitle" style="font-size:14px;color:%s;margin:2px 0 6px;">%s</div>', HUB_MUTED, hub_esc(sub_t)) else "", html,
+    if (length(cards)) paste0('<div class="hub-details" style="margin-top:10px;"><div style="font-weight:700;color:', HUB_INK, ';font-size:14px;margin-bottom:6px;">Main points of each part</div><div style="display:flex;flex-wrap:wrap;gap:10px;">', paste(cards, collapse = ""), "</div></div>") else ""))
+}
 hub_finish_visual <- function(vis) {
   if (inherits(vis, "htmlwidget")) return(htmltools::tagList(vis, htmltools::HTML(hub_evidence_panel())))
   html <- hub_marks_to_html(as.character(vis))
@@ -592,7 +857,7 @@ hub_validate_components <- function(df, type) {
   body <- df[df$component_type != "title", , drop = FALSE]
   if (!any(df$component_type == "title")) P <- c(P, "The title block is missing.")
   mn <- HUB_MIN_BODY[type]; if (!is.na(mn) && nrow(body) < mn) P <- c(P, sprintf("Only %d component blocks; this diagram needs at least %d.", nrow(body), mn))
-  lab <- as.character(body$label_text); long <- which(nchar(lab) > 110 & !body$component_type %in% c("table_cell"))
+  lab <- as.character(body$label_text); long <- which(nchar(lab) > 110 & !body$component_type %in% c("table_cell", "insight", "governing_thought", "evidence", "argument", "bullet_list_item", "leverage", "annotation"))   # sentences by design
   if (length(long)) P <- c(P, sprintf("%d label(s) are longer than 110 characters (shorten them; put detail in sub_text).", length(long)))
   ip <- as.character(body$items_packed); ip <- ip[!is.na(ip) & nzchar(ip) & !toupper(ip) %in% c("N/A", "NA")]
   if (length(ip) && !type %in% HUB_UNSCORED) {
@@ -606,6 +871,11 @@ hub_validate_components <- function(df, type) {
     if (length(unique(stats::na.omit(suppressWarnings(as.integer(body$grid_row))))) < 2) P <- c(P, "The tree needs at least two levels (grid_row).")
   }
   dp <- body[body$component_type == "data_point", , drop = FALSE]
+  if (type == "scatter_plot") {   # 1.4.38: x and y pairs, at least 5 of them, each with its name
+    ax <- tolower(as.character(dp$value_axis)); v <- suppressWarnings(as.numeric(dp$value_numeric)); k <- intersect(dp$sequence_order[ax %in% "x" & is.finite(v)], dp$sequence_order[ax %in% "y" & is.finite(v)])
+    if (length(k) < 5) P <- c(P, sprintf("Only %d complete data point(s) (an x and a y value with the same sequence_order); at least 5 are needed. Search the web for the missing figures; use another reputable publisher or a clearly named proxy index when the first one has none.", length(k)))
+    lb <- as.character(dp$label_text[ax %in% "x"]); if (length(k) >= 5 && mean(!is.na(lb) & nzchar(lb) & !toupper(lb) %in% c("N/A", "NA")) < 0.8) P <- c(P, "The x blocks need label_text: the name of each point.")
+  }
   if (nrow(dp) && sum(is.finite(suppressWarnings(as.numeric(dp$value_numeric)))) < min(3, nrow(dp))) P <- c(P, "Data points need numeric value_numeric values.")
   if (any(body$component_type == "region_quadrant") && type %in% c("bcg_matrix", "ansoff_matrix", "porters_generic_strategies", "stakeholder_analysis")) {
     q <- unique(stats::na.omit(as.character(body$quadrant_position))); if (length(q) < 4) P <- c(P, "All four quadrant_position values (top_left, top_right, bottom_left, bottom_right) are needed.")
@@ -619,9 +889,13 @@ hub_validate_repair <- function(text, type, prompt, parse_fn, call_fn, progress 
   p1 <- chk(text); repaired <- FALSE
   if (length(p1)) {
     if (is.function(progress)) progress(sprintf("Checking the reply: %d problem(s) found, asking Claude to repair it once...", length(p1)))
-    fix <- tryCatch(hub_quiet(call_fn(paste0(prompt, "\n\nYOUR PREVIOUS REPLY HAD THESE PROBLEMS:\n- ", paste(p1, collapse = "\n- "),
+    # missing data points need research, not reformatting: that repair keeps the web search (never invented figures)
+    # 1.4.41: a reply with no readable content is not repaired but written again, WITH the web search, the sources and the
+    # explanation. (Before, that second call had none of them: figures from memory, no link, no explanation, no warning.)
+    empty <- any(grepl("^No component blocks|could not be read", p1)); needs_data <- empty || any(grepl("data point", p1, ignore.case = TRUE)); run <- if (needs_data) force else hub_quiet
+    fix <- tryCatch(run(call_fn(if (empty) paste0(prompt, "\n\nWrite the complete reply in one piece AFTER your last web search, starting with the metadata lines. A previous attempt had no readable content.") else paste0(prompt, "\n\nYOUR PREVIOUS REPLY HAD THESE PROBLEMS:\n- ", paste(p1, collapse = "\n- "),
                                    "\n\nHere is that reply:\n", text, "\n\nReturn the complete corrected reply in the same format, from the metadata lines on."))), error = function(e) NULL)
-    if (!is.null(fix) && nzchar(as.character(fix))) { p2 <- chk(fix); if (length(p2) <= length(p1)) { text <- fix; p1 <- p2; repaired <- TRUE } }
+    if (!is.null(fix) && nzchar(as.character(fix))) { p2 <- chk(fix); if (length(p2) <= length(p1)) { if (!needs_data) try(hub_extras_rekey(text, fix), silent = TRUE); text <- fix; p1 <- p2; repaired <- TRUE } }
   }
   attr(text, "hub_problems") <- p1; attr(text, "hub_repaired") <- repaired; text
 }
@@ -686,8 +960,111 @@ hub_gate <- function(text, suite, prompt, call_fn, progress = NULL) {
   fix <- tryCatch(hub_quiet(call_fn(paste0(prompt, "\n\nYOUR PREVIOUS REPLY HAD THESE PROBLEMS:\n- ", paste(p1, collapse = "\n- "), "\n\nHere is that reply:\n", text,
                                  "\n\nReturn the complete corrected reply in the same format."))), error = function(e) NULL)
   out <- text
-  if (!is.null(fix) && nzchar(as.character(fix))) { p2 <- hub_suite_check(suite, fix); if (length(p2) <= length(p1)) { out <- fix; p1 <- p2 } }
+  if (!is.null(fix) && nzchar(as.character(fix))) { p2 <- hub_suite_check(suite, fix); if (length(p2) <= length(p1)) { try(hub_extras_rekey(text, fix), silent = TRUE); out <- fix; p1 <- p2 } }
   try(if (length(p1)) shiny::showNotification(htmltools::tagList(htmltools::tags$b("Quality check: "), paste(p1, collapse = " ")), type = "warning", duration = 15)
       else shiny::showNotification("The reply was repaired automatically and now passes every check.", type = "message", duration = 6), silent = TRUE)
   out
+}
+
+
+# ============================================================================================================
+# 1.4.38: the footer every visual of the app gets: caption (explanation, formulas, verified sources, type and title) and
+# the button that finds verified sources and writes the explanation for ANY visual, also one made long ago.
+# ============================================================================================================
+hub_about <- function(type) { f <- HUB_ABOUT$fn; if (is.function(f)) tryCatch(f(type), error = function(e) "") else "" }
+hub_enrich_button <- function(extras) {
+  full <- hub_sources_ok(extras$sources) > 0 && hub_explanation_ok(extras$explanation) && NROW(extras$formulas) > 0
+  sprintf(paste0('<div class="hub-enrich" data-bos-skip="1" data-html2canvas-ignore="true" style="margin-top:10px;"><button type="button" class="btn btn-sm %s" onclick="hubEnrich(this)">',
+                 '<i class="fa fa-magnifying-glass"></i> %s</button> <span class="hub-enrich-msg" style="font-size:12px;color:#4A5A63;">%s</span></div>'),
+          if (full) "btn-default" else "btn-warning", if (full) "Look for sources, formulas and rewrite the explanation" else "Find verified sources, formulas and explanation",
+          if (full) "" else "One Claude call with web search. The app checks every link, then saves the result with the diagram.")
+}
+hub_extras_for <- function(item_id = "", title = "", api = NULL) {
+  a <- api %||% tryCatch(shiny::getDefaultReactiveDomain()$userData$bns$api, error = function(e) NULL)
+  ex <- tryCatch(if (nzchar(item_id %||% "") && !is.null(a) && is.function(a$hub_extras_load)) a$hub_extras_load(item_id) else NULL, error = function(e) NULL)
+  lo <- tryCatch(hub_extras_find(title), error = function(e) NULL)
+  if (is.null(ex)) return(lo)
+  if (!is.null(lo)) {   # an old BigQuery row without explanation: the local record of the same title fills it
+    if (!NROW(ex$explanation)) ex$explanation <- lo$explanation
+    if (hub_sources_ok(ex$sources) < 1L && hub_sources_ok(lo$sources) > 0L) ex$sources <- lo$sources
+  }
+  ex
+}
+# HTML of the footer. `key`: the item id in BigQuery ("" = the title is the key).
+hub_visual_foot <- function(type, title, extras = NULL, key = "", suite = "", about = hub_about(type)) paste0(
+  '<div class="hub-foot" data-foot-type="', hub_esc_attr(type), '" data-foot-title="', hub_esc_attr(title), '" data-foot-key="', hub_esc_attr(key), '" data-foot-suite="', hub_esc_attr(suite), '">',
+  hub_caption_html(type, title, extras, about = about), hub_enrich_button(extras), "</div>")
+# For drawings outside the standard wrapper (Strategy Canvases, funding diagrams)
+hub_visual_foot_ui <- function(type, title, suite = "") {
+  if (!nzchar(title %||% "")) return(NULL)
+  ex <- hub_extras_for(title, title)
+  htmltools::HTML(hub_visual_foot(type, title, ex, key = title, suite = suite))
+}
+# A stand-alone saved page with the caption (explanation, sources) before </body>, without the on-screen button
+hub_page_with_foot <- function(html, type, title) {
+  ex <- hub_extras_for(title, title); cap <- hub_caption_html(type, title, ex, about = hub_about(type))
+  if (grepl("</body>", html, fixed = TRUE)) sub("</body>", paste0(gsub("\\", "\\\\", cap, fixed = TRUE), "</body>"), html, fixed = FALSE) else paste0(html, cap)
+}
+# Give the newest record of `body` a title it does not contain (canvases: area / project / focus), and store it in BigQuery.
+hub_extras_tag <- function(body, title, suite = "", save = TRUE, session = shiny::getDefaultReactiveDomain()) {
+  all <- hub_extras_read(); k <- substr(.hub_norm(body), 1, 4000)
+  i <- which(vapply(all, function(r) nzchar(r$key %||% "") && startsWith(k, substr(r$key, 1, 400)), TRUE))[1]
+  if (is.na(i) || !nzchar(title %||% "")) return(invisible(FALSE))
+  all[[i]]$key <- paste(.hub_norm(title), all[[i]]$key)
+  try(jsonlite::write_json(all, hub_extras_file(), auto_unbox = TRUE, dataframe = "rows", pretty = FALSE), silent = TRUE)
+  if (save) hub_extras_persist(title, title, suite, session)
+  invisible(TRUE)
+}
+hub_extras_persist <- function(item_id, title, suite, session = shiny::getDefaultReactiveDomain()) {
+  a <- tryCatch((tryCatch(session$rootScope(), error = function(e) session))$userData$bns$api, error = function(e) NULL)
+  if (is.null(a) || !isTRUE(a$bq_authenticated)) return(invisible(FALSE))
+  ex <- hub_extras_find(title); if (is.null(ex)) return(invisible(FALSE))
+  tryCatch(a$hub_extras_write(list(a$hub_extras_row(item_id, suite, title, ex))), error = function(e) cat("[hub extras]", conditionMessage(e), "\n")); invisible(TRUE)
+}
+# The button's work: what the visual says (its own text, sent by the browser) -> sources + explanation, checked and stored.
+hub_enrich_run <- function(text, type, title, key, suite, api, progress = NULL, fetcher = hub_fetch, old = NULL) {
+  body <- paste0(title, "\n", text)
+  opts <- list(sources = TRUE, latex = TRUE, explain = TRUE, tab = "enrich", n_src = old$opts$n_src %||% 2L, anim = old$opts$anim %||% TRUE, anim_speed = old$opts$anim_speed %||% 1)
+  more <- function(p, search) api$call_claude_base(p, NULL, progress, NULL, if (isTRUE(search)) list(claude_tool_search(8L)) else NULL, "")
+  r <- more(hub_extras_prompt(body, TRUE, TRUE, type = type, title = title, n_src = opts$n_src, need_fm = TRUE), TRUE)   # 1.4.44: formulas too
+  pr <- hub_process_reply(paste0(body, "\n", as.character(r)), opts, progress = progress, fetcher = fetcher, more = more, search_urls = attr(r, "claude_search_urls"))
+  hub_extras_find(title)
+}
+claude_tool_search <- function(n) list(type = "web_search_20250305", name = "web_search", max_uses = as.integer(n))
+hub_enrich_wire <- function(input, session) {
+  shiny::observeEvent(input$hub_enrich, {
+    m <- input$hub_enrich; api <- session$userData$bns$api
+    done <- function(html = "", msg = "", cls = "err") session$sendCustomMessage("hub-enrich-done", list(nonce = m$nonce, html = html, msg = msg, cls = cls))
+    if (is.null(api) || !isTRUE(api$claude_authenticated)) return(done(msg = "Claude is not connected yet: API Settings."))
+    if (nchar(trimws(m$text %||% "")) < 20) return(done(msg = "The drawing has no text to work from."))
+    key <- if (nzchar(m$key %||% "")) m$key else m$title
+    res <- tryCatch(shiny::withProgress(message = "Finding and checking sources...", value = 0.3, {
+      old <- hub_extras_for(key, m$title, api)
+      ex <- hub_enrich_run(substr(m$text, 1, 9000), m$type %||% "", m$title, key, m$suite %||% "", api, progress = function(x) shiny::setProgress(detail = x), old = old)
+      if (!is.null(ex) && isTRUE(api$bq_authenticated)) api$hub_extras_write(list(api$hub_extras_row(key, m$suite %||% "", m$title, ex)))
+      ex }), error = function(e) e)
+    if (inherits(res, "error")) return(done(msg = paste("Not finished:", conditionMessage(res))))
+    n <- hub_sources_ok(res$sources)
+    done(hub_visual_foot(m$type %||% "", m$title, res, key, m$suite %||% ""), if (n) sprintf("%d verified source(s) added.", n) else "No source passed the check; the reasons are listed.", if (n) "ok" else "err")
+  }, ignoreInit = TRUE)
+}
+# Studios (Infographic, Market Matrix): their pipeline makes many calls with its own evidence search. Those calls run without
+# the general rules (no double search); the finished piece then gets ONE explanation and its own checked sources.
+hub_studio_run <- function(type, fn, api, ...) {
+  opts <- hub_opts_now(); d <- hub_quiet(fn(api, ...)); ti <- as.character(d$meta$title %||% "")
+  if (!is.null(opts) && nzchar(ti)) tryCatch({
+    more <- function(p, search) api$call_claude_base(p, NULL, NULL, NULL, if (isTRUE(search)) list(claude_tool_search(8L)) else NULL, "")
+    sec <- d$sections %||% list(rows = d$rows, cols = d$cols)
+    body <- paste0(ti, "\n", paste(utils::head(unlist(sec, use.names = FALSE), 400), collapse = " | "))
+    hub_extras_notice(hub_process_reply(body, opts, more = more), opts)
+  }, error = function(e) cat("[hub studio] sources and explanation not added:", conditionMessage(e), "\n"))
+  d
+}
+# A diagram that another service wrote (ChatGPT tab): Claude finds the sources and writes the explanation for it.
+hub_attach_extras <- function(code, title, type, suite = "", session = shiny::getDefaultReactiveDomain()) {
+  root <- tryCatch(session$rootScope(), error = function(e) session); opts <- hub_opts_now(session); api <- tryCatch(root$userData$bns$api, error = function(e) NULL)
+  if (is.null(opts) || is.null(api) || !isTRUE(api$claude_authenticated)) return(invisible(FALSE))
+  more <- function(p, search) api$call_claude_base(p, NULL, NULL, NULL, if (isTRUE(search)) list(claude_tool_search(8L)) else NULL, "")
+  txt <- paste(title, trimws(gsub("\\s+", " ", gsub("<[^>]+>", " ", code))), sep = "\n")
+  pr <- hub_process_reply(txt, opts, more = more); hub_extras_notice(pr, opts); hub_extras_persist(title, title, suite, session); invisible(TRUE)
 }

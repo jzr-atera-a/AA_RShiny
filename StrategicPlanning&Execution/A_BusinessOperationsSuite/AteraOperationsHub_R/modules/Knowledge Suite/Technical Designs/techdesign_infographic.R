@@ -67,6 +67,7 @@ techdesign_infographic_ui <- function(id) {
         checkboxInput(ns("verify"), "Fetch cited pages and check the quotes", value = TRUE),
         p(style = "color:#7f8c8d;font-size:12px;", "Web research makes one call per statistics section (about 20-60 seconds each), plus one to plan and one to write the text sections. Web search must be enabled for your organisation in the Anthropic Console."),
         hr(),
+        hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
         fluidRow(
           column(3, actionButton(ns("generate"), "Generate Infographic", icon = icon("magic"), class = "btn-primary btn-lg", style = "width: 100%;")),
           column(3, actionButton(ns("preview"), "Re-Parse & Draw", icon = icon("sync"), class = "btn-info btn-lg", style = "width: 100%;")),
@@ -216,7 +217,7 @@ techdesign_infographic_server <- function(id, api_manager) {
       editing_id(NULL)
       tryCatch({
         d <- withProgress(message = "Generating infographic", value = 0.1, {
-          ig_run_pipeline(api_manager, topic, n_sections = input$n_sections %||% 8, format = input$format %||% "poster", slides = input$n_slides %||% 4L, allowed = input$types, theme = input$theme %||% "auto",
+          hub_studio_run("Infographic", ig_run_pipeline, api_manager, topic, n_sections = input$n_sections %||% 8, format = input$format %||% "poster", slides = input$n_slides %||% 4L, allowed = input$types, theme = input$theme %||% "auto",
                           research = identical(input$research, "web"), max_uses = input$max_uses %||% 4, verify = isTRUE(input$verify), extra = input$extra %||% "",
                           layout = input$layout %||% "stacked", panels = input$panels %||% 4L, cover = input$cover %||% "auto", text_size = input$text_size %||% "normal", palette = palette_in(),
                           facts = input$facts %||% "", requirements = input$requirements %||% "",

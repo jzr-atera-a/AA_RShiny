@@ -10,6 +10,7 @@ claude_web_search_tool <- function(max_uses = 4L) {
 claude_stream_new_state <- function() {
   st <- new.env(parent = emptyenv())
   st$texts <- list()          # text blocks since the last tool result (the final answer)
+  st$earlier <- character(0)  # text written before the last tool result, one piece per result
   st$all_chars <- 0L
   st$search_urls <- character(0); st$search_titles <- character(0)
   st$cite_urls <- character(0); st$cite_titles <- character(0); st$cite_text <- character(0)
@@ -31,7 +32,7 @@ claude_stream_apply <- function(st, ev) {
       if (identical(cb$name, "web_search")) st$n_search <- st$n_search + 1L
     } else if (bt == "web_search_tool_result") {
       # text written before/between searches is narration: keep only what follows the last result
-      st$texts <- list()
+      st$earlier <- c(st$earlier, paste(unlist(st$texts), collapse = "")); st$texts <- list()   # 1.4.41: kept aside (claude_keep_answer)
       res <- cb$content
       if (is.list(res) && !is.null(res$type) && identical(res$type, "web_search_tool_result_error")) {
         st$search_errors <- c(st$search_errors, res$error_code %||% "error")
@@ -68,7 +69,17 @@ claude_stream_apply <- function(st, ev) {
   invisible(NULL)
 }
 
-claude_stream_text <- function(st) paste(unlist(st$texts), collapse = "")
+claude_stream_text <- function(st) claude_keep_answer(paste(unlist(st$texts), collapse = ""), st$earlier)
+# 1.4.41: sometimes Claude writes the content first, searches once more, and then writes only the sources (or one closing
+# line). The content was thrown away with the narration. When what follows the last search has no content of its own,
+# the longest earlier piece is put back in front of it.
+claude_keep_answer <- function(last, earlier) {
+  body <- trimws(sub("(?s)\\|\\|\\|(SOURCES|FORMULAS|EXPLANATION)\\|\\|\\|.*$", "", last, perl = TRUE)); earlier <- as.character(earlier)
+  if (!length(earlier) || nchar(body) >= 200L) return(last)
+  long <- earlier[which.max(nchar(earlier))]
+  if (nchar(long) < 400L || nchar(long) <= nchar(body)) return(last)
+  paste0(long, "\n", last)
+}
 
 # Attach the search metadata to the returned text
 claude_stream_attrs <- function(text, st) {

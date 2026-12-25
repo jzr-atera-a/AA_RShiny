@@ -314,7 +314,7 @@ visualizations_server <- function(id, api_manager) {
           if (sel_chapter != "all") {
             # Single chapter - ONE viz-card with all sections
 
-            html_parts <- c(html_parts, sprintf('<div class="viz-card">'))
+            html_parts <- c(html_parts, sprintf('<div class="viz-card" data-anim-block="%s">', htmltools::htmlEscape(as.character(data$chapter[1] %||% ""), attribute = TRUE)))
             html_parts <- c(html_parts, sprintf('<div class="chapter-title"><i class="fa fa-bookmark"></i> %s</div>',
                                                 as.character(data$chapter[1])))
 
@@ -391,7 +391,7 @@ visualizations_server <- function(id, api_manager) {
             for (chap in chapters) {
               chapter_data <- data[data$chapter == chap, ]
 
-              html_parts <- c(html_parts, '<div class="viz-card">')
+              html_parts <- c(html_parts, sprintf('<div class="viz-card" data-anim-block="%s">', htmltools::htmlEscape(as.character(chap), attribute = TRUE)))
               html_parts <- c(html_parts, sprintf('<div class="chapter-title"><i class="fa fa-bookmark"></i> %s</div>',
                                                   as.character(chap)))
 
@@ -467,7 +467,7 @@ visualizations_server <- function(id, api_manager) {
           html_parts <- c(html_parts, '<script>if (typeof MathJax !== "undefined") { MathJax.Hub.Queue(["Typeset", MathJax.Hub]); }</script>')
 
           # Combine all parts and return as HTML
-          export_capture_wrapper(session$ns, HTML(paste(c(hub_book_summary_panel(data), html_parts), collapse = "")), data$book_name[1], meta = data, type = "Book Summary")
+          export_capture_wrapper(session$ns, HTML(paste(c('<div data-anim-type="blocks">', hub_book_summary_panel(data), html_parts, '</div>'), collapse = "")), data$book_name[1], meta = data, type = "Book Summary")
         })
 
         # Numeric chart

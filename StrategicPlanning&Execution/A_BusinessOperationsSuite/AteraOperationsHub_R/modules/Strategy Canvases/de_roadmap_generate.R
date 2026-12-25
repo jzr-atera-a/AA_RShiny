@@ -78,6 +78,7 @@ de_roadmap_generate_server <- function(id, api_manager) {
 
       tryCatch({
         result <- api_manager$call_claude(prompt, max_tokens = 6000)
+        hub_extras_tag(result$text, paste("DE Roadmap", paste(c(input$roadmap_business_area, input$roadmap_project, input$roadmap_business_focus), collapse = " / ")), "de_roadmap")   # its sources and explanation, found by the canvas name
         updateTextAreaInput(session, "roadmap_claude_output", value = result$text)
         updateTextAreaInput(session, "roadmap_bulk_text", value = result$text)
         output$roadmap_generate_status <- renderUI(tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),

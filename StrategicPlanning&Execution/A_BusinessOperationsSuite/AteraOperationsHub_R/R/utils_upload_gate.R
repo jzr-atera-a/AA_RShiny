@@ -277,8 +277,8 @@ auto_pipe_button <- function(session, id) {
   session$sendCustomMessage("bos-auto-register", list(btn = session$ns(id), input = session$ns(paste0(id, "_auto"))))
 }
 
-auto_pipe_say <- function(session, txt, type = "message", stay = FALSE)
-  shiny::showNotification(tags$div(style = "white-space:pre-wrap", txt), type = type, duration = if (stay) NULL else 12, session = session)
+auto_pipe_say <- function(session, txt, type = "message", stay = FALSE, open = "")   # open: the "Open the folder" button
+  shiny::showNotification(tagList(tags$div(style = "white-space:pre-wrap", txt), HTML(open %||% "")), type = type, duration = if (stay) NULL else 12, session = session)
 
 auto_pipe_fail <- function(session, step, why, manual = NULL) {
   steps <- c("1 of 3 - save to BigQuery", "2 of 3 - draw the visualisation", "3 of 3 - save the HTML, PDF and PNG files")
@@ -349,7 +349,7 @@ auto_pipe_server_save <- function(session, save) {
   auto_pipe_say(session, "Step 2 of 3 done: drawn. Saving HTML, PDF and PNG...")
   later_run <- function() {
     r <- tryCatch(save(function(ok, txt) {
-      if (isTRUE(ok)) auto_pipe_say(session, paste0("Save, draw & export finished: saved to BigQuery, drawn, and saved as HTML, PDF, PNG.\n", txt), stay = TRUE)
+      if (isTRUE(ok)) auto_pipe_say(session, paste0("Save, draw & export finished: saved to BigQuery, drawn, and saved as HTML, PDF, PNG.\n", txt), stay = TRUE, open = attr(txt, "open"))
       else auto_pipe_fail(session, 3, txt)
     }), error = function(e) e)
     if (inherits(r, "error")) auto_pipe_fail(session, 3, conditionMessage(r))

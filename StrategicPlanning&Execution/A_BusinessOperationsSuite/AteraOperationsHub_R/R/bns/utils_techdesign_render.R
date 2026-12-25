@@ -663,6 +663,8 @@ render_techdesign <- function(d) {
   lis.forEach(function(l, i) { l.addEventListener("click", function() { stop(); selected = null; showStep(i); }); });
   var play = root.querySelector(".td-play"), reset = root.querySelector(".td-reset"), speed = root.querySelector(".td-speed"), at = 0;
   var SPEEDS = [0.25, 0.5, 1, 2];
+  var ds = root.closest("[data-anim-speed]"), d0 = ds ? SPEEDS.indexOf(+ds.getAttribute("data-anim-speed")) : -1;   // the speed saved with the design
+  if (speed && d0 >= 0) { speed.value = d0; var l0 = root.querySelector(".td-speed-lab"); if (l0) l0.textContent = SPEEDS[d0] + "x"; }
   function stepMs() { var k = SPEEDS[+(speed && speed.value)] || 1; return Math.round(1900 / k); }
   if (speed) speed.addEventListener("input", function() { var l = root.querySelector(".td-speed-lab"); if (l) l.textContent = (SPEEDS[+speed.value] || 1) + "x"; });
   function run() { timer = setInterval(function() { at++; if (at >= lis.length) { stop(); clearHL(); return; } showStep(at); }, stepMs()); }

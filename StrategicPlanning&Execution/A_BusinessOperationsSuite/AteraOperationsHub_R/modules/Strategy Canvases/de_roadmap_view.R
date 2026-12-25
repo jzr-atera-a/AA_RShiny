@@ -41,7 +41,7 @@ de_roadmap_view_ui <- function(id) {
     fluidRow(
       column(12,
              tags$div(class = "canvas-tilt", icon("rotate"), " Tip: turn the phone or tablet sideways (landscape) to see the whole roadmap; upright, scroll sideways."),
-             tags$div(id = ns("canvas_area"), class = "canvas-sheet",
+             tags$div(id = ns("canvas_area"), class = "canvas-sheet", `data-anim-type` = "canvas_sheet",
              h2("Disciplined Entrepreneurship Roadmap - 24 Steps", style = "text-align: center; color: white; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);"),
              div(class = "de-roadmap-container rm-sheet",
                  div(class = "rm-legend", lapply(seq_along(DE_GROUPS), function(g)
@@ -55,7 +55,7 @@ de_roadmap_view_ui <- function(id) {
                      if (r < 4) div(class = paste("rm-down", if (r %% 2 == 1) "right" else "left"), span(class = "rm-arrow", "\u2193")))
                  }),
                  tags$svg(class = "rm-loops", xmlns = "http://www.w3.org/2000/svg")),
-             tags$script(HTML(sprintf("setTimeout(function(){ if (window.bosRoadmapLoops) bosRoadmapLoops('%s'); }, 300);", ns("canvas_area"))))
+             tags$script(HTML(sprintf("setTimeout(function(){ if (window.bosRoadmapLoops) bosRoadmapLoops('%s'); }, 300);", ns("canvas_area")))), uiOutput(ns("foot"))
       ),
              canvas_view_actions_ui(ns), diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
@@ -101,6 +101,7 @@ de_roadmap_view_server <- function(id, api_manager) {
     render_defaults()
     loaded <- reactiveVal(NULL)
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
+    output$foot <- renderUI({ r <- loaded(); if (is.null(r)) NULL else tags$div(style = "background:#fff;border-radius:10px;padding:10px 16px;margin-top:10px;", hub_visual_foot_ui("DE Roadmap", paste("DE Roadmap", attr(r, "sel")), "de_roadmap")) })
     canvas_saver <- diagram_save_server("save_canvas", "de_roadmap_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
       cols <- if (is.null(r)) character(0) else names(r)[grepl("^step_", names(r))]

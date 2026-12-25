@@ -19,7 +19,7 @@ bm_canvas_view_ui <- function(id) {
     fluidRow(
       column(12,
              tags$div(class = "canvas-tilt", icon("rotate"), " Tip: turn the phone or tablet sideways (landscape) to see the whole canvas; upright, scroll sideways."),
-             tags$div(id = ns("canvas_area"), class = "canvas-sheet",
+             tags$div(id = ns("canvas_area"), class = "canvas-sheet", `data-anim-type` = "canvas_sheet",
              h2("Business Model Canvas", style = "text-align: center; color: white; margin-bottom: 20px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);"),
              div(class = "canvas-grid",
                  div(`data-cat` = 0, class = "canvas-section x-cat key-partners partners",
@@ -40,7 +40,7 @@ bm_canvas_view_ui <- function(id) {
                      div(class = "section-title", span(class = "section-icon", "💰"), "Cost Structure"), htmlOutput(ns("f_cost_structure"))),
                  div(`data-cat` = 8, class = "canvas-section x-cat revenue-streams revenue",
                      div(class = "section-title", span(class = "section-icon", "💵"), "Revenue Streams"), htmlOutput(ns("f_revenue_streams")))
-             )),
+             ), uiOutput(ns("foot"))),
              canvas_view_actions_ui(ns), diagram_save_ui(ns("save_canvas"), formats = c("html", DIAGRAM_IMAGE_FORMATS, "csv"), palette_target = ns("canvas_area")))
     )
   )
@@ -75,6 +75,7 @@ bm_canvas_view_server <- function(id, api_manager) {
     render_defaults()
     loaded <- reactiveVal(NULL)   # the canvas row shown (NULL = the template)
     canvas_sel <- function() paste(c(input$business_area, input$project, input$business_focus), collapse = " / ")
+    output$foot <- renderUI({ r <- loaded(); if (is.null(r)) NULL else tags$div(style = "background:#fff;border-radius:10px;padding:10px 16px;margin-top:10px;", hub_visual_foot_ui("Business Model Canvas", paste("Business Model Canvas", attr(r, "sel")), "bm_canvas")) })
     canvas_saver <- diagram_save_server("save_canvas", "bm_canvas_view", session$ns("canvas_area"), "html", function() {
       r <- loaded(); t <- if (is.null(r)) "" else attr(r, "sel")
       list(title = if (is.null(r)) "Business Model Canvas (template)" else paste("Business Model Canvas", t), subtitle = t, folders = if (is.null(r)) character(0) else attr(r, "parts"),   # Business Area / Project / Business Focus: three folder levels

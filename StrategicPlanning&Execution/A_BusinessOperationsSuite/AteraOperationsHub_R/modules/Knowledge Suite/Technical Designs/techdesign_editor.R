@@ -64,6 +64,7 @@ techdesign_editor_ui <- function(id) {
       box(title = "Modify This Design with The Editing Tool", status = "warning", solidHeader = TRUE, width = 12, collapsible = TRUE,
           textAreaInput(ns("instruction"), NULL, rows = 3, width = "100%",
                         placeholder = "e.g., Add a human review queue before answers are sent, and add a caching layer in front of the retriever."),
+          hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
           actionButton(ns("modify"), "Apply with The Editing Tool", icon = icon("robot"), class = "btn-warning"),
           actionButton(ns("undo"), "Undo last Editing Tool change", icon = icon("undo"), class = "btn-default"))
     ),

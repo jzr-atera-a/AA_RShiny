@@ -350,7 +350,7 @@ APIManager <- R6::R6Class(
             "content-type" = "application/json"
           ),
           body = toJSON(list(
-            model = self$claude_model, max_tokens = 100,
+            model = live_claude_model(self$claude_model), max_tokens = 100,
             messages = list(list(role = "user", content = "Hello, test message."))
           ), auto_unbox = TRUE),
           encode = "json",
@@ -470,7 +470,7 @@ APIManager <- R6::R6Class(
       ), tag = "call_claude")
 
       body_list <- list(
-        model = self$claude_model, max_tokens = tokens, stream = TRUE,
+        model = live_claude_model(self$claude_model), max_tokens = tokens, stream = TRUE,
         messages = if (!is.null(messages)) messages else list(list(role = "user", content = if (length(images)) c(
           lapply(images, function(im) list(type = "image", source = list(type = "base64",
                                            media_type = im$media_type, data = im$data))),

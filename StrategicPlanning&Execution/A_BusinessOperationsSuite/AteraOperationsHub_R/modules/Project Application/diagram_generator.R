@@ -24,6 +24,7 @@ diagram_generator_ui <- function(id) {
           textAreaInput(ns("diagram_instructions"), "Instructions:",
                         placeholder = "Example: Create a flowchart showing the 5 phases of our project...",
                         height = "200px", width = "100%"),
+          hub_anim_row(ns),   # Include animation + default speed (R/hub_content.R)
           actionButton(ns("generate_diagram_btn"), "Generate with ChatGPT", class = "generate-btn",
                        icon = icon("wand-magic-sparkles"), style = "font-size: 16px; padding: 12px 30px;"))
     ),
@@ -83,7 +84,10 @@ diagram_generator_server <- function(id, api_manager) {
         values$diagram_type <- input$diagram_output_format
 
         fmt <- input$diagram_output_format
-        output$diagram_preview_display <- renderUI(pa_preview_ui(result, fmt))
+        # 1.4.38: ChatGPT draws; Claude finds the verified sources and writes the explanation (Content options of this tab)
+        tryCatch(withProgress(message = "Finding verified sources and writing the explanation...", value = 0.5, hub_attach_extras(result, values$title, HUB_FUND_KIND[[k2]], "funding_diagram")),
+                 error = function(e) showNotification(paste("Sources and explanation not added:", conditionMessage(e)), type = "warning", duration = 12))
+        output$diagram_preview_display <- renderUI(tagList(pa_preview_ui(result, fmt), hub_visual_foot_ui(HUB_FUND_KIND[[k2]], values$title, "funding_diagram")))
 
         output$diagram_status_ui <- renderUI(create_status_ui(TRUE, " Diagram generated successfully!"))
         showNotification("Diagram generated!", type = "message", duration = 5)
@@ -93,11 +97,11 @@ diagram_generator_server <- function(id, api_manager) {
     })
 
     store <- pa_store_server(input, output, session, values, function() isolate(input$diagram_type_select), function() isolate(input$diagram_instructions), "ChatGPT",
-                             show = function(code, type, row) output$diagram_preview_display <- renderUI(pa_preview_ui(code, type)),
+                             show = function(code, type, row) { ti <- isolate(values$title); output$diagram_preview_display <- renderUI(tagList(pa_preview_ui(code, type), hub_visual_foot_ui("Diagram", ti %||% "", "funding_diagram"))) },
                              auto_save = function(done) dsave$auto_save(done))
     dsave <- diagram_save_server("save_diagram", "diagram_generator", session$ns("diagram_preview_display"), "html", function() {
       sp <- diagram_code_spec(values$diagram_code, values$diagram_type, isolate(input$diagram_type_select), isolate(input$diagram_instructions), "ChatGPT")
-      if (!is.null(values$title)) { sp$title <- values$title; sp$html <- diagram_code_page(values$diagram_code, values$diagram_type, values$title) }
+      if (!is.null(values$title)) { sp$title <- values$title; sp$html <- hub_page_with_foot(diagram_code_page(values$diagram_code, values$diagram_type, values$title), "Diagram", values$title) }
       sp$folders <- isolate(store$folders()); sp   # Drive: <Group>/<Section>/<Category>/<Domain>/<Topic>
     })
 

@@ -251,6 +251,22 @@
   //  * text of block children inside an inline-block box (metric boxes, badges) is not drawn: make those children
   //    inline-block at 100% width (same look);
   //  * MathJax 2's hidden assistive MathML and previews are drawn on top of the formula: remove them.
+  // 1.4.44: html2canvas draws a block SVG centred with auto margins shifted by the margin and then cuts it at its own box,
+  // so the right side of the drawing was missing from every PNG / PDF / PowerPoint (7S, Current Reality Tree, charts).
+  // Run on html2canvas's own copy, once it has its final width: each such drawing keeps its exact size and place, held by
+  // a padded block instead of auto margins.
+  function fixSvgMargins(root) {
+    var view = root.ownerDocument.defaultView || window;
+    root.querySelectorAll("svg").forEach(function (sv) {
+      var cs = view.getComputedStyle(sv), ml = parseFloat(cs.marginLeft) || 0, mr = parseFloat(cs.marginRight) || 0;
+      if (cs.display !== "block" || (ml < 0.5 && mr < 0.5) || !sv.parentNode || sv.parentNode.closest("svg")) return;
+      var r = sv.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return;
+      var w = root.ownerDocument.createElement("div");
+      w.style.cssText = "display:block;box-sizing:border-box;width:100%;padding-left:" + ml.toFixed(2) + "px;margin-top:" + cs.marginTop + ";margin-bottom:" + cs.marginBottom + ";";
+      sv.parentNode.insertBefore(w, sv); w.appendChild(sv);
+      sv.style.margin = "0"; sv.style.width = r.width + "px"; sv.style.minWidth = "0"; sv.style.maxWidth = "none"; sv.style.height = r.height + "px";
+    });
+  }
   function fixForH2C(root) {
     root.querySelectorAll(".MJX_Assistive_MathML, .MathJax_Preview, script[type^='math/'], .MathJax_SVG_Hidden").forEach(function (n) { n.parentNode && n.parentNode.removeChild(n); });
     var all = root.querySelectorAll("*");
@@ -305,7 +321,7 @@
                 window.html2canvas(host, {
                   scale: s2, backgroundColor: (window.__xPaletteBg || "#ffffff"), useCORS: true, logging: false, width: w, height: h, x: 0, y: 0, scrollX: 0, scrollY: 0,
                   windowWidth: document.documentElement.clientWidth || window.innerWidth, windowHeight: window.innerHeight,
-                  onclone: function (doc) { var c = doc.getElementById("__xhost"); if (c) { c.style.left = "0px"; c.style.top = "0px"; c.style.zIndex = "2147483647"; c.style.width = w + "px"; } }
+                  onclone: function (doc) { var c = doc.getElementById("__xhost"); if (c) { c.style.left = "0px"; c.style.top = "0px"; c.style.zIndex = "2147483647"; c.style.width = w + "px"; try { fixSvgMargins(c); } catch (e) {} } }
                 }).then(function (canvas) {
                   var url = canvas.toDataURL("image/png");
                   if (url.length < 200 && s2 > 0.6) { run(s2 * 0.7, maxPx * 0.5); return; }
@@ -401,7 +417,7 @@
       "@media print{.bos-ctl{display:none}#bosScroll{overflow:visible}}";
     var bar =
       '<div class="bos-ctl" data-bos-skip="1">' +
-      (withWidth ? '<label>Column width <input id="bosCw" type="range" min="10" max="200" step="10" value="' + n + '">' +
+      (withWidth ? '<label>Column width <input id="bosCw" type="range" min="5" max="400" step="5" value="' + n + '">' +
                    '<output id="bosCwV">' + n + 'ch</output></label>' : '') +
       '<label>Scroll left - right <input id="bosSx" type="range" min="0" max="100" step="1" value="0"></label>' +
       '<span id="bosHint" style="font-weight:400;color:#5b7577"></span></div>';
@@ -459,7 +475,14 @@
     // 1.4.22: Technical Design pages (not the studios) never grow with their text (long cells made the page screens wide); other
     // free tables grow, but a cell wraps after 70 characters so one long cell cannot stretch the page
     var fitPage = (/^techdesign_/.test(targetId) && !/^techdesign_(matrix|infographic)/.test(targetId)) || !!b.copy.querySelector("[data-fit-page]");
-    if (freeTables && !fitPage) { b.copy.style.width = "max-content"; b.copy.style.minWidth = "100%"; }
+    // 1.4.44: the card grows only as wide as its widest table needs. "max-content" made every grid and flex row of the
+    // visual one long line (a 7S page became 2,700 px wide, the drawing sat off to the right and the cards ran off the page).
+    if (freeTables && !fitPage) {
+      var need = 0;
+      Array.prototype.forEach.call(el.querySelectorAll("table"), function (t) { if (!t.closest("[data-no-colwidth]")) need = Math.max(need, t.scrollWidth); });
+      if (need > el.clientWidth) b.copy.style.width = (need + 40) + "px";
+      b.copy.style.minWidth = "100%";
+    }
     if (fitPage) { b.copy.style.width = "100%"; b.copy.style.maxWidth = "1920px"; b.copy.style.minWidth = "0"; }
     var title = el.getAttribute("data-export-title") || "Visualisation";
     var unclip = "[data-xfull]{overflow:visible!important;max-height:none!important;max-width:none!important;height:auto!important;}" +
@@ -486,9 +509,9 @@
     var page = bar && bar.querySelector("select.bos-std-page");
     return { formats: f, page: page ? page.value : "A4" };
   }
-  function barStatus(barId, cls, text) {
+  function barStatus(barId, cls, text, open) {
     var s = document.querySelector("#" + barId + " .bos-std-status");
-    if (s) { s.className = "bos-std-status " + cls; s.textContent = text; }
+    if (s) { s.className = "bos-std-status " + cls; s.textContent = text; if (open) s.insertAdjacentHTML("beforeend", open); }   // open: the server's "Open the folder" button
   }
   // ---------------------------------------------------------------- tables, cell by cell, with their on-screen look
   // (text, fill, text colour, bold, header) - the PDF / PowerPoint / Word / Excel files rebuild the table from this
@@ -560,6 +583,7 @@
       var cap = "";
       for (var e = t; e && e !== root && !cap; e = e.parentElement) {   // the table may sit in a scroll box: look above it too
         var p = e.previousElementSibling;
+        if (p && p.classList && p.classList.contains("ha-bar")) p = p.previousElementSibling;   // 1.4.44: never the Play bar
         if (p) { var tx = cellText(p).replace(/\s+/g, " ").trim(); if (tx && tx.length < 200 && !p.querySelector("table")) cap = tx; break; }
       }
       var c1 = t.querySelector("td") || t.querySelector("th"), ln = c1 ? hex(getComputedStyle(c1).borderBottomColor) : null;
@@ -603,6 +627,7 @@
         module: targetId.replace(/-.*$/, ""), formats: v.formats, page: v.page, png: png || "",
         html: v.formats.indexOf("html") >= 0 ? snap.html : "", md: snap.md, title: snap.title, type: snap.type || "", meta: snap.meta, path: snap.path,
         tables: (function () { try { return JSON.stringify(window.bosTablesOf(el)); } catch (e) { return ""; } })(),
+        caption: capPng || "", has_caption: !!cap,   // 1.4.44: explanation, formulas and sources under a table, for the PDF
         graphics: (function () { try {   // a diagram, chart or picture besides the tables: PDF / PowerPoint must show it too
           if (el.querySelector("[data-graphic]")) return true;   // designed diagrams (matrices, grids...): the PDF is their picture, not a rebuilt table (1.4.19)
           return Array.prototype.some.call(el.querySelectorAll("svg, canvas, img"), function (g) {
@@ -610,6 +635,15 @@
         } catch (e) { return false; } })()
       }, { priority: "event" }); });
     };
+    var capPng = "", cap = el.querySelector(".hub-caption"), go0 = go;
+    // 1.4.44: a table-only visual gets a real-table PDF; its caption (explanation, formulas, sources) is added as a picture
+    if (cap && pics.indexOf("pdf") >= 0 && el.querySelector("table")) {
+      go = function (png) {
+        var had = cap.id; if (!had) cap.id = "__bosCap" + Date.now();
+        window.bosWholePng(cap.id).then(function (c) { capPng = c || ""; }).catch(function () { capPng = ""; })
+          .then(function () { if (!had) cap.removeAttribute("id"); go0(png); });
+      };
+    }
     if (pics.length) window.bosWholePng(targetId).then(go).catch(function (e) { barStatus(barId, "bos-ds-err", "The picture could not be taken: " + (e && e.message || e)); autoFail("The picture could not be taken: " + (e && e.message || e)); });
     else go("");
   };
@@ -694,7 +728,7 @@
   };
 
   function register() {
-    Shiny.addCustomMessageHandler("bos-std-status", function (m) { barStatus(m.bar, m.cls || "bos-ds-ok", m.text || ""); });
+    Shiny.addCustomMessageHandler("bos-std-status", function (m) { barStatus(m.bar, m.cls || "bos-ds-ok", m.text || "", m.open || ""); });
     Shiny.addCustomMessageHandler("bos-save-folder", function (m) {
       window.__bosFolder = m.path || "";
       document.querySelectorAll(".bos-save-folder").forEach(function (s) { s.textContent = m.path || "(not chosen yet)"; });
@@ -808,7 +842,11 @@
       var sig = el ? (el.children.length + ":" + el.scrollWidth + "x" + el.scrollHeight + ":" + el.querySelectorAll("svg *, canvas, img, td").length) : "";
       if (el && el.children.length && !busy && el.scrollHeight > 40) { stable = (sig === last) ? stable + 1 : 0; last = sig; }
       if (stable >= 3) return done();
-      if (Date.now() - t0 > 45000) return fail(el ? "The drawing did not finish within 45 seconds." : "The drawing did not appear (its box was not found).");
+      if (Date.now() - t0 > 120000) {
+        // 1.4.42: a drawing that is on screen but still changing is saved, not abandoned
+        if (el && el.children.length && el.scrollHeight > 40) return done();
+        return fail(el ? "The drawing did not appear within 2 minutes." : "The drawing did not appear (its box was not found).");
+      }
       setTimeout(tick, 500);
     })();
   }

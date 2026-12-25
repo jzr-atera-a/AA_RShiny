@@ -227,7 +227,7 @@ APIManager <- R6::R6Class(
             "content-type" = "application/json"
           ),
           body = toJSON(list(
-            model = self$claude_model, max_tokens = 100,
+            model = live_claude_model(self$claude_model), max_tokens = 100,
             messages = list(list(role = "user", content = "Hello, test message."))
           ), auto_unbox = TRUE),
           encode = "json",
@@ -313,13 +313,17 @@ APIManager <- R6::R6Class(
       ho <- if (isTRUE(hub) && is.function(get0("hub_active_opts", mode = "function"))) tryCatch(hub_active_opts(self$hub_session), error = function(e) NULL) else NULL
       if (is.null(ho) || nzchar(partial %||% "")) return(self$call_claude_base(prompt, max_tokens, progress_callback, attachments, tools, partial))
       own_research <- !is.null(tools)                      # Market Matrix / Infographic research with their own evidence
-      prompt <- paste0(prompt, hub_rules_text(ho$latex, ho$sources && !own_research, ho$kind))
-      if (isTRUE(ho$sources) && !own_research) tools <- list(claude_web_search_tool(5L))
+      if (own_research) { ho$sources <- FALSE; ho$explain <- FALSE }
+      prompt <- paste0(prompt, hub_rules_text(ho$latex, ho$sources, ho$kind, isTRUE(ho$explain), ho$n_src %||% 2L))
+      if (isTRUE(ho$sources)) tools <- list(claude_web_search_tool(8L))
       out <- self$call_claude_base(prompt, max_tokens, progress_callback, attachments, tools, partial)
-      pr <- hub_process_reply(as.character(out), ho, progress = progress_callback)
+      # 1.4.38: no verified source or no explanation -> asked for again (own web search), up to twice
+      more <- function(p, search) self$call_claude_base(p, NULL, progress_callback, NULL, if (isTRUE(search)) list(claude_web_search_tool(8L)) else NULL, "")
+      pr <- hub_process_reply(as.character(out), ho, progress = progress_callback, more = more, search_urls = attr(out, "claude_search_urls"))
+      hub_extras_notice(pr, ho)
       body <- pr$body
       for (a in setdiff(names(attributes(out)), "class")) attr(body, a) <- attr(out, a)
-      attr(body, "hub_sources") <- pr$sources; attr(body, "hub_formulas") <- pr$formulas
+      attr(body, "hub_sources") <- pr$sources; attr(body, "hub_formulas") <- pr$formulas; attr(body, "hub_explanation") <- pr$explanation
       if (!is.null(progress_callback) && nrow(pr$sources))
         progress_callback(sprintf("Sources: %d of %d verified.", sum(pr$sources$ok), nrow(pr$sources)))
       body
@@ -371,7 +375,7 @@ APIManager <- R6::R6Class(
       start_time <- Sys.time()
 
       # 1.4.22: the model and effort actually sent (Model / Effort drop-downs of the open tab), and that tab
-      use_model <- if (exists("hub_model_for")) hub_model_for(self$hub_session, self$claude_model) else self$claude_model
+      use_model <- live_claude_model(if (exists("hub_model_for")) hub_model_for(self$hub_session, self$claude_model) else self$claude_model)   # 1.4.44
       use_effort <- if (exists("hub_effort_for")) hub_effort_for(self$hub_session) else ""
       use_tab <- tryCatch(shiny::isolate(hub_active_tab(self$hub_session)), error = function(e) "") %||% ""
       self$log_debug(sprintf(
@@ -766,7 +770,8 @@ APIManager <- R6::R6Class(
             color_hint STRING, icon_name STRING,
             created_by STRING,
             node_id STRING, parent_id STRING, branch_label STRING,
-            probability FLOAT64, cash_flow FLOAT64, expected_value FLOAT64
+            probability FLOAT64, cash_flow FLOAT64, expected_value FLOAT64,
+            anim_spec STRING
           )", self$bq_full_table_diagram)
 
         # Schema evolution safety net: if strategy_diagrams already existed
@@ -828,7 +833,8 @@ APIManager <- R6::R6Class(
             severity INTEGER, occurrence INTEGER, detection INTEGER,
             component_ref STRING, parent_ref STRING,
             color_hint STRING, icon_name STRING,
-            created_by STRING
+            created_by STRING,
+            anim_spec STRING
           )", self$bq_full_table_sixsigma)
 
         # ---- Technical Designs: technical_designs. ONE ROW PER DESIGN VERSION
@@ -1019,18 +1025,26 @@ APIManager <- R6::R6Class(
       rows <- list()
       for (i in seq_len(nrow(it))) {
         ex <- tryCatch(hub_extras_find(it$title[i]), error = function(e) NULL)
-        if (is.null(ex) || (!NROW(ex$sources) && !NROW(ex$formulas))) next
-        rows[[length(rows) + 1]] <- data.frame(item_id = it$item_id[i], suite = group, title = it$title[i], created_at = Sys.time(),
-          sources_json = as.character(jsonlite::toJSON(ex$sources, dataframe = "rows", na = "null")),
-          formulas_json = as.character(jsonlite::toJSON(ex$formulas, dataframe = "rows", na = "null")),
-          opts_json = "{}", stringsAsFactors = FALSE)
+        if (is.null(ex)) next
+        rows[[length(rows) + 1]] <- self$hub_extras_row(it$item_id[i], group, it$title[i], ex)
       }
+      self$hub_extras_write(rows)
+    },
+    # 1.4.38: explanation, animation choice and whether sources were asked for are kept in opts_json (a column that was
+    # already there), so no table change is needed and older app versions still read the row.
+    hub_extras_row = function(item_id, suite, title, ex) data.frame(item_id = item_id, suite = suite, title = title, created_at = Sys.time(),
+      sources_json = as.character(jsonlite::toJSON(ex$sources %||% data.frame(), dataframe = "rows", na = "null")),
+      formulas_json = as.character(jsonlite::toJSON(ex$formulas %||% data.frame(), dataframe = "rows", na = "null")),
+      opts_json = as.character(jsonlite::toJSON(list(explanation = ex$explanation %||% data.frame(), sources = isTRUE(as.logical(ex$opts$sources %||% FALSE)),
+        anim = !identical(ex$opts$anim, FALSE), anim_speed = as.numeric(ex$opts$anim_speed %||% 1), tab = as.character(ex$opts$tab %||% ""), at = as.character(ex$at %||% Sys.Date())),
+        dataframe = "rows", auto_unbox = TRUE, na = "null")), stringsAsFactors = FALSE),
+    hub_extras_write = function(rows) {
       if (!length(rows)) return(invisible(0L))
       out <- do.call(rbind, rows)
       r <- tryCatch(bq_table_upload(bq_table(self$bq_project_id, self$bq_dataset_id, self$hub_extras_table()), out,
                                     create_disposition = "CREATE_IF_NEEDED", write_disposition = "WRITE_APPEND"), error = function(e) e)
       if (inherits(r, "error")) { cat("[hub extras] not saved to BigQuery:", app_err_text(r), "\n"); return(invisible(0L)) }
-      for (i in seq_len(nrow(out))) self$hub_extras_cache[[out$item_id[i]]] <- list(sources = out$sources_json[i], formulas = out$formulas_json[i])
+      for (i in seq_len(nrow(out))) self$hub_extras_cache[[out$item_id[i]]] <- list(sources = out$sources_json[i], formulas = out$formulas_json[i], opts = out$opts_json[i])
       invisible(nrow(out))
     },
     # list(sources = data.frame, formulas = data.frame) for one item id, or NULL (nothing stored / not connected)
@@ -1039,15 +1053,19 @@ APIManager <- R6::R6Class(
       hit <- self$hub_extras_cache[[id]]
       if (is.null(hit)) {
         if (!isTRUE(self$bq_authenticated) || is.null(self$bq_dataset_id)) return(NULL)
-        q <- sprintf("SELECT sources_json, formulas_json FROM `%s.%s.%s` WHERE item_id = '%s' ORDER BY created_at DESC LIMIT 1",
+        q <- sprintf("SELECT sources_json, formulas_json, opts_json FROM `%s.%s.%s` WHERE item_id = '%s' ORDER BY created_at DESC LIMIT 1",
                      self$bq_project_id, self$bq_dataset_id, self$hub_extras_table(), gsub("'", "\\\\'", id))
         r <- tryCatch(suppressMessages(as.data.frame(bq_table_download(bq_project_query(self$bq_project_id, q), quiet = TRUE))), error = function(e) NULL)
-        hit <- if (is.data.frame(r) && nrow(r)) list(sources = r$sources_json[1], formulas = r$formulas_json[1]) else list(sources = "", formulas = "")
+        hit <- if (is.data.frame(r) && nrow(r)) list(sources = r$sources_json[1], formulas = r$formulas_json[1], opts = r$opts_json[1]) else list(sources = "", formulas = "", opts = "")
         self$hub_extras_cache[[id]] <- hit   # also caches "nothing stored", so each item is asked for once per session
       }
-      if (!nzchar(hit$sources %||% "") && !nzchar(hit$formulas %||% "")) return(NULL)
+      if (!nzchar(hit$sources %||% "") && !nzchar(hit$formulas %||% "") && !nzchar(hit$opts %||% "")) return(NULL)
       df <- function(j) tryCatch(as.data.frame(jsonlite::fromJSON(j %||% "[]"), stringsAsFactors = FALSE), error = function(e) data.frame())
-      list(sources = df(hit$sources), formulas = df(hit$formulas))
+      o <- tryCatch(jsonlite::fromJSON(if (nzchar(hit$opts %||% "")) hit$opts else "{}"), error = function(e) list())
+      ex <- if (is.data.frame(o$explanation) && nrow(o$explanation)) o$explanation else hub_empty_explanation()
+      out <- list(sources = df(hit$sources), formulas = df(hit$formulas), explanation = ex, opts = o[setdiff(names(o), "explanation")])
+      if (nzchar(o$at %||% "")) out$at <- o$at
+      out
     },
 
     bq_insert_books = function(data_frame, table_name = NULL) {
@@ -1140,7 +1158,9 @@ APIManager <- R6::R6Class(
 
       list(category = all_versions$category[1], domain = all_versions$domain[1],
            topic = all_versions$topic[1], map_title = all_versions$map_title[1],
-           nodes = current[, c("node_id", "node_label", "node_content", "parent_node_id", "cross_links", "sort_order")])
+           # 1.4.38: the map's id, title and folders stay with its nodes - without them the drawing was called "mind_map",
+           # was filed in no folder and could not find its sources and explanation
+           nodes = current[, intersect(c("node_id", "node_label", "node_content", "parent_node_id", "cross_links", "sort_order", "map_id", "map_title", "category", "domain", "topic"), names(current))])
     },
 
     bq_insert_mindmap = function(data_frame, source = "claude") {
@@ -1301,8 +1321,10 @@ APIManager <- R6::R6Class(
                          "axis_type", "axis_min", "axis_max", "metric_name",
                          "color_hint", "icon_name", "created_by",
                          # decision trees (R/utils_decision_tree.R); NULL for every other framework
-                         "node_id", "parent_id", "branch_label", "probability", "cash_flow", "expected_value")
+                         "node_id", "parent_id", "branch_label", "probability", "cash_flow", "expected_value",
+                         "anim_spec")   # 1.4.37: how the diagram animates (JSON, same on every row; NULL on diagrams saved before)
       data_frame <- private$prepare_rows("diagram", data_frame, required_cols)
+      data_frame$anim_spec <- as.character(data_frame$anim_spec)
       # typed NULLs, so an all-empty column is uploaded as the column's real type (not BOOLEAN)
       for (col in c("node_id", "parent_id", "branch_label")) data_frame[[col]] <- as.character(data_frame[[col]])
       for (col in c("probability", "cash_flow", "expected_value")) data_frame[[col]] <- suppressWarnings(as.numeric(data_frame[[col]]))
@@ -1380,8 +1402,9 @@ APIManager <- R6::R6Class(
                          "axis_type", "axis_min", "axis_max", "metric_name",
                          "severity", "occurrence", "detection",
                          "component_ref", "parent_ref",
-                         "color_hint", "icon_name", "created_by")
+                         "color_hint", "icon_name", "created_by", "anim_spec")
       data_frame <- private$prepare_rows("sixsigma", data_frame, required_cols)
+      data_frame$anim_spec <- as.character(data_frame$anim_spec)
 
       # ---- DEBUG: full detail on exactly what is about to be written,
       #     printed to the console every time a new diagram is persisted ---
