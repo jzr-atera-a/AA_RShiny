@@ -19,6 +19,7 @@ library(jsonlite)
 library(bigrquery)
 library(curl)
 
+.u3_jit <- compiler::enableJIT(0)   # 23 Dec 2026: no compiling of code that runs once at start (saves 4-5 s); switched back on below
 source("global.R", local = TRUE)
 for (f in list.files("modules", pattern = "\\.R$", full.names = TRUE)) source(f, local = TRUE)
 tryCatch(gd_auto_connect(), error = function(e) cat("[Google Drive]", conditionMessage(e), "\n"))   # key + folder from GDRIVE_* or the local key folder
@@ -92,6 +93,17 @@ ui <- dashboardPage(
       menuItem("Hedge Fund", icon = icon("chart-pie"), startExpanded = TRUE,
         menuSubItem("Portfolios & Compare", tabName = "hedge_fund", icon = icon("layer-group")),
         menuSubItem("Market Tools", tabName = "market_tools", icon = icon("screwdriver-wrench"))),
+      menuItem("AI", icon = icon("brain"), startExpanded = TRUE,   # 27 Dec 2026 (1.21.0): ML and RL moved here from the Trading Desk (H, H2); AI Agents added
+        menuSubItem("Machine Learning", tabName = "ai_ml", icon = icon("diagram-project")),
+        menuSubItem("Reinforcement Learning", tabName = "ai_rl", icon = icon("robot")),
+        menuSubItem("AI Agents", tabName = "ai_agents", icon = icon("people-group"))),
+      menuItem("Quant Research", icon = icon("flask-vial"),   # 26 Dec 2026 (1.19.0): research labs from the eight analysed apps
+        menuSubItem("FX Factors", tabName = "qr_fx", icon = icon("coins")),
+        menuSubItem("Pairs & Spreads", tabName = "qr_pairs", icon = icon("arrows-left-right")),
+        menuSubItem("Factor Lab", tabName = "qr_factor", icon = icon("magnifying-glass-chart")),
+        menuSubItem("Forecasts", tabName = "qr_fc", icon = icon("chart-line")),
+        menuSubItem("Macro & News Lab", tabName = "qr_macro", icon = icon("newspaper")),
+        menuSubItem("Learning Library", tabName = "qr_lib", icon = icon("book-open"))),
       menuItem("Step-by-Step Practice (Steps 1-6)", tabName = "pattern_matrix", icon = icon("chalkboard-user")),
       menuItem("Improvements Proposed", tabName = "improvements", icon = icon("lightbulb")),
       menuItem("Course Quiz (Weeks 1-6)", tabName = "course_quiz", icon = icon("circle-question")),   # 240 questions, 40 per week, same as the phone
@@ -125,7 +137,11 @@ ui <- dashboardPage(
       uiOutput("api_status"))
   ),
   dashboardBody(
-    tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "css/global.css"), tags$meta(charset = "UTF-8"), tags$script(src = "js/gdrive_export.js"), tags$script(src = "js/app_ux.js"), tags$script(src = "js/hub_full.js"), tags$link(rel = "stylesheet", type = "text/css", href = "css/story.css"), tags$script(src = "js/story_player.js"),
+    tags$head(tags$link(rel = "stylesheet", type = "text/css", href = "css/global.css"), tags$link(rel = "stylesheet", type = "text/css", href = "css/hub_diagrams.css"), tags$link(rel = "stylesheet", type = "text/css", href = "css/ai_flow.css"), tags$script(src = "js/ai_flow.js"), tags$script(src = "js/hubd_loader.js"), tags$meta(charset = "UTF-8"), tags$script(src = "js/gdrive_export.js"), tags$script(src = "js/app_ux.js"), tags$script(src = "js/hub_full.js"), tags$script(HTML("(function(){function on(){try{return localStorage.getItem('story_on')==='1'}catch(e){return false}}   /* 23 Dec 2026: animations are optional and off by default; nothing of them loads until the user turns them on */
+window.storyLoad=function(){if(window.AppStory){AppStory.enable();return}if(document.getElementById('st-js'))return;var l=document.createElement('link');l.rel='stylesheet';l.href='css/story.css';document.head.appendChild(l);var s=document.createElement('script');s.id='st-js';s.src='js/story_player.js';document.head.appendChild(s)};
+window.storySet=function(v){try{localStorage.setItem('story_on',v?'1':'0')}catch(e){}document.documentElement.classList.toggle('st-on',v);if(v)storyLoad();else if(window.AppStory)AppStory.disable();if(window.Shiny&&Shiny.setInputValue)Shiny.setInputValue('story_on',v,{priority:'event'})};
+document.documentElement.classList.toggle('st-on',on());if(on())document.addEventListener('DOMContentLoaded',storyLoad);
+document.addEventListener('DOMContentLoaded',function(){jQuery(document).on('shiny:connected',function(){Shiny.setInputValue('story_on',on())})})})();")),
               tags$meta(name = "viewport", content = "width=device-width, initial-scale=1.0"),
               tags$script(HTML("$(document).on('shiny:connected', function() { Shiny.setInputValue('app_boot', true, {priority: 'event'}); });")), app_lock_head()),
     app_lock_cover(),
@@ -136,8 +152,12 @@ ui <- dashboardPage(
       tabItem(tabName = "keys_folder", app_keys_ui("keys_folder")),
       tabItem(tabName = "session_logs", app_logs_ui("session_logs")),
       tabItem(tabName = "trading_records", trading_desk_ui()),
+      tabItem(tabName = "ai_ml", ai_ml_ui()), tabItem(tabName = "ai_rl", ai_rl_ui()), tabItem(tabName = "ai_agents", ai_agents_ui()),
       tabItem(tabName = "hedge_fund", hedge_fund_ui("hedge_fund")),
       tabItem(tabName = "market_tools", market_tools_ui("market_tools")),
+      tabItem(tabName = "qr_fx", qr_fx_ui("qr_fx"), hubd_studio_ui("hubd_qr_fx", "quant")), tabItem(tabName = "qr_pairs", qr_pairs_ui("qr_pairs"), hubd_studio_ui("hubd_qr_pairs", "quant")),
+      tabItem(tabName = "qr_factor", qr_factor_ui("qr_factor"), hubd_studio_ui("hubd_qr_factor", "quant")), tabItem(tabName = "qr_fc", qr_fc_ui("qr_fc"), hubd_studio_ui("hubd_qr_fc", "quant")),
+      tabItem(tabName = "qr_macro", qr_macro_ui("qr_macro"), hubd_studio_ui("hubd_qr_macro", "quant")), tabItem(tabName = "qr_lib", qr_lib_ui("qr_lib")),
       tabItem(tabName = "pattern_matrix", pattern_matrix_ui("pattern_matrix")),   # course Steps 1-6 + the 141 matrix patterns, drawn and checked
       tabItem(tabName = "improvements", improvements_ui("improvements")),
       tabItem(tabName = "course_quiz", course_quiz_ui("course_quiz")),
@@ -229,7 +249,8 @@ server <- function(input, output, session) {
   records_store <- tr_make_store(tr_bq_backend(api_manager))
   records_bus <- reactiveValues(ts = 0, kind = NULL, values = NULL, evidence_id = NULL)
   records_pictures <- new.env(parent = emptyenv())
-  trading_records_server("trading_records", api_manager, records_store, bus = records_bus, pictures = records_pictures)
+  trading_records_server("trading_records", api_manager, records_store, bus = records_bus, pictures = records_pictures,
+                         week_fn = function(day) wb_from_events(tryCatch(cc_store$current("events"), error = function(e) NULL), now = as.POSIXct(paste(format(as.Date(day)), "12:00"), tz = "Europe/London")))   # 24 Dec 2026: weekly trend on the Morning Sheet
   trading_evidence_server("trading_evidence", api_manager, records_store, records_bus, pictures = records_pictures)
   trading_decision_server("trading_decision", api_manager, records_store, bus = records_bus, pictures = records_pictures)
   u3_report_builder_server("u3_report", records_store, active = reactive(identical(input$sidebar_menu, "u3_report")))
@@ -243,6 +264,27 @@ server <- function(input, output, session) {
   gdrive_config_server("gdrive_config", gd_client, cc_store)        # API Configuration > Google Drive
   gdrive_export_server(input, output, session, gd_client, cc_store)  # the cloud button on every chart, diagram, picture and table
   cc_trading_records_server("cc_records", cc_client, api_manager, cc_store, records_store = records_store)
+  # 24 Dec 2026 (1.15.0): A2. News & Context and the optional diagrams of each tab, saved to the Atera Hub's own tables
+  hubd_conn <- function() isTRUE(api_manager$bq_authenticated)
+  hubd_ds_file <- file.path(path.expand("~"), ".lat_u3_hub_dataset")
+  if (file.exists(hubd_ds_file)) { v <- trimws(readLines(hubd_ds_file, warn = FALSE)[1]); if (!is.na(v) && nzchar(v)) { options(lat.hub_dataset = v); updateTextInput(session, "hubd_dataset", value = v) } }
+  observeEvent(input$hubd_dataset, { v <- trimws(input$hubd_dataset %||% ""); if (!nzchar(v) || identical(v, hubd_dataset())) return(); options(lat.hub_dataset = v); try(writeLines(v, hubd_ds_file), silent = TRUE) }, ignoreInit = TRUE)
+  output$hubd_dataset_note <- renderUI(tags$div(style = "font-size:12px; color:#475569; padding-top:6px;", { input$hubd_dataset; sprintf("Tables used: %s (Category %s by default).", paste(sprintf("%s.%s", hubd_dataset(), HUBD_TABLES), collapse = ", "), HUBD_CATEGORY) }))
+  hubd_ctx <- list(
+    closed = function() { a <- tryCatch(cc_store$current("trades"), error = function(e) NULL); b <- tryCatch(ig_as_cc(tr_read_current(records_store, "trades")), error = function(e) NULL); hubd_closed(ig_bind(a, b)) },
+    plan = function() { g <- function(k) isolate(input[[paste0("cc_records-", k)]]); n <- function(k) suppressWarnings(as.numeric(g(k) %||% NA))
+      list(rules = vapply(1:5, function(i) trimws(g(paste0("s_pl_r", i)) %||% ""), ""), risk = n("s_risk"), cap = n("s_cap"), min_rrr = n("s_minrrr"), adx_t = n("s_adx_t"), adx_r = n("s_adx_r"),
+           risk_amount = n("s_balance") * n("s_risk") / 100) },
+    portfolios = function() { x <- tryCatch(cc_store$current("hf_selections"), error = function(e) NULL); if (is.null(x) || !nrow(x)) return(NULL)
+      x <- x[x$run_id == x$run_id[order(as.character(x$saved_at), decreasing = TRUE)][1] & (is.na(x$selected) | x$selected %in% TRUE), , drop = FALSE]
+      data.frame(portfolio = x$portfolio, holding = ifelse(is.na(x$company) | !nzchar(x$company), x$ticker, x$company), weight = round(100 * as.numeric(x$weight) / ifelse(max(as.numeric(x$weight), na.rm = TRUE) > 1.5, 100, 1), 2), stringsAsFactors = FALSE) },
+    claude = function(p) { r <- api_manager$call_claude_web(p, max_tokens = 9000, enable_web_search = FALSE); r$text },
+    bq = function() hubd_bq(), connected = hubd_conn,
+    events = function() cc_store$current("events"), save_event = function(df) cc_store$write("events", df))   # 1.16.0: formulas / explanation / animation kept with each diagram
+  qr_reaction_shared <- reactiveVal(NULL); hubd_ctx$reaction <- function() qr_reaction_shared()   # 26 Dec 2026 (1.19.0): Macro & News Lab summary shown in A2
+  news_ctx <- news_context_server("news_ctx", api_manager, cc_store, cc_client, records_store, bq = function() hubd_bq(), connected = hubd_conn, studio_ctx = hubd_ctx)
+  hubd_ctx$news <- function() news_ctx()
+  for (t in c("analyse", "review", "stats", "setup", "hedge")) local({ tt <- t; hubd_studio_server(paste0("hubd_", tt), tt, hubd_ctx) })
   # Search over the shared registry: the best match opens its section (sidebar tab)
   observeEvent(input$app_search_go, { q <- tolower(trimws(input$app_search %||% "")); if (!nzchar(q)) return()
     r <- app_registry[app_registry$platform != "phone", ]; words <- strsplit(q, "\\s+")[[1]]
@@ -254,11 +296,17 @@ server <- function(input, output, session) {
   # What's new, once per version (after the page reports it is ready)
   observeEvent(input$app_boot, { f <- file.path(path.expand("~"), ".lat_u3_seen_version"); seen <- if (file.exists(f)) readLines(f, warn = FALSE)[1] else ""
     if (!identical(seen, app_version)) { try(writeLines(app_version, f), silent = TRUE)
-      showModal(modalDialog(title = paste("What's new in", app_version), tags$ul(lapply(whats_new, tags$li)), easyClose = TRUE, footer = modalButton("OK"))) } }, once = TRUE)
+      showModal(modalDialog(title = paste("What's new in", app_version), tags$ul(lapply(whats_new, tags$li)), if (exists("whats_new_earlier")) tags$details(tags$summary(sprintf("Earlier versions (%d changes)", length(whats_new_earlier))), tags$ul(style = "font-size:12px;", lapply(whats_new_earlier, tags$li))), easyClose = TRUE, footer = modalButton("OK"))) } }, once = TRUE)
   course_quiz_server("course_quiz", cc_store)   # course questionnaire: quizzes saved as event QUIZ (shared with the phone)
   hedge_fund_server("hedge_fund", cc_store, function(p) api_manager$call_claude_vision(list(), p, system = "You explain portfolio statistics to a trading student in plain English. Prose only, no JSON."))   # 22 Dec 2026
-  market_tools_server("market_tools", store = cc_store)
-  ml_lab_server("ml_lab", cc_client, cc_store, records_store = records_store)   # ************** machine learning on candle history
+  market_tools_server("market_tools", store = cc_store, news = function() news_ctx())
+  # 26 Dec 2026 (1.19.0): Quant Research group and the additions to E, H and H2
+  qr_res <- list(fx = qr_fx_server("qr_fx", cc_store), pairs = qr_pairs_server("qr_pairs", cc_store), factor = qr_factor_server("qr_factor", cc_store), fc = qr_fc_server("qr_fc", cc_store),
+                 macro = qr_macro_server("qr_macro", cc_store, news = function() news_ctx(), shared = qr_reaction_shared)); qr_lib_server("qr_lib", cc_store)
+  for (k in names(qr_res)) local({ kk <- k; cx <- hubd_ctx; cx$quant <- function() qr_res[[kk]](); hubd_studio_server(paste0("hubd_qr_", kk), "quant", cx) })   # 1.20.0: diagram panel on each page
+  qr_dsx_server("qr_dsx", closed = hubd_ctx$closed, raw = function() tryCatch(cc_store$current("trades"), error = function(e) NULL)); qr_mlv_server("qr_mlv")
+  ml_lab_server("ml_lab", cc_client, cc_store, records_store = records_store)
+  rl_lab_server("rl_lab", cc_client, cc_store, closed = hubd_ctx$closed)   # 25 Dec 2026 (1.17.0): reinforcement learning   # ************** machine learning on candle history
   trading_desk_server(input, session, output, cc_store = cc_store, records_store = records_store)   # one place for the shared plan settings
   pattern_matrix_server("pattern_matrix", data_manager, api_manager)   # course Steps 1-6 (with their own step servers) + the 141 patterns
 
@@ -267,4 +315,9 @@ server <- function(input, output, session) {
   unit3_execution_plan_server("unit3_execution_plan", records_store)
 }
 
+# 23 Dec 2026: the page is turned into HTML once, when the app starts (it took 4-5 s at every visit)
+weekly_cache_setup()   # 24 Dec 2026: the course charts are drawn once and kept on disk
+ui <- local({ t0 <- Sys.time(); rt <- htmltools::renderTags(ui$children); ui$children <- list(tags$head(HTML(rt$head)), htmltools::attachDependencies(HTML(rt$html), rt$dependencies))
+  cat(sprintf("[Start] page prepared in %.1f s\n", as.numeric(difftime(Sys.time(), t0, units = "secs")))); ui })
+invisible(compiler::enableJIT(.u3_jit))   # the app's own calculations are compiled as before
 shinyApp(ui, server)

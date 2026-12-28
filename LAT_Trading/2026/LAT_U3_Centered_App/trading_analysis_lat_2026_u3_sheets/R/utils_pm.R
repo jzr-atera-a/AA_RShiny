@@ -777,6 +777,8 @@ pm_cols <- c(row_id = "STRING", saved_at = "TIMESTAMP", gen_version = "STRING", 
 # (tests/test_pm.R compares every example with tests/pm_reference.tsv and fails if they changed while this stayed the same).
 # "v2-4373e267122a" is the tag of the 189 rows already saved in BigQuery on 4 Nov 2026: a new zip reuses them.
 pm_gen_version <- "v2-4373e267122a"
+# 24 Dec 2026: a table is created once per computer (a marker file in the home folder), not checked at every start
+pm_once <- function(key, f) { mark <- file.path(path.expand("~"), paste0(".lat_u3_bq_ready_", gsub("[^A-Za-z0-9_.-]", "_", key))); if (file.exists(mark)) return(invisible(FALSE)); f(); try(writeLines(format(Sys.time()), mark), silent = TRUE); invisible(TRUE) }
 pm_ddl <- function(project, dataset) sprintf("CREATE TABLE IF NOT EXISTS `%s.%s.%s` (\n%s\n)\nCLUSTER BY gen_version, course_step, example_id", project, dataset, pm_table,
                                              paste(sprintf("  %s %s", names(pm_cols), pm_cols), collapse = ",\n"))
 pm_key_step <- function(key) { for (k in c(1, 2, 3, 6)) if (key %in% pm_course_keys(k)) return(as.integer(k)); NA_integer_ }
@@ -802,14 +804,14 @@ pm_row <- function(id, key, args, seed, outcome, course_id, r) {
 # backends: BigQuery through the app's API manager, or an in-memory stand-in (tests, and "BigQuery not connected")
 pm_bq_backend <- function(api) list(
   connected = function() isTRUE(api$bq_authenticated) && requireNamespace("bigrquery", quietly = TRUE),
-  ensure = function() { bigrquery::bq_project_query(api$bq_project_id, pm_ddl(api$bq_project_id, api$bq_dataset_id)); invisible(TRUE) },
+  ensure = function() { pm_once(paste(api$bq_project_id, api$bq_dataset_id, "pattern_examples", sep = "."), function() bigrquery::bq_project_query(api$bq_project_id, pm_ddl(api$bq_project_id, api$bq_dataset_id))); invisible(TRUE) },
   read_ids = function(ids, ver) { inl <- paste(sprintf("'%s'", gsub("'", "", ids)), collapse = ", ")
     q <- sprintf(paste0("SELECT example_id, payload_b64 FROM `%s.%s.%s` WHERE gen_version = '%s' AND example_id IN (%s) ",
                         "QUALIFY ROW_NUMBER() OVER (PARTITION BY example_id ORDER BY saved_at DESC) = 1"), api$bq_project_id, api$bq_dataset_id, pm_table, ver, inl)
     as.data.frame(bigrquery::bq_table_download(bigrquery::bq_project_query(api$bq_project_id, q))) },
   write = function(df) { ref <- bigrquery::bq_table(api$bq_project_id, api$bq_dataset_id, pm_table)
     bigrquery::bq_table_upload(ref, df, create_disposition = "CREATE_NEVER", write_disposition = "WRITE_APPEND"); invisible(nrow(df)) },   # the table is made first by ensure()
-  desc_ensure = function() { bigrquery::bq_project_query(api$bq_project_id, pm_desc_ddl(api$bq_project_id, api$bq_dataset_id)); invisible(TRUE) },
+  desc_ensure = function() { pm_once(paste(api$bq_project_id, api$bq_dataset_id, "pattern_descriptions", sep = "."), function() bigrquery::bq_project_query(api$bq_project_id, pm_desc_ddl(api$bq_project_id, api$bq_dataset_id))); invisible(TRUE) },
   desc_read = function(ver) { q <- sprintf(paste0("SELECT pattern_key, description FROM `%s.%s.%s` WHERE desc_version = '%s' ",
                                                   "QUALIFY ROW_NUMBER() OVER (PARTITION BY pattern_key ORDER BY saved_at DESC) = 1"), api$bq_project_id, api$bq_dataset_id, pm_desc_table, ver)
     as.data.frame(bigrquery::bq_table_download(bigrquery::bq_project_query(api$bq_project_id, q))) },

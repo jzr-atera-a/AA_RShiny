@@ -30,6 +30,9 @@ cc_edge_lab_ui <- function(id) { ns <- NS(id)
       fluidRow(column(4, checkboxInput(ns("lab_sess"), cc_rec_lab("Only signals inside my session hours (Setup)"), TRUE)), column(4, numericInput(ns("lab_hold"), cc_rec_lab("Close after (hours)"), 24, min = 1, max = 240)),
                column(4, tags$div(style = "margin-top:22px;", actionButton(ns("lab_go"), "Run the long test", icon = icon("flask"), class = "btn-primary", style = "color:#fff; font-weight:800;")))),
       uiOutput(ns("lab_msg")), save_DTOutput(ns("lab_tbl")), plotly::plotlyOutput(ns("lab_eq"), height = "300px"),
+      tags$h4(style = "margin-top:16px; font-weight:800; color:#002C3C;", "Exit rules on the same signals"),
+      cc_rec_note("Each set-up's chosen stop and reward:risk, replayed with all five exit rules: leave the stop, stop to the entry at +1 R, trail 1 R behind, and the two that take half at +1 R. A rule is recommended only when it beats leaving the stop on the older AND the newest prices."),
+      uiOutput(ns("lab_exit_msg")), save_DTOutput(ns("lab_exits")),
       tags$details(class = "gd-more", tags$summary("Every setting tried on the older prices"), tags$div(save_DTOutput(ns("lab_grid")))),
       tags$details(class = "gd-more", tags$summary("Tests saved before (cc_edge_tests)"), tags$div(save_DTOutput(ns("lab_saved"))))),
     cc_rec_box(2, "No-edge test: how often does the platform see a trade that is not there?", tint = "#fefce8",
@@ -42,7 +45,11 @@ cc_edge_lab_ui <- function(id) { ns <- NS(id)
         column(9, tags$div(style = "margin-top:24px;", actionButton(ns("ft_start"), "Start the test: freeze my rules", icon = icon("lock"), class = "btn-success", style = "color:#fff; font-weight:800;"), actionButton(ns("ft_stop"), "End the test", icon = icon("lock-open"))))),
       plotly::plotlyOutput(ns("ft_plot"), height = "260px"), save_DTOutput(ns("ft_tbl"))),
     cc_rec_box(4, "Records check: entry, exit and result must come from the broker", tint = "#fef2f2",
-      cc_rec_note("A wrong or missing record makes every statistic wrong. Each row says what is missing and how to put it right."), uiOutput(ns("ra_sum")), save_DTOutput(ns("ra_tbl")))) }
+      cc_rec_note("A wrong or missing record makes every statistic wrong. Each row says what is missing and how to put it right."), uiOutput(ns("ra_sum")), save_DTOutput(ns("ra_tbl"))),
+    cc_rec_box(5, "Your own closed trades, replayed with each exit rule", tint = "#f5f3ff",
+      cc_rec_note("For each closed Capital.com trade: the 15-minute candles after your real entry, with your entry, your FIRST stop and your target, replayed with the five exit rules. It shows what each rule would have done with the trades you actually took. A handful of trades proves nothing on its own: use it next to the long test above."),
+      actionButton(ns("own_go"), "Replay my closed trades", icon = icon("clock-rotate-left"), class = "btn-primary", style = "color:#fff; font-weight:800;"),
+      uiOutput(ns("own_sum")), save_DTOutput(ns("own_rules")), tags$details(class = "gd-more", tags$summary("Trade by trade"), tags$div(save_DTOutput(ns("own_tbl")))))) }
 
 cc_edge_desk <- function() {
   # ---- rules in force: the review's, until you save your own ---------------------------------------------------------------
@@ -116,8 +123,8 @@ cc_edge_desk <- function() {
       cc_rec_tile("Method before 1.11", sprintf("%.0f%%", r$false_before), sprintf("%d of %d copies called PROVEN", sum(r$runs$passed_before > 0), r$copies), "#b91c1c")), tags$div(style = sprintf("font-weight:700; color:%s;", if (r$ok) "#166534" else "#b91c1c"), if (r$ok) "Passed: a PROVEN label is not something this platform gives to luck." else "Too many false alarms: do not rely on PROVEN on this chart; use a longer history.")) })
 
   # ---- records check --------------------------------------------------------------------------------------------------------------
-  ra <- reactive({ bump(); tryCatch(cc_record_audit(trades()), error = function(e) NULL) })
-  output$ra_sum <- renderUI({ r <- ra(); t <- trades(); n <- sum(!(t$status %in% c("DUPLICATE", "REJECTED", "CANCELLED", "EXPIRED"))); tags$div(style = sprintf("font-weight:700; color:%s; margin-bottom:6px;", if (is.null(r)) "#166534" else "#b91c1c"), if (is.null(r)) sprintf("%d Capital.com trades checked: complete and consistent.", n) else sprintf("%d problem(s) in %d of %d trades.", nrow(r), length(unique(r$Trade)), n)) })
+  ra <- reactive({ bump(); tryCatch(cc_record_audit(ig_bind(trades(), ig_cc())), error = function(e) NULL) })
+  output$ra_sum <- renderUI({ r <- ra(); t <- ig_bind(trades(), ig_cc()); n <- sum(!(t$status %in% c("DUPLICATE", "REJECTED", "CANCELLED", "EXPIRED"))); tags$div(style = sprintf("font-weight:700; color:%s; margin-bottom:6px;", if (is.null(r)) "#166534" else "#b91c1c"), if (is.null(r)) sprintf("%d trades checked (Capital.com %d, IG %d): complete and consistent.", n, sum(!(t$source %in% "IG") & !(t$status %in% c("DUPLICATE", "REJECTED", "CANCELLED", "EXPIRED"))), sum(t$source %in% "IG")) else sprintf("%d problem(s) in %d of %d trades.", nrow(r), length(unique(r$Trade)), n)) })
   output$ra_tbl <- save_renderDT({ r <- ra(); if (is.null(r)) return(NULL); DT::datatable(r, rownames = FALSE, options = list(pageLength = 10, scrollX = TRUE)) })
 
   # ---- verdict bar --------------------------------------------------------------------------------------------------------------------
@@ -136,6 +143,44 @@ cc_edge_desk <- function() {
       tags$div(fast, if (v$state == "GO") tagList(" ", actionButton(session$ns("vb_use"), "Fill the ticket", icon = icon("arrow-down"), style = "font-weight:800;"), " ",
         tags$button(type = "button", class = "btn", style = "background:#16a34a; color:#fff; font-weight:800;", onclick = sprintf("Shiny.setInputValue('%s', Math.random()); setTimeout(function(){var c=document.getElementById('%s'); if(c && !c.checked){c.checked=true; $(c).trigger('change');} setTimeout(function(){document.getElementById('%s').click();}, 500);}, 900);", session$ns("vb_use"), session$ns("o_ok"), session$ns("o_send")), icon("check"), " Approve (DEMO)"))))) })
   outputOptions(output, "verdict_bar", suspendWhenHidden = FALSE)
+
+  # ---- exit rules: on the long test's signals, and on the user's own closed trades (24 Dec 2026) ------------------------------------------
+  output$lab_exit_msg <- renderUI({ x <- lab(); if (is.null(x) || is.null(x$exits)) return(NULL); r <- x$result
+    tags$div(style = "font-size:13px; margin:6px 0;", lapply(seq_len(nrow(r)), function(q) { p <- cc_exit_pick(x$exits, r$setup[q]); if (is.null(p)) return(NULL)
+      tags$p(style = "margin:3px 0;", tags$b(lab_name(r$setup[q]), ": "), p$why, if (p$manage != "none") tags$span(style = "color:#475569;", " Choose it in Setup (Trade manager) if you want it.")) })) })
+  output$lab_exits <- save_renderDT({ x <- lab(); if (is.null(x) || is.null(x$exits)) return(NULL); e <- x$exits
+    DT::datatable(data.frame(`Set-up` = lab_name(e$setup), `Exit rule` = unname(cc_manage_label[e$manage]), Prices = ifelse(e$part == "older", "older (settings chosen here)", "newest (checked once)"), Trades = e$n,
+      `Average R` = round(e$exp_r, 2), `Win %` = round(e$win_pct), `Total R` = round(e$total_r, 1), `Worst run (R)` = round(e$worst_run, 1), `Was +1 R, ended at a loss (%)` = round(e$gave_back), check.names = FALSE),
+      rownames = FALSE, options = list(dom = "t", pageLength = 50, ordering = FALSE)) })
+  own_x <- reactiveVal(NULL)
+  observeEvent(input$own_go, withProgress(message = "Reading the candles after each of your closed trades...", value = 0.05, {
+    t <- tryCatch(trades(), error = function(e) NULL); num <- function(v) suppressWarnings(as.numeric(v))
+    if (!is.null(t) && nrow(t)) t <- t[t$status %in% "CLOSED" & is.finite(num(t$entry_level)) & is.finite(num(t$stop_initial)) & !is.na(t$entry_ts), , drop = FALSE]
+    if (is.null(t) || !nrow(t)) { own_x(list(note = "No closed Capital.com trade with its entry, first stop and entry time recorded.")); return() }
+    t <- utils::tail(t[order(t$entry_ts), , drop = FALSE], 60); rows <- list(); miss <- 0L
+    for (i in seq_len(nrow(t))) { setProgress(0.05 + 0.9 * i / nrow(t), message = sprintf("Replaying trade %d of %d...", i, nrow(t)))
+      b <- tryCatch(fetch_bars(t$epic[i], "MINUTE_15", t$entry_ts[i] - 900, min(now_fn(), t$entry_ts[i] + 5 * 86400)), error = function(e) NULL)
+      if (is.null(b) || NROW(b) < 3) { miss <- miss + 1L; next }
+      sp <- num(t$spread_entry[i] %||% NA); if (!isTRUE(is.finite(sp))) sp <- 0; e0 <- num(t$entry_level[i]); s0 <- num(t$stop_initial[i]); d <- if (toupper(t$direction[i]) == "BUY") 1 else -1
+      real <- if (is.finite(num(t$exit_level[i]))) d * (num(t$exit_level[i]) - e0) / (d * (e0 - s0)) else NA_real_
+      for (m in cc_manage_rules) { p <- cc_replay_trade(b, t$entry_ts[i], e0, s0, num(t$target_level[i]), t$direction[i], m, sp)
+        if (!is.null(p)) rows[[length(rows) + 1]] <- data.frame(trade_id = t$trade_id[i], entry_ts = t$entry_ts[i], epic = t$epic[i], direction = t$direction[i], manage = m, r = p$r, best = p$best, how = p$how, real_r = real, spread_known = sp > 0, stringsAsFactors = FALSE) } }
+    own_x(list(rows = if (length(rows)) do.call(rbind, rows) else NULL, miss = miss)) }))
+  output$own_sum <- renderUI({ x <- own_x(); if (is.null(x)) return(NULL); if (!is.null(x$note)) return(tags$div(style = "margin-top:8px; color:#b45309; font-weight:700;", x$note)); z <- x$rows
+    if (is.null(z)) return(tags$div(style = "margin-top:8px; color:#b91c1c; font-weight:700;", "No candles came back for these trades (Capital.com keeps a limited history of short candles)."))
+    k <- tapply(z$r, z$manage, sum); n <- length(unique(z$trade_id)); b <- names(k)[which.max(k)]; up <- z[z$manage == "none" & z$best >= 1, , drop = FALSE]
+    tags$div(style = "margin-top:8px; font-size:13px; line-height:1.6;", tags$b(sprintf("%d trades replayed", n)), if (x$miss) sprintf(" (%d without candles).", x$miss) else ".",
+      sprintf(" Leaving the stop: %+.1f R in total. Best here: %s, %+.1f R.", k[["none"]], cc_manage_label[[b]], k[[b]]),
+      if (nrow(up)) sprintf(" %d of them went +1 R or more in your favour; %d of those ended at a loss with the stop left where it was.", nrow(up), sum(up$r <= 0)) else "",
+      if (any(!z$spread_known)) tags$span(style = "color:#475569;", " The spread was not recorded for some older trades: they are replayed without it.")) })
+  output$own_rules <- save_renderDT({ x <- own_x(); z <- x$rows; if (is.null(z)) return(NULL)
+    s <- do.call(rbind, lapply(cc_manage_rules, function(m) { y <- z[z$manage == m, , drop = FALSE]; data.frame(`Exit rule` = cc_manage_label[[m]], Trades = nrow(y), `Total R` = round(sum(y$r), 2), `Average R` = round(mean(y$r), 2), `Win %` = round(100 * mean(y$r > 0)), check.names = FALSE) }))
+    DT::datatable(s, rownames = FALSE, options = list(dom = "t", ordering = FALSE)) })
+  output$own_tbl <- save_renderDT({ x <- own_x(); z <- x$rows; if (is.null(z)) return(NULL)
+    w <- reshape(z[, c("trade_id", "entry_ts", "epic", "direction", "real_r", "best", "manage", "r")], idvar = c("trade_id", "entry_ts", "epic", "direction", "real_r"), timevar = "manage", v.names = c("r", "best"), direction = "wide")
+    out <- data.frame(Opened = format(w$entry_ts, "%d %b %Y %H:%M", tz = "Europe/London"), Market = w$epic, Side = w$direction, `Real result (R)` = round(w$real_r, 2), `Best reached (R)` = round(w$best.none, 2), check.names = FALSE)
+    for (m in cc_manage_rules) out[[cc_manage_label[[m]]]] <- round(w[[paste0("r.", m)]], 2)
+    DT::datatable(out, rownames = FALSE, options = list(dom = "tip", pageLength = 15, scrollX = TRUE)) })
 
   # ---- trade manager --------------------------------------------------------------------------------------------------------------------
   mgr_best <- new.env(parent = emptyenv()); mgr_told <- new.env(parent = emptyenv())

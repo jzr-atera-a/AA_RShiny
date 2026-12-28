@@ -161,7 +161,8 @@ ApiManager <- R6::R6Class(
       # ── economic_calendar_summary: CREATE TABLE IF NOT EXISTS — safe no-op if it
       #    already exists, never alters or drops anything. Add further
       #    suites' CREATE TABLE blocks here, same pattern, as they're added.
-      cat("[BigQuery] Checking/creating table", self$bq_full_table_economic_calendar, "...\n")
+      mark <- file.path(path.expand("~"), paste0(".lat_u3_bq_ready_", gsub("[^A-Za-z0-9_.-]", "_", self$bq_full_table_economic_calendar)))   # 23 Dec 2026: once per computer, not at every start
+      if (file.exists(mark)) cat("[BigQuery] economic_calendar_summary checked before: skipped\n") else
       tryCatch({
         bq_project_query(self$bq_project_id, sprintf("
           CREATE TABLE IF NOT EXISTS `%s` (
@@ -183,7 +184,7 @@ ApiManager <- R6::R6Class(
             source               STRING,
             created_at           TIMESTAMP
           )", self$bq_full_table_economic_calendar))
-        cat("\u2713 [BigQuery] economic_calendar_summary table ready\n")
+        cat("\u2713 [BigQuery] economic_calendar_summary table ready\n"); try(writeLines(format(Sys.time()), mark), silent = TRUE)
       }, error = function(e) {
         cat("[BigQuery] ERROR: CREATE TABLE check failed:", e$message, "\n")
         stop("economic_calendar_summary CREATE TABLE check failed: ", e$message)

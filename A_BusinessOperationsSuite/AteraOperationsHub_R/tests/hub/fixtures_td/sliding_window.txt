@@ -1,0 +1,114 @@
+design_group: algorithms
+design_type: sliding_window
+category: Coding
+domain: Interview
+topic: Patterns
+title: Max Sum of 3 Consecutive
+summary: Fixed window slides one step.
+when_to_use: Contiguous subarrays
+complexity: Medium
+tags: sliding_window
+example_kind: array
+example_data: 1, 3, 2, 6, 4, 1, 8
+
+@component
+id: in
+label: Input
+lane: Input
+kind: actor
+description: The problem input
+
+@component
+id: ds
+label: Running sum
+lane: Data Structures
+kind: store
+description: Auxiliary structure
+
+@component
+id: s1
+label: Add right element
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: s2
+label: Drop left element
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: out
+label: Time and Space
+lane: Result
+kind: monitor
+description: O(n) time
+
+@connection
+from: in
+to: s1
+label: values
+type: data
+
+@connection
+from: s1
+to: ds
+label: update
+type: event
+
+@connection
+from: ds
+to: s2
+label: lookup
+type: data
+
+@connection
+from: s2
+to: s1
+label: next
+type: feedback
+
+@connection
+from: s2
+to: out
+label: answer
+type: data
+
+@step
+order: 1
+text: Start
+components: in, s1
+
+@trace
+order: 1
+highlight: 0,1,2
+pointers: N/A
+window: 0-2
+state: sum = 6, best = 6
+note: First window
+
+@trace
+order: 2
+highlight: 1,2,3
+pointers: N/A
+window: 1-3
+state: sum = 11, best = 11
+note: Slide: +6 -1
+
+@trace
+order: 3
+highlight: 2,3,4
+pointers: N/A
+window: 2-4
+state: sum = 12, best = 12
+note: Slide: +4 -3
+
+@trace
+order: 4
+highlight: 4,5,6
+pointers: N/A
+window: 4-6
+state: sum = 13, best = 13
+note: Last window wins

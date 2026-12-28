@@ -1099,6 +1099,352 @@
     ],
     "result": "0.009\u00b0 por cuenta en la salida (sin contar el juego del reductor)."
    }
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Laboratorio de control: identificar, dise\u00f1ar, implementar",
+   "tagline": "C\u00f3mo funciona Laboratorio de control autom\u00e1tico, paso a paso.",
+   "lead": null,
+   "flow": {
+    "title": "Laboratorio de control: identificar, dise\u00f1ar, implementar",
+    "lanes": [
+     {
+      "id": "i",
+      "label": "Identificar"
+     },
+     {
+      "id": "d",
+      "label": "Dise\u00f1ar"
+     },
+     {
+      "id": "m",
+      "label": "Implementar"
+     },
+     {
+      "id": "v",
+      "label": "Validar"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "exp",
+      "label": "Experimento de escal\u00f3n",
+      "sub": "datos de entrada y salida",
+      "kind": "sensor",
+      "lane": "i",
+      "row": 1
+     },
+     {
+      "id": "mod",
+      "label": "Modelo",
+      "sub": "primer orden con retardo o segundo orden",
+      "kind": "model",
+      "lane": "i",
+      "row": 2
+     },
+     {
+      "id": "sim",
+      "label": "Simulaci\u00f3n",
+      "sub": "MATLAB/Simulink",
+      "kind": "process",
+      "lane": "d",
+      "row": 1
+     },
+     {
+      "id": "dis",
+      "label": "Dise\u00f1o del controlador",
+      "sub": "PID, lugar de las ra\u00edces, Bode",
+      "kind": "controller",
+      "lane": "d",
+      "row": 2
+     },
+     {
+      "id": "imp",
+      "label": "Implementaci\u00f3n",
+      "sub": "tarjeta de adquisici\u00f3n o microcontrolador",
+      "kind": "actuator",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "pla",
+      "label": "Planta de laboratorio",
+      "sub": "motor, nivel, temperatura",
+      "kind": "plant",
+      "lane": "m",
+      "row": 2
+     },
+     {
+      "id": "med",
+      "label": "Medici\u00f3n de desempe\u00f1o",
+      "sub": "sobreimpulso, ts, error",
+      "kind": "monitor",
+      "lane": "v",
+      "row": 1
+     },
+     {
+      "id": "rep",
+      "label": "Reporte",
+      "sub": "comparar simulado y real",
+      "kind": "result",
+      "lane": "v",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "exp",
+      "to": "mod",
+      "label": "ajuste",
+      "style": "data"
+     },
+     {
+      "from": "mod",
+      "to": "sim",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "sim",
+      "to": "dis",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "dis",
+      "to": "imp",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "imp",
+      "to": "pla",
+      "label": "u",
+      "style": "data"
+     },
+     {
+      "from": "pla",
+      "to": "med",
+      "label": "y",
+      "style": "data"
+     },
+     {
+      "from": "med",
+      "to": "rep",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "med",
+      "to": "dis",
+      "label": "reajustar",
+      "style": "feedback"
+     },
+     {
+      "from": "pla",
+      "to": "exp",
+      "label": "datos",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Identificar",
+      "why": "Un escal\u00f3n en lazo abierto da ganancia, constante de tiempo y retardo.",
+      "nodes": [
+       "pla",
+       "exp",
+       "mod"
+      ],
+      "edges": [
+       "pla>exp",
+       "exp>mod"
+      ]
+     },
+     {
+      "title": "Dise\u00f1ar en simulaci\u00f3n",
+      "why": "Se prueban controladores en el modelo antes de tocar la planta.",
+      "nodes": [
+       "mod",
+       "sim",
+       "dis"
+      ],
+      "edges": [
+       "mod>sim",
+       "sim>dis"
+      ]
+     },
+     {
+      "title": "Implementar",
+      "why": "El controlador corre en tiempo real y act\u00faa sobre la planta f\u00edsica.",
+      "nodes": [
+       "dis",
+       "imp",
+       "pla"
+      ],
+      "edges": [
+       "dis>imp",
+       "imp>pla"
+      ]
+     },
+     {
+      "title": "Medir y comparar",
+      "why": "Las diferencias entre simulaci\u00f3n y realidad ense\u00f1an sobre saturaci\u00f3n, ruido y retardos.",
+      "nodes": [
+       "pla",
+       "med",
+       "rep",
+       "dis"
+      ],
+      "edges": [
+       "pla>med",
+       "med>rep",
+       "med>dis"
+      ]
+     }
+    ]
+   },
+   "extra": [],
+   "notes": [],
+   "refs": [
+    "Ogata, K. (2003) *Ingenier\u00eda de control moderna*. 4.\u00aa ed. Madrid: Pearson.",
+    "\u00c5str\u00f6m, K.J. y H\u00e4gglund, T. (2006) *Advanced PID Control*. Research Triangle Park: ISA."
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Laboratorio de control autom\u00e1tico",
+   "tagline": "Mueve los controles: la gr\u00e1fica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "pid",
+     "values": {
+      "Kp": 4,
+      "Ki": 2,
+      "Kd": 0.3
+     }
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "codelab",
+   "kind": "codelab",
+   "n": 1,
+   "tab": "Laboratorio de c\u00f3digo",
+   "title": "Laboratorio de c\u00f3digo en R: Laboratorio de control autom\u00e1tico",
+   "tagline": "1 ejercicios con pruebas autom\u00e1ticas, pistas y soluci\u00f3n.",
+   "labs": [
+    {
+     "id": "ident",
+     "title": "Identificar un primer orden",
+     "prompt": "Escribe `identifica(t, y, du)` que regrese c(K, tau): K = (y final \u2212 y inicial)/du y tau = primer tiempo en que y alcanza el 63.2 % del cambio.",
+     "starter": "identifica <- function(t, y, du) {\n}",
+     "solution": "identifica <- function(t, y, du) { dy <- tail(y, 1) - y[1]; K <- dy / du; tau <- t[which(y - y[1] >= 0.632 * dy)[1]] - t[1]; c(K, tau) }",
+     "setup": "",
+     "tests": [
+      {
+       "expr": "identifica(seq(0, 10, 0.01), 2 * (1 - exp(-seq(0, 10, 0.01) / 1.5)), 1)"
+      },
+      {
+       "expr": "identifica(seq(0, 20, 0.05), 5 + 3 * (1 - exp(-seq(0, 20, 0.05) / 4)), 2)"
+      }
+     ],
+     "hints": [
+      "El 63.2 % del cambio ocurre en t = \u03c4."
+     ],
+     "takeaway": null
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluaci\u00f3n",
+   "title": "Autoevaluaci\u00f3n: Laboratorio de control autom\u00e1tico",
+   "tagline": "5 preguntas con explicaci\u00f3n y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "En una prueba de escal\u00f3n de primer orden, \u03c4 es el tiempo en que la salida llega al:",
+     "options": [
+      "63.2 % del cambio final",
+      "50 %",
+      "100 %",
+      "95 %"
+     ],
+     "answer": 0,
+     "why": "1 \u2212 e\u207b\u00b9."
+    },
+    {
+     "q": "La ganancia est\u00e1tica de la planta es:",
+     "options": [
+      "\u0394salida final / \u0394entrada",
+      "La pendiente inicial",
+      "El sobreimpulso",
+      "El retardo"
+     ],
+     "answer": 0,
+     "why": "K = \u0394y/\u0394u."
+    },
+    {
+     "q": "Ziegler-Nichols en lazo cerrado necesita:",
+     "options": [
+      "La ganancia y el periodo cr\u00edticos",
+      "Solo el retardo",
+      "El modelo exacto",
+      "Nada"
+     ],
+     "answer": 0,
+     "why": "Se sube Kp hasta oscilaci\u00f3n sostenida."
+    },
+    {
+     "q": "Si el control real oscila m\u00e1s que el simulado, una causa com\u00fan es:",
+     "options": [
+      "Retardos o saturaci\u00f3n no modelados",
+      "Exceso de precisi\u00f3n del sensor",
+      "Demasiado amortiguamiento",
+      "Un modelo de mayor orden"
+     ],
+     "answer": 0,
+     "why": "El retardo resta fase."
+    },
+    {
+     "q": "El antiwindup evita que:",
+     "options": [
+      "La integral crezca mientras el actuador est\u00e1 saturado",
+      "El sensor se sature",
+      "Haya ruido",
+      "El sistema arranque"
+     ],
+     "answer": 0,
+     "why": "Si no, aparece un gran sobreimpulso."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Describe la pr\u00e1ctica completa para controlar el nivel de un tanque.",
+     "points": [
+      "Prueba de escal\u00f3n e identificaci\u00f3n",
+      "Dise\u00f1o y simulaci\u00f3n del PI",
+      "Implementaci\u00f3n con saturaci\u00f3n y antiwindup",
+      "Medici\u00f3n de desempe\u00f1o y comparaci\u00f3n"
+     ]
+    }
+   ],
+   "visuals": [],
+   "sections": []
   }
  ]
 }

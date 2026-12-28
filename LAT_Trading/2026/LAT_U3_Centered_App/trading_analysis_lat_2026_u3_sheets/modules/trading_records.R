@@ -499,7 +499,7 @@ trading_records_ui <- function(id, parts = FALSE) {
 }
 
 # =============================================================================== SERVER
-trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet = FALSE, bus = NULL, vision_fn = NULL, text_fn = NULL,
+trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet = FALSE, bus = NULL, vision_fn = NULL, text_fn = NULL, week_fn = NULL,
                                    pictures = NULL, yahoo_fn = NULL, image_store_fn = NULL, http_fn = NULL) {
   moduleServer(id, function(input, output, session) {
     if (is.null(store)) store <- tr_make_store(tr_bq_backend(api_manager))
@@ -2013,8 +2013,9 @@ trading_records_server <- function(id, api_manager = NULL, store = NULL, quiet =
       h <- h[1, ]; lv <- tr_read_current(store, "morning_levels"); lv <- lv[lv$sheet_id == h$sheet_id, , drop = FALSE]
       if (use_inputs) for (u in list(c("cal_o", "calendar_o"), c("cal_t", "calendar_t"))) { f <- input[[u[1]]]; if (!is.null(f) && NROW(f)) save_pictures(f$datapath, f$name, h$sheet_id, u[2], NA, h$sheet_date) }
       same_day <- identical(format(as.Date(tr_or(input$ms_date, NA))), format(h$sheet_date))   # Morning-tab uploads belong to the date shown there
+      wk <- if (is.null(week_fn)) NULL else tryCatch(week_fn(h$sheet_date), error = function(e) NULL)   # 24 Dec 2026: this week's trend on the sheet
       tr_morning_docx(h, lv, trader_label(), file, cal_o = morning_cal(h$sheet_id, "calendar_o", "cal_o", "ms_cal_img_o", use_inputs && same_day),
-                      cal_t = morning_cal(h$sheet_id, "calendar_t", "cal_t", "ms_cal_img_t", use_inputs && same_day))
+                      cal_t = morning_cal(h$sheet_id, "calendar_t", "cal_t", "ms_cal_img_t", use_inputs && same_day), week = wk)
     }
     trade_row <- function(tid = input$ex_trade) { t <- trades_df(); t[t$trade_id == tr_or(tid, ""), , drop = FALSE] }
     trade_name <- function(ext, tid = input$ex_trade) {

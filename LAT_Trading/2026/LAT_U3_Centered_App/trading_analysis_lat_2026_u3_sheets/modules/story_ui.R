@@ -2,29 +2,40 @@
 # story_slot(id, place) puts one diagram on any screen; it is still until the user presses "Animate this diagram".
 # story_server() fills every slot, uses the live verdict and portfolios when there are some, and runs the "Animated Diagrams" page.
 story_places <- list(c("trading_day", "start"), c("data_map", "start"), c("trade_decision", "desk"), c("trade_manager", "desk"), c("edge_test", "lab"), c("ml_forecast", "ml"), c("hedge_fund", "hf"), c("metrics", "hf"), c("metrics", "mt"), c("energy_report", "mt"))
-story_slot <- function(id, place) uiOutput(NS("stories")(paste("at", id, place, sep = "_")))
-story_fold <- function(title, ...) tags$details(class = "gd-more", style = "margin:6px 0;", tags$summary(title), tags$div(...))
-story_html <- function(d, uid) { js <- gsub("<", "\\u003c", jsonlite::toJSON(story_payload(d), auto_unbox = TRUE, null = "null"), fixed = TRUE)
-  tags$div(class = "st-flow", id = paste0("st_", uid), tags$div(class = "st-head", tags$span(class = "n", d$name), tags$span(class = "w", d$where)), tags$div(class = "st-static", HTML(story_svg(d, paste0("st", uid)))), tags$script(type = "application/json", HTML(js))) }
+# the default diagram is part of the page (made once when the app starts); the server replaces it only with a saved story or today's facts
+story_slot <- function(id, place) tags$div(class = "st-only", uiOutput(NS("stories")(paste("at", id, place, sep = "_"))))   # empty, and hidden, while animations are off
+story_fold <- function(title, ...) tags$details(class = "gd-more st-only", style = "margin:6px 0;", tags$summary(title), tags$div(...))
+story_html_cache <- new.env()
+story_html <- function(d, uid) { k <- paste(uid, d$id, story_scene_text(d$scenes), sep = "\r"); if (!is.null(story_html_cache[[k]])) return(story_html_cache[[k]]); if (length(ls(story_html_cache)) > 200) rm(list = ls(story_html_cache), envir = story_html_cache); story_html_cache[[k]] <- story_html_(d, uid) }
+story_html_ <- function(d, uid) { js <- gsub("<", "\\u003c", jsonlite::toJSON(story_payload(d), auto_unbox = TRUE, null = "null"), fixed = TRUE)
+  tags$div(class = "st-flow", id = paste0("st_", uid), tags$div(class = "st-head", tags$span(class = "n", d$name), tags$span(class = "w", d$where)), tags$div(class = "st-static", HTML(story_svg(d, paste0("st", uid)))), tags$div(class = "st-alt", hidden = NA, HTML(story_svg(story_vertical(d), paste0("sv", uid)))), tags$script(type = "application/json", HTML(js))) }
 # other modules leave today's facts here (verdict, portfolios); nothing happens when the diagrams are not running
 story_tell <- function(session, key, value) { l <- session$userData$story_live; if (!is.null(l)) l[[key]] <- value }
 
 story_page_ui <- function(id = "stories") { ns <- NS(id); D <- story_load(); ch <- stats::setNames(names(D), vapply(D, `[[`, "", "name"))
   tagList(tags$div(style = "background:linear-gradient(135deg,#002C3C 0%,#008A82 100%);border-radius:12px;padding:14px 20px;margin-bottom:12px;color:#fff;", tags$h3(style = "margin:0 0 4px;font-size:19px;font-weight:800;color:#fff;", "Animated diagrams"),
       tags$div(style = "font-size:13px;color:#eafffb;line-height:1.6;", "Choose a diagram, then press Animate this diagram. Set the speed with the slider (0.25x, 0.5x, 1x, 2x), click any scene to jump to it, or save the story as a video. Every chart in the app has its own Animate button under it.")),
-    box(width = 12, status = "primary", solidHeader = TRUE, title = "Diagram", selectInput(ns("pick"), NULL, ch, width = "420px"), uiOutput(ns("shown"))),
-    box(width = 12, status = "info", solidHeader = TRUE, title = "Change the story", collapsible = TRUE, collapsed = TRUE,
+    box(width = 12, status = "warning", solidHeader = TRUE, title = "Animations: optional",
+      tags$div(class = "st-off-note", style = "font-size:13.5px;line-height:1.6;", tags$b("Animations are off."), " The app loads nothing for them, so every screen opens at full speed. Turn them on to see the nine diagrams here and in their screens, and an Animate button under every chart.",
+        tags$div(style = "margin-top:10px;", tags$button(type = "button", class = "btn btn-primary", style = "color:#fff;font-weight:800;", onclick = "storySet(true)", icon("circle-play"), " Turn animations on"))),
+      tags$div(class = "st-only", style = "font-size:13.5px;line-height:1.6;", tags$b("Animations are on"), " in this browser. Turn them off at any time; the choice is remembered on this computer.",
+        tags$div(style = "margin-top:10px;", tags$button(type = "button", class = "btn btn-default", style = "font-weight:700;", onclick = "storySet(false)", icon("circle-stop"), " Turn animations off")))),
+    tags$div(class = "st-only", box(width = 12, status = "primary", solidHeader = TRUE, title = "Diagram", selectInput(ns("pick"), NULL, ch, width = "420px"), uiOutput(ns("shown")))),
+    tags$div(class = "st-only", box(width = 12, status = "info", solidHeader = TRUE, title = "Change the story", collapsible = TRUE, collapsed = TRUE,
       tags$p(style = "font-size:13px;", "The blocks and links stay as they are. You change the scenes: their order, their words and what moves. The app checks the text and says under the diagram what it had to correct."),
       fluidRow(column(8, textAreaInput(ns("txt"), "Scenes", "", rows = 18, width = "100%")), column(4, textInput(ns("angle"), "Angle (optional)", "", placeholder = "e.g. for a LinkedIn post about discipline", width = "100%"), actionButton(ns("ask"), "Write the story with Claude", icon = icon("wand-magic-sparkles"), class = "btn-primary", style = "color:#fff;margin-bottom:8px;"), tags$br(),
-        actionButton(ns("check"), "Check and show", icon = icon("check")), actionButton(ns("save"), "Save", icon = icon("floppy-disk")), actionButton(ns("orig"), "Original story", icon = icon("rotate-left")), tags$div(style = "font-size:12px;color:#475569;line-height:1.6;margin-top:12px;", tags$b("Moves: "), "build, flow, spotlight, overload, scale, drill, swap, result. ", tags$b("flow: "), "block numbers joined with >, only along links that exist. ", tags$b("scale "), "works only after an overload of the same block. Saved stories are kept in BigQuery (cc_settings) and shown wherever the diagram appears."))))) }
+        actionButton(ns("check"), "Check and show", icon = icon("check")), actionButton(ns("save"), "Save", icon = icon("floppy-disk")), actionButton(ns("orig"), "Original story", icon = icon("rotate-left")), tags$div(style = "font-size:12px;color:#475569;line-height:1.6;margin-top:12px;", tags$b("Moves: "), "build, flow, spotlight, overload, scale, drill, swap, result. ", tags$b("flow: "), "block numbers joined with >, only along links that exist. ", tags$b("scale "), "works only after an overload of the same block. Saved stories are kept in BigQuery (cc_settings) and shown wherever the diagram appears.")))))) }
 
 story_server <- function(id = "stories", store = NULL, ask_fn = NULL) moduleServer(id, function(input, output, session) {
   D <- story_load(); live <- session$userData$story_live <- reactiveValues(trade = NULL, fund = NULL); edits <- reactiveVal(list()); draft <- reactiveVal(NULL)
-  observeEvent(TRUE, { s <- tryCatch(store$current("settings"), error = function(e) NULL); if (NROW(s)) { k <- paste0("story_", names(D)); i <- match(k, s$setting_key); e <- list(); for (j in which(!is.na(i))) { v <- s$setting_value[i[j]]; if (!is.na(v) && grepl("@scene", v)) e[[names(D)[j]]] <- v }; edits(e) } }, once = TRUE)
+  on <- reactive(isTRUE(session$rootScope()$input$story_on))   # off by default: nothing below runs or reads BigQuery until the user turns animations on
+  loaded <- FALSE; observeEvent(on(), { if (!on() || loaded) return(); loaded <<- TRUE; s <- tryCatch(store$current("settings"), error = function(e) NULL); if (NROW(s)) { k <- paste0("story_", names(D)); i <- match(k, s$setting_key); e <- list(); for (j in which(!is.na(i))) { v <- s$setting_value[i[j]]; if (!is.na(v) && grepl("@scene", v)) e[[names(D)[j]]] <- v }; edits(e) } })
   # what is shown: your saved story, else the story with today's facts, else the general one
   now <- function(k) { d <- D[[k]]; e <- edits()[[k]]; if (!is.null(e)) return(story_with_scenes(d, e)); if (k == "trade_decision" && !is.null(live$trade)) { t <- live$trade; return(story_live_trade(d, t$state, t$id, t$reasons, t$market, t$evidence)) }; if (k == "hedge_fund" && !is.null(live$fund)) { f <- live$fund; return(story_live_fund(d, f$top, f$portfolio, f$best, f$best_txt, f$signals)) }; d }
-  for (p in story_places) local({ q <- p; o <- paste("at", q[1], q[2], sep = "_"); output[[o]] <- renderUI(story_html(now(q[1]), paste(q, collapse = "_"))); outputOptions(output, o, suspendWhenHidden = FALSE) })
-  output$shown <- renderUI({ req(input$pick); d <- draft(); story_html(if (!is.null(d) && d$id == input$pick) d else now(input$pick), "page") })
+  for (p in story_places) local({ q <- p; o <- paste("at", q[1], q[2], sep = "_"); first <- TRUE
+    output[[o]] <- renderUI({ req(on()); story_html(now(q[1]), paste(q, collapse = "_")) })
+    outputOptions(output, o, suspendWhenHidden = FALSE) })
+  output$shown <- renderUI({ req(on(), input$pick); d <- draft(); story_html(if (!is.null(d) && d$id == input$pick) d else now(input$pick), "page") })
   observeEvent(input$pick, { draft(NULL); updateTextAreaInput(session, "txt", value = story_scene_text(now(input$pick)$scenes)) })
   say <- function(t, ty = "message") showNotification(t, type = ty, duration = 8)
   observeEvent(input$check, { d <- story_with_scenes(D[[input$pick]], input$txt); draft(d); n <- story_plan(d)$notes; say(if (length(n)) sprintf("%d correction(s): press Animate to read them under the diagram.", length(n)) else "The story is correct. Press Animate this diagram.", if (length(n)) "warning" else "message") })

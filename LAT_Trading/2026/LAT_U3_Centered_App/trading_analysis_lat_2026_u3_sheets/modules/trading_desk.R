@@ -11,7 +11,7 @@ desk_essential <- c(unname(desk_steps), "D. Trade Log")
 desk_chunks <- list(
   ms = list(ms1 = c(44, 1:11), ms2 = 12:26, ms3 = 27:37, ms4 = c(38:43, 45:49), ms5 = 50:52),   # 44 = one-click Morning Sheet, shown first
   mk = list(mk1 = 1, mk2 = 2, mk3 = 3:7),
-  po = list(po1 = 1, po2 = 2, po3 = 3, po4 = 4, po5 = 5, po6 = 6),
+  po = list(po1 = 1, po2 = 3, po3 = 4, po4 = 5, po5 = 6, po6 = 7, po7 = 2),   # 26 Dec 2026: box 2 (this week's trend, added 13 Dec) had shifted the others by one
   ps = list(ps1 = 1:3, ps2 = 4:8, ps3 = 9:11, ps4 = 12:15),
   jn = list(jn1 = 1:3, jn2 = 4:15, jn3 = 16:20))
 
@@ -71,26 +71,28 @@ trading_desk_ui <- function() {
         card("1", "Pull the data from every source", "Choose where the levels and the calendar come from, then read them in.", "ms1"),
         card("2", "Check the levels and the news", "Overnight markets, forex, commodities, your extra markets, the news and the economic calendar.", c("ms2", "ms3")),
         card("3", "Plan the day and save", "Regime, set-ups and risk for today; stand aside if needed. Save the sheet.", "ms4"),
-        more("saved sheets", "ms5"), nxt = desk_steps[["g2"]]),
+        more("saved sheets", "ms5"), nxt = "A2. News & Context"),
+      tab("A2. News & Context", news_context_ui("news_ctx")),   # 24 Dec 2026 (1.15.0): two weeks of news as the Hub's flex tables
       step("g2", "B. Analyse and place the trade", "Find the market and press Analyse once: chart, trend, patterns, the scenarios under your plan and the Claude API's analysis (with today's Morning Sheet). Choose a scenario: the ticket fills itself. Check and send (DEMO).",
         card("1", "Market, chart, trend and analysis", "One button does it all; tick past trades in card 2 if you want them read too.", c("mk1", "mk2")),
         card("2", "Scenarios and the recommendation", "Ranked under your plan; choosing one fills the ticket (direction, stop, target, size from your risk, set-up, chart, hours, Assessed).", "po2"),
         card("3", "Ticket: check and send (DEMO)", "The plan check is listed; a deal that breaks a blocking rule is refused.", "po5"),
-        more("money, news window, risks, profile, oscillators, Decision Panel, my deals", c("po1", "po3", "po4", "mk3", "mk4", "po6")),
+        more("money, this week's trend, news window, risks, profile, oscillators, Decision Panel, my deals", c("po1", "po7", "po3", "po4", "mk3", "mk4", "po6")),
+        hubd_studio_ui("hubd_analyse", "analyse"),
         prev = desk_steps[["g1"]], nxt = desk_steps[["g3"]]),
       step("g3", "C. Review the trade", "Positions are re-read from Capital.com (break-even here while it runs); the closed trade gets the platform's analysis and your review, saved to BigQuery, and its sheet to Dropbox.",
         card("1", "While it runs, and the close", "Sync, open positions (Stop to break-even), closed trades.", c("ps1", "ps2", "ps3")),
         card("2", "The trade and the platform's analysis", "Pick the trade: facts, result and summary.", "jn1"),
         card("3", "Your review: save to BigQuery and Dropbox", "Your own words, plan followed or not, then the Individual Trade Sheet (Word + PDF) to Dropbox.", "jn2"),
-        more("working orders, all trades", c("ps4", "jn3")), prev = desk_steps[["g2"]], nxt = "D. Trade Log"),
+        more("working orders, all trades", c("ps4", "jn3")), hubd_studio_ui("hubd_review", "review"), prev = desk_steps[["g2"]], nxt = "D. Trade Log"),
       tab("D. Trade Log", body(cc[[9]])),
-      tab("E. Statistics & Backtest", sec("Capital.com trades", body(cc[[6]]), tint = "#f0fdfa"), sec("End-of-week assessed trading review (Weeks 9-12) *********************", cc_week_review_ui("cc_records"), tint = "#fefce8"), sec("Risk review: Sharpe, Sortino and drawdown *****************", ml_risk_ui("ml_lab"), tint = "#eef2ff"), sec("Backtest & blotter", body(cc[[10]])), sec("IG trades (screenshots)", body(tr[[4]]))),
+      tab("E. Statistics & Backtest", sec("Trades (Capital.com and IG)", body(cc[[6]]), tint = "#f0fdfa"), hubd_studio_ui("hubd_stats", "stats"), sec("End-of-week assessed trading review (Weeks 9-12) *********************", cc_week_review_ui("cc_records"), tint = "#fefce8"), sec("Risk review: Sharpe, Sortino and drawdown *****************", ml_risk_ui("ml_lab"), tint = "#eef2ff"), sec("Your trades: Monte Carlo, where the P&L came from, hours and spreads", qr_dsx_ui("qr_dsx"), tint = "#f0f9ff"), sec("Backtest & blotter", body(cc[[10]])), sec("IG trades (screenshots)", body(tr[[4]]))),
       tab("F. IG / screenshot trades", value = "3. Trades",
           tags$div(style = "font-size:12.5px; color:#475569; margin:4px 0 8px 0;", "For trades placed on IG (or anywhere outside the app): plan, open and close them from screenshots. They are kept in trading_trades, apart from the Capital.com trades."),
           tags$details(class = "gd-more", tags$summary("Order Evidence: Claude reads your deal ticket, Positions and History screenshots"), tags$div(trading_evidence_ui("trading_evidence"))),
           body(tr[[3]])),
       tab("G. Exports (LAT files)", value = "5. Exports (LAT files)", body(tr[[5]])),
-      tab("H. Machine Learning", ml_lab_ui("ml_lab")),
+      # 27 Dec 2026 (1.21.0): H. Machine Learning and H2. Reinforcement Learning moved to the AI group in the sidebar (same ids, same servers)
       tab("I. Edge Lab", cc_edge_lab_ui("cc_records")),
       tab("Setup",
           sec("Plan, period, Dropbox and records (shared by every tab)", body(tr[[1]])),
@@ -98,6 +100,8 @@ trading_desk_ui <- function() {
                                       "Your name, period, risk, cap, minimum R:R and ADX thresholds are taken from the plan settings above. The Capital.com key file is loaded in API Configuration > Capital.com."),
               uiOutput("desk_cc_plan"), body(cc[[1]]), tint = "#f0fdfa"),
           sec("Trade plan check-up (Weeks 7-8: Trade Plan Template and Rule of Five) *********************", uiOutput("cc_records-plan_checkup"), tint = "#eff6ff"),
+          sec("Atera Hub diagrams", tags$div(style = "font-size:12px; color:#475569; margin-bottom:6px;", "Diagrams are saved to the Atera Operations Hub's own tables so they also open in the Hub. Dataset (project atera-2):"),
+              fluidRow(column(4, textInput("hubd_dataset", NULL, value = hubd_dataset())), column(8, uiOutput("hubd_dataset_note"))), hubd_studio_ui("hubd_setup", "setup"), tint = "#f0fdfa"),
           tags$details(class = "gd-more", tags$summary("Currency & budget"), tags$div(body(cc[[7]]))),
           tags$details(class = "gd-more", tags$summary("Schema & SQL"), tags$div(sec("Capital.com tables (cc_)", body(cc[[8]])), sec("Trading Records tables (trading_)", body(tr[[6]]))))))))))
 }

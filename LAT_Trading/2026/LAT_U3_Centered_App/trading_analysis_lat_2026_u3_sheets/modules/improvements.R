@@ -121,6 +121,6 @@ improvements_ui <- function(id) {
         lapply(seq_len(nrow(cc_course_coverage)), function(i) { st <- cc_course_coverage$Status[i]
           tags$tr(tags$td(cc_course_coverage$Week[i]), tags$td(tags$b(cc_course_coverage$Topic[i])), tags$td(cc_course_coverage[[3]][i]),
                   tags$td(style = paste0("font-weight:700; color:", if (startsWith(st, "full")) "#166534" else if (startsWith(st, "partial")) "#b45309" else "#475569", ";"), st)) }))),
-    tags$p(style = "font-size:12px; color:#64748b;", "Not proposed: options P&L, futures mechanics, hedging and yield-curve tabs: course material, not needed for intraday CFD decisions. ",
+    tags$p(style = "font-size:12px; color:#e2f3f1;", "Not proposed: options P&L, futures mechanics, hedging and yield-curve tabs: course material, not needed for intraday CFD decisions. ",
            "The full app's candlestick detection and blank trade-sheet form are already covered by the 141-pattern matrix and the Journal & Trade Sheet."))
 }

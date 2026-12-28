@@ -119,12 +119,21 @@ source("R/utils_cc_records.R")     # cc_ BigQuery tables, currency, budget, scen
 source("R/utils_cc_sheet.R")       # closed trade: full summary, static charts, LAT Individual Trade Sheet
 source("R/utils_cc_markets.R")   # every Capital.com asset class: profiles, hours, navigation, watchlist, Yahoo symbols
 source("R/utils_cc_advice.R"); source("R/utils_ml.R"); source("R/utils_synthetic.R"); source("R/utils_pm.R")      # prices rounded, order checks, measured chance, Morning Sheet text, Claude suggestions
+source("R/utils_rl.R")  # 25 Dec 2026: H2. Reinforcement Learning (agents, simulator, hypothesis tests)
 source("R/utils_gdrive.R")     # Google Drive: charts, diagrams and tables saved for other apps
 source("R/utils_cc_plan.R")      # course study plan: plan rules on the ticket, backtest and blotter, higher time-frame trend, news window
 options(bigrquery.quiet = TRUE)   # no "Job complete / Billed" line for every BigQuery read; errors still show
 source("R/utils_cc_edge.R")      # 22 Dec 2026: set-ups replayed with the real stop, target and spread; long test, no-edge test, trade manager, records check
 source("R/utils_hedge_fund.R")   # 22 Dec 2026: Hedge Fund group and Market Tools (portfolios, risk, weights, honest test, hedges, energy report clock)
 source("R/utils_hf_metrics.R")   # 22 Dec 2026: every metric in four areas (technical, statistical, fundamental, other)
+source("R/utils_ig_import.R")    # 24 Dec 2026: IG trades in the statistics and the records check; IG CSV import
+source("R/utils_hub_diagrams.R")  # 24 Dec 2026: diagrams saved to the Atera Hub tables (drawing code in hub_lib/, loaded on first use)
+source("R/utils_news_context.R")  # 24 Dec 2026: Trading Desk A2. News & Context (two weeks of news as flex tables)
+source("R/utils_quant.R")          # 26 Dec 2026 (1.19.0): Quant Research engines 1 (data, harness, FX factors, pairs, factors, forecasts)
+source("R/utils_quant2.R")         # 26 Dec 2026 (1.19.0): Quant Research engines 2 (macro, news, your trades, portfolios, Market Tools, ML checks)
+source("R/utils_quant_library.R")
+source("R/utils_ai_flow.R")      # 27 Dec 2026 (1.21.0): animated architecture diagrams (AI group)
+source("R/utils_ai_diagrams.R")  # 26 Dec 2026 (1.19.0): Learning Library text
 source("R/utils_story.R")        # 23 Dec 2026: animated diagrams (storyboards, checks, drawing)
 source("R/utils_u3_report.R")
 source("R/utils_unit3_rules.R")

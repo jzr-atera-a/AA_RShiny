@@ -1,0 +1,461 @@
+design_group: ml_genai
+design_type: agentic_llm
+design_level: advanced
+architecture: cycle
+title: Weekly demand forecast that learns from its misses
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Inputs
+role: left
+note: N/A
+
+@zone
+name: Memory
+role: left
+note: N/A
+
+@zone
+name: Forecast loop
+role: loop
+note: N/A
+
+@zone
+name: Shared state
+role: core
+note: N/A
+
+@zone
+name: Models
+role: right
+note: N/A
+
+@zone
+name: Approval
+role: right
+note: N/A
+
+@zone
+name: The loop stops when
+role: support
+note: N/A
+
+@zone
+name: Operations
+role: support
+note: who watches what
+
+@component
+id: C1
+label: Sales history
+lane: Inputs
+kind: store
+description: two years, daily
+technologies: N/A
+
+@component
+id: C2
+label: Promotions
+lane: Inputs
+kind: store
+description: planned, by store
+technologies: N/A
+
+@component
+id: C3
+label: Weather
+lane: Inputs
+kind: external
+description: ten days ahead
+technologies: N/A
+
+@component
+id: C4
+label: Stock levels
+lane: Inputs
+kind: store
+description: every hour
+technologies: N/A
+
+@component
+id: C5
+label: New products
+lane: Inputs
+kind: process
+description: look-alikes
+technologies: N/A
+
+@component
+id: C6
+label: Holidays
+lane: Inputs
+kind: store
+description: by region
+technologies: N/A
+
+@component
+id: C7
+label: Past errors
+lane: Memory
+kind: store
+description: by product and store
+technologies: N/A
+
+@component
+id: C8
+label: Feature list
+lane: Memory
+kind: store
+description: versioned
+technologies: N/A
+
+@component
+id: C9
+label: Run log
+lane: Memory
+kind: store
+description: every setting
+technologies: N/A
+
+@component
+id: C10
+label: Notes
+lane: Memory
+kind: store
+description: planner reasons
+technologies: N/A
+
+@component
+id: C11
+label: Collect
+lane: Forecast loop
+kind: process
+description: data until midnight
+technologies: N/A
+
+@component
+id: C12
+label: Check
+lane: Forecast loop
+kind: gateway
+description: gaps and spikes
+technologies: N/A
+
+@component
+id: C13
+label: Forecast
+lane: Forecast loop
+kind: model
+description: three models
+technologies: N/A
+
+@component
+id: C14
+label: Combine
+lane: Forecast loop
+kind: process
+description: weights by past error
+technologies: N/A
+
+@component
+id: C15
+label: Review
+lane: Forecast loop
+kind: actor
+description: planner adjusts
+technologies: N/A
+
+@component
+id: C16
+label: Order
+lane: Forecast loop
+kind: process
+description: stock to stores
+technologies: N/A
+
+@component
+id: C17
+label: Measure
+lane: Forecast loop
+kind: monitor
+description: actual against forecast
+technologies: N/A
+
+@component
+id: C18
+label: Learn
+lane: Forecast loop
+kind: process
+description: update weights
+technologies: N/A
+
+@component
+id: C19
+label: Forecast table
+lane: Shared state
+kind: store
+description: by store and day
+technologies: N/A
+
+@component
+id: C20
+label: Error budget
+lane: Shared state
+kind: monitor
+description: per category
+technologies: N/A
+
+@component
+id: C21
+label: Version
+lane: Shared state
+kind: store
+description: one per week
+technologies: N/A
+
+@component
+id: C22
+label: Owner
+lane: Shared state
+kind: actor
+description: planning team
+technologies: N/A
+
+@component
+id: C23
+label: Seasonal model
+lane: Models
+kind: model
+description: calendar patterns
+technologies: N/A
+
+@component
+id: C24
+label: Tree model
+lane: Models
+kind: model
+description: prices and weather
+technologies: N/A
+
+@component
+id: C25
+label: Neural model
+lane: Models
+kind: model
+description: many products together
+technologies: N/A
+
+@component
+id: C26
+label: Fallback
+lane: Models
+kind: model
+description: last year, same week
+technologies: N/A
+
+@component
+id: C27
+label: Big change?
+lane: Approval
+kind: gateway
+description: over the agreed limit
+technologies: N/A
+
+@component
+id: C28
+label: Head of planning
+lane: Approval
+kind: actor
+description: sees reasons
+technologies: N/A
+
+@component
+id: C29
+label: Automatic
+lane: Approval
+kind: process
+description: small changes
+technologies: N/A
+
+@component
+id: C30
+label: Override log
+lane: Approval
+kind: store
+description: who and why
+technologies: N/A
+
+@component
+id: C31
+label: Error in budget
+lane: The loop stops when
+kind: monitor
+description: two weeks running
+technologies: N/A
+
+@component
+id: C32
+label: No new data
+lane: The loop stops when
+kind: monitor
+description: source is late
+technologies: N/A
+
+@component
+id: C33
+label: Person takes over
+lane: The loop stops when
+kind: actor
+description: crisis or recall
+technologies: N/A
+
+@component
+id: C34
+label: Freshness alarm
+lane: Operations
+kind: monitor
+description: late source, page owner
+technologies: N/A
+
+@component
+id: C35
+label: Cost by team
+lane: Operations
+kind: monitor
+description: storage and compute
+technologies: N/A
+
+@component
+id: C36
+label: On-call rota
+lane: Operations
+kind: actor
+description: first answer in minutes
+technologies: N/A
+
+@component
+id: C37
+label: Restore drill
+lane: Operations
+kind: process
+description: every quarter
+technologies: N/A
+
+@connection
+from: C1
+to: C11
+label: daily load
+type: data
+
+@connection
+from: C11
+to: C12
+label: 
+type: data
+
+@connection
+from: C12
+to: C13
+label: 
+type: data
+
+@connection
+from: C13
+to: C14
+label: 
+type: data
+
+@connection
+from: C14
+to: C15
+label: 
+type: data
+
+@connection
+from: C15
+to: C16
+label: 
+type: data
+
+@connection
+from: C16
+to: C17
+label: 
+type: data
+
+@connection
+from: C17
+to: C18
+label: 
+type: data
+
+@connection
+from: C18
+to: C11
+label: next week
+type: data
+
+@connection
+from: C7
+to: C18
+label: last misses
+type: data
+
+@connection
+from: C13
+to: C24
+label: fit
+type: data
+
+@connection
+from: C15
+to: C27
+label: change
+type: data
+
+@connection
+from: C27
+to: C28
+label: yes
+type: data
+
+@connection
+from: C27
+to: C29
+label: no
+type: data
+
+@connection
+from: C17
+to: C31
+label: 
+type: data
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

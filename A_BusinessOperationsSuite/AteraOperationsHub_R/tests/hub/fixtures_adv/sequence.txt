@@ -1,0 +1,304 @@
+design_group: data_processing
+design_type: custom
+design_level: advanced
+architecture: sequence
+title: Refund paid in one request
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Customer side
+role: participants
+note: N/A
+
+@zone
+name: Our services
+role: participants
+note: N/A
+
+@zone
+name: Outside
+role: participants
+note: N/A
+
+@zone
+name: If something fails
+role: support
+note: N/A
+
+@zone
+name: Time budget (example)
+role: support
+note: N/A
+
+@component
+id: C1
+label: Customer
+lane: Customer side
+kind: actor
+description: phone app
+technologies: N/A
+
+@component
+id: C2
+label: Web app
+lane: Customer side
+kind: service
+description: session, form
+technologies: N/A
+
+@component
+id: C3
+label: API gateway
+lane: Our services
+kind: gateway
+description: limits, sign-in
+technologies: N/A
+
+@component
+id: C4
+label: Refund service
+lane: Our services
+kind: service
+description: rules, state
+technologies: N/A
+
+@component
+id: C5
+label: Order service
+lane: Our services
+kind: service
+description: items, dates
+technologies: N/A
+
+@component
+id: C6
+label: Fraud check
+lane: Our services
+kind: model
+description: score
+technologies: N/A
+
+@component
+id: C7
+label: Ledger
+lane: Our services
+kind: store
+description: double entry
+technologies: N/A
+
+@component
+id: C8
+label: Payment provider
+lane: Outside
+kind: external
+description: card network
+technologies: N/A
+
+@component
+id: C9
+label: Email service
+lane: Outside
+kind: external
+description: templates
+technologies: N/A
+
+@component
+id: C10
+label: Provider timeout
+lane: If something fails
+kind: process
+description: retry with the same key
+technologies: N/A
+
+@component
+id: C11
+label: Fraud score high
+lane: If something fails
+kind: gateway
+description: hold, send to a person
+technologies: N/A
+
+@component
+id: C12
+label: Email bounced
+lane: If something fails
+kind: process
+description: show it in the app
+technologies: N/A
+
+@component
+id: C13
+label: Ledger mismatch
+lane: If something fails
+kind: monitor
+description: daily check, page finance
+technologies: N/A
+
+@component
+id: C14
+label: Sign-in
+lane: Time budget (example)
+kind: monitor
+description: 50 ms
+technologies: N/A
+
+@component
+id: C15
+label: Order lookup
+lane: Time budget (example)
+kind: monitor
+description: 80 ms
+technologies: N/A
+
+@component
+id: C16
+label: Fraud score
+lane: Time budget (example)
+kind: monitor
+description: 120 ms
+technologies: N/A
+
+@component
+id: C17
+label: Provider
+lane: Time budget (example)
+kind: monitor
+description: 900 ms
+technologies: N/A
+
+@connection
+from: C1
+to: C2
+label: ask for refund
+type: data
+
+@connection
+from: C2
+to: C3
+label: POST /refunds with key
+type: data
+
+@connection
+from: C3
+to: C3
+label: check token and limit
+type: data
+
+@connection
+from: C3
+to: C4
+label: create request
+type: data
+
+@connection
+from: C4
+to: C5
+label: get order
+type: data
+
+@connection
+from: C5
+to: C4
+label: items, dates, amount
+type: feedback
+
+@connection
+from: C4
+to: C4
+label: apply return rules
+type: data
+
+@connection
+from: C4
+to: C6
+label: score this case
+type: data
+
+@connection
+from: C6
+to: C4
+label: low risk
+type: feedback
+
+@connection
+from: C4
+to: C7
+label: reserve amount
+type: data
+
+@connection
+from: C7
+to: C4
+label: reserved
+type: feedback
+
+@connection
+from: C4
+to: C8
+label: refund with same key
+type: data
+
+@connection
+from: C8
+to: C4
+label: accepted, reference
+type: feedback
+
+@connection
+from: C4
+to: C7
+label: post entries
+type: data
+
+@connection
+from: C4
+to: C9
+label: send receipt
+type: event
+
+@connection
+from: C4
+to: C3
+label: done
+type: feedback
+
+@connection
+from: C3
+to: C2
+label: 201 created
+type: feedback
+
+@connection
+from: C2
+to: C1
+label: show receipt
+type: feedback
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

@@ -1,4 +1,5 @@
 # tests/test_cc_sheet.R - the Individual Trade Sheet for a closed Capital.com trade (your trade of 2 Nov 2026)
+suppressMessages({ library(shiny); source("global.R"); for (f in list.files("modules", pattern = "\\.R$", full.names = TRUE)) source(f) })   # 26 Dec 2026: load the whole app first (helpers added since these tests were written)
 suppressMessages({ library(TTR); library(zoo) }); `%||%` <- function(x, y) if (is.null(x)) y else x
 for (f in c("R/utils_trading_records.R", "R/utils_trading_exports.R", "R/utils_trading_templates.R", "R/utils_trading_calendar.R", "R/utils_cc_catalog.R", "R/utils_cc_api.R", "R/utils_cc_patterns.R", "R/utils_cc_chart.R", "R/utils_cc_records.R", "R/utils_cc_sheet.R", "R/utils_cc_markets.R", "R/utils_cc_advice.R", "R/utils_ml.R", "R/utils_cc_plan.R")) source(f)
 pass <- 0L; fail <- 0L; ok <- function(c, w) { if (isTRUE(c)) { pass <<- pass + 1L; cat("  ok  ", w, "\n") } else { fail <<- fail + 1L; cat("  FAIL", w, "\n") } }

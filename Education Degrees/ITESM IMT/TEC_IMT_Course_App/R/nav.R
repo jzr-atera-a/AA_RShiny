@@ -1,6 +1,6 @@
 # R/nav.R - navigation.
-#   Sidebar:  Inicio | Plan de estudios | Semestres (Remedial, 1.o ... 9.o) | Herramientas (Importar material, Acerca de)
-#   Ids:      home, plan, sem_<sem id>, importar, acerca           (sidebar tabNames)
+#   Sidebar:  Inicio | Plan de estudios | Semestres (Remedial, 1.o ... 9.o) | Herramientas (Extraer material, Depuraci\u00f3n, Acerca de)
+#   Ids:      home, plan, sem_<sem id>, extraer, acerca            (sidebar tabNames)
 #             c_<course id>          course tab inside its semester page (tabs_<sem id>)
 #             un_<course>_<tab>      study pill inside a course (pills_<course id>)
 # nav_goto(session, id) accepts a course id, any of the ids above, or a study-pill id.
@@ -16,8 +16,11 @@ nav_sidebar <- function() {
   list(
     shinydashboard::menuItem("Inicio", tabName = "home", icon = icon("home")),
     shinydashboard::menuItem("Plan de estudios", tabName = "plan", icon = icon("project-diagram")),
+    shinydashboard::menuItem("Tu material", tabName = "material", icon = icon("folder-open"), badgeLabel = "nuevo", badgeColor = "blue"),
+    shinydashboard::menuItem("Mi progreso", tabName = "progreso", icon = icon("chart-line")),
     do.call(shinydashboard::menuItem, c(list(text = "Semestres", icon = icon("calendar-alt"), startExpanded = TRUE, expandedName = "semestres"), sems)),
-    shinydashboard::menuItem("Importar material", tabName = "importar", icon = icon("hdd")),
+    shinydashboard::menuItem("Extraer material", tabName = "extraer", icon = icon("file-alt")),
+    shinydashboard::menuItem("Depuraci\u00f3n", tabName = "depuracion", icon = icon("bug")),
     shinydashboard::menuItem("Acerca de", tabName = "acerca", icon = icon("info-circle")))
 }
 
@@ -25,9 +28,12 @@ nav_tab_items <- function() {
   sem_items <- lapply(unname(PLAN$semesters), function(s) shinydashboard::tabItem(tabName = paste0("sem_", s$id), semester_page_ui(s)))
   do.call(shinydashboard::tabItems, c(list(
     shinydashboard::tabItem(tabName = "home", home_ui("home")),
-    shinydashboard::tabItem(tabName = "plan", plan_ui("plan"))),
+    shinydashboard::tabItem(tabName = "plan", plan_ui("plan")),
+    shinydashboard::tabItem(tabName = "material", material_ui("material")),
+    shinydashboard::tabItem(tabName = "progreso", progress_page_ui())),
     sem_items, list(
-    shinydashboard::tabItem(tabName = "importar", importer_ui("imp")),
+    shinydashboard::tabItem(tabName = "extraer", admin_ui("adm")),
+    shinydashboard::tabItem(tabName = "depuracion", debug_ui("dbg")),
     shinydashboard::tabItem(tabName = "acerca", about_ui("about")))))
 }
 
@@ -40,14 +46,14 @@ nav_goto <- function(session, id) {
     if (is.na(cid)) return(invisible(FALSE))
     pill <- id; id <- cid
   }
-  if (grepl("^(pan|mat)_", id)) { pill <- id; id <- sub("^(pan|mat)_", "", id) }
+  if (grepl("^pan_", id)) { pill <- id; id <- sub("^pan_", "", id) }
   id <- sub("^c_", "", id)
   c0 <- PLAN$courses[[id]]
   if (!is.null(c0)) {
     shinydashboard::updateTabItems(root, "sidebar_menu", selected = paste0("sem_", c0$sem_id))
     shiny::updateTabsetPanel(root, paste0("tabs_", c0$sem_id), selected = paste0("c_", id))
     if (!is.null(pill)) root$sendCustomMessage("tecPill", list(tabset = paste0("pills_", id), value = pill))
-  } else if (id %in% c("home", "plan", "importar", "acerca") || grepl("^sem_", id)) {
+  } else if (id %in% c("home", "plan", "material", "progreso", "extraer", "depuracion", "acerca") || grepl("^sem_", id)) {
     shinydashboard::updateTabItems(root, "sidebar_menu", selected = id)
   }
   invisible(TRUE)

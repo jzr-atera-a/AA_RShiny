@@ -1,5 +1,8 @@
 # global.R - packages, data and the UI / server factories of the TEC IMT Course App.
 
+source("R/debug_capture.R")          # first: copy of the R console for Herramientas > Depuracion (also catches the start-up)
+Sys.setenv(NO_COLOR = "1"); options(crayon.enabled = FALSE, cli.num_colors = 1L)
+
 suppressPackageStartupMessages({
   library(shiny)
   library(shinydashboard)
@@ -19,9 +22,10 @@ app_log_start(APP_VERSION)
 # ---- data ------------------------------------------------------------------------------------------------
 PLAN     <- load_plan("data/plan.json")       # programme, semesters and courses (single source of truth)
 UNITS    <- load_units("data/units")          # study tabs per course (R/units.R)
-MATERIAL <- load_material("data/material")    # material imported from the user's drive (R/material.R)
+LEARN_SEM <- if (file.exists("data/learn_sem.json")) jsonlite::read_json("data/learn_sem.json", simplifyVector = FALSE) else list()
+build_learn_index(); build_lab_index()                # study tools (R/learn.R)
 app_log("INFO", "Data loaded: ", length(PLAN$courses), " courses, ", length(UNITS), " courses with study tabs, ",
-        sum(vapply(UNITS, function(u) length(u$tabs), 0L)), " tabs, ", length(MATERIAL), " courses with material")
+        sum(vapply(UNITS, function(u) length(u$tabs), 0L)), " tabs")
 
 # ---- UI ----------------------------------------------------------------------------------------------------
 create_ui <- function() {
@@ -41,6 +45,9 @@ create_ui <- function() {
       tags$link(rel = "stylesheet", href = "css/global.css"),
       tags$link(rel = "stylesheet", href = "css/theme.css"),
       tags$script(src = "js/app.js"),
+      tags$script(src = "js/tec_kg.js"),
+      tags$script(src = "ace/ace.js"), tags$script(src = "ace/mode-r.js"), tags$script(src = "ace/theme-one_dark.js"),
+      tags$script(src = "js/tec_flow.js"), tags$script(src = "js/tec_learn.js"),
       tags$script(src = "js/dg_story.js"),
       tags$title("IMT \u00b7 Ingeniero en Mecatr\u00f3nica")),
     search_overlay(),
@@ -53,15 +60,17 @@ create_server <- function() {
   function(input, output, session) {
     app_log("INFO", "Browser session opened")
     session$onSessionEnded(function() app_log("INFO", "Browser session closed"))
-    mat_rv <- reactiveVal(0)
     register_unit_charts(output)
     register_home_charts(output)
     register_lazy_tabs(output)
-    register_material(output, mat_rv)
     plan_server(output)
+    material_server(output)
+    learn_server(input, output, session)
     home_server("home")
-    importer_server("imp", mat_rv)
-    search_server(input, output, session, mat_rv)
+    debug_capture_stderr()                   # R messages, warnings and errors -> console copy, marked [stderr]
+    debug_server("dbg")                      # Herramientas > Depuracion
+    admin_server("adm")                      # Extraer material: one text file per semester (modules/admin.R)
+    search_server(input, output, session)
     observeEvent(input$nav_go, nav_goto(session, input$nav_go))
   }
 }

@@ -1,0 +1,550 @@
+design_group: data_processing
+design_type: custom
+design_level: advanced
+architecture: pipeline
+title: Card payments: fraud features in seconds
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Control plane
+role: control
+note: N/A
+
+@zone
+name: Sources
+role: stage
+note: N/A
+
+@zone
+name: Capture
+role: stage
+note: N/A
+
+@zone
+name: Backbone
+role: stage
+note: N/A
+
+@zone
+name: Processing
+role: stage
+note: N/A
+
+@zone
+name: Serving
+role: stage
+note: N/A
+
+@zone
+name: Recovery
+role: support
+note: N/A
+
+@zone
+name: Sinks
+role: support
+note: N/A
+
+@zone
+name: Operations
+role: support
+note: who watches what
+
+@component
+id: C1
+label: Contracts
+lane: Control plane
+kind: store
+description: owner, fields, meaning
+technologies: N/A
+
+@component
+id: C2
+label: Schema registry
+lane: Control plane
+kind: gateway
+description: checked before publish
+technologies: N/A
+
+@component
+id: C3
+label: Secrets
+lane: Control plane
+kind: gateway
+description: rotated logins
+technologies: N/A
+
+@component
+id: C4
+label: Deploy
+lane: Control plane
+kind: process
+description: test, then promote
+technologies: N/A
+
+@component
+id: C5
+label: Lineage
+lane: Control plane
+kind: monitor
+description: source to feature
+technologies: N/A
+
+@component
+id: C6
+label: Access
+lane: Control plane
+kind: gateway
+description: per topic
+technologies: N/A
+
+@component
+id: C7
+label: Card switch
+lane: Sources
+kind: external
+description: authorisations
+technologies: N/A
+
+@component
+id: C8
+label: Core bank
+lane: Sources
+kind: store
+description: accounts, limits
+technologies: N/A
+
+@component
+id: C9
+label: Device SDK
+lane: Sources
+kind: external
+description: phone fingerprint
+technologies: N/A
+
+@component
+id: C10
+label: Merchant file
+lane: Sources
+kind: store
+description: category, country
+technologies: N/A
+
+@component
+id: C11
+label: Chargebacks
+lane: Sources
+kind: store
+description: confirmed fraud
+technologies: N/A
+
+@component
+id: C12
+label: Change reader
+lane: Capture
+kind: process
+description: database log
+technologies: N/A
+
+@component
+id: C13
+label: Gateway
+lane: Capture
+kind: gateway
+description: signed requests
+technologies: N/A
+
+@component
+id: C14
+label: File watcher
+lane: Capture
+kind: process
+description: new files only
+technologies: N/A
+
+@component
+id: C15
+label: Outbox
+lane: Capture
+kind: store
+description: same transaction
+technologies: N/A
+
+@component
+id: C16
+label: Snapshotter
+lane: Capture
+kind: process
+description: first full load
+technologies: N/A
+
+@component
+id: C17
+label: auth.events
+lane: Backbone
+kind: queue
+description: key: card
+technologies: N/A
+
+@component
+id: C18
+label: account.changes
+lane: Backbone
+kind: queue
+description: key: account
+technologies: N/A
+
+@component
+id: C19
+label: device.signals
+lane: Backbone
+kind: queue
+description: key: device
+technologies: N/A
+
+@component
+id: C20
+label: merchant.ref
+lane: Backbone
+kind: queue
+description: compacted
+technologies: N/A
+
+@component
+id: C21
+label: fraud.labels
+lane: Backbone
+kind: queue
+description: key: payment
+technologies: N/A
+
+@component
+id: C22
+label: Deduplicate
+lane: Processing
+kind: process
+description: by payment id
+technologies: N/A
+
+@component
+id: C23
+label: Join device
+lane: Processing
+kind: process
+description: by session
+technologies: N/A
+
+@component
+id: C24
+label: Window counts
+lane: Processing
+kind: process
+description: 5 min, 1 h, 24 h
+technologies: N/A
+
+@component
+id: C25
+label: Velocity
+lane: Processing
+kind: process
+description: cards per device
+technologies: N/A
+
+@component
+id: C26
+label: Keyed state
+lane: Processing
+kind: store
+description: open windows
+technologies: N/A
+
+@component
+id: C27
+label: Online store
+lane: Serving
+kind: store
+description: latest per card
+technologies: N/A
+
+@component
+id: C28
+label: Model server
+lane: Serving
+kind: model
+description: score in the request
+technologies: N/A
+
+@component
+id: C29
+label: Decision
+lane: Serving
+kind: gateway
+description: allow, check, stop
+technologies: N/A
+
+@component
+id: C30
+label: Case queue
+lane: Serving
+kind: queue
+description: for analysts
+technologies: N/A
+
+@component
+id: C31
+label: Reason codes
+lane: Serving
+kind: service
+description: top three factors
+technologies: N/A
+
+@component
+id: C32
+label: Dead-letter topic
+lane: Recovery
+kind: queue
+description: bad records, untouched
+technologies: N/A
+
+@component
+id: C33
+label: Replay job
+lane: Recovery
+kind: process
+description: a time range again
+technologies: N/A
+
+@component
+id: C34
+label: Backfill lane
+lane: Recovery
+kind: process
+description: own cluster, low priority
+technologies: N/A
+
+@component
+id: C35
+label: Reconcile
+lane: Recovery
+kind: monitor
+description: counts and totals
+technologies: N/A
+
+@component
+id: C36
+label: Lakehouse
+lane: Sinks
+kind: store
+description: full history
+technologies: N/A
+
+@component
+id: C37
+label: Training set
+lane: Sinks
+kind: store
+description: labels joined in time
+technologies: N/A
+
+@component
+id: C38
+label: Search
+lane: Sinks
+kind: store
+description: find any payment
+technologies: N/A
+
+@component
+id: C39
+label: Finance
+lane: Sinks
+kind: store
+description: losses by day
+technologies: N/A
+
+@component
+id: C40
+label: Freshness alarm
+lane: Operations
+kind: monitor
+description: late source, page owner
+technologies: N/A
+
+@component
+id: C41
+label: Cost by team
+lane: Operations
+kind: monitor
+description: storage and compute
+technologies: N/A
+
+@component
+id: C42
+label: On-call rota
+lane: Operations
+kind: actor
+description: first answer in minutes
+technologies: N/A
+
+@component
+id: C43
+label: Restore drill
+lane: Operations
+kind: process
+description: every quarter
+technologies: N/A
+
+@connection
+from: C7
+to: C13
+label: authorisation
+type: data
+
+@connection
+from: C8
+to: C12
+label: log
+type: data
+
+@connection
+from: C10
+to: C14
+label: 
+type: data
+
+@connection
+from: C13
+to: C17
+label: 
+type: data
+
+@connection
+from: C12
+to: C18
+label: 
+type: data
+
+@connection
+from: C14
+to: C20
+label: 
+type: data
+
+@connection
+from: C17
+to: C22
+label: 
+type: data
+
+@connection
+from: C19
+to: C23
+label: 
+type: data
+
+@connection
+from: C22
+to: C23
+label: 
+type: data
+
+@connection
+from: C23
+to: C24
+label: 
+type: data
+
+@connection
+from: C24
+to: C25
+label: 
+type: data
+
+@connection
+from: C25
+to: C26
+label: 
+type: data
+
+@connection
+from: C24
+to: C27
+label: 
+type: data
+
+@connection
+from: C27
+to: C28
+label: features
+type: data
+
+@connection
+from: C28
+to: C29
+label: score
+type: data
+
+@connection
+from: C29
+to: C30
+label: check
+type: data
+
+@connection
+from: C30
+to: C21
+label: confirmed fraud
+type: feedback
+
+@connection
+from: C29
+to: C7
+label: answer
+type: feedback
+
+@connection
+from: C33
+to: C17
+label: replay
+type: feedback
+
+@connection
+from: C24
+to: C36
+label: history
+type: data
+
+@connection
+from: C29
+to: C40
+label: metrics
+type: event
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

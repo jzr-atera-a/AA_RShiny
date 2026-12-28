@@ -1,0 +1,114 @@
+design_group: algorithms
+design_type: trees_dfs_bfs
+category: Coding
+domain: Interview
+topic: Patterns
+title: Level-Order Traversal (BFS)
+summary: Queue processes the tree level by level.
+when_to_use: Shortest path in unweighted trees
+complexity: Medium
+tags: trees_dfs_bfs
+example_kind: tree
+example_data: 8-3, 8-10, 3-1, 3-6, 10-14, 6-4, 6-7
+
+@component
+id: in
+label: Input
+lane: Input
+kind: actor
+description: The problem input
+
+@component
+id: ds
+label: Queue
+lane: Data Structures
+kind: store
+description: Auxiliary structure
+
+@component
+id: s1
+label: Pop node
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: s2
+label: Push children
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: out
+label: Time and Space
+lane: Result
+kind: monitor
+description: O(n) time, O(w) space
+
+@connection
+from: in
+to: s1
+label: values
+type: data
+
+@connection
+from: s1
+to: ds
+label: update
+type: event
+
+@connection
+from: ds
+to: s2
+label: lookup
+type: data
+
+@connection
+from: s2
+to: s1
+label: next
+type: feedback
+
+@connection
+from: s2
+to: out
+label: answer
+type: data
+
+@step
+order: 1
+text: Start
+components: in, s1
+
+@trace
+order: 1
+highlight: 8
+pointers: N/A
+window: N/A
+state: queue = [3, 10]
+note: Visit the root
+
+@trace
+order: 2
+highlight: 3,10
+pointers: N/A
+window: N/A
+state: queue = [1, 6, 14]
+note: Level 2
+
+@trace
+order: 3
+highlight: 1,6,14
+pointers: N/A
+window: N/A
+state: queue = [4, 7]
+note: Level 3
+
+@trace
+order: 4
+highlight: 4,7
+pointers: N/A
+window: N/A
+state: queue = []
+note: Level 4, done

@@ -255,7 +255,8 @@ cc_psych <- function(trades) { t <- trades[trades$status %in% "CLOSED" & !is.na(
   list(mood = by(paste("Mood", t$mood_entry)), after = by(after)) }
 cc_losses_in_row <- function(trades, now = Sys.time()) { d0 <- format(now, "%Y-%m-%d", tz = "Europe/London")
   t <- trades[trades$status %in% "CLOSED" & !is.na(trades$exit_ts) & format(trades$exit_ts, "%Y-%m-%d", tz = "Europe/London") == d0, , drop = FALSE]; if (!nrow(t)) return(0L)
-  pl <- ifelse(is.finite(t$pnl_account_booked), t$pnl_account_booked, t$pnl_account_est)[order(t$exit_ts)]; r <- rev(pl <= 0); if (!length(r) || !r[1]) 0L else as.integer(which(c(!r, TRUE))[1] - 1) }
+  pl <- ifelse(is.finite(t$pnl_account_booked), t$pnl_account_booked, t$pnl_account_est); g <- if (!is.null(t$group_id)) ifelse(is.na(t$group_id) | !nzchar(t$group_id), t$trade_id, t$group_id) else t$trade_id   # 24 Dec 2026: two halves = one trade
+  ex <- tapply(as.numeric(t$exit_ts), g, max); pl <- tapply(pl, g, sum, na.rm = TRUE)[names(ex)][order(ex)]; r <- rev(pl <= 0); if (!length(r) || !r[1]) 0L else as.integer(which(c(!r, TRUE))[1] - 1) }
 # #10 correlation of two markets' candle returns (aligned on time, last 100)
 cc_corr <- function(a, b) { if (is.null(a) || is.null(b) || nrow(a) < 20 || nrow(b) < 20) return(NA_real_)
   m <- merge(data.frame(time = a$time, x = a$close), data.frame(time = b$time, y = b$close), by = "time"); if (nrow(m) < 20) return(NA_real_)

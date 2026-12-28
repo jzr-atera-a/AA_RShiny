@@ -159,6 +159,390 @@
     }
    ],
    "cases": []
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Rob\u00f3tica: modelar y controlar un manipulador",
+   "tagline": "C\u00f3mo funciona Optativa profesional III, paso a paso.",
+   "lead": "Optativa profesional III. Una de las opciones que revisaste para revalidar fue Rob\u00f3tica (control de robots); esta pesta\u00f1a cubre ese tema.",
+   "flow": {
+    "title": "Rob\u00f3tica: modelar y controlar un manipulador",
+    "lanes": [
+     {
+      "id": "m",
+      "label": "Modelo"
+     },
+     {
+      "id": "p",
+      "label": "Planeaci\u00f3n"
+     },
+     {
+      "id": "c",
+      "label": "Control"
+     },
+     {
+      "id": "t",
+      "label": "Tarea"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "dh",
+      "label": "Denavit-Hartenberg",
+      "sub": "par\u00e1metros de cada eslab\u00f3n",
+      "kind": "model",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "fk",
+      "label": "Cinem\u00e1tica directa",
+      "sub": "\u00e1ngulos \u2192 posici\u00f3n",
+      "kind": "process",
+      "lane": "m",
+      "row": 2
+     },
+     {
+      "id": "ik",
+      "label": "Cinem\u00e1tica inversa",
+      "sub": "posici\u00f3n \u2192 \u00e1ngulos",
+      "kind": "process",
+      "lane": "m",
+      "row": 3
+     },
+     {
+      "id": "jac",
+      "label": "Jacobiano",
+      "sub": "velocidades y singularidades",
+      "kind": "model",
+      "lane": "m",
+      "row": 4
+     },
+     {
+      "id": "tra",
+      "label": "Trayectorias",
+      "sub": "polinomios c\u00fabicos o quinticos",
+      "kind": "process",
+      "lane": "p",
+      "row": 1
+     },
+     {
+      "id": "din",
+      "label": "Din\u00e1mica",
+      "sub": "M(q)q\u0308 + C + G = \u03c4",
+      "kind": "model",
+      "lane": "c",
+      "row": 1
+     },
+     {
+      "id": "pid",
+      "label": "Control por articulaci\u00f3n",
+      "sub": "PID con compensaci\u00f3n de gravedad",
+      "kind": "controller",
+      "lane": "c",
+      "row": 2
+     },
+     {
+      "id": "rob",
+      "label": "Robot",
+      "sub": "motores y encoders",
+      "kind": "actuator",
+      "lane": "t",
+      "row": 1
+     },
+     {
+      "id": "tar",
+      "label": "Tarea",
+      "sub": "tomar y colocar, soldar",
+      "kind": "result",
+      "lane": "t",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "dh",
+      "to": "fk",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "fk",
+      "to": "ik",
+      "label": "invertir",
+      "style": "data"
+     },
+     {
+      "from": "fk",
+      "to": "jac",
+      "label": "derivar",
+      "style": "data"
+     },
+     {
+      "from": "tar",
+      "to": "ik",
+      "label": "posici\u00f3n deseada",
+      "style": "data"
+     },
+     {
+      "from": "ik",
+      "to": "tra",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "tra",
+      "to": "pid",
+      "label": "referencias",
+      "style": "data"
+     },
+     {
+      "from": "din",
+      "to": "pid",
+      "label": "compensaci\u00f3n",
+      "style": "data"
+     },
+     {
+      "from": "pid",
+      "to": "rob",
+      "label": "\u03c4",
+      "style": "control"
+     },
+     {
+      "from": "rob",
+      "to": "pid",
+      "label": "encoders",
+      "style": "feedback"
+     },
+     {
+      "from": "jac",
+      "to": "tra",
+      "label": "evitar singularidades",
+      "style": "data"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Modelar",
+      "why": "Denavit-Hartenberg describe cada eslab\u00f3n con cuatro par\u00e1metros; la cinem\u00e1tica directa encadena transformaciones.",
+      "nodes": [
+       "dh",
+       "fk"
+      ],
+      "edges": [
+       "dh>fk"
+      ]
+     },
+     {
+      "title": "Invertir",
+      "why": "La tarea se da en coordenadas cartesianas: la cinem\u00e1tica inversa da los \u00e1ngulos (a veces varias soluciones).",
+      "nodes": [
+       "tar",
+       "fk",
+       "ik",
+       "jac"
+      ],
+      "edges": [
+       "fk>ik",
+       "tar>ik",
+       "fk>jac"
+      ]
+     },
+     {
+      "title": "Planear",
+      "why": "Trayectorias suaves en cada articulaci\u00f3n evitan sacudidas y singularidades.",
+      "nodes": [
+       "ik",
+       "tra",
+       "jac"
+      ],
+      "edges": [
+       "ik>tra",
+       "jac>tra"
+      ]
+     },
+     {
+      "title": "Controlar",
+      "why": "Un PID por articulaci\u00f3n con compensaci\u00f3n de gravedad sigue las referencias.",
+      "nodes": [
+       "tra",
+       "din",
+       "pid",
+       "rob"
+      ],
+      "edges": [
+       "tra>pid",
+       "din>pid",
+       "pid>rob",
+       "rob>pid"
+      ]
+     }
+    ]
+   },
+   "extra": [],
+   "notes": [],
+   "refs": [
+    "Craig, J.J. (2006) *Rob\u00f3tica*. 3.\u00aa ed. M\u00e9xico: Pearson.",
+    "Spong, M.W., Hutchinson, S. y Vidyasagar, M. (2006) *Robot Modeling and Control*. Hoboken: Wiley."
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Optativa profesional III",
+   "tagline": "Mueve los controles: la gr\u00e1fica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "arm",
+     "values": {}
+    },
+    {
+     "id": "pid",
+     "values": {}
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "codelab",
+   "kind": "codelab",
+   "n": 1,
+   "tab": "Laboratorio de c\u00f3digo",
+   "title": "Laboratorio de c\u00f3digo en R: Optativa profesional III",
+   "tagline": "2 ejercicios con pruebas autom\u00e1ticas, pistas y soluci\u00f3n.",
+   "labs": [
+    {
+     "id": "ik",
+     "title": "Cinem\u00e1tica inversa 2R",
+     "prompt": "Escribe `ik2r(x, y, L1, L2)` que regrese c(q1, q2) en radianes (soluci\u00f3n codo abajo: q2 positivo).",
+     "starter": "ik2r <- function(x, y, L1, L2) {\n  c2 <- (x^2 + y^2 - L1^2 - L2^2) / (2 * L1 * L2)\n}",
+     "solution": "ik2r <- function(x, y, L1, L2) { c2 <- (x^2 + y^2 - L1^2 - L2^2) / (2 * L1 * L2); q2 <- acos(c2); q1 <- atan2(y, x) - atan2(L2 * sin(q2), L1 + L2 * cos(q2)); c(q1, q2) }",
+     "setup": "",
+     "tests": [
+      {
+       "expr": "ik2r(0.5, 0.3, 0.4, 0.3)",
+       "tol": 1e-09
+      },
+      {
+       "expr": "ik2r(0.2, 0.6, 0.4, 0.3)",
+       "tol": 1e-09
+      }
+     ],
+     "hints": [
+      "q2 = acos(c2).",
+      "q1 = atan2(y, x) \u2212 atan2(L2 sen q2, L1 + L2 cos q2)."
+     ],
+     "takeaway": null
+    },
+    {
+     "id": "fk",
+     "title": "Cinem\u00e1tica directa 2R",
+     "prompt": "Escribe `fk2r(q1, q2, L1, L2)` que regrese c(x, y) del efector final.",
+     "starter": "fk2r <- function(q1, q2, L1, L2) {\n}",
+     "solution": "fk2r <- function(q1, q2, L1, L2) c(L1 * cos(q1) + L2 * cos(q1 + q2), L1 * sin(q1) + L2 * sin(q1 + q2))",
+     "setup": "",
+     "tests": [
+      {
+       "expr": "fk2r(pi / 6, pi / 3, 0.4, 0.3)"
+      },
+      {
+       "expr": "fk2r(0, 0, 1, 1)"
+      }
+     ],
+     "hints": [
+      "Suma los vectores de los dos eslabones."
+     ],
+     "takeaway": "Comprueba: fk2r aplicado a ik2r(x, y, \u2026) regresa (x, y)."
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluaci\u00f3n",
+   "title": "Autoevaluaci\u00f3n: Optativa profesional III",
+   "tagline": "5 preguntas con explicaci\u00f3n y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "Un robot plano de 2 eslabones tiene cu\u00e1ntas soluciones de cinem\u00e1tica inversa para un punto alcanzable t\u00edpico:",
+     "options": [
+      "2 (codo arriba y codo abajo)",
+      "1",
+      "Infinitas",
+      "0"
+     ],
+     "answer": 0,
+     "why": "Sim\u00e9tricas respecto a la l\u00ednea al punto."
+    },
+    {
+     "q": "En una singularidad, el jacobiano:",
+     "options": [
+      "Pierde rango (determinante cero)",
+      "Es la identidad",
+      "Crece sin l\u00edmite siempre",
+      "No existe"
+     ],
+     "answer": 0,
+     "why": "Se pierde un grado de libertad."
+    },
+    {
+     "q": "Denavit-Hartenberg usa por articulaci\u00f3n:",
+     "options": [
+      "4 par\u00e1metros",
+      "6 par\u00e1metros",
+      "2 par\u00e1metros",
+      "1 par\u00e1metro"
+     ],
+     "answer": 0,
+     "why": "\u03b8, d, a, \u03b1."
+    },
+    {
+     "q": "Una trayectoria c\u00fabica permite fijar:",
+     "options": [
+      "Posici\u00f3n y velocidad inicial y final",
+      "Solo posiciones",
+      "Aceleraciones tambi\u00e9n",
+      "Nada"
+     ],
+     "answer": 0,
+     "why": "Cuatro coeficientes, cuatro condiciones."
+    },
+    {
+     "q": "La compensaci\u00f3n de gravedad sirve para:",
+     "options": [
+      "Que el PID no tenga que vencer el peso de los eslabones",
+      "Aumentar la velocidad m\u00e1xima",
+      "Medir posici\u00f3n",
+      "Evitar la cinem\u00e1tica inversa"
+     ],
+     "answer": 0,
+     "why": "Reduce el error estable."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explica c\u00f3mo programar\u00edas un robot de 2 GDL para llevar su efector de un punto A a un punto B en l\u00ednea recta.",
+     "points": [
+      "Interpolar puntos cartesianos entre A y B",
+      "Cinem\u00e1tica inversa en cada punto",
+      "Evitar singularidades y l\u00edmites articulares",
+      "PID por articulaci\u00f3n siguiendo las referencias"
+     ]
+    }
+   ],
+   "visuals": [],
+   "sections": []
   }
  ]
 }

@@ -17,7 +17,12 @@ UNIT_KINDS <- list(
   practice   = list(label = "Problemas",         icon = "pencil-ruler",     order = 6),
   project    = list(label = "Proyecto",          icon = "rocket",           order = 7),
   assessment = list(label = "Evaluaci\u00f3n",   icon = "clipboard-check",  order = 8),
-  exam       = list(label = "Repaso",            icon = "graduation-cap",   order = 9))
+  exam       = list(label = "Repaso",            icon = "graduation-cap",   order = 9),
+  material   = list(label = "Tu material",       icon = "folder-open",      order = 10),
+  arq        = list(label = "Diagrama animado",  icon = "project-diagram",  order = 2),
+  sim        = list(label = "Simulador",         icon = "sliders-h",        order = 4),
+  codelab    = list(label = "Laboratorio de c\u00f3digo", icon = "code",   order = 5.5),
+  autoeval   = list(label = "Autoevaluaci\u00f3n", icon = "check-double",   order = 9.5))
 
 load_units <- function(dir = "data/units") {
   out <- list()
@@ -41,6 +46,7 @@ load_units <- function(dir = "data/units") {
 unit_tab_label <- function(t) tagList(icon(UNIT_KINDS[[t$kind]]$icon %||% "layer-group"), t$tab)
 
 visual_ui <- function(v, prefix, k) {
+  if (v$type %in% MAT_TYPES) return(mat_visual_ui(v))
   if (v$type %in% DIAGRAM_TYPES) diagram_card(v, applied_label = v$applied_label %||% "Para qu\u00e9 sirve")
   else tags$div(class = "story-chart", if (!is.null(v$kicker)) tags$div(class = "dc-kicker", v$kicker), chart_box(prefix, k, v))
 }
@@ -61,7 +67,8 @@ unit_page_ui <- function(c0, t) {
     if (!is.null(t$lead)) tags$div(class = "insight-box", tags$div(class = "ib-title", icon("lightbulb"), " La idea central"), tags$p(HTML(md_inline(t$lead)))),
     lapply(seq_along(t$sections), function(k) { s <- t$sections[[k]]; tags$div(class = "note-sec",
       tags$div(class = "sh", tags$span(class = "sh-n", k), s$h), lapply(unlist(s$p), function(p) tags$p(HTML(md_inline(p)))),
-      if (length(s$bullets)) tags$ul(class = "gold-list", lapply(unlist(s$bullets), function(b) tags$li(HTML(md_inline(b)))))) }))
+      if (length(s$bullets)) tags$ul(class = "gold-list", lapply(unlist(s$bullets), function(b) tags$li(HTML(md_inline(b))))),
+      if (!is.null(s$code)) tags$details(class = "code-wrap", open = NA, tags$summary(icon("code"), " ", s$code_title %||% "C\u00f3digo"), tags$pre(class = "code-block", s$code))) }))
   example <- if (!is.null(t$example)) pbox(paste("Ejemplo resuelto:", t$example$title), icon_name = "calculator", status = "warning",
     if (!is.null(t$example$setup)) tags$div(class = "ex-setup", tags$b("Planteamiento: "), HTML(md_inline(t$example$setup))),
     tags$ol(class = "ex-steps", lapply(unlist(t$example$steps), function(s) tags$li(HTML(md_inline(s))))),

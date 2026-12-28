@@ -438,6 +438,12 @@ weekly_download_ui <- function(ns) {
 
 # All the charts of a step tab are drawn when the tab is opened (Shiny draws only the visible tab). The matrix examples of
 # the whole tab are fetched from BigQuery in ONE query the first time any of its charts is drawn, then drawn from memory.
+# the cache: shiny's bindCache with the app's cache (a folder on disk when weekly_cache_setup() was called at start)
+weekly_cached <- function(render, id, kind) { if (!isTRUE(getOption("lat_u3.chart_cache", TRUE)) || !exists("bindCache", envir = asNamespace("shiny"))) return(render)
+  ver <- if (exists("app_version")) app_version else ""; tryCatch(shiny::bindCache(render, id, kind, ver, cache = "app"), error = function(e) render) }
+weekly_cache_setup <- function() { d <- tryCatch(file.path(dirname(hub_cache_dir()), "chart_cache"), error = function(e) file.path(tempdir(), "chart_cache"))
+  ok <- tryCatch({ dir.create(d, recursive = TRUE, showWarnings = FALSE); shiny::shinyOptions(cache = cachem::cache_disk(d, max_size = 300 * 1024^2)); TRUE }, error = function(e) FALSE)
+  cat(sprintf("[Start] course charts are kept %s\n", if (ok) paste("in", d) else "in memory only")); invisible(ok) }
 weekly_grid_server <- function(output, specs) {
   session <- shiny::getDefaultReactiveDomain(); ud <- if (is.null(session)) new.env() else session$userData; key <- if (is.null(session)) "x" else session$ns("")
   mapped <- function(id) exists("pm_course_map") && !is.null(pm_course_map[[id]])
@@ -447,14 +453,16 @@ weekly_grid_server <- function(output, specs) {
   for (s in specs) {
     local({
       spec <- s
+      # 24 Dec 2026: every chart here is seeded and comes out the same each time, so it is drawn once and kept (in memory, and on
+      # disk across restarts: weekly_cache_setup); the key is the chart's id and the app version, so a new version draws it again.
       if (mapped(spec$id)) {   # a matrix pattern: the precise example, checked by the app's improved rules
-        output[[spec$id]] <- renderPlotly({ load_week(); r <- pm_course_get(spec$id); plotly::layout(pm_chart(r), title = list(text = spec$title, font = list(size = 13), x = 0.01), showlegend = FALSE) })
-        output[[paste0(spec$id, "_pm")]] <- renderUI({ load_week(); r <- pm_course_get(spec$id); cr <- cc_catalog[cc_catalog$key == r$key, ]
+        output[[spec$id]] <- weekly_cached(renderPlotly({ load_week(); r <- pm_course_get(spec$id); plotly::layout(pm_chart(r), title = list(text = spec$title, font = list(size = 13), x = 0.01), showlegend = FALSE) }), spec$id, "pm")
+        output[[paste0(spec$id, "_pm")]] <- weekly_cached(renderUI({ load_week(); r <- pm_course_get(spec$id); cr <- cc_catalog[cc_catalog$key == r$key, ]
           tags$div(style = sprintf("font-size:11.5px; margin-top:4px; padding:5px 8px; border-radius:6px; background:%s; color:%s;", if (isTRUE(r$ok)) "#f0fdf4" else "#fef2f2", if (isTRUE(r$ok)) "#14532d" else "#991b1b"),
-                   tags$b(cr$label, ": "), r$truth$note, tags$br(), pm_result_line(r)) })
-      } else output[[spec$id]] <- renderPlotly({ spec_to_plotly(spec$gen()) })
+                   tags$b(cr$label, ": "), r$truth$note, tags$br(), pm_result_line(r)) }), spec$id, "pm_line")
+      } else output[[spec$id]] <- weekly_cached(renderPlotly({ spec_to_plotly(spec$gen()) }), spec$id, "syn")
       if (exists("pm_chart_add")) { ck <- pm_chart_add(spec, sub(".*week([0-9]).*", "\\1", key))   # this chart's own description
-        output[[paste0(spec$id, "_desc")]] <- renderUI({ if (!is.null(ud$pm_desc_rv)) ud$pm_desc_rv(); load_week(); pm_desc_box(ck) }) }
+        output[[paste0(spec$id, "_desc")]] <- renderUI({ if (!is.null(ud$pm_desc_rv)) ud$pm_desc_rv(); if (exists("pm_desc_load")) pm_desc_load(); pm_desc_box(ck) }) }   # the text only: the charts are kept
     })
   }
 }

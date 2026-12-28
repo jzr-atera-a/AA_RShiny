@@ -23,11 +23,28 @@ if (exists("cc_tables")) cc_tables$edge_tests <- list(table = "cc_edge_tests", k
 # spread lower, so the stop is one spread nearer and the target one spread further. A candle that touches both counts as
 # the stop. A gap through the stop is filled at the open. A case still open at the end of the horizon is closed at that
 # close: cases that go nowhere are results too, they are not left out. Cases that overlap an open one are skipped.
+# 24 Dec 2026: one function walks a trade's candles for every exit rule. fav / adv = best / worst price of each candle as
+# profit in R (spread included), cl / op = close / open as profit. Half rules: half the size closes at +at R (its own target,
+# filled inside the candle); the other half keeps the full target with its stop moved to the entry ("half_be") or trailed
+# 1 R behind the best price ("half_trail") from the next candle. A candle that reaches both the stop and a target counts as
+# the stop (the cautious reading). Returns the result in R of the WHOLE initial size, the candle of the exit, how, and the
+# best R reached before the exit.
+cc_manage_rules <- c("none", "be", "trail", "half_be", "half_trail")
+cc_path <- function(fav, adv, cl, op, rr, manage = "none", at = 1) {
+  n <- length(fav); half <- manage %in% c("half_be", "half_trail"); mode <- if (manage %in% c("trail", "half_trail")) "trail" else if (manage %in% c("be", "half_be")) "be" else "none"
+  lev <- -1; banked <- 0; w <- 1; best <- -Inf
+  for (z in seq_len(n)) {
+    if (adv[z] <= lev) { ex <- min(lev, op[z]); return(list(r = banked + w * ex, x = z, how = if (lev > -1) (if (banked > 0) "half, then moved stop" else "moved stop") else "stop", best = max(best, fav[z]))) }
+    best <- max(best, fav[z])
+    if (half && w == 1 && fav[z] >= at && at < rr) { banked <- 0.5 * at; w <- 0.5 }
+    if (fav[z] >= rr) return(list(r = banked + w * rr, x = z, how = if (banked > 0) "half, then target" else "target", best = best))
+    if (mode != "none" && fav[z] >= at) lev <- max(lev, if (mode == "trail") fav[z] - 1 else 0) }                     # acts from the next candle
+  list(r = banked + w * cl[n], x = n, how = if (banked > 0) "half, then time" else "time", best = best) }
 cc_replay <- function(o, h, l, c, a, i1, dir, k_atr, rr, spread = 0, horizon = 40L, manage = "none", separate = TRUE) {
   n <- length(c); i1 <- as.integer(i1); dir <- rep_len(as.numeric(dir), length(i1)); od <- order(i1); i1 <- i1[od]; dir <- dir[od]
   spread <- if (is.finite(spread) && spread > 0) spread else 0
-  R <- numeric(0); I <- integer(0); X <- integer(0); W <- character(0); D <- numeric(0); busy <- 0L
-  if (!is.finite(k_atr) || !is.finite(rr) || k_atr <= 0 || rr <= 0) return(data.frame(i1 = I, exit = X, dir = D, r = R, how = W, stringsAsFactors = FALSE))
+  R <- numeric(0); I <- integer(0); X <- integer(0); W <- character(0); D <- numeric(0); B <- numeric(0); busy <- 0L
+  if (!is.finite(k_atr) || !is.finite(rr) || k_atr <= 0 || rr <= 0) return(data.frame(i1 = I, exit = X, dir = D, r = R, how = W, best = B, stringsAsFactors = FALSE))
   for (q in seq_along(i1)) { i <- i1[q]; if (!is.finite(dir[q]) || dir[q] == 0 || i >= n) next
     if (separate && i <= busy) next
     risk <- k_atr * a[i]; if (!is.finite(risk) || risk <= spread) next
@@ -37,16 +54,11 @@ cc_replay <- function(o, h, l, c, a, i1, dir, k_atr, rr, spread = 0, horizon = 4
     fav <- (if (d > 0) h[j] - spread / 2 - e else e - l[j] - spread / 2) / risk
     adv <- (if (d > 0) l[j] - spread / 2 - e else e - h[j] - spread / 2) / risk
     cl <- (d * (c[j] - e) - spread / 2) / risk; op <- (d * (o[j] - e) - spread / 2) / risk
-    if (manage == "none") { s <- which(adv <= -1)[1]; t <- which(fav >= rr)[1]
+    if (manage == "none") { s <- which(adv <= -1)[1]; t <- which(fav >= rr)[1]; bst <- max(fav[seq_len(if (!is.na(s)) s else length(j))])
       if (!is.na(s) && (is.na(t) || s <= t)) { x <- s; res <- min(-1, op[s]); how <- "stop" } else if (!is.na(t)) { x <- t; res <- rr; how <- "target" } else { x <- length(j); res <- cl[x]; how <- "time" }
-    } else { lev <- -1; res <- NA_real_; how <- "time"; x <- length(j)
-      for (z in seq_along(j)) {
-        if (adv[z] <= lev) { x <- z; res <- min(lev, op[z]); how <- if (lev > -1) "moved stop" else "stop"; break }
-        if (fav[z] >= rr) { x <- z; res <- rr; how <- "target"; break }
-        if (fav[z] >= 1) lev <- max(lev, if (manage == "trail") fav[z] - 1 else 0) }       # acts from the next candle
-      if (is.na(res)) res <- cl[length(j)] }
-    busy <- i + x; R <- c(R, res); I <- c(I, i); X <- c(X, i + x); W <- c(W, how); D <- c(D, d) }
-  data.frame(i1 = I, exit = X, dir = D, r = R, how = W, stringsAsFactors = FALSE)
+    } else { pth <- cc_path(fav, adv, cl, op, rr, manage); x <- pth$x; res <- pth$r; how <- pth$how; bst <- pth$best }
+    busy <- i + x; R <- c(R, res); I <- c(I, i); X <- c(X, i + x); W <- c(W, how); D <- c(D, d); B <- c(B, bst) }
+  data.frame(i1 = I, exit = X, dir = D, r = R, how = W, best = B, stringsAsFactors = FALSE)
 }
 
 # ---- verdict on a set of separate results --------------------------------------------------------------------------
@@ -114,7 +126,7 @@ cc_noedge_test <- function(b, minutes = 15, settings = list(), spread = 0, copie
 # ---- I. Edge Lab: the long test of the two set-ups -------------------------------------------------------------------
 # Settings (stop, reward:risk, stop management) are chosen on the OLDER prices only; the newest part is used once, to check.
 cc_lab_setups <- c("Pivot Point Bounce" = "pivot_bounce", "Holy Grail" = "holy_grail")
-cc_lab_grid <- expand.grid(k_atr = c(1, 1.5, 2), rr = c(1.5, 2, 3), manage = c("none", "be", "trail"), stringsAsFactors = FALSE)
+cc_lab_grid <- expand.grid(k_atr = c(1, 1.5, 2), rr = c(1.5, 2, 3), manage = cc_manage_rules, stringsAsFactors = FALSE)
 cc_lab_signals <- function(ctx) { occ <- c(tryCatch(cc_det_strategies(ctx), error = function(e) list()), tryCatch(cc_det_indicators(ctx), error = function(e) list()))
   if (!length(occ)) return(data.frame(key = character(0), i1 = integer(0), dir = numeric(0)))
   d <- data.frame(key = vapply(occ, function(o) o$key, ""), i1 = vapply(occ, function(o) as.integer(o$i1), 1L), dir = vapply(occ, function(o) as.numeric(o$dir %||% NA), 0), stringsAsFactors = FALSE)
@@ -134,8 +146,46 @@ cc_lab_test <- function(b, minutes = 60, settings = list(), daily = NULL, spread
     n_all <- nrow(al); pass <- isTRUE(e$lo > 0) && n_all >= cc_edge_min_n && nrow(nw) >= 30
     why <- if (pass) "Positive on prices that played no part in choosing the settings, beyond what chance gives." else if (nrow(nw) < 30) sprintf("Only %d trades in the check period (30 needed).", nrow(nw)) else if (n_all < cc_edge_min_n) sprintf("Only %d trades in all (%d needed).", n_all, cc_edge_min_n) else if (isTRUE(e$mean <= 0)) "It lost money in the check period." else "Positive in the check period, but chance alone can give that."
     rows[[q]] <- data.frame(setup = setups[[q]], k_atr = g$k_atr, rr = g$rr, manage = g$manage, cases = n_all, exp_r = mean(al$r), win_pct = 100 * mean(al$r > 0), lo_r = if (is.finite(e$lo)) e$lo else NA_real_, check_n = nrow(nw), check_r = if (nrow(nw)) mean(nw$r) else NA_real_, check_lo = if (is.finite(e$lo)) e$lo else NA_real_, passed = pass, why = why, stringsAsFactors = FALSE) }
-  list(result = do.call(rbind, rows), cases = do.call(rbind, cases), tried = do.call(rbind, tried), from = min(b$time), to = max(b$time), cut = cut, candles = nrow(b), spread = spread, minutes = minutes) }
-cc_manage_label <- c(none = "leave the stop where it is", be = "stop to the entry at +1 R", trail = "stop 1 R behind the best price after +1 R")
+  ex <- list(); res <- do.call(rbind, rows)
+  for (q in seq_len(nrow(res))) { if (!is.finite(res$k_atr[q])) next; s <- sig[sig$setup == res$setup[q], , drop = FALSE]
+    for (m in cc_manage_rules) for (pt in c("older", "newest")) { g <- data.frame(k_atr = res$k_atr[q], rr = res$rr[q], manage = m, stringsAsFactors = FALSE)
+      x <- if (pt == "older") run(g, s, 1, ic - ctx$horizon) else run(g, s, ic + 1L, ctx$n)
+      ex[[length(ex) + 1]] <- cc_exit_row(x$r, x$best, res$setup[q], m, pt, res$rr[q]) } }
+  list(result = res, cases = do.call(rbind, cases), tried = do.call(rbind, tried), exits = if (length(ex)) do.call(rbind, ex) else NULL, from = min(b$time), to = max(b$time), cut = cut, candles = nrow(b), spread = spread, minutes = minutes) }
+# one line of the exit comparison: trades, average R, win %, and how often a trade that was +1 R ended at a loss
+cc_exit_row <- function(r, best, setup, manage, part, rr = NA) { k <- is.finite(r); r <- r[k]; best <- best[k]; n <- length(r); up <- best >= 1
+  data.frame(setup = setup, manage = manage, part = part, rr = rr, n = n, exp_r = if (n) mean(r) else NA_real_, win_pct = if (n) 100 * mean(r > 0) else NA_real_,
+             total_r = sum(r), worst_run = if (n) cc_worst_run(r) else NA_real_, gave_back = if (any(up)) 100 * mean(r[up] <= 0) else NA_real_, stringsAsFactors = FALSE) }
+cc_worst_run <- function(r) { cs <- cumsum(r); min(0, min(cs - cummax(c(0, cs))[-1], cs - cummax(cs))) }
+# the rule to recommend: better than leaving the stop on BOTH parts, else keep it simple
+cc_exit_pick <- function(ex, setup) { e <- ex[ex$setup == setup, , drop = FALSE]; if (!nrow(e)) return(NULL)
+  w <- reshape(e[, c("manage", "part", "exp_r", "n")], idvar = "manage", timevar = "part", direction = "wide"); base <- w[w$manage == "none", , drop = FALSE]; if (!nrow(base)) return(NULL)
+  w$better <- w$exp_r.older > base$exp_r.older & is.finite(w$exp_r.newest) & w$exp_r.newest > base$exp_r.newest & w$manage != "none"
+  if (!any(w$better, na.rm = TRUE)) return(list(manage = "none", why = "No exit rule beat leaving the stop on both the older and the newest prices: keep it simple."))
+  b <- w[which(w$better), , drop = FALSE]; b <- b[which.max(b$exp_r.older), , drop = FALSE]
+  list(manage = b$manage, why = sprintf("'%s' beat leaving the stop on the older prices (%+.2f R against %+.2f) and on the newest (%+.2f against %+.2f).", cc_manage_label[[b$manage]], b$exp_r.older, base$exp_r.older, b$exp_r.newest, base$exp_r.newest)) }
+
+# ---- your own closed trades, replayed with each exit rule ---------------------------------------------------------------
+# bars after the real entry (time, open, high, low, close in the trade's prices); the entry, the INITIAL stop and the target
+# are the trade's own. spread is taken from the bars' prices being mid (half on each side), as in the long test.
+cc_replay_trade <- function(bars, entry_ts, entry, stop, target, direction, manage = "none", spread = 0, max_bars = 400L) {
+  d <- if (toupper(direction) %in% c("BUY", "B")) 1 else -1; risk <- d * (entry - stop); if (!isTRUE(is.finite(risk) && risk > 0) || is.null(bars) || !nrow(bars)) return(NULL)
+  rr <- d * (target - entry) / risk; if (!isTRUE(is.finite(rr) && rr > 0)) rr <- 99
+  b <- bars[bars$time > entry_ts, , drop = FALSE]; b <- utils::head(b[order(b$time), , drop = FALSE], max_bars); if (nrow(b) < 2) return(NULL)
+  sp <- if (is.finite(spread) && spread > 0) spread / 2 else 0
+  fav <- (if (d > 0) b$high - sp - entry else entry - b$low - sp) / risk; adv <- (if (d > 0) b$low - sp - entry else entry - b$high - sp) / risk
+  cl <- (d * (b$close - entry) - sp) / risk; op <- (d * (b$open - entry) - sp) / risk
+  p <- cc_path(fav, adv, cl, op, rr, manage); p$exit_ts <- b$time[p$x]; p$rr <- rr; p }
+
+# ---- open as two half deals when the exit rule takes half at +1 R (Capital.com cannot close part of a position) ----------
+cc_split_parts <- function(direction, size, entry, stop, target, step = NA, min_size = NA, d = 4, at = 1) {
+  one <- list(list(size = size, target = target, label = "")); if (!is.finite(size) || !is.finite(entry) || !is.finite(stop)) return(one)
+  s <- if (toupper(direction) %in% c("BUY", "B")) 1 else -1; risk <- s * (entry - stop); if (!isTRUE(risk > 0)) return(one)
+  t1 <- round(entry + s * at * risk, d); if (is.finite(target) && s * (target - t1) <= 0) return(one)
+  h1 <- cc_size_step(size / 2, step, min_size); if (!is.finite(h1)) return(one); h2 <- round(size - h1, 8); if (!is.finite(h2) || h2 <= 0 || (isTRUE(is.finite(min_size)) && h2 < min_size)) return(one)
+  list(list(size = h1, target = t1, label = sprintf("half 1 of 2 (target at +%g R)", at)), list(size = h2, target = target, label = "half 2 of 2 (full target)")) }
+cc_manage_label <- c(none = "leave the stop where it is", be = "stop to the entry at +1 R", trail = "stop 1 R behind the best price after +1 R",
+  half_be = "take half at +1 R, stop to the entry on the rest", half_trail = "take half at +1 R, the rest trails 1 R behind the best price")
 
 # scenario built from a rule that passed the long test, when that set-up is alive now: its exact stop and target
 cc_tested_scenarios <- function(scan, tested, bid, offer, d = 5, max_ago = 3, min_stop_distance = NA) {
@@ -167,13 +217,14 @@ cc_day_shock <- function(ctx, day_x = 1.6, bar_x = 3) { n <- ctx$n; dy <- format
 cc_manage_now <- function(direction, entry, stop_initial, stop_now, target, price, rule = "be", best = NA_real_, hours = NA_real_, plan_hours = NA_real_, spread = 0, d = 4) {
   s <- if (toupper(direction) %in% c("BUY", "B")) 1 else -1; risk <- s * (entry - stop_initial); if (!isTRUE(is.finite(risk) && risk > 0) || !is.finite(price)) return(list(r = NA_real_, level = "unknown", text = "The initial stop is not recorded: the result in R cannot be worked out.", new_stop = NA_real_))
   r <- s * (price - entry) / risk; if (abs(r) < 0.05) r <- 0; best_r <- max(r, if (is.finite(best)) s * (best - entry) / risk else r); want <- NA_real_
+  lab_rule <- rule; rule <- sub("^half_", "", rule)
   if (best_r >= 1 && rule %in% c("be", "trail")) want <- entry + s * risk * (if (rule == "trail") max(0, best_r - 1) else 0)
   if (is.finite(want)) { want <- round(want, d); if (is.finite(stop_now) && s * (want - stop_now) <= 10^-d / 2) want <- NA_real_                # already there or better
     else if (s * (price - want) <= 0) want <- NA_real_ }                                                                                          # price is back beyond it: cannot be placed
   late <- isTRUE(is.finite(hours) && is.finite(plan_hours) && hours > plan_hours)
   lv <- if (is.finite(want)) "act" else if (late) "late" else if (r >= 1) "good" else if (r <= -0.7) "near stop" else "hold"
   list(r = r, best_r = best_r, level = lv, new_stop = want, late = late, text = switch(lv,
-    act = sprintf("%+.1f R now (best %+.1f R). Your rule: %s. Move the stop to %s.", r, best_r, cc_manage_label[[rule]], format(want)),
+    act = sprintf("%+.1f R now (best %+.1f R). Your rule: %s. Move the stop to %s.", r, best_r, cc_manage_label[[lab_rule]], format(want)),
     late = sprintf("%+.1f R now. Open %.1f h, your plan was %.1f h: decide whether the reason for the trade still holds.", r, hours, plan_hours),
     good = sprintf("%+.1f R now. %s", r, if (rule == "none") "Your rule is to leave the stop." else "The stop is already where your rule wants it."),
     `near stop` = sprintf("%+.1f R now: close to the stop. Do not widen it.", r), sprintf("%+.1f R now: nothing to do.", r))) }
@@ -211,11 +262,12 @@ cc_test_progress <- function(r, need = 100L, reps = 2000L, seed = 7L) { r <- r[i
 # ---- records: entries, exits and results must come from the broker and agree with each other --------------------------------
 cc_record_audit <- function(t) { if (is.null(t) || !NROW(t)) return(NULL); t <- t[!(t$status %in% c("DUPLICATE", "REJECTED", "CANCELLED", "EXPIRED")), , drop = FALSE]; if (!nrow(t)) return(NULL)
   pl <- ifelse(is.finite(t$pnl_account_booked), t$pnl_account_booked, t$pnl_account_est); d <- ifelse(toupper(t$direction) %in% c("BUY", "B"), 1, -1); cl <- t$status %in% "CLOSED"; mv <- d * (t$exit_level - t$entry_level); out <- list()
-  add <- function(k, what, fix) if (any(k %in% TRUE)) out[[length(out) + 1]] <<- data.frame(Trade = t$trade_id[k %in% TRUE], Market = t$epic[k %in% TRUE], Problem = what, `How to put it right` = fix, check.names = FALSE, stringsAsFactors = FALSE)
-  syn <- "Press Sync in C. Review the trade: the broker's history fills it in."
+  ig <- if (is.null(t$source)) rep(FALSE, nrow(t)) else t$source %in% "IG"
+  add <- function(k, what, fix) if (any(k %in% TRUE)) out[[length(out) + 1]] <<- data.frame(Trade = t$trade_id[k %in% TRUE], Broker = ifelse(ig, "IG", "Capital.com")[k %in% TRUE], Market = t$epic[k %in% TRUE], Problem = what, `How to put it right` = if (length(fix) > 1) fix[k %in% TRUE] else fix, check.names = FALSE, stringsAsFactors = FALSE)
+  syn <- ifelse(ig, "IG trade: import IG's CSV export (6. Statistics) or type it in the IG trade record from IG's statement.", "Press Sync in C. Review the trade: the broker's history fills it in.")
   add(!is.finite(t$entry_level), "Entry price missing", syn); add(cl & is.na(t$exit_ts), "Closing time missing", syn); add(cl & !(is.finite(t$exit_level) & t$exit_level > 0), "Exit price missing", syn)
   add(cl & !is.finite(pl), "Result missing", syn); add(cl & is.finite(t$pnl_account_est) & !is.finite(t$pnl_account_booked), "Result is an estimate, not the amount booked by the broker", syn)
-  add(!is.finite(t$stop_initial), "Opening stop missing: the result in R cannot be worked out", "Write the opening stop from the deal ticket."); add(!(is.finite(t$risk_account) & t$risk_account > 0), "Money at risk missing", "It is worked out from the entry, the opening stop and the size: check those three.")
+  add(!is.finite(t$stop_initial), "Opening stop missing: the result in R cannot be worked out", ifelse(ig, "Type the opening stop in the IG trade record (from the IG deal ticket or your Trade Sheet).", "Write the opening stop from the deal ticket.")); add(!(is.finite(t$risk_account) & t$risk_account > 0), "Money at risk missing", "It is worked out from the entry, the opening stop and the size: check those three.")
   add(cl & is.finite(mv) & is.finite(pl) & sign(mv) * sign(pl) < 0 & abs(pl) > 0.5, "Price moved one way, the result says the other", "Check the direction, entry and exit against the broker's statement.")
   add(cl & !is.na(t$entry_ts) & !is.na(t$exit_ts) & t$exit_ts < t$entry_ts, "Closed before it was opened", "One of the two times is wrong: check the broker's statement.")
   add(is.finite(t$stop_initial) & is.finite(t$entry_level) & d * (t$entry_level - t$stop_initial) <= 0, "The opening stop is on the wrong side of the entry", "Check the direction and the stop.")

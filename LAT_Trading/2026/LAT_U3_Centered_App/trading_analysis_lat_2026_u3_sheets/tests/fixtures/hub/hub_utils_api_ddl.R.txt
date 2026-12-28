@@ -1,0 +1,195 @@
+
+    # CREATE TABLE statements for every suite (built from the table ids; nothing is run here).
+    bq_ddl = function() {
+        # ---- Create ALL FOUR tables (one per sub-app) if missing ----
+        books_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+            book_name STRING, author STRING, genre STRING, topic STRING,
+            chapter STRING, section STRING, main_details STRING,
+            formula STRING, formula_explanation STRING,
+            reference_url STRING, reference_description STRING,
+            numeric_data STRING, numeric_data_description STRING
+          )", self$bq_full_table_books)
+
+        flex_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(), source STRING,
+            category STRING, topic STRING, table_title STRING,
+            row_dimension_label STRING, column_dimension_label STRING,
+            row_index STRING, columns_data STRING, notes STRING
+          )", self$bq_full_table_flex)
+
+        mindmap_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(), source STRING,
+            change_type STRING, category STRING, domain STRING, topic STRING,
+            map_id STRING, map_title STRING, node_id STRING, node_label STRING,
+            node_content STRING, parent_node_id STRING, cross_links STRING, sort_order INTEGER
+          )", self$bq_full_table_mindmap)
+
+        kg_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(), source STRING,
+            change_type STRING, row_kind STRING, category STRING, domain STRING, topic STRING,
+            graph_id STRING, graph_title STRING, entity_id STRING, entity_label STRING,
+            entity_type STRING, entity_description STRING, relationship_id STRING,
+            source_entity_id STRING, predicate STRING, target_entity_id STRING,
+            relationship_description STRING, sort_order INTEGER
+          )", self$bq_full_table_kg)
+
+        # ---- Sankey Graph: sankey_graphs. One row = either a NODE (a
+        #     labeled box at a specific left-right column) or a LINK (a
+        #     weighted flow between two nodes, source_ref -> target_ref,
+        #     any two columns as long as target's column > source's column -
+        #     skip-ahead links are explicitly allowed, matching how real
+        #     Sankeys work, e.g. an energy source flowing straight to
+        #     "Losses" while bypassing intermediate conversion stages).
+        #     row_kind distinguishes the two ("node"/"link"), exactly the
+        #     same denormalization pattern Knowledge Graph uses for
+        #     entity/relationship rows. num_columns/num_initial_rows are
+        #     the slider values used to generate this specific sankey_id,
+        #     repeated on every row for that id (no separate lookup table
+        #     needed - matches the KG/Strategic Analysis convention of one
+        #     flat, self-describing table per suite).
+        #     Node sizing/vertical position is NEVER computed by Claude or
+        #     R - the d3-sankey layout algorithm derives every node's
+        #     height and every link's curve width directly from the raw
+        #     value_numeric figures at render time, the same "let the
+        #     library do the real math" principle used throughout this app.
+        sankey_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+            sankey_id STRING, title STRING, category STRING, domain STRING, topic STRING,
+            is_template BOOL, source_sankey_id STRING,
+            num_columns INTEGER, num_initial_rows INTEGER,
+            row_kind STRING,
+            component_ref STRING, column_index INTEGER, sequence_order INTEGER,
+            label_text STRING, sub_text STRING, items_packed STRING,
+            source_ref STRING, target_ref STRING, value_numeric FLOAT64, unit_label STRING,
+            color_hint STRING, created_by STRING
+          )", self$bq_full_table_sankey)
+
+        # ---- Strategic Analysis: strategy_diagrams. One row = one visual
+        #     component (a grid cell, a quadrant, an axis, a chart series),
+        #     denormalized (diagram_name/diagram_type/category/domain/topic
+        #     repeated on every row belonging to the same diagram_id) so a
+        #     whole diagram is one WHERE diagram_id = ... query, no joins.
+        #     Classification mirrors Mind Map/Knowledge Graph's 3-level
+        #     Category -> Domain -> Topic hierarchy exactly (same shared
+        #     category_domain_topic_dropdown_ui()/setup_category_domain_topic_cascade()
+        #     helpers): category = broad life domain (Business, Personal
+        #     Life, Health, ...), domain = the analysis/framework family
+        #     (Situational Analysis, Decision-Making Process, ...), topic =
+        #     the specific subject. List-like content (bullets, series
+        #     points) is packed into items_packed using DIAG_ITEM_SEP rather
+        #     than exploded into one row per item - see R/utils_common.R.
+        #     Append-only, same pattern as every other suite in this app. --
+        diagram_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+            diagram_id STRING, diagram_name STRING, diagram_type STRING, diagram_group STRING,
+            category STRING, domain STRING, topic STRING, title STRING, is_template BOOL,
+            source_diagram_id STRING,
+            component_type STRING, layout_role STRING,
+            grid_row INTEGER, grid_col INTEGER, quadrant_position STRING,
+            sequence_order INTEGER, z_index INTEGER,
+            pos_x FLOAT64, pos_y FLOAT64, width FLOAT64, height FLOAT64,
+            label_text STRING, sub_text STRING, items_packed STRING,
+            value_numeric FLOAT64, value_axis STRING, series_name STRING, unit_label STRING,
+            axis_type STRING, axis_min FLOAT64, axis_max FLOAT64, metric_name STRING,
+            color_hint STRING, icon_name STRING,
+            created_by STRING,
+            node_id STRING, parent_id STRING, branch_label STRING,
+            probability FLOAT64, cash_flow FLOAT64, expected_value FLOAT64,
+            anim_spec STRING
+          )", self$bq_full_table_diagram)
+
+        # Schema evolution safety net: if strategy_diagrams already existed
+        # from before the `domain`/`diagram_group` columns were introduced,
+        # ADD COLUMN IF NOT EXISTS brings it up to date without touching any
+        # existing rows (they simply get NULL for the new columns, same
+        # non-destructive philosophy as every CREATE TABLE IF NOT EXISTS in
+        # this app). diagram_group holds the strategy-framework family
+        # (Situational Analysis / Competitive Positioning / etc.) - added
+        # alongside the expanded ~27-framework catalog in R/utils_common.R,
+        # exactly mirroring how six_sigma_diagrams already uses diagram_group
+        # for its DMAIC phases.
+        diagram_alter_add_domain <- sprintf(
+          "ALTER TABLE `%s` ADD COLUMN IF NOT EXISTS domain STRING",
+          self$bq_full_table_diagram
+        )
+        diagram_alter_add_group <- sprintf(
+          "ALTER TABLE `%s` ADD COLUMN IF NOT EXISTS diagram_group STRING",
+          self$bq_full_table_diagram
+        )
+
+        # ---- Six Sigma Analysis: six_sigma_diagrams. Same denormalized,
+        #     one-row-per-visual-component design as strategy_diagrams,
+        #     plus fields specific to Six Sigma tools that generic columns
+        #     don't cover well:
+        #       - diagram_group: the DMAIC phase this tool belongs to
+        #         (Define/Measure/Analyse/Improve/Control) - a coarser
+        #         grouping ABOVE diagram_type, since Six Sigma has many
+        #         more distinct diagram types than Strategic Analysis and
+        #         benefits from an extra filtering level.
+        #       - severity/occurrence/detection: FMEA's three 1-10 scores.
+        #         RPN (their product) is DELIBERATELY NOT stored - it is
+        #         always computed at render time from these three columns
+        #         (see render_sixsigma_html() in R/utils_common.R), so it
+        #         can never drift out of sync with edited inputs and is
+        #         never trusted as arithmetic Claude did itself.
+        #       - component_ref/parent_ref: lightweight local identifiers
+        #         (e.g. "N1", "C1", "C2") used ONLY by tree-shaped diagrams
+        #         (ctq_tree) to record parent-child edges for the renderer
+        #         to draw connecting lines - analogous in spirit to
+        #         Knowledge Graph's entity_id/source_entity_id, but scoped
+        #         to a single diagram_id rather than a whole graph table.
+        #     Classification again mirrors Mind Map/Knowledge Graph/
+        #     Strategic Analysis's Category -> Domain -> Topic hierarchy.
+        #     Append-only, same pattern as every other suite in this app. -
+        sixsigma_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+            diagram_id STRING, diagram_name STRING, diagram_type STRING, diagram_group STRING,
+            category STRING, domain STRING, topic STRING, title STRING, is_template BOOL,
+            source_diagram_id STRING,
+            component_type STRING, layout_role STRING,
+            grid_row INTEGER, grid_col INTEGER, quadrant_position STRING,
+            sequence_order INTEGER, z_index INTEGER,
+            pos_x FLOAT64, pos_y FLOAT64, width FLOAT64, height FLOAT64,
+            label_text STRING, sub_text STRING, items_packed STRING,
+            value_numeric FLOAT64, value_axis STRING, series_name STRING, unit_label STRING,
+            axis_type STRING, axis_min FLOAT64, axis_max FLOAT64, metric_name STRING,
+            severity INTEGER, occurrence INTEGER, detection INTEGER,
+            component_ref STRING, parent_ref STRING,
+            color_hint STRING, icon_name STRING,
+            created_by STRING,
+            anim_spec STRING
+          )", self$bq_full_table_sixsigma)
+
+        # ---- Technical Designs: technical_designs. ONE ROW PER DESIGN VERSION
+        #     (unlike the component-per-row diagram tables). Plain columns for
+        #     filtering plus JSON text columns holding the diagram data, so a
+        #     new architecture or pattern needs no schema change. Append-only:
+        #     the newest row per design_id is the current version.
+        techdesign_create <- sprintf("
+          CREATE TABLE IF NOT EXISTS `%s` (
+            id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
+            design_id STRING, design_group STRING, design_type STRING, genre STRING, topic STRING, category STRING, domain STRING,
+            name STRING, variant STRING, title STRING, summary STRING,
+            when_to_use STRING, when_not_to_use STRING,
+            complexity_level STRING, tags STRING, diagram_kind STRING,
+            components_json STRING, connections_json STRING, flow_steps_json STRING,
+            tradeoffs_json STRING, references_json STRING, extras_json STRING,
+            schema_version INTEGER, change_type STRING, created_by STRING
+          )", self$bq_full_table_techdesign)
+        list(
+          books = list(create = books_create),
+          flex = list(create = flex_create),
+          mindmap = list(create = mindmap_create),
+          kg = list(create = kg_create),
+          sankey = list(create = sankey_create),
+          diagram = list(create = diagram_create, alter = c(diagram_alter_add_domain, diagram_alter_add_group)),
+          sixsigma = list(create = sixsigma_create),
+          techdesign = list(create = techdesign_create)

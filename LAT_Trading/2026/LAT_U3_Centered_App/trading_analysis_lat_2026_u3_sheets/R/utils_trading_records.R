@@ -291,7 +291,8 @@ tr_bq_backend <- function(api) {
     read = function(name) {
       tb <- tr_tables[[name]]
       q <- sprintf("SELECT * FROM `%s.%s.%s`", api$bq_project_id, api$bq_dataset_id, tb$table)
-      t0 <- Sys.time(); out <- bigrquery::bq_table_download(bigrquery::bq_project_query(api$bq_project_id, q))
+      t0 <- Sys.time(); out <- tryCatch(bigrquery::bq_table_download(bigrquery::bq_table(api$bq_project_id, api$bq_dataset_id, tb$table), quiet = TRUE),   # 23 Dec 2026: read directly, no query job
+        error = function(e) if (grepl("notFound|was not found", conditionMessage(e))) bigrquery::bq_table_download(bigrquery::bq_project_query(api$bq_project_id, q), quiet = TRUE) else stop(e))
       cat(sprintf("[Records] read %s from BigQuery: %d row(s) in %.1f s\n", tb$table, nrow(out), as.numeric(difftime(Sys.time(), t0, units = "secs")))); out
     })
 }

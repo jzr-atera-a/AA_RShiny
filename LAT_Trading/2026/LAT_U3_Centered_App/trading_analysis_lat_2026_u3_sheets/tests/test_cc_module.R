@@ -1,4 +1,5 @@
 # tests/test_cc_module.R - the T Records C.C tab and API Configuration > Capital.com, driven with shiny::testServer
+suppressMessages({ library(shiny); source("global.R"); for (f in list.files("modules", pattern = "\\.R$", full.names = TRUE)) source(f) })   # 26 Dec 2026: load the whole app first (helpers added since these tests were written)
 # against a fake Capital.com client and an in-memory store. Run from the app folder: Rscript tests/test_cc_module.R
 suppressMessages({ library(shiny); library(TTR); library(zoo); library(DT); library(plotly) })
 `%||%` <- function(x, y) if (is.null(x)) y else x

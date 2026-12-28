@@ -91,7 +91,12 @@ semester_summary_ui <- function(s, cs) {
   don <- list(type = "donut", title = "Cr\u00e9ditos por \u00e1rea", labels = lapply(names(arc), area_lab), values = as.list(as.numeric(arc)),
               colors = lapply(names(arc), area_col), suffix = " CA")
   SEM_CHARTS[[pfx]] <<- list(hrs, don)
+  L <- LEARN_SEM[[as.character(s$n)]]
+  intro <- if (!is.null(L)) tags$div(class = "sem-intro",
+    tags$div(class = "outcome-grid", lapply(L$outcomes, function(o) tags$div(class = "outcome", tags$b(o$t), tags$span(o$b)))),
+    aflow_ui(L$flow, paste0("flow-sem-", s$id)), cite_box(L$refs, paste0("cite-sem-", s$id)))
   tagList(
+    intro,
     pbox("Materias del semestre", icon_name = "layer-group", status = "primary", sub = paste(length(cs), "materias"),
       tags$div(class = "course-grid", lapply(cs, function(c0) go_link(c0$id, cls = "course-card",
         tags$div(class = "cc-top", style = paste0("background:", area_col(c0$area)), tags$span(class = "cc-code", c0$clave), tags$span(class = "cc-ca", paste(fmt_ca(c0$ca), "CA"))),
@@ -137,10 +142,9 @@ course_page_ui <- function(c0) {
   temario <- pbox("Temario oficial", icon_name = "list-ol", status = "info", sub = paste(length(c0$temario), "temas"),
     tags$ol(class = "temario-list", lapply(c0$temario, tags$li)))
   biblio <- pbox("Bibliograf\u00eda", icon_name = "book", status = "teal", sub = if (length(c0$biblio)) length(c0$biblio),
-    if (length(c0$biblio)) tags$ul(class = "biblio-list", lapply(c0$biblio, tags$li)) else tags$p(class = "muted", "La ficha no publica bibliograf\u00eda; se puede a\u00f1adir importando el material del curso."))
+    if (length(c0$biblio)) tags$ul(class = "biblio-list", lapply(c0$biblio, tags$li)) else tags$p(class = "muted", "La ficha no publica bibliograf\u00eda."))
   pills <- list(tabPanel(tagList(icon("compass"), "Panorama"), value = paste0("pan_", c0$id), course_overview_ui(c0, u)))
-  if (!is.null(u)) for (t in u$tabs) pills[[length(pills) + 1]] <- local({ tt <- t; tabPanel(unit_tab_label(tt), value = tt$uid, unit_page_ui(c0, tt)) })
-  pills[[length(pills) + 1]] <- tabPanel(tagList(icon("folder-open"), "Material del curso"), value = paste0("mat_", c0$id), uiOutput(paste0("mat_", c0$id)))
+  if (!is.null(u)) for (t in u$tabs) pills[[length(pills) + 1]] <- local({ tt <- t; tabPanel(unit_tab_label(tt), value = tt$uid, if (tt$kind %in% LEARN_KINDS) learn_page_ui(c0, tt) else unit_page_ui(c0, tt)) })
   tags$div(class = "pane course-pane",
     hero(kicker = paste(c0$clave, toupper(sem_label(c0$sem)), toupper(area_lab(c0$area)), sep = " \u00b7 "), num = "/",
          title = c0$nombre, subtitle = c0$en, badges = c(paste("CL-L-U", paste(c0$cl, c0$l, c0$u, sep = "-")), paste(fmt_ca(c0$ca), "cr\u00e9ditos"), c0$tipo,

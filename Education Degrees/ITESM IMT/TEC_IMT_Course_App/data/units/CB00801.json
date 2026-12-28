@@ -452,6 +452,410 @@
     "result": "El mismo algoritmo se traduce casi l\u00ednea por l\u00ednea a C++ o Java en Computaci\u00f3n I."
    },
    "tab": "Tema 2"
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "De un problema a un programa que corre",
+   "tagline": "C\u00f3mo funciona Introducci\u00f3n a la computaci\u00f3n, paso a paso.",
+   "lead": null,
+   "flow": {
+    "title": "De un problema a un programa que corre",
+    "lanes": [
+     {
+      "id": "p",
+      "label": "Problema"
+     },
+     {
+      "id": "d",
+      "label": "Dise\u00f1o"
+     },
+     {
+      "id": "c",
+      "label": "C\u00f3digo"
+     },
+     {
+      "id": "m",
+      "label": "M\u00e1quina"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "prob",
+      "label": "Enunciado",
+      "sub": "entradas, salidas, restricciones",
+      "kind": "actor",
+      "lane": "p",
+      "row": 1
+     },
+     {
+      "id": "alg",
+      "label": "Algoritmo",
+      "sub": "pasos finitos y sin ambig\u00fcedad",
+      "kind": "concept",
+      "lane": "d",
+      "row": 1
+     },
+     {
+      "id": "pseu",
+      "label": "Pseudoc\u00f3digo o diagrama",
+      "sub": "secuencia, decisi\u00f3n, ciclo",
+      "kind": "process",
+      "lane": "d",
+      "row": 2
+     },
+     {
+      "id": "src",
+      "label": "Programa fuente",
+      "sub": "variables, tipos, funciones",
+      "kind": "data",
+      "lane": "c",
+      "row": 1
+     },
+     {
+      "id": "comp",
+      "label": "Compilador o int\u00e9rprete",
+      "sub": "traduce a instrucciones",
+      "kind": "process",
+      "lane": "c",
+      "row": 2
+     },
+     {
+      "id": "cpu",
+      "label": "CPU",
+      "sub": "ciclo buscar-decodificar-ejecutar",
+      "kind": "controller",
+      "lane": "m",
+      "row": 1
+     },
+     {
+      "id": "mem",
+      "label": "Memoria",
+      "sub": "datos e instrucciones",
+      "kind": "store",
+      "lane": "m",
+      "row": 2
+     },
+     {
+      "id": "out",
+      "label": "Resultado",
+      "sub": "salida verificada con pruebas",
+      "kind": "result",
+      "lane": "m",
+      "row": 3
+     }
+    ],
+    "edges": [
+     {
+      "from": "prob",
+      "to": "alg",
+      "label": "analizar",
+      "style": "data"
+     },
+     {
+      "from": "alg",
+      "to": "pseu",
+      "label": "refinar",
+      "style": "data"
+     },
+     {
+      "from": "pseu",
+      "to": "src",
+      "label": "codificar",
+      "style": "data"
+     },
+     {
+      "from": "src",
+      "to": "comp",
+      "label": "traducir",
+      "style": "data"
+     },
+     {
+      "from": "comp",
+      "to": "cpu",
+      "label": "instrucciones",
+      "style": "data"
+     },
+     {
+      "from": "cpu",
+      "to": "mem",
+      "label": "lee y escribe",
+      "style": "control"
+     },
+     {
+      "from": "mem",
+      "to": "cpu",
+      "label": "datos",
+      "style": "feedback"
+     },
+     {
+      "from": "cpu",
+      "to": "out",
+      "label": "imprime",
+      "style": "data"
+     },
+     {
+      "from": "out",
+      "to": "prob",
+      "label": "\u00bfresuelve?",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Entender el problema",
+      "why": "Antes de programar se fijan las entradas, las salidas y las reglas: la mitad de los errores nacen de un enunciado mal le\u00eddo.",
+      "nodes": [
+       "prob",
+       "alg"
+      ],
+      "edges": [
+       "prob>alg"
+      ]
+     },
+     {
+      "title": "Dise\u00f1ar el algoritmo",
+      "why": "Con secuencia, decisi\u00f3n y repetici\u00f3n se puede expresar cualquier c\u00e1lculo (teorema de B\u00f6hm\u2013Jacopini).",
+      "nodes": [
+       "alg",
+       "pseu"
+      ],
+      "edges": [
+       "alg>pseu"
+      ]
+     },
+     {
+      "title": "Escribir el programa",
+      "why": "El pseudoc\u00f3digo se traduce a un lenguaje con tipos, variables y funciones.",
+      "nodes": [
+       "pseu",
+       "src"
+      ],
+      "edges": [
+       "pseu>src"
+      ]
+     },
+     {
+      "title": "Traducir a la m\u00e1quina",
+      "why": "El compilador convierte todo el programa en c\u00f3digo m\u00e1quina; el int\u00e9rprete lo ejecuta l\u00ednea por l\u00ednea.",
+      "nodes": [
+       "src",
+       "comp"
+      ],
+      "edges": [
+       "src>comp"
+      ]
+     },
+     {
+      "title": "Ejecutar",
+      "why": "La CPU repite buscar-decodificar-ejecutar millones de veces por segundo, leyendo datos e instrucciones de memoria.",
+      "nodes": [
+       "comp",
+       "cpu",
+       "mem"
+      ],
+      "edges": [
+       "comp>cpu",
+       "cpu>mem",
+       "mem>cpu"
+      ]
+     },
+     {
+      "title": "Probar contra el problema",
+      "why": "El resultado se compara con casos conocidos; si falla, se regresa al an\u00e1lisis.",
+      "nodes": [
+       "cpu",
+       "out",
+       "prob"
+      ],
+      "edges": [
+       "cpu>out",
+       "out>prob"
+      ]
+     }
+    ]
+   },
+   "extra": [],
+   "notes": [
+    {
+     "t": "Algoritmo antes que c\u00f3digo",
+     "b": "Un algoritmo correcto en pseudoc\u00f3digo se traduce a cualquier lenguaje; un c\u00f3digo sin algoritmo se parcha sin fin."
+    },
+    {
+     "t": "Probar con casos l\u00edmite",
+     "b": "Cero, negativos, el valor m\u00e1s grande y la entrada vac\u00eda encuentran la mayor\u00eda de los errores."
+    }
+   ],
+   "refs": [
+    "Joyanes Aguilar, L. (2008) *Fundamentos de programaci\u00f3n: algoritmos, estructura de datos y objetos*. 4.\u00aa ed. Madrid: McGraw-Hill.",
+    "Brookshear, J.G. (2012) *Introducci\u00f3n a la computaci\u00f3n*. 11.\u00aa ed. Madrid: Pearson."
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Introducci\u00f3n a la computaci\u00f3n",
+   "tagline": "Mueve los controles: la gr\u00e1fica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "sort",
+     "values": {
+      "N": 300
+     }
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "codelab",
+   "kind": "codelab",
+   "n": 1,
+   "tab": "Laboratorio de c\u00f3digo",
+   "title": "Laboratorio de c\u00f3digo en R: Introducci\u00f3n a la computaci\u00f3n",
+   "tagline": "2 ejercicios con pruebas autom\u00e1ticas, pistas y soluci\u00f3n.",
+   "labs": [
+    {
+     "id": "suma",
+     "title": "Suma de los primeros n n\u00fameros",
+     "prompt": "Escribe una funci\u00f3n `suma_n(n)` que regrese 1 + 2 + \u2026 + n usando un ciclo `for` (no uses `sum`).",
+     "starter": "suma_n <- function(n) {\n  total <- 0\n  # tu ciclo aqu\u00ed\n  total\n}",
+     "solution": "suma_n <- function(n) { total <- 0; for (i in seq_len(n)) total <- total + i; total }",
+     "setup": "",
+     "tests": [
+      {
+       "expr": "suma_n(10)"
+      },
+      {
+       "expr": "suma_n(1)"
+      },
+      {
+       "expr": "suma_n(100)"
+      },
+      {
+       "expr": "suma_n(0)"
+      }
+     ],
+     "hints": [
+      "Empieza con total en 0 y suma `i` en cada vuelta.",
+      "`seq_len(n)` produce 1..n y no hace nada si n es 0."
+     ],
+     "takeaway": "Gauss lo hac\u00eda sin ciclo: n(n + 1)/2."
+    },
+    {
+     "id": "binario",
+     "title": "Decimal a binario",
+     "prompt": "Escribe `a_binario(x)` que regrese un texto con la representaci\u00f3n binaria de un entero x \u2265 0 (por ejemplo `a_binario(13)` da \"1101\"). Usa divisiones sucesivas entre 2.",
+     "starter": "a_binario <- function(x) {\n  if (x == 0) return(\"0\")\n  bits <- c()\n  # divide entre 2 y guarda el residuo\n  paste(rev(bits), collapse = \"\")\n}",
+     "solution": "a_binario <- function(x) { if (x == 0) return(\"0\"); bits <- c(); while (x > 0) { bits <- c(bits, x %% 2); x <- x %/% 2 }; paste(rev(bits), collapse = \"\") }",
+     "setup": "",
+     "tests": [
+      {
+       "expr": "a_binario(13)"
+      },
+      {
+       "expr": "a_binario(0)"
+      },
+      {
+       "expr": "a_binario(255)"
+      },
+      {
+       "expr": "a_binario(1024)"
+      }
+     ],
+     "hints": [
+      "El residuo `x %% 2` es el siguiente bit, de derecha a izquierda.",
+      "Repite con `x <- x %/% 2` mientras x > 0 y al final invierte."
+     ],
+     "takeaway": null
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluaci\u00f3n",
+   "title": "Autoevaluaci\u00f3n: Introducci\u00f3n a la computaci\u00f3n",
+   "tagline": "5 preguntas con explicaci\u00f3n y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "\u00bfCu\u00e1les son las tres estructuras de control que bastan para cualquier algoritmo?",
+     "options": [
+      "Secuencia, decisi\u00f3n y repetici\u00f3n",
+      "Entrada, proceso y salida",
+      "Variables, constantes y funciones",
+      "Compilar, enlazar y ejecutar"
+     ],
+     "answer": 0,
+     "why": "Es el teorema de la programaci\u00f3n estructurada (B\u00f6hm y Jacopini, 1966)."
+    },
+    {
+     "q": "\u00bfQu\u00e9 diferencia a un compilador de un int\u00e9rprete?",
+     "options": [
+      "El compilador traduce todo el programa antes de ejecutarlo",
+      "El int\u00e9rprete genera un archivo ejecutable",
+      "El compilador solo revisa la sintaxis",
+      "No hay diferencia"
+     ],
+     "answer": 0,
+     "why": "El int\u00e9rprete traduce y ejecuta instrucci\u00f3n por instrucci\u00f3n."
+    },
+    {
+     "q": "El n\u00famero 13 en binario es:",
+     "options": [
+      "1101",
+      "1011",
+      "1110",
+      "0111"
+     ],
+     "answer": 0,
+     "why": "13 = 8 + 4 + 1 = 1\u00b72\u00b3 + 1\u00b72\u00b2 + 0\u00b72\u00b9 + 1\u00b72\u2070."
+    },
+    {
+     "q": "\u00bfQu\u00e9 guarda la memoria RAM mientras corre un programa?",
+     "options": [
+      "Instrucciones y datos",
+      "Solo el sistema operativo",
+      "Solo los archivos del disco",
+      "Solo los resultados finales"
+     ],
+     "answer": 0,
+     "why": "Arquitectura de von Neumann: instrucciones y datos comparten memoria."
+    },
+    {
+     "q": "Un ciclo que nunca cumple su condici\u00f3n de salida produce:",
+     "options": [
+      "Un ciclo infinito",
+      "Un error de sintaxis",
+      "Un desbordamiento de pila siempre",
+      "Una salida vac\u00eda"
+     ],
+     "answer": 0,
+     "why": "El programa queda atrapado; por eso cada ciclo debe acercarse a su condici\u00f3n de t\u00e9rmino."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Explica, con un ejemplo propio, los pasos para pasar de un problema a un programa probado.",
+     "points": [
+      "Definir entradas, salidas y restricciones",
+      "Escribir el algoritmo con secuencia, decisi\u00f3n y repetici\u00f3n",
+      "Codificar y traducir (compilar o interpretar)",
+      "Probar con casos normales y l\u00edmite y corregir"
+     ]
+    }
+   ],
+   "visuals": [],
+   "sections": []
   }
  ]
 }

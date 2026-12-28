@@ -5,7 +5,7 @@
 # HTML types:   cards, steps, versus, table
 # All plotly calls are namespaced (plotly::) and no %>% is used.
 
-PLOTLY_TYPES <- c("bar", "grouped", "donut", "waterfall", "diverging", "gantt", "milestones", "range", "line")
+PLOTLY_TYPES <- c("bar", "grouped", "donut", "waterfall", "diverging", "gantt", "milestones", "range", "line", "treemap", "heatmap", "sankey")
 WIDE_TYPES   <- c("gantt", "milestones", "table", "versus", "steps")
 DEFAULT_PAL  <- c("#2563EB", "#111827", "#7FA2F7", "#64748B", "#1D4ED8", "#A9B4C4", "#3B82F6", "#334155")
 
@@ -32,7 +32,7 @@ ch_height <- function(ch) {
   switch(ch$type,
          bar = if (isTRUE(ch$horizontal)) max(220, 70 + 44 * n) else 320,
          grouped = if (isTRUE(ch$horizontal)) max(240, 80 + 52 * n) else 340,
-         donut = 320, waterfall = 340, diverging = max(260, 70 + 40 * n),
+         donut = 320, waterfall = 340, treemap = 520, sankey = 560, heatmap = max(280, 90 + 30 * length(ch$y)), diverging = max(260, 70 + 40 * n),
          gantt = max(240, 80 + 40 * length(ch$items)), milestones = 300, range = max(240, 80 + 48 * n), line = 400, 320)
 }
 
@@ -52,6 +52,33 @@ build_chart <- function(ch) {
   pre <- ch$prefix %||% ""; suf <- ch$suffix %||% ""
   h <- ch_height(ch)
   switch(ch$type,
+    # treemap: labels, parents (group names, created automatically), values
+    treemap = {
+      lab <- chr(ch$labels); par <- chr(ch$parents); val <- num(ch$values); grp <- unique(par)
+      ids <- c(grp, paste0(par, " / ", seq_along(lab), ". ", lab)); labels <- c(grp, lab); parents <- c(rep("", length(grp)), par)
+      values <- c(vapply(grp, function(g) sum(val[par == g]), 0), val)
+      cols <- rep_len(c("#2563EB", "#111827", "#7FA2F7", "#8E99AB", "#1E40AF", "#A9B4C4", "#C9D8FB", "#334155"), length(grp))
+      plotly::plot_ly(type = "treemap", ids = ids, labels = labels, parents = parents, values = values, branchvalues = "total", height = h,
+                      marker = list(colors = c(cols, cols[match(par, grp)]), line = list(color = "#FFFFFF", width = 1.5)),
+                      textinfo = "label+value", hovertemplate = "<b>%{label}</b><br>%{value:,} palabras<extra></extra>", pathbar = list(visible = TRUE)) |>
+        plotly::layout(margin = list(l = 4, r = 4, t = 28, b = 4), font = list(family = "Inter, sans-serif", size = 12))
+    },
+    # heatmap: x (columns), y (rows), z (rows x columns)
+    heatmap = {
+      z <- do.call(rbind, lapply(ch$z, num)); y <- chr(ch$y); x <- chr(ch$x)
+      plotly::plot_ly(x = x, y = y, z = z, type = "heatmap", height = h, colorscale = list(c(0, "#F1F3F6"), c(0.25, "#C9D8FB"), c(0.6, "#7FA2F7"), c(1, "#1E3A8A")),
+                      text = z, texttemplate = "%{text}", hovertemplate = "<b>%{y}</b><br>%{x}: %{z} documento(s)<extra></extra>", xgap = 3, ygap = 3,
+                      colorbar = list(title = list(text = "docs"), thickness = 12)) |>
+        plotly::layout(margin = list(l = 10, r = 10, t = 20, b = 40), yaxis = list(autorange = "reversed", automargin = TRUE, tickfont = list(size = 11)),
+                       xaxis = list(side = "top"), font = list(family = "Inter, sans-serif", size = 12))
+    },
+    # sankey: nodes (labels, colors), links (source, target, value) with 0-based indices
+    sankey = {
+      plotly::plot_ly(type = "sankey", orientation = "h", height = h, valueformat = ",d",
+                      node = list(label = chr(ch$nodes), color = chr(ch$node_colors), pad = 12, thickness = 16, line = list(color = "#FFFFFF", width = 0.5)),
+                      link = list(source = num(ch$source), target = num(ch$target), value = num(ch$value), color = chr(ch$link_colors) %||% "rgba(37,99,235,0.18)")) |>
+        plotly::layout(margin = list(l = 6, r = 6, t = 10, b = 10), font = list(family = "Inter, sans-serif", size = 11))
+    },
     # line: curves and series on a numeric x axis, e.g. supply and demand, NPV profiles, yield curves.
     #   x: [..] shared by all series (or per-series x), series: [{name, values, color, dash, fill}],
     #   points: [{x, y, text}] marked and labelled, vlines / hlines: [{at, text}], xlab / ylab
@@ -59,8 +86,10 @@ build_chart <- function(ch) {
       p <- plotly::plot_ly(height = h)
       cols <- pal_for(ch, length(ch$series))
       for (k in seq_along(ch$series)) { s0 <- ch$series[[k]]; xs <- num(s0$x %||% ch$x); ys <- num(s0$values)
-        p <- plotly::add_trace(p, x = xs, y = ys, type = "scatter", mode = if (isTRUE(s0$markers)) "lines+markers" else "lines", name = s0$name %||% paste("Serie", k),
-                               line = list(color = s0$color %||% cols[k], width = s0$width %||% 3, dash = s0$dash %||% "solid", shape = s0$shape %||% "linear"),
+        md0 <- s0$mode %||% (if (isTRUE(s0$markers)) "lines+markers" else "lines")
+        p <- plotly::add_trace(p, x = xs, y = ys, type = "scatter", mode = md0, name = s0$name %||% paste("Serie", k), showlegend = !identical(s0$showlegend, FALSE),
+                               marker = if (grepl("markers", md0)) list(size = s0$size %||% 7, symbol = s0$symbol %||% "circle", color = s0$color %||% cols[k]) else NULL,
+                               line = if (grepl("lines", md0)) list(color = s0$color %||% cols[k], width = s0$width %||% 3, dash = s0$dash %||% "solid", shape = s0$shape %||% "linear") else NULL,
                                fill = s0$fill %||% "none", hovertemplate = paste0(s0$name %||% "", ": %{y}<extra>%{x}</extra>")) }
       shapes <- list(); ann <- list()
       for (v in ch$vlines) { shapes[[length(shapes) + 1]] <- list(type = "line", x0 = num(v$at), x1 = num(v$at), y0 = 0, y1 = 1, yref = "paper", line = list(color = "#7f8c8d", dash = "dot", width = 1.5))
@@ -73,7 +102,7 @@ build_chart <- function(ch) {
         for (q in ch$points) if (!is.null(q$text)) ann[[length(ann) + 1]] <- list(x = num(q$x), y = num(q$y), text = q$text, showarrow = TRUE, arrowhead = 0, ax = num(q$ax %||% 30), ay = num(q$ay %||% -30), font = list(size = 11.5, color = "#111827"), bgcolor = "rgba(255,255,255,0.85)") }
       p <- plotly::layout(p, shapes = shapes, annotations = ann)
       p <- ch_finish(p, ch, xaxis = c(list(title = list(text = ch$xlab %||% "", standoff = 6), zeroline = TRUE), if (isTRUE(ch$xlog)) list(type = "log"), if (!is.null(ch$xrange)) list(range = num(ch$xrange))),
-                     yaxis = c(list(title = ch$ylab %||% "", zeroline = TRUE), if (isTRUE(ch$ylog)) list(type = "log"), if (!is.null(ch$yrange)) list(range = num(ch$yrange))),
+                     yaxis = c(list(title = ch$ylab %||% "", zeroline = TRUE), if (isTRUE(ch$ylog)) list(type = "log"), if (!is.null(ch$yrange)) list(range = num(ch$yrange)), if (isTRUE(ch$equal)) list(scaleanchor = "x", scaleratio = 1)),
                      legend = length(ch$series) > 1, margin = list(l = 10, r = 20, t = 34, b = 40))
       plotly::layout(p, legend = list(orientation = "h", x = 0, y = -0.3, font = list(size = 12)))
     },
@@ -227,7 +256,7 @@ chart_box <- function(wid, k, ch) {
     tags$div(class = "cb-head", ch$title),
     body,
     if (!is.null(ch$takeaway)) tags$div(class = "takeaway", tags$b("Qu\u00e9 muestra: "), ch$takeaway),
-    if (!is.null(ch$source)) tags$div(class = "cb-source", ch$source))
+    if (is.character(ch$source)) tags$div(class = "cb-source", ch$source))
 }
 
 charts_view <- function(wid, ins) {

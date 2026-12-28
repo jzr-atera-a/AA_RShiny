@@ -1,0 +1,111 @@
+      required_cols <- c("id", "created_at", "source", "category", "topic", "table_title",
+                         "row_dimension_label", "column_dimension_label",
+                         "row_index", "columns_data", "notes")
+      data_frame <- private$prepare_rows("flex", data_frame, required_cols, fill = "", defaults = list(source = source))
+      private$upload_rows("flex", data_frame, table_name)
+    },
+
+    # ============================================================
+    # MIND MAP - BigQuery methods
+    # ============================================================
+    bq_get_mindmap_taxonomy = function() private$cached_list("mindmap", "mindmap_taxonomy_cache", self$empty_mindmap_taxonomy, function() self$bq_query(sprintf(
+      "SELECT DISTINCT category, domain, topic, map_id, map_title
+         FROM `%s` ORDER BY category, domain, topic, map_id", self$bq_full_table_mindmap))),
+
+    # Scoped views of the SAME mind map table: the regular Mind Map
+--
+      required_cols <- c("id", "created_at", "source", "change_type", "category", "domain",
+                         "topic", "map_id", "map_title", "node_id", "node_label",
+                         "node_content", "parent_node_id", "cross_links", "sort_order")
+      data_frame <- private$prepare_rows("mindmap", data_frame, required_cols, fill = "", defaults = list(source = source, sort_order = 0L))
+      private$upload_rows("mindmap", data_frame)
+    },
+
+    # ============================================================
+    # KNOWLEDGE GRAPH - BigQuery methods
+    # ============================================================
+    bq_get_kg_taxonomy = function() private$cached_list("kg", "kg_taxonomy_cache", self$empty_kg_taxonomy, function() self$bq_query(sprintf(
+      "SELECT DISTINCT category, domain, topic, graph_id, graph_title
+         FROM `%s` ORDER BY category, domain, topic, graph_id", self$bq_full_table_kg))),
+
+    bq_get_graph_ids_for_topic = function(category, domain, topic) {
+--
+      required_cols <- c("id", "created_at", "source", "change_type", "row_kind",
+                         "category", "domain", "topic", "graph_id", "graph_title",
+                         "entity_id", "entity_label", "entity_type", "entity_description",
+                         "relationship_id", "source_entity_id", "predicate", "target_entity_id",
+                         "relationship_description", "sort_order")
+      data_frame <- private$prepare_rows("kg", data_frame, required_cols, fill = "", defaults = list(source = source, sort_order = 0L))
+      private$upload_rows("kg", data_frame)
+    },
+
+    # ============================================================
+    # STRATEGIC ANALYSIS (AI-generated strategy diagrams)
+    # ============================================================
+    bq_get_diagram_taxonomy = function() private$cached_list("diagram", "diagram_taxonomy_cache", self$empty_diagram_taxonomy, function() self$bq_query(sprintf("
+          SELECT diagram_id, ANY_VALUE(diagram_name) AS diagram_name,
+                 ANY_VALUE(diagram_type) AS diagram_type, ANY_VALUE(diagram_group) AS diagram_group,
+--
+      required_cols <- c("id", "created_at", "diagram_id", "diagram_name", "diagram_type", "diagram_group",
+                         "category", "domain", "topic", "title", "is_template", "source_diagram_id",
+                         "component_type", "layout_role",
+                         "grid_row", "grid_col", "quadrant_position", "sequence_order", "z_index",
+                         "pos_x", "pos_y", "width", "height",
+                         "label_text", "sub_text", "items_packed",
+                         "value_numeric", "value_axis", "series_name", "unit_label",
+                         "axis_type", "axis_min", "axis_max", "metric_name",
+                         "color_hint", "icon_name", "created_by",
+                         # decision trees (R/utils_decision_tree.R); NULL for every other framework
+                         "node_id", "parent_id", "branch_label", "probability", "cash_flow", "expected_value",
+                         "anim_spec")   # 1.4.37: how the diagram animates (JSON, same on every row; NULL on diagrams saved before)
+      data_frame <- private$prepare_rows("diagram", data_frame, required_cols)
+      data_frame$anim_spec <- as.character(data_frame$anim_spec)
+      # typed NULLs, so an all-empty column is uploaded as the column's real type (not BOOLEAN)
+--
+      required_cols <- c("id", "created_at", "diagram_id", "diagram_name", "diagram_type", "diagram_group",
+                         "category", "domain", "topic", "title", "is_template", "source_diagram_id",
+                         "component_type", "layout_role",
+                         "grid_row", "grid_col", "quadrant_position", "sequence_order", "z_index",
+                         "pos_x", "pos_y", "width", "height",
+                         "label_text", "sub_text", "items_packed",
+                         "value_numeric", "value_axis", "series_name", "unit_label",
+                         "axis_type", "axis_min", "axis_max", "metric_name",
+                         "severity", "occurrence", "detection",
+                         "component_ref", "parent_ref",
+                         "color_hint", "icon_name", "created_by", "anim_spec")
+      data_frame <- private$prepare_rows("sixsigma", data_frame, required_cols)
+      data_frame$anim_spec <- as.character(data_frame$anim_spec)
+
+      # ---- DEBUG: full detail on exactly what is about to be written,
+--
+      required_cols <- c("id", "created_at", "design_id", "design_group", "design_type", "category", "domain", "topic", "genre", "name", "variant", "title",
+                         "summary", "when_to_use", "when_not_to_use", "complexity_level", "tags", "diagram_kind",
+                         "components_json", "connections_json", "flow_steps_json", "tradeoffs_json",
+                         "references_json", "extras_json", "schema_version", "change_type", "created_by")
+      data_frame <- private$prepare_rows("techdesign", data_frame, required_cols)
+      cat(sprintf("🧩 [Technical Designs][DEBUG] Inserting design %s (%s/%s, %s) -> %s\n",
+                  data_frame$design_id[1], data_frame$design_group[1], data_frame$design_type[1],
+                  data_frame$change_type[1], self$bq_full_table_techdesign))
+      n <- private$upload_rows("techdesign", data_frame, what = "the design")
+      self$trigger_state_update_techdesign()
+      n
+    },
+
+    # ============================================================
+    # SANKEY GRAPH (AI-generated Sankey flow diagrams)
+--
+      required_cols <- c("id", "created_at", "sankey_id", "title", "category", "domain", "topic",
+                         "is_template", "source_sankey_id", "num_columns", "num_initial_rows",
+                         "row_kind", "component_ref", "column_index", "sequence_order",
+                         "label_text", "sub_text", "items_packed",
+                         "source_ref", "target_ref", "value_numeric", "unit_label",
+                         "color_hint", "created_by")
+      data_frame <- private$prepare_rows("sankey", data_frame, required_cols)
+
+      # ---- DEBUG: full detail on exactly what is about to be written ----
+      node_rows <- sum(data_frame$row_kind == "node")
+      link_rows <- sum(data_frame$row_kind == "link")
+      cat("========================================================\n")
+      cat(sprintf("🧩 [Sankey Graph][DEBUG] Inserting sankey rows -> %s\n", self$bq_full_table_sankey))
+      cat(sprintf("    sankey_id       : %s\n", data_frame$sankey_id[1]))
+      cat(sprintf("    title           : %s\n", data_frame$title[1]))

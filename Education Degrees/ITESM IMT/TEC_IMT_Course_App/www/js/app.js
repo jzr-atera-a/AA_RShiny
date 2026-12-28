@@ -31,3 +31,39 @@ $(document).on('shiny:connected', function () {
 });
 // keep the Semestres group open, and redraw charts when a tab becomes visible
 $(document).on('shown.bs.tab', function () { setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 80); });
+
+// Herramientas > Depuracion: fill a log textarea; keep it at the bottom when the reader is already at the bottom
+Shiny.addCustomMessageHandler("tecSetArea", function(m) {
+  var el = document.getElementById(m.id); if (!el) return;
+  if (el === document.activeElement && el.selectionEnd - el.selectionStart > 0) return;   // the user is selecting text
+  var atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40 || el.value.length === 0;
+  el.value = m.value; if (atBottom) el.scrollTop = el.scrollHeight;
+});
+
+// ---- Tu material: filters, search and random question (document reader and question bank) ------------------------
+(function () {
+  function apply(box) {
+    var q = (box.querySelector(".mat-q") || {}).value || ""; q = q.toLowerCase().trim();
+    var f = {}; box.querySelectorAll(".mat-f").forEach(function (s) { if (s.value) f[s.getAttribute("data-k")] = s.value; });
+    var n = 0, cards = box.querySelectorAll(".mat-list > .doc-card");
+    cards.forEach(function (c) {
+      var ok = (!f.cat || c.getAttribute("data-cat") === f.cat) && (!f.par || c.getAttribute("data-par") === f.par) && (!q || c.textContent.toLowerCase().indexOf(q) >= 0);
+      c.style.display = ok ? "" : "none"; if (ok) n++;
+    });
+    var ct = box.querySelector(".mat-count"); if (ct) ct.textContent = n + " de " + cards.length;
+  }
+  document.addEventListener("input", function (e) { var b = e.target.closest && e.target.closest(".mat-box"); if (b && e.target.matches(".mat-q")) apply(b); });
+  document.addEventListener("change", function (e) { var b = e.target.closest && e.target.closest(".mat-box"); if (b && e.target.matches(".mat-f")) apply(b); });
+  document.addEventListener("click", function (e) {
+    var bt = e.target.closest && e.target.closest(".mat-rand"); if (!bt) return;
+    var box = bt.closest(".mat-box"), vis = [].filter.call(box.querySelectorAll(".q-item"), function (c) { return c.style.display !== "none"; });
+    if (!vis.length) return; var c = vis[Math.floor(Math.random() * vis.length)], pk = box.querySelector(".mat-pick");
+    pk.innerHTML = ""; var d = document.createElement("div"); d.className = "q-picked"; d.innerHTML = "<div class='qp-h'>Pregunta para practicar</div>" + c.innerHTML; pk.appendChild(d);
+  });
+  // Hub-style charts draw themselves when they scroll into view
+  var io = ("IntersectionObserver" in window) ? new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("go"); io.unobserve(en.target); } }); }, { threshold: 0.2 }) : null;
+  setInterval(function () {
+    document.querySelectorAll(".tec-hc:not(.obs)").forEach(function (el) { el.classList.add("obs"); if (io) io.observe(el); else el.classList.add("go"); });
+    document.querySelectorAll(".mat-box:not(.ini)").forEach(function (b) { b.classList.add("ini"); apply(b); });
+  }, 600);
+})();

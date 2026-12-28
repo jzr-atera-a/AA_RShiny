@@ -194,7 +194,7 @@ tr_morning_rows <- function(levels) {
   list(fx = trim(do.call(rbind, lapply(fx, row))),
        cm = trim(do.call(rbind, lapply(c(cm, extra), row))))
 }
-tr_morning_basic <- function(sheet, levels, name, file) {
+tr_morning_basic <- function(sheet, levels, name, file, week = NULL) {
   tr_need("officer"); stopifnot(nrow(sheet) == 1)
   doc <- officer::read_docx()
   doc <- tr_doc_h(doc, "Morning Sheet - Overnight Markets & Today's Macro Data", 1)
@@ -208,6 +208,7 @@ tr_morning_basic <- function(sheet, levels, name, file) {
   doc <- officer::body_add_par(doc, ""); doc <- tr_doc_table(doc, rows$cm)
   doc <- tr_doc_h(doc, "Fundamental News", 2)
   doc <- tr_doc_table(doc, data.frame(`Overnight news` = tr_txt(sheet$overnight_news), check.names = FALSE, stringsAsFactors = FALSE))
+  wl <- tr_week_lines(week); if (length(wl)) { doc <- tr_doc_h(doc, "This week's trend", 3); for (x in wl[-1]) doc <- officer::body_add_par(doc, x); doc <- officer::body_add_par(doc, sub(":$", "", sub("^This week's trend ", "Source: ", wl[1]))) }
   doc <- tr_doc_h(doc, "Economic Calendar from overnight", 3)
   doc <- officer::body_add_par(doc, tr_txt(sheet$overnight_calendar))
   doc <- tr_doc_table(doc, data.frame(`Today's Data Releases` = tr_txt(sheet$todays_releases), check.names = FALSE, stringsAsFactors = FALSE))
@@ -263,10 +264,15 @@ tr_trade_sheet_docx <- function(trade, legs, events, name, charts = list(), file
   tr_trade_sheet_basic(trade, legs, events, name, list(tf4h = en[1], tf1h = en[2], tf15m = en[3], tf5m = en[4], trade = pf$path[pf$slot == "intrade"][1],
                                                        exit = pf$path[pf$slot == "exit"][1], post = pf$path[pf$slot == "post_exit"][1]), file)
 }
-tr_morning_docx <- function(sheet, levels, name, file, cal_o = character(0), cal_t = character(0)) {
+# 24 Dec 2026: this week's trend (the WEEK_BIAS summary saved in Plan & Order) printed on the sheet of a day of that week
+tr_week_lines <- function(week, max_markets = 8) { if (is.null(week) || is.null(week$this_week)) return(character(0)); m <- week$markets
+  ml <- if (is.null(m) || !NROW(m)) character(0) else utils::head(sprintf("%s: %s%s%s%s", m$market, m$bias, if (!is.null(m$confidence)) sprintf(" (confidence %s/3)", m$confidence) else "",
+    if (!is.null(m$drivers)) ifelse(nzchar(m$drivers %||% ""), paste0(" - ", m$drivers), "") else "", if (!is.null(m$cancel_if)) ifelse(nzchar(m$cancel_if %||% ""), paste0(". Cancels if: ", m$cancel_if), "") else ""), max_markets)
+  c(sprintf("This week's trend (week of %s, web research summary):", format(as.Date(week$week_of), "%d/%m/%Y")), if (nzchar(week$this_week %||% "")) week$this_week, paste0("\u2022 ", ml)) }
+tr_morning_docx <- function(sheet, levels, name, file, cal_o = character(0), cal_t = character(0), week = NULL) {
   if (tr_tpl_available("Morning_Sheet_Template.docx")) {
-    ok <- tryCatch({ tr_morning_template(sheet, levels, name, file, cal_o, cal_t); TRUE }, error = function(e) { message("[Records] template export failed, using the plain layout: ", conditionMessage(e)); FALSE })
+    ok <- tryCatch({ tr_morning_template(sheet, levels, name, file, cal_o, cal_t, week = week); TRUE }, error = function(e) { message("[Records] template export failed, using the plain layout: ", conditionMessage(e)); FALSE })
     if (ok) return(invisible(file))
   }
-  tr_morning_basic(sheet, levels, name, file)
+  tr_morning_basic(sheet, levels, name, file, week = week)
 }

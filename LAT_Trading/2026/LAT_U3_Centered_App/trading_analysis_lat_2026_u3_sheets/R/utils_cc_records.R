@@ -17,7 +17,7 @@ cc_tables <- list(
              setup_fund = "STRING", setup_tech = "STRING", trigger_text = "STRING", execution_text = "STRING", stop_reason = "STRING", target_reason = "STRING",
              exit_reason = "STRING", lessons = "STRING", analysis = "STRING", plan_followed = "STRING", deviation_type = "STRING", deviation_note = "STRING",
              mood_entry = "INT64", mood_exit = "INT64", scan_id = "STRING", scenario_json = "STRING", warnings = "STRING", notes = "STRING",
-             rules_version = "STRING", edge_code = "STRING", edge_exp_r = "FLOAT64", spread_entry = "FLOAT64"), added = c("rules_version", "edge_code", "edge_exp_r", "spread_entry")),   # 22 Dec 2026
+             rules_version = "STRING", edge_code = "STRING", edge_exp_r = "FLOAT64", spread_entry = "FLOAT64", group_id = "STRING"), added = c("rules_version", "edge_code", "edge_exp_r", "spread_entry", "group_id")),   # 22 Dec 2026
   events = list(table = "cc_events", key = "event_id",
     cols = c(event_id = "STRING", saved_at = "TIMESTAMP", trade_id = "STRING", event_type = "STRING", deal_reference = "STRING", deal_id = "STRING",
              deal_status = "STRING", level = "FLOAT64", stop_level = "FLOAT64", target_level = "FLOAT64", request_json = "STRING", response_json = "STRING", note = "STRING")),
@@ -92,7 +92,9 @@ cc_bq_backend <- function(api) list(
     bigrquery::bq_table_download(bigrquery::bq_project_query(api$bq_project_id, sprintf("SELECT * FROM `%s.%s.%s` WHERE %s = @id ORDER BY saved_at DESC LIMIT 1", api$bq_project_id, api$bq_dataset_id, tb$table, tb$key),
                                  parameters = list(id = as.character(id)))) },
   read = function(name) { tb <- cc_tables[[name]]
-    tryCatch(bigrquery::bq_table_download(bigrquery::bq_project_query(api$bq_project_id, sprintf("SELECT %s FROM `%s.%s.%s`", cc_select_light(name), api$bq_project_id, api$bq_dataset_id, tb$table))),
+    t0 <- Sys.time(); on.exit(cat(sprintf("[C.C] read %s in %.1f s\n", tb$table, as.numeric(difftime(Sys.time(), t0, units = "secs")))), add = TRUE)
+    tryCatch(if (identical(cc_select_light(name), "*")) bigrquery::bq_table_download(bigrquery::bq_table(api$bq_project_id, api$bq_dataset_id, tb$table), quiet = TRUE)   # 23 Dec 2026: read directly, no query job to wait for
+             else bigrquery::bq_table_download(bigrquery::bq_project_query(api$bq_project_id, sprintf("SELECT %s FROM `%s.%s.%s`", cc_select_light(name), api$bq_project_id, api$bq_dataset_id, tb$table)), quiet = TRUE),
       error = function(e) if (grepl("notFound|was not found", conditionMessage(e))) { cat("[C.C]", tb$table, "not created yet: read as empty (it is created by the first save)\n"); cc_coerce(name, NULL) } else stop(e)) })   # ********
 # *********** heavy JSON columns (every candle of a scan) are not downloaded with the list; one row is fetched when it is opened
 cc_heavy_cols <- list(scans = "bars_json")

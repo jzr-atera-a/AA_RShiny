@@ -1,4 +1,5 @@
 # Run: Rscript tests/test_morning.R   (Morning Sheet data, 21 Nov 2026 fixes)
+suppressMessages({ library(shiny); source("global.R"); for (f in list.files("modules", pattern = "\\.R$", full.names = TRUE)) source(f) })   # 26 Dec 2026: load the whole app first (helpers added since these tests were written)
 `%||%` <- function(x, y) if (is.null(x)) y else x
 for (f in c("R/utils_trading_records.R", "R/utils_trading_exports.R", "R/utils_trading_templates.R", "R/utils_trading_calendar.R", "R/utils_trading_pipeline.R", "R/utils_calendar_sources.R")) source(f)
 pass <- 0; fail <- 0; ok <- function(c, m) { if (isTRUE(c)) { pass <<- pass + 1; cat("  ok  ", m, "\n") } else { fail <<- fail + 1; cat("  FAIL", m, "\n") } }

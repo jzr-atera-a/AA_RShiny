@@ -1,4 +1,5 @@
 # tests/test_cc_advice.R - prices rounded, order checks, measured chance, Morning Sheet text, Claude's suggested trades,
+suppressMessages({ library(shiny); source("global.R"); for (f in list.files("modules", pattern = "\\.R$", full.names = TRUE)) source(f) })   # 26 Dec 2026: load the whole app first (helpers added since these tests were written)
 # and the order sent at the price of the moment (3 Nov 2026 cases). Run from the app folder: Rscript tests/test_cc_advice.R
 suppressMessages({ library(shiny); library(TTR); library(zoo); library(DT); library(plotly) })
 `%||%` <- function(x, y) if (is.null(x)) y else x
@@ -154,13 +155,13 @@ sc0 <- data.frame(id = c("BUY MARKET", "SELL MARKET", "CLAUDE 1"), side = c("BUY
                   ev_exp_r = c(0.54, NA, NA), checks = c("", "", "Market regime (ADX) fails"), stringsAsFactors = FALSE)
 r1 <- cc_pick_recommended(sc0, "CLAUDE 1"); ok(identical(r1$id, "BUY MARKET") && r1$fits, "Claude's first trade breaks a blocking rule: the proven scenario that fits is recommended")
 r2 <- cc_pick_recommended(sc0, "SELL MARKET"); ok(identical(r2$id, "SELL MARKET") && r2$fits, "Claude's first trade fits the plan: it is the recommendation")
-sc1 <- sc0; sc1$blocked <- TRUE; r3 <- cc_pick_recommended(sc1); ok(!is.null(r3) && !r3$fits && grepl("CANNOT be sent", r3$why), "nothing fits: a recommendation is still given and flagged as not sendable")
+sc1 <- sc0; sc1$blocked <- TRUE; r3 <- cc_pick_recommended(sc1); ok(!is.null(r3) && !r3$fits && grepl("NO TRADE now", r3$why), "nothing fits: NO TRADE now, the closest scenario shown only to see what is missing (rule since the no-trade change)")
 ok(is.null(cc_pick_recommended(NULL)), "no scenarios: no recommendation")
 fx <- list(name = "Brent", epic = "OIL_BRENT", currency = "USD", bid = 94.198, offer = 94.238, min_stop_distance = 0.1, decimals = 3)
 bb <- data.frame(time = Sys.time() - (60:1) * 900, open = 94, high = 94.3, low = 93.8, close = 94.1)
 sx <- list(ctx = list(n = 60, b = bb, o = bb$open, h = bb$high, l = bb$low, c = bb$close, a = rep(0.28, 60), minutes = 15), adx = 29.7, regime = "MIXED", current_df = NULL)
 pp <- tryCatch(cc_suggest_prompt(sx, fx, NULL, list(min_rrr = 1.5)), error = function(e) conditionMessage(e))
-ok(grepl("MUST recommend a trade", pp) && grepl("NEVER empty", pp) && grepl("standing aside is NOT an answer", pp) && !grepl("return an empty list", pp), "the prompt always asks for a recommended trade")
+ok(grepl("NO TRADE is a correct and frequent answer", pp) && grepl("EMPTY suggestions list", pp), "the prompt allows no trade (an empty list) when the evidence does not support one")
 ok(grepl("number of cases \\(n\\)", pp) && grepl("never cite a straddle record", pp) && grepl("which reading it is", pp), "the prompt asks for n with every record, names the ADX / trend reading and leaves out straddles")
 ok(isTRUE(cc_suggest_parse('{"summary":"x","cautions":"regime unclear","suggestions":[]}', fx, 1.5)$stand_aside == "regime unclear"), "cautions are read from the reply")
 # ************* score and chance

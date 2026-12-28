@@ -1,0 +1,365 @@
+design_group: data_processing
+design_type: custom
+design_level: advanced
+architecture: matrix
+title: How fresh must the data be?
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Nightly batch
+role: option
+note: reports next morning
+
+@zone
+name: Micro-batch
+role: option
+note: every 5 to 15 minutes
+
+@zone
+name: Streaming
+role: option
+note: own Kafka and Flink
+
+@zone
+name: Managed streaming
+role: option
+note: cloud service
+
+@zone
+name: Three questions first
+role: support
+note: N/A
+
+@zone
+name: What changes the answer
+role: support
+note: N/A
+
+@component
+id: C1
+label: Time to first result
+lane: Nightly batch
+kind: service
+description: One week
+attributes: good
+technologies: N/A
+
+@component
+id: C2
+label: Handles late data
+lane: Nightly batch
+kind: service
+description: Next night
+attributes: mixed
+technologies: N/A
+
+@component
+id: C3
+label: Cost at low volume
+lane: Nightly batch
+kind: service
+description: Very low
+attributes: good
+technologies: N/A
+
+@component
+id: C4
+label: Skills needed
+lane: Nightly batch
+kind: service
+description: SQL
+attributes: good
+technologies: N/A
+
+@component
+id: C5
+label: Replay of history
+lane: Nightly batch
+kind: service
+description: Rerun the job
+attributes: good
+technologies: N/A
+
+@component
+id: C6
+label: Vendor lock-in
+lane: Nightly batch
+kind: service
+description: Low
+attributes: good
+technologies: N/A
+
+@component
+id: C7
+label: Real-time answers
+lane: Nightly batch
+kind: service
+description: No
+attributes: weak
+technologies: N/A
+
+@component
+id: C8
+label: Time to first result
+lane: Micro-batch
+kind: service
+description: Two weeks
+attributes: good
+technologies: N/A
+
+@component
+id: C9
+label: Handles late data
+lane: Micro-batch
+kind: service
+description: Inside the window
+attributes: good
+technologies: N/A
+
+@component
+id: C10
+label: Cost at low volume
+lane: Micro-batch
+kind: service
+description: Low
+attributes: good
+technologies: N/A
+
+@component
+id: C11
+label: Skills needed
+lane: Micro-batch
+kind: service
+description: SQL and Spark
+attributes: good
+technologies: N/A
+
+@component
+id: C12
+label: Replay of history
+lane: Micro-batch
+kind: service
+description: Rerun a range
+attributes: good
+technologies: N/A
+
+@component
+id: C13
+label: Vendor lock-in
+lane: Micro-batch
+kind: service
+description: Medium
+attributes: mixed
+technologies: N/A
+
+@component
+id: C14
+label: Real-time answers
+lane: Micro-batch
+kind: service
+description: Minutes
+attributes: mixed
+technologies: N/A
+
+@component
+id: C15
+label: Time to first result
+lane: Streaming
+kind: service
+description: Two months
+attributes: weak
+technologies: N/A
+
+@component
+id: C16
+label: Handles late data
+lane: Streaming
+kind: service
+description: Watermarks and side outputs
+attributes: good
+technologies: N/A
+
+@component
+id: C17
+label: Cost at low volume
+lane: Streaming
+kind: service
+description: Always running
+attributes: weak
+technologies: N/A
+
+@component
+id: C18
+label: Skills needed
+lane: Streaming
+kind: service
+description: Stream engineers on call
+attributes: weak
+technologies: N/A
+
+@component
+id: C19
+label: Replay of history
+lane: Streaming
+kind: service
+description: From the log
+attributes: mixed
+technologies: N/A
+
+@component
+id: C20
+label: Vendor lock-in
+lane: Streaming
+kind: service
+description: Low with open source
+attributes: good
+technologies: N/A
+
+@component
+id: C21
+label: Real-time answers
+lane: Streaming
+kind: service
+description: Seconds
+attributes: good
+technologies: N/A
+
+@component
+id: C22
+label: Time to first result
+lane: Managed streaming
+kind: service
+description: Three weeks
+attributes: mixed
+technologies: N/A
+
+@component
+id: C23
+label: Handles late data
+lane: Managed streaming
+kind: service
+description: Built in, less control
+attributes: mixed
+technologies: N/A
+
+@component
+id: C24
+label: Cost at low volume
+lane: Managed streaming
+kind: service
+description: Pay per event
+attributes: mixed
+technologies: N/A
+
+@component
+id: C25
+label: Skills needed
+lane: Managed streaming
+kind: service
+description: SQL
+attributes: good
+technologies: N/A
+
+@component
+id: C26
+label: Replay of history
+lane: Managed streaming
+kind: service
+description: Limited by retention
+attributes: mixed
+technologies: N/A
+
+@component
+id: C27
+label: Vendor lock-in
+lane: Managed streaming
+kind: service
+description: High
+attributes: weak
+technologies: N/A
+
+@component
+id: C28
+label: Real-time answers
+lane: Managed streaming
+kind: service
+description: Seconds
+attributes: good
+technologies: N/A
+
+@component
+id: C29
+label: Who acts on it?
+lane: Three questions first
+kind: actor
+description: person or machine
+technologies: N/A
+
+@component
+id: C30
+label: How fast is the act?
+lane: Three questions first
+kind: gateway
+description: minutes or days
+technologies: N/A
+
+@component
+id: C31
+label: What if it is late?
+lane: Three questions first
+kind: gateway
+description: money or annoyance
+technologies: N/A
+
+@component
+id: C32
+label: A fraud case
+lane: What changes the answer
+kind: monitor
+description: seconds matter
+technologies: N/A
+
+@component
+id: C33
+label: A tiny team
+lane: What changes the answer
+kind: actor
+description: avoid on-call
+technologies: N/A
+
+@component
+id: C34
+label: A legal rule
+lane: What changes the answer
+kind: gateway
+description: replay needed
+technologies: N/A
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

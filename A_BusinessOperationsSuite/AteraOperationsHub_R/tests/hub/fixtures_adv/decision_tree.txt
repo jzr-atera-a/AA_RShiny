@@ -1,0 +1,344 @@
+design_group: data_processing
+design_type: custom
+design_level: advanced
+architecture: decision_tree
+title: Which database for this service?
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Choose the database
+role: tree
+note: N/A
+
+@zone
+name: Guardrails
+role: support
+note: N/A
+
+@zone
+name: Evidence to collect
+role: support
+note: N/A
+
+@component
+id: C1
+label: What does the service store?
+lane: Choose the database
+kind: gateway
+description: start here
+technologies: N/A
+
+@component
+id: C2
+label: Do rows relate to each other?
+lane: Choose the database
+kind: gateway
+description: joins, constraints
+technologies: N/A
+
+@component
+id: C3
+label: Is it one key, one value?
+lane: Choose the database
+kind: gateway
+description: simple lookups
+technologies: N/A
+
+@component
+id: C4
+label: Is it text to search?
+lane: Choose the database
+kind: gateway
+description: words, ranking
+technologies: N/A
+
+@component
+id: C5
+label: More than one region writes?
+lane: Choose the database
+kind: gateway
+description: at the same time
+technologies: N/A
+
+@component
+id: C6
+label: Is data larger than one server?
+lane: Choose the database
+kind: gateway
+description: after indexes
+technologies: N/A
+
+@component
+id: C7
+label: Must it survive a restart?
+lane: Choose the database
+kind: gateway
+description: cache or record
+technologies: N/A
+
+@component
+id: C8
+label: Needs similarity search?
+lane: Choose the database
+kind: gateway
+description: vectors
+technologies: N/A
+
+@component
+id: C9
+label: PostgreSQL
+lane: Choose the database
+kind: store
+description: the default choice
+technologies: N/A
+
+@component
+id: C10
+label: PostgreSQL with replicas
+lane: Choose the database
+kind: store
+description: reads scale out
+technologies: N/A
+
+@component
+id: C11
+label: Sharded PostgreSQL
+lane: Choose the database
+kind: store
+description: split by customer
+technologies: N/A
+
+@component
+id: C12
+label: Distributed SQL
+lane: Choose the database
+kind: store
+description: global writes
+technologies: N/A
+
+@component
+id: C13
+label: Redis
+lane: Choose the database
+kind: store
+description: cache, sessions
+technologies: N/A
+
+@component
+id: C14
+label: DynamoDB
+lane: Choose the database
+kind: store
+description: key lookups at scale
+technologies: N/A
+
+@component
+id: C15
+label: Search engine
+lane: Choose the database
+kind: store
+description: keep the source elsewhere
+technologies: N/A
+
+@component
+id: C16
+label: pgvector
+lane: Choose the database
+kind: store
+description: vectors next to rows
+technologies: N/A
+
+@component
+id: C17
+label: Object storage
+lane: Choose the database
+kind: store
+description: files, images
+technologies: N/A
+
+@component
+id: C18
+label: One source of truth
+lane: Guardrails
+kind: gateway
+description: others are copies
+technologies: N/A
+
+@component
+id: C19
+label: Backups restored
+lane: Guardrails
+kind: monitor
+description: tested, not only taken
+technologies: N/A
+
+@component
+id: C20
+label: Exit cost
+lane: Guardrails
+kind: monitor
+description: how to leave
+technologies: N/A
+
+@component
+id: C21
+label: Rows per day
+lane: Evidence to collect
+kind: monitor
+description: now and in two years
+technologies: N/A
+
+@component
+id: C22
+label: Slowest query
+lane: Evidence to collect
+kind: monitor
+description: from real traffic
+technologies: N/A
+
+@component
+id: C23
+label: Team skills
+lane: Evidence to collect
+kind: actor
+description: who is on call
+technologies: N/A
+
+@component
+id: C24
+label: Loss accepted
+lane: Evidence to collect
+kind: monitor
+description: minutes of data
+technologies: N/A
+
+@connection
+from: C1
+to: C2
+label: records
+type: data
+
+@connection
+from: C1
+to: C3
+label: simple items
+type: data
+
+@connection
+from: C1
+to: C4
+label: documents
+type: data
+
+@connection
+from: C1
+to: C17
+label: large files
+type: data
+
+@connection
+from: C2
+to: C5
+label: yes
+type: data
+
+@connection
+from: C2
+to: C3
+label: no
+type: data
+
+@connection
+from: C5
+to: C12
+label: yes
+type: data
+
+@connection
+from: C5
+to: C6
+label: no
+type: data
+
+@connection
+from: C6
+to: C11
+label: yes, writes too
+type: data
+
+@connection
+from: C6
+to: C10
+label: reads only
+type: data
+
+@connection
+from: C6
+to: C9
+label: no
+type: data
+
+@connection
+from: C3
+to: C7
+label: yes
+type: data
+
+@connection
+from: C7
+to: C14
+label: yes
+type: data
+
+@connection
+from: C7
+to: C13
+label: no
+type: data
+
+@connection
+from: C4
+to: C15
+label: exact words
+type: data
+
+@connection
+from: C4
+to: C8
+label: meaning
+type: data
+
+@connection
+from: C8
+to: C16
+label: yes
+type: data
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

@@ -304,7 +304,7 @@ tr_event_lines <- function(trade, events) {
 }
 
 # ---- Morning Sheet -----------------------------------------------------------------------
-tr_morning_template <- function(sheet, levels, name, file, cal_o = character(0), cal_t = character(0)) {
+tr_morning_template <- function(sheet, levels, name, file, cal_o = character(0), cal_t = character(0), week = NULL) {
   path <- tr_tpl_find("Morning_Sheet_Template.docx"); tp <- tr_tpl_open(path); tb <- tr_tpl_tables(tp)
   tr_tpl_set(tr_tpl_cell(tb[[1]], 1, 2), name); tr_tpl_set(tr_tpl_cell(tb[[1]], 3, 2), format(sheet$sheet_date, "%d/%m/%Y"))
   chg <- function(p, pts) { if (is.finite(pts) && is.finite(p)) sprintf("%+.2f (%+.2f%%)", pts, p) else if (is.finite(p)) sprintf("%+.2f%%", p) else if (is.finite(pts)) sprintf("%+.2f", pts) else "" }
@@ -325,7 +325,7 @@ tr_morning_template <- function(sheet, levels, name, file, cal_o = character(0),
   # today's paragraph first (it comes later in the body), so the earlier one is not disturbed
   keep <- function(txt, pics) if (length(pics) && tr_calendar_is_table(paste(txt, collapse = "\n"))) character(0) else split(txt)   # pictures replace the typed calendar table
   tr_tpl_fill_par(tp, p_t, lines = keep(txt_t, cal_t), pics = cal_t, width_in = 6.2)
-  tr_tpl_fill_par(tp, p_o, lines = c(split(news), keep(txt_o, cal_o)), pics = cal_o, width_in = 6.2)   # the news always prints; only a typed calendar table gives way to the picture
+  tr_tpl_fill_par(tp, p_o, lines = c(split(news), { wl <- tr_week_lines(week); if (length(wl)) c("", wl) else wl }, keep(txt_o, cal_o)), pics = cal_o, width_in = 6.2)   # 24 Dec 2026: + this week's trend   # the news always prints; only a typed calendar table gives way to the picture
   tr_tpl_save(tp, file)
 }
 

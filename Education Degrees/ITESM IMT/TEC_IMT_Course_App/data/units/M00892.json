@@ -653,6 +653,405 @@
     "result": "27.6 MPa nominales; holgado."
    },
    "tab": "Tema 2"
+  },
+  {
+   "id": "arq",
+   "kind": "arq",
+   "n": 1,
+   "tab": "Diagrama animado",
+   "title": "Dise\u00f1o de elementos de m\u00e1quinas",
+   "tagline": "C\u00f3mo funciona Dise\u00f1o de elementos de m\u00e1quinas, paso a paso.",
+   "lead": null,
+   "flow": {
+    "title": "Dise\u00f1o de elementos de m\u00e1quinas",
+    "lanes": [
+     {
+      "id": "r",
+      "label": "Requisitos"
+     },
+     {
+      "id": "c",
+      "label": "Cargas"
+     },
+     {
+      "id": "e",
+      "label": "Elementos"
+     },
+     {
+      "id": "v",
+      "label": "Verificaci\u00f3n"
+     }
+    ],
+    "nodes": [
+     {
+      "id": "req",
+      "label": "Requisitos",
+      "sub": "potencia, velocidad, vida",
+      "kind": "actor",
+      "lane": "r",
+      "row": 1
+     },
+     {
+      "id": "car",
+      "label": "Cargas en el elemento",
+      "sub": "fuerzas y momentos",
+      "kind": "data",
+      "lane": "c",
+      "row": 1
+     },
+     {
+      "id": "fat",
+      "label": "Fatiga",
+      "sub": "Goodman, l\u00edmite de resistencia",
+      "kind": "guard",
+      "lane": "c",
+      "row": 2
+     },
+     {
+      "id": "eje",
+      "label": "Ejes",
+      "sub": "di\u00e1metro por esfuerzo y deflexi\u00f3n",
+      "kind": "process",
+      "lane": "e",
+      "row": 1
+     },
+     {
+      "id": "roda",
+      "label": "Rodamientos",
+      "sub": "vida L10",
+      "kind": "process",
+      "lane": "e",
+      "row": 2
+     },
+     {
+      "id": "eng",
+      "label": "Engranes",
+      "sub": "Lewis y AGMA",
+      "kind": "process",
+      "lane": "e",
+      "row": 3
+     },
+     {
+      "id": "tor",
+      "label": "Tornillos y uniones",
+      "sub": "precarga",
+      "kind": "process",
+      "lane": "e",
+      "row": 4
+     },
+     {
+      "id": "fs",
+      "label": "Factor de seguridad",
+      "sub": "est\u00e1tico y a fatiga",
+      "kind": "monitor",
+      "lane": "v",
+      "row": 1
+     },
+     {
+      "id": "pla",
+      "label": "Plano y selecci\u00f3n de cat\u00e1logo",
+      "sub": "dise\u00f1o final",
+      "kind": "result",
+      "lane": "v",
+      "row": 2
+     }
+    ],
+    "edges": [
+     {
+      "from": "req",
+      "to": "car",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "car",
+      "to": "eje",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "car",
+      "to": "roda",
+      "label": "reacciones",
+      "style": "data"
+     },
+     {
+      "from": "car",
+      "to": "eng",
+      "label": "fuerza tangencial",
+      "style": "data"
+     },
+     {
+      "from": "car",
+      "to": "tor",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "eje",
+      "to": "fat",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "fat",
+      "to": "fs",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "roda",
+      "to": "fs",
+      "label": "vida",
+      "style": "data"
+     },
+     {
+      "from": "eng",
+      "to": "fs",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "tor",
+      "to": "fs",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "fs",
+      "to": "pla",
+      "label": "",
+      "style": "data"
+     },
+     {
+      "from": "fs",
+      "to": "eje",
+      "label": "redimensionar",
+      "style": "feedback"
+     }
+    ],
+    "steps": [
+     {
+      "title": "De la potencia a las cargas",
+      "why": "P = T\u03c9 da el par; las geometr\u00edas dan fuerzas en engranes y apoyos.",
+      "nodes": [
+       "req",
+       "car"
+      ],
+      "edges": [
+       "req>car"
+      ]
+     },
+     {
+      "title": "Dimensionar cada elemento",
+      "why": "Ejes, rodamientos, engranes y tornillos tienen sus propios criterios.",
+      "nodes": [
+       "car",
+       "eje",
+       "roda",
+       "eng",
+       "tor"
+      ],
+      "edges": [
+       "car>eje",
+       "car>roda",
+       "car>eng",
+       "car>tor"
+      ]
+     },
+     {
+      "title": "Fatiga",
+      "why": "Los ejes giran: cada punto pasa de tensi\u00f3n a compresi\u00f3n; se dise\u00f1a con Goodman.",
+      "nodes": [
+       "eje",
+       "fat",
+       "fs"
+      ],
+      "edges": [
+       "eje>fat",
+       "fat>fs"
+      ]
+     },
+     {
+      "title": "Verificar e iterar",
+      "why": "Si el factor de seguridad no alcanza, se redimensiona.",
+      "nodes": [
+       "roda",
+       "eng",
+       "tor",
+       "fs",
+       "pla",
+       "eje"
+      ],
+      "edges": [
+       "roda>fs",
+       "eng>fs",
+       "tor>fs",
+       "fs>pla",
+       "fs>eje"
+      ]
+     }
+    ]
+   },
+   "extra": [],
+   "notes": [],
+   "refs": [
+    "Budynas, R.G. y Nisbett, J.K. (2008) *Dise\u00f1o en ingenier\u00eda mec\u00e1nica de Shigley*. 8.\u00aa ed. M\u00e9xico: McGraw-Hill.",
+    "Norton, R.L. (2006) *Dise\u00f1o de m\u00e1quinas*. 4.\u00aa ed. M\u00e9xico: Pearson."
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "sim",
+   "kind": "sim",
+   "n": 1,
+   "tab": "Simulador",
+   "title": "Simuladores de Dise\u00f1o de elementos de m\u00e1quinas",
+   "tagline": "Mueve los controles: la gr\u00e1fica y los valores calculados cambian al instante.",
+   "sims": [
+    {
+     "id": "beam",
+     "values": {}
+    },
+    {
+     "id": "stress",
+     "values": {}
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "codelab",
+   "kind": "codelab",
+   "n": 1,
+   "tab": "Laboratorio de c\u00f3digo",
+   "title": "Laboratorio de c\u00f3digo en R: Dise\u00f1o de elementos de m\u00e1quinas",
+   "tagline": "2 ejercicios con pruebas autom\u00e1ticas, pistas y soluci\u00f3n.",
+   "labs": [
+    {
+     "id": "l10",
+     "title": "Vida de un rodamiento",
+     "prompt": "Escribe `vida_horas(C, P, rpm, a = 3)` con L10 = (C/P)^a millones de revoluciones convertidas a horas.",
+     "starter": "vida_horas <- function(C, P, rpm, a = 3) {\n}",
+     "solution": "vida_horas <- function(C, P, rpm, a = 3) (C / P)^a * 1e6 / (rpm * 60)",
+     "setup": "",
+     "tests": [
+      {
+       "expr": "vida_horas(20000, 2000, 1500)"
+      },
+      {
+       "expr": "vida_horas(30000, 5000, 900, 10/3)"
+      }
+     ],
+     "hints": [
+      "a = 3 para bolas y 10/3 para rodillos.",
+      "Horas = revoluciones / (rpm \u00b7 60)."
+     ],
+     "takeaway": null
+    },
+    {
+     "id": "eje",
+     "title": "Di\u00e1metro m\u00ednimo a torsi\u00f3n",
+     "prompt": "Escribe `d_min(T, tau_adm)` que regrese el di\u00e1metro (m) de un eje s\u00f3lido para que \u03c4 = 16T/(\u03c0d\u00b3) no exceda tau_adm (Pa).",
+     "starter": "d_min <- function(T, tau_adm) {\n}",
+     "solution": "d_min <- function(T, tau_adm) (16 * T / (pi * tau_adm))^(1/3)",
+     "setup": "",
+     "tests": [
+      {
+       "expr": "d_min(100, 40e6)"
+      },
+      {
+       "expr": "d_min(9.55, 30e6)"
+      }
+     ],
+     "hints": [
+      "Despeja d de \u03c4 = 16T/(\u03c0d\u00b3)."
+     ],
+     "takeaway": null
+    }
+   ],
+   "visuals": [],
+   "sections": []
+  },
+  {
+   "id": "autoeval",
+   "kind": "autoeval",
+   "n": 1,
+   "tab": "Autoevaluaci\u00f3n",
+   "title": "Autoevaluaci\u00f3n: Dise\u00f1o de elementos de m\u00e1quinas",
+   "tagline": "5 preguntas con explicaci\u00f3n y 1 preguntas de salida; tu dominio se guarda en Mi progreso.",
+   "quiz": [
+    {
+     "q": "Un motor de 1.5 kW a 1500 rpm entrega un par de aprox.:",
+     "options": [
+      "9.5 N\u00b7m",
+      "1 N\u00b7m",
+      "150 N\u00b7m",
+      "0.95 N\u00b7m"
+     ],
+     "answer": 0,
+     "why": "T = P/\u03c9 = 1500/157."
+    },
+    {
+     "q": "La vida L10 de un rodamiento es:",
+     "options": [
+      "La que alcanza el 90 % de los rodamientos",
+      "La vida promedio",
+      "La m\u00ednima posible",
+      "10 a\u00f1os"
+     ],
+     "answer": 0,
+     "why": "10 % falla antes."
+    },
+    {
+     "q": "Duplicar la carga sobre un rodamiento de bolas reduce su vida a:",
+     "options": [
+      "1/8",
+      "1/2",
+      "1/4",
+      "1/3"
+     ],
+     "answer": 0,
+     "why": "L \u221d (C/P)\u00b3."
+    },
+    {
+     "q": "El criterio de Goodman combina:",
+     "options": [
+      "Esfuerzo alternante y esfuerzo medio",
+      "Temperatura y presi\u00f3n",
+      "Par y velocidad",
+      "Dureza y rugosidad"
+     ],
+     "answer": 0,
+     "why": "Para fatiga con esfuerzo medio no nulo."
+    },
+    {
+     "q": "La precarga de un tornillo sirve para:",
+     "options": [
+      "Que la junta no se separe y el tornillo vea menos carga c\u00edclica",
+      "Aflojarlo f\u00e1cil",
+      "Reducir su di\u00e1metro",
+      "Evitar roscas"
+     ],
+     "answer": 0,
+     "why": "La junta absorbe la mayor parte de la carga."
+    }
+   ],
+   "exit": [
+    {
+     "q": "Describe el procedimiento para dimensionar el eje de un reductor.",
+     "points": [
+      "Par y fuerzas de los engranes",
+      "Diagramas de momento y reacciones",
+      "Di\u00e1metro por fatiga (Goodman) con concentradores",
+      "Deflexi\u00f3n, pendiente en rodamientos y velocidad cr\u00edtica"
+     ]
+    }
+   ],
+   "visuals": [],
+   "sections": []
   }
  ]
 }

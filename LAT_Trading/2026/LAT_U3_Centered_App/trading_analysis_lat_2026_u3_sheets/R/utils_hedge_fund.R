@@ -77,14 +77,21 @@ hf_rank <- function(P, tickers, as_of = max(P$date), key = "24m", rf = 0.04, sin
 hf_top <- function(rk, n = 10) utils::head(rk$ticker[is.finite(rk$ret)], n)
 
 # ---- weights (long only, sum 1) --------------------------------------------------------------------------------------------------
-hf_methods <- c("Equal weight" = "equal", "Inverse volatility" = "invvol", "Risk parity" = "rp", "Lowest volatility" = "minvar", "Best past Sharpe" = "sharpe")
+hf_methods <- c("Equal weight" = "equal", "Inverse volatility" = "invvol", "Risk parity" = "rp", "Hierarchical risk parity" = "hrp", "Lowest volatility" = "minvar", "Best past Sharpe" = "sharpe")   # hrp: 26 Dec 2026 (1.19.0)
 hf_softmax <- function(x) { e <- exp(x - max(x)); e / sum(e) }
 hf_cap <- function(w, cap) { if (!is.finite(cap) || cap * length(w) < 1) return(w); for (k in 1:50) { o <- w > cap + 1e-12; if (!any(o)) break; ex <- sum(w[o] - cap); w[o] <- cap; f <- w < cap - 1e-12; if (!any(f)) break; w[f] <- w[f] + ex * w[f] / sum(w[f]) }; w }
 hf_risk_share <- function(w, S) { v <- as.numeric(t(w) %*% S %*% w); if (v <= 0) rep(0, length(w)) else as.numeric(w * (S %*% w)) / v }
 hf_cov <- function(R, shrink = 0.2) { S <- stats::cov(R, use = "pairwise.complete.obs") * 252; S <- (1 - shrink) * S + shrink * diag(diag(S), nrow(S)); ev <- eigen(S, symmetric = TRUE, only.values = TRUE)$values; if (min(ev) < 1e-10) S <- S + diag(1e-8 - min(ev, 0), nrow(S)); S }
+# hierarchical risk parity (Lopez de Prado 2016): cluster by correlation distance, order, then split the weight top-down by the
+# inverse of each half's variance. 26 Dec 2026 (1.19.0); also used by Quant Research (qr_hrp) and Hedge Fund > Portfolio construction.
+hf_hrp <- function(S) { n <- ncol(S); if (n == 1) return(stats::setNames(1, colnames(S))); C <- stats::cov2cor(S); D <- C; D[] <- sqrt(pmax(0, (1 - C) / 2))
+  hc <- stats::hclust(stats::as.dist(D), "single"); o <- hc$order; w <- rep(1, n)
+  ivp <- function(i) { v <- 1 / diag(S)[i]; v / sum(v) }; cv <- function(i) { a <- ivp(i); as.numeric(t(a) %*% S[i, i, drop = FALSE] %*% a) }
+  L <- list(o); while (length(L)) { L2 <- list(); for (cl in L) if (length(cl) > 1) { h <- floor(length(cl) / 2); a <- cl[1:h]; b <- cl[(h + 1):length(cl)]; va <- cv(a); vb <- cv(b); al <- 1 - va / (va + vb); w[a] <- w[a] * al; w[b] <- w[b] * (1 - al); L2 <- c(L2, list(a), list(b)) }; L <- L2 }
+  stats::setNames(w / sum(w), colnames(S)) }
 hf_weights <- function(R, method = "equal", cap = 0.25, rf = 0.04) { n <- ncol(R); if (n == 1) return(stats::setNames(1, colnames(R))); eq <- rep(1 / n, n); S <- hf_cov(R); mu <- colMeans(R, na.rm = TRUE) * 252
   opt <- function(f, st) { b <- NULL; for (s in st) { z <- tryCatch(stats::optim(s, f, method = "BFGS", control = list(maxit = 2000, reltol = 1e-12)), error = function(e) NULL); if (!is.null(z) && (is.null(b) || z$value < b$value)) b <- z }; if (is.null(b)) eq else hf_softmax(b$par) }
-  w <- switch(method, invvol = { v <- 1 / sqrt(diag(S)); v / sum(v) }, rp = opt(function(p) { x <- hf_risk_share(hf_softmax(p), S) - 1 / n; 1e3 * sum(x^2) }, list(-log(sqrt(diag(S))))), minvar = opt(function(p) { w <- hf_softmax(p); 100 * as.numeric(t(w) %*% S %*% w) }, list(-log(diag(S)))),
+  w <- switch(method, hrp = hf_hrp(S), invvol = { v <- 1 / sqrt(diag(S)); v / sum(v) }, rp = opt(function(p) { x <- hf_risk_share(hf_softmax(p), S) - 1 / n; 1e3 * sum(x^2) }, list(-log(sqrt(diag(S))))), minvar = opt(function(p) { w <- hf_softmax(p); 100 * as.numeric(t(w) %*% S %*% w) }, list(-log(diag(S)))),
     sharpe = opt(function(p) { w <- hf_softmax(p); -(sum(w * mu) - rf) / sqrt(as.numeric(t(w) %*% S %*% w)) }, c(list(rep(0, n)), lapply(order(-mu / sqrt(diag(S)))[1:min(4, n)], function(i) { z <- rep(-1, n); z[i] <- 2; z }))), eq)
   w <- hf_cap(as.numeric(w), cap); stats::setNames(w / sum(w), colnames(R)) }
 hf_cloud <- function(R, k = 800, rf = 0.04, seed = 11) { set.seed(seed); S <- hf_cov(R); mu <- colMeans(R, na.rm = TRUE) * 252; n <- ncol(R); W <- matrix(stats::rexp(n * k), k); W <- W / rowSums(W); data.frame(vol = sqrt(rowSums((W %*% S) * W)), ret = as.numeric(W %*% mu)) }

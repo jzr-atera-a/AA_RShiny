@@ -1,0 +1,17 @@
+Sys.setenv(HUB_ROOT = getwd()); suppressMessages(source("tests/hub/load_bns.R")); e <- BNS_ENV
+ok <- function(c, m) cat(if (isTRUE(c)) "ok  " else "FAIL", m, "\n")
+all_ids <- c(names(e$DIAGRAM_TYPE_LABELS), names(e$SIXSIGMA_TYPE_LABELS))
+ok(all(!is.na(vapply(all_ids, hub_q_num, 1L))), "every Strategy + Six Sigma type has a rating")
+ok(all(!is.na(vapply(paste0("ig_", e$IG_ALL_TYPES), hub_q_num, 1L))), "every infographic block has a rating")
+td <- unlist(lapply(e$TD_CATALOG, names)); ok(all(!is.na(vapply(td, hub_q_num, 1L))), sprintf("all %d tech designs rated", length(td)))
+soc <- vapply(e$SOC_SPECS, function(s) s$id, ""); ok(all(!is.na(vapply(soc, hub_q_num, 1L))), "36 social algorithms rated")
+ok(all(!is.na(vapply(paste0("fund_", c("flowchart","timeline","org_chart","mindmap","architecture","data_viz","network","bar")), hub_q_num, 1L))), "funding kinds rated")
+ok(identical(hub_q_label("house_of_quality", "House of Quality (QFD)"), "House of Quality (QFD) -Q5"), "format 'House of Quality (QFD) -Q5' (rated Q5 since 1.4.59)")
+ch <- c("Flowchart" = "flowchart"); q <- hub_q_choices(ch, "fund_"); ok(identical(unname(q), "flowchart") && names(q) == "Flowchart -Q3", "values unchanged, label gets -Q3")
+ok(identical(hub_q_by_name("SWOT Analysis"), "SWOT Analysis -Q5") && identical(hub_q_by_name("swot"), "swot -Q5") && identical(hub_q_by_name("Unknown"), "Unknown"), "saved-instance names")
+ok(identical(hub_q_strip("SWOT Analysis -Q5"), "SWOT Analysis"), "strip")
+# prompts, file names and BigQuery names unchanged
+ok(!grepl("-Q[1-5]", e$generate_diagram_prompt("swot", "rules_guidelines", "c", "d", "t", "", "x") %||% ""), "Strategy prompt has no -Q")
+ok(!any(grepl("-Q[1-5]", c(e$DIAGRAM_TYPE_LABELS, e$SIXSIGMA_TYPE_LABELS, e$IG_TYPE_LABELS))), "label tables (prompts, files, BigQuery) untouched")
+ok(!grepl("-Q", content_file_name("House of Quality (QFD)", "T", "pdf") %||% ""), "file name has no -Q")
+tab <- table(vapply(all_ids, hub_q_num, 1L)); cat("Strategy+SixSigma distribution:", paste(names(tab), tab, sep="=", collapse=" "), "\n")

@@ -328,7 +328,13 @@ cc_trading_records_ui <- function(id, parts = FALSE) {
 
       # ------------------------------------------------------------------------------------------- 6 STATISTICS
       tabPanel("6. Statistics",
-        fluidRow(column(3, selectInput(ns("st_scope"), cc_rec_lab("Trades"), c("All" = "ALL", "Assessed only" = "ASSESSED", "Practice only" = "PRACTICE")))),
+        fluidRow(column(3, selectInput(ns("st_scope"), cc_rec_lab("Trades"), c("All" = "ALL", "Assessed only" = "ASSESSED", "Practice only" = "PRACTICE"))),
+                 column(3, selectInput(ns("st_src"), cc_rec_lab("Trades from"), c("Capital.com and IG" = "BOTH", "Capital.com only" = "CC", "IG only" = "IG"), "BOTH")),
+                 column(6, uiOutput(ns("st_src_note")))),
+        tags$details(class = "gd-more", style = "margin:4px 0 10px;", tags$summary("Import IG trades from IG's CSV export (adds the trades the app never recorded)"), tags$div(style = "padding:6px 2px;",
+          cc_rec_note("On IG: My IG > History > Transaction history (or Profit/loss breakdown) > choose the dates > Download as CSV. The file is read here and shown first; only trades that are not already recorded are added, to trading_trades, when you press Save. IG's export has no stop or target: type the opening stop in the trade's record afterwards to get its result in R."),
+          fileInput(ns("ig_csv"), NULL, accept = c(".csv", "text/csv"), buttonLabel = "Choose IG's CSV...", width = "420px"), uiOutput(ns("ig_prev_msg")), save_DTOutput(ns("ig_prev")),
+          actionButton(ns("ig_save"), "Save the new IG trades", icon = icon("floppy-disk"), class = "btn-primary", style = "color:#fff; font-weight:700;"))),
         uiOutput(ns("st_tiles")), plotly::plotlyOutput(ns("st_equity"), height = "300px"),
         fluidRow(column(4, tags$h4("By direction"), save_tableOutput(ns("st_dir"))), column(4, tags$h4("By exit code"), save_tableOutput(ns("st_code"))), column(4, tags$h4("By strategy"), save_tableOutput(ns("st_strat")))),
         tags$div(style = "background:#fdf4ff; border:1px solid #f5d0fe; border-radius:8px; padding:8px 12px; margin:8px 0;",
@@ -1376,6 +1382,7 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
       f <- mkt(); showModal(modalDialog(title = "Open this deal on the Capital.com DEMO account?",
         tags$p(sprintf("%s %s of %s at the market (a deal, active at once), stop %s, target %s, Reward:Risk %s.", input$o_dir, input$o_size, f$name %||% f$epic, cc_fmt_px(t$stop, t$d), cc_fmt_px(t$target, t$d), cc_fmt(t$rrr, 2))),
         tags$p(sprintf("Money at risk to the stop: %s (%s%% of your balance).", cc_money(t$risk_account, t$ccy), cc_fmt(t$risk_pct, 2))),
+        if (grepl("^half_", input$s_mgr %||% "")) tags$p(style = "color:#5b21b6;", sprintf("Your exit rule (Setup) is '%s': this opens as TWO deals of half the size, the first with its target at +1 R, the second with the full target. The total risk is the same.", cc_manage_label[[input$s_mgr]])),
         if (length(t$warnings)) tags$p(style = "color:#b45309;", paste(t$warnings, collapse = " ")),
         footer = tagList(modalButton("No, go back"), actionButton(session$ns("o_confirm"), "Yes, send it", class = "btn-danger")))) }))
     observeEvent(input$o_confirm, withProgress(message = "Sending the deal to Capital.com and saving it to BigQuery...", value = 0.3, { removeModal(); f0 <- mkt(); a <- acct(); t <- ticket(); s <- scan()
@@ -1395,41 +1402,51 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
                                              sprintf(" Price now: bid %s / offer %s.", cc_fmt_px(f$bid, d), cc_fmt_px(f$offer, d)))); return() }
       cat(sprintf("[C.C] sending %s %s size %s %s: entry %s, stop %s, target %s (%d decimals)%s\n", input$o_dir, typ, input$o_size, f$epic, if (typ == "MARKET") "at the market" else cc_fmt_px(lvl, d),
                   cc_fmt_px(stp, d), cc_fmt_px(tgt, d), d, if (nzchar(shift_note)) sprintf(", shifted %s", cc_fmt_px(sh$shift, d)) else ""))
-      res <- tryCatch(client$open_position(f$epic, input$o_dir, input$o_size, stp, tgt),   # a deal (position), never a working order
-                      error = function(e) list(dealStatus = "ERROR", reason = conditionMessage(e)))
-      if (!identical(toupper(res$dealStatus %||% ""), "ACCEPTED")) { res$reason <- cc_explain_error(res$reason %||% res$dealStatus); cat("[C.C] order not accepted:", res$reason, "\n") }
-      accepted <- identical(toupper(res$dealStatus %||% ""), "ACCEPTED"); tid <- cc_id("CC"); scan_id <- NA_character_
-      if (!is.null(s)) scan_id <- tryCatch(as.character(save_scan(trade_id = tid, note = "chart at order")), error = function(e) { cat("[C.C] scan not saved:", conditionMessage(e), "\n"); NA_character_ })
-      row <- data.frame(trade_id = tid, record_version = 1L, source = "APP", environment = client$environment(), account_id = a$account_id, account_currency = a$currency,
-        epic = f$epic, market_name = f$name, instrument_currency = f$currency, direction = input$o_dir, size = input$o_size, lot_size = f$lot_size, order_type = "MARKET",
-        order_level = if (TRUE) NA else lvl, good_till = if (is.finite(gt)) now_fn() + gt * 3600 else NA, deal_reference = res$dealReference %||% NA,
-        # market order: deal_id = the POSITION's id (as the positions list shows it), order_deal_id = the confirmation's id
-        order_deal_id = res$dealId %||% NA, deal_id = if (TRUE) res$position_deal_id %||% res$dealId %||% NA else NA,
-        status = if (!accepted) "REJECTED" else if (TRUE) "OPEN" else "ORDER_WORKING", placed_ts = now_fn(),
-        entry_ts = if (accepted && TRUE) cc_ts(res$date) else NA, entry_level = if (accepted && TRUE) cc_num(res$level) else NA,
-        stop_initial = stp, stop_level = stp, target_level = tgt, fx_rate = t$fx$rate, risk_account = t$risk_account, reward_account = t$reward_account,
-        purpose = input$o_purpose, strategy = input$o_strategy, chart_period = if (nzchar(input$o_chart %||% "")) input$o_chart else "15 Min", expected_hours = { h <- tr_num0(input$o_hours, NA); if (is.finite(h)) h else tr_num0(input$s_hold, NA) },   # ******************
-        setup_fund = input$o_fund, setup_tech = input$o_tech, trigger_text = input$o_trigger, execution_text = input$o_exec, stop_reason = input$o_stopwhy, target_reason = input$o_tgtwhy,
-        mood_entry = input$o_mood, scan_id = scan_id, scenario_json = cc_scenario_snapshot(scen(), input$p_pick, isTRUE(input$o_c_incl), claude_info(), hold_h()),
-        warnings = paste(c(t$warnings, { w <- tryCatch({ q <- isolate(plan_chk()); q$rule[cc_plan_warn(q)] }, error = function(e) character(0)); if (length(w)) paste0("Plan deviation (rule on Warn): ", paste(w, collapse = "; "), ".") }), collapse = " "), rules_version = rules_now(), edge_code = tryCatch({ k9 <- match(input$p_pick, scen()$id); scen()$edge_code[k9] }, error = function(e) NA_character_) %||% NA_character_, edge_exp_r = tryCatch({ k9 <- match(input$p_pick, scen()$id); as.numeric(scen()$sim_exp_r[k9]) }, error = function(e) NA_real_) %||% NA_real_, spread_entry = suppressWarnings(as.numeric(f$offer - f$bid)),
-        notes = if (accepted) NA else paste("Not accepted:", res$reason %||% res$dealStatus), stringsAsFactors = FALSE)
-      if (accepted && TRUE && is.finite(row$entry_level)) {   # the money at risk from the real fill
-        b2 <- cc_budget(input$o_dir, row$entry_level, stp, tgt, input$o_size, f$lot_size, t$fx$rate, a$balance, a$available)
-        row$risk_account <- b2$risk_account; row$reward_account <- b2$reward_account }
-      saved_where <- store$write("trades", row)
-      cat(sprintf("[C.C] trade %s recorded (%s) as %s\n", tid, saved_where, row$status))
-      store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "ORDER_MARKET", deal_reference = row$deal_reference, deal_id = res$dealId %||% NA,
-                                       deal_status = res$dealStatus %||% NA, level = cc_num(res$level), stop_level = stp, target_level = tgt,
-                                       request_json = cc_json(res$request %||% list()), response_json = cc_json(res[setdiff(names(res), "request")]), note = res$reason %||% NA))
-      fs <- tryCatch({ sc0 <- scen(); k0 <- if (is.null(sc0)) NA_integer_ else match(input$p_pick %||% "", sc0$id); if (is.na(k0)) NULL else sc0[k0, , drop = FALSE] }, error = function(e) NULL)
-      if (!is.null(fs) && is.finite(fs$ml_p %||% NA)) store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "ML_SCORE", note = fs$ml_line,
-                                       response_json = cc_json(list(p = fs$ml_p, be = fs$ml_be, trust = fs$ml_trust)), stringsAsFactors = FALSE))
-      store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "PRE_TRADE", note = sprintf("Mood %s, confidence %s (1-5)", input$o_mood, input$o_conf %||% NA),
-                                       response_json = cc_json(list(mood = input$o_mood, confidence = input$o_conf)), stringsAsFactors = FALSE))
-      pc <- isolate(plan_chk()); if (!is.null(pc)) { bad <- pc[cc_plan_hard(pc), , drop = FALSE]; wr <- pc$rule[cc_plan_warn(pc)]
-        store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "PLAN_CHECK",
-          note = paste0(if (nrow(bad)) paste0("Rules broken: ", paste(bad$rule, collapse = "; "), ". Reason: ", trimws(input$o_break %||% "")) else "All blocking plan rules met.",
-                        if (length(wr)) paste0(" Rules on Warn broken (deviation): ", paste(wr, collapse = "; "), ".") else "", " | ", paste(sprintf("%s: %s", pc$rule, ifelse(is.na(pc$ok), ifelse(pc$mode %in% "off", "off", "not set"), ifelse(pc$ok, "ok", ifelse(pc$mode %in% "warn", "WARN", "BROKEN")))), collapse = "; ")), stringsAsFactors = FALSE)) }
+      # 24 Dec 2026: an exit rule that takes half at +1 R opens two half deals (Capital.com cannot close part of a position):
+      # the first has its target at +1 R, the second keeps the full target; the trade manager moves the second's stop.
+      rule <- input$s_mgr %||% "be"; ent0 <- if (input$o_dir == "BUY") f$offer else f$bid
+      parts <- if (grepl("^half_", rule)) cc_split_parts(input$o_dir, input$o_size, ent0, stp, tgt, f$size_step %||% NA, f$min_size %||% NA, d) else list(list(size = input$o_size, target = tgt, label = ""))
+      grp <- if (length(parts) > 1) cc_id("GRP") else NA_character_; done <- list()
+      split_note <- if (grepl("^half_", rule) && length(parts) == 1) " Sent as one deal: the size is too small to split in two halves." else ""
+      for (pp in parts) { o_size <- pp$size; tgt <- pp$target
+        res <- tryCatch(client$open_position(f$epic, input$o_dir, o_size, stp, tgt),   # a deal (position), never a working order
+                        error = function(e) list(dealStatus = "ERROR", reason = conditionMessage(e)))
+        if (!identical(toupper(res$dealStatus %||% ""), "ACCEPTED")) { res$reason <- cc_explain_error(res$reason %||% res$dealStatus); cat("[C.C] order not accepted:", res$reason, "\n") }
+        accepted <- identical(toupper(res$dealStatus %||% ""), "ACCEPTED"); tid <- cc_id("CC"); scan_id <- NA_character_
+        if (!is.null(s)) scan_id <- tryCatch(as.character(save_scan(trade_id = tid, note = "chart at order")), error = function(e) { cat("[C.C] scan not saved:", conditionMessage(e), "\n"); NA_character_ })
+        row <- data.frame(trade_id = tid, record_version = 1L, source = "APP", environment = client$environment(), account_id = a$account_id, account_currency = a$currency,
+          epic = f$epic, market_name = f$name, instrument_currency = f$currency, direction = input$o_dir, size = o_size, lot_size = f$lot_size, order_type = "MARKET",
+          order_level = if (TRUE) NA else lvl, good_till = if (is.finite(gt)) now_fn() + gt * 3600 else NA, deal_reference = res$dealReference %||% NA,
+          # market order: deal_id = the POSITION's id (as the positions list shows it), order_deal_id = the confirmation's id
+          order_deal_id = res$dealId %||% NA, deal_id = if (TRUE) res$position_deal_id %||% res$dealId %||% NA else NA,
+          status = if (!accepted) "REJECTED" else if (TRUE) "OPEN" else "ORDER_WORKING", placed_ts = now_fn(),
+          entry_ts = if (accepted && TRUE) cc_ts(res$date) else NA, entry_level = if (accepted && TRUE) cc_num(res$level) else NA,
+          stop_initial = stp, stop_level = stp, target_level = tgt, fx_rate = t$fx$rate, risk_account = t$risk_account, reward_account = t$reward_account,
+          purpose = input$o_purpose, strategy = input$o_strategy, chart_period = if (nzchar(input$o_chart %||% "")) input$o_chart else "15 Min", expected_hours = { h <- tr_num0(input$o_hours, NA); if (is.finite(h)) h else tr_num0(input$s_hold, NA) },   # ******************
+          setup_fund = input$o_fund, setup_tech = input$o_tech, trigger_text = input$o_trigger, execution_text = input$o_exec, stop_reason = input$o_stopwhy, target_reason = input$o_tgtwhy,
+          mood_entry = input$o_mood, scan_id = scan_id, scenario_json = cc_scenario_snapshot(scen(), input$p_pick, isTRUE(input$o_c_incl), claude_info(), hold_h()),
+          warnings = paste(c(t$warnings, { w <- tryCatch({ q <- isolate(plan_chk()); q$rule[cc_plan_warn(q)] }, error = function(e) character(0)); if (length(w)) paste0("Plan deviation (rule on Warn): ", paste(w, collapse = "; "), ".") }), collapse = " "), rules_version = rules_now(), edge_code = tryCatch({ k9 <- match(input$p_pick, scen()$id); scen()$edge_code[k9] }, error = function(e) NA_character_) %||% NA_character_, edge_exp_r = tryCatch({ k9 <- match(input$p_pick, scen()$id); as.numeric(scen()$sim_exp_r[k9]) }, error = function(e) NA_real_) %||% NA_real_, spread_entry = suppressWarnings(as.numeric(f$offer - f$bid)),
+          notes = { nt <- c(if (nzchar(pp$label)) paste0("Split deal, ", pp$label, ", group ", grp, "."), if (!accepted) paste("Not accepted:", res$reason %||% res$dealStatus)); if (length(nt)) paste(nt, collapse = " ") else NA_character_ }, group_id = grp, stringsAsFactors = FALSE)
+        if (accepted && TRUE && is.finite(row$entry_level)) {   # the money at risk from the real fill
+          b2 <- cc_budget(input$o_dir, row$entry_level, stp, tgt, o_size, f$lot_size, t$fx$rate, a$balance, a$available)
+          row$risk_account <- b2$risk_account; row$reward_account <- b2$reward_account }
+        saved_where <- store$write("trades", row)
+        cat(sprintf("[C.C] trade %s recorded (%s) as %s\n", tid, saved_where, row$status))
+        store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "ORDER_MARKET", deal_reference = row$deal_reference, deal_id = res$dealId %||% NA,
+                                         deal_status = res$dealStatus %||% NA, level = cc_num(res$level), stop_level = stp, target_level = tgt,
+                                         request_json = cc_json(res$request %||% list()), response_json = cc_json(res[setdiff(names(res), "request")]), note = res$reason %||% NA))
+        fs <- tryCatch({ sc0 <- scen(); k0 <- if (is.null(sc0)) NA_integer_ else match(input$p_pick %||% "", sc0$id); if (is.na(k0)) NULL else sc0[k0, , drop = FALSE] }, error = function(e) NULL)
+        if (!is.null(fs) && is.finite(fs$ml_p %||% NA)) store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "ML_SCORE", note = fs$ml_line,
+                                         response_json = cc_json(list(p = fs$ml_p, be = fs$ml_be, trust = fs$ml_trust)), stringsAsFactors = FALSE))
+        store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "PRE_TRADE", note = sprintf("Mood %s, confidence %s (1-5)", input$o_mood, input$o_conf %||% NA),
+                                         response_json = cc_json(list(mood = input$o_mood, confidence = input$o_conf)), stringsAsFactors = FALSE))
+        pc <- isolate(plan_chk()); if (!is.null(pc)) { bad <- pc[cc_plan_hard(pc), , drop = FALSE]; wr <- pc$rule[cc_plan_warn(pc)]
+          store$write("events", data.frame(event_id = cc_id("EV"), trade_id = tid, event_type = "PLAN_CHECK",
+            note = paste0(if (nrow(bad)) paste0("Rules broken: ", paste(bad$rule, collapse = "; "), ". Reason: ", trimws(input$o_break %||% "")) else "All blocking plan rules met.",
+                          if (length(wr)) paste0(" Rules on Warn broken (deviation): ", paste(wr, collapse = "; "), ".") else "", " | ", paste(sprintf("%s: %s", pc$rule, ifelse(is.na(pc$ok), ifelse(pc$mode %in% "off", "off", "not set"), ifelse(pc$ok, "ok", ifelse(pc$mode %in% "warn", "WARN", "BROKEN")))), collapse = "; ")), stringsAsFactors = FALSE)) }
+        done[[length(done) + 1]] <- list(accepted = accepted, tid = tid, size = o_size, target = tgt, label = pp$label); if (!accepted) break }
+      if (length(parts) > 1) shift_note <- paste0(shift_note, sprintf(" Opened as two deals: %s.", paste(vapply(done, function(z) sprintf("%s size %s, target %s (%s, %s)", z$label, format(z$size), cc_fmt_px(z$target, d), z$tid, if (z$accepted) "accepted" else "NOT accepted"), ""), collapse = "; ")))
+      shift_note <- paste0(shift_note, split_note)
       touch(); read_account(); updateCheckboxInput(session, "o_ok", value = FALSE)
       output$o_result <- renderUI(tags$div(style = sprintf("margin-top:8px; font-weight:700; color:%s;", if (accepted) "#166534" else "#b91c1c"),
         if (accepted) sprintf("Deal opened on Capital.com (it is in Trades now): %s, deal %s%s. Stop %s, target %s. Saved as %s.%s", res$dealStatus, res$dealId %||% "-", if (TRUE) sprintf(", filled at %s", cc_fmt_px(cc_num(res$level), d)) else sprintf(", %s at %s", tolower(typ), cc_fmt_px(lvl, d)),
@@ -1815,7 +1832,24 @@ cc_trading_records_server <- function(id, client, api_manager = NULL, store = NU
     output$j_dl <- downloadHandler(filename = function() sprintf("cc_trades_%s.csv", format(Sys.Date())), content = function(f) utils::write.csv(trades(), f, row.names = FALSE))
 
     # ---- statistics ----------------------------------------------------------------------------------------------
-    stats <- reactive({ t <- trades(); if (!nrow(t)) return(NULL); scope <- input$st_scope %||% "ALL"; if (scope != "ALL") t <- t[t$purpose %in% scope, , drop = FALSE]
+    # 24 Dec 2026: IG trades (trading_trades) counted with the Capital.com ones
+    ig_bump <- reactiveVal(0); ig_rows <- reactive({ ig_bump(); trades(); if (is.null(records_store)) return(NULL); tryCatch(tr_read_current(records_store, "trades"), error = function(e) NULL) })
+    ig_cc <- reactive(tryCatch(ig_as_cc(ig_rows()), error = function(e) NULL))
+    all_trades <- function(src = input$st_src %||% "BOTH") { a <- if (src %in% c("BOTH", "CC")) trades() else NULL; if (!is.null(a) && NROW(a)) a$source <- ifelse(is.na(a$source) | a$source %in% "APP", "Capital.com", a$source)
+      b <- if (src %in% c("BOTH", "IG")) ig_cc() else NULL; x <- ig_bind(a, b); if (is.null(x)) trades()[0, , drop = FALSE] else x }
+    output$st_src_note <- renderUI({ n_ig <- NROW(ig_cc()); n_cc <- NROW(trades()); tags$div(style = "font-size:12px; color:#475569; margin-top:26px;", sprintf("%d Capital.com and %d IG trades recorded.", n_cc, n_ig), if (is.null(records_store)) " (IG records are not available in this view.)") })
+    ig_imp <- reactiveVal(NULL)
+    observeEvent(input$ig_csv, { f <- input$ig_csv; req(f); x <- tryCatch({ m <- ig_map(ig_read_csv(f$datapath)); mt <- ig_match(m, ig_rows()); list(m = m, matched = mt, rows = ig_new_rows(m, mt)) }, error = function(e) list(err = conditionMessage(e))); ig_imp(x) })
+    output$ig_prev_msg <- renderUI({ x <- ig_imp(); if (is.null(x)) return(NULL); if (!is.null(x$err)) return(tags$div(style = "color:#b91c1c; font-weight:700; margin:6px 0;", x$err))
+      tags$div(style = "font-weight:700; margin:6px 0;", sprintf("%d closed deals in the file: %d already recorded, %d new.", nrow(x$m), sum(!is.na(x$matched)), sum(is.na(x$matched))),
+        if (any(is.na(x$m$direction))) tags$span(style = "color:#b45309;", sprintf(" %d without a direction (it could not be worked out): check them after saving.", sum(is.na(x$m$direction))))) })
+    output$ig_prev <- save_renderDT({ x <- ig_imp(); if (is.null(x) || is.null(x$m)) return(NULL); m <- x$m
+      DT::datatable(data.frame(Closed = format(m$close_ts, "%d %b %Y %H:%M", tz = "Europe/London"), Market = m$market, Side = m$direction, Size = m$size, Open = m$open_level, Close = m$close_level, `P/L` = m$pnl, Reference = m$ref,
+        Status = ifelse(is.na(x$matched), "new", paste("already recorded:", x$matched)), check.names = FALSE), rownames = FALSE, options = list(dom = "tip", pageLength = 10, scrollX = TRUE)) })
+    observeEvent(input$ig_save, { x <- ig_imp(); if (is.null(x) || is.null(x$rows) || !nrow(x$rows)) return(note("There are no new IG trades to save.", "warning")); if (is.null(records_store)) return(note("The IG records are not available here.", "error"))
+      w <- tryCatch(records_store$write("trades", x$rows), error = function(e) { note(paste("Not saved:", conditionMessage(e)), "error"); NULL }); if (is.null(w)) return()
+      note(sprintf("%d IG trades saved to trading_trades%s.", nrow(x$rows), if (identical(w, "bigquery")) " in BigQuery" else ""), "message"); ig_imp(NULL); ig_bump(ig_bump() + 1) })
+    stats <- reactive({ t <- all_trades(); if (!nrow(t)) return(NULL); scope <- input$st_scope %||% "ALL"; if (scope != "ALL") t <- t[t$purpose %in% scope, , drop = FALSE]
       ob <- tr_num0(input$s_balance, NA); if (!is.finite(ob) && !is.null(acct())) ob <- NA; cc_trade_stats(t, ob) })
     output$st_tiles <- renderUI({ s <- stats(); if (is.null(s)) return(cc_rec_note("No closed trades yet.")); cy <- s$trades$account_currency[1]
       tags$div(style = "display:flex; flex-wrap:wrap;", cc_rec_tile("Closed trades", s$n), cc_rec_tile("Win rate", sprintf("%.0f%%", 100 * s$wins / max(1, s$wins + s$losses)), sprintf("%d won, %d lost", s$wins, s$losses)),

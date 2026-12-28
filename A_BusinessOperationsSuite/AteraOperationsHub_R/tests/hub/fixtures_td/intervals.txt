@@ -1,0 +1,106 @@
+design_group: algorithms
+design_type: intervals
+category: Coding
+domain: Interview
+topic: Patterns
+title: Merge Intervals
+summary: Sort by start, merge overlaps.
+when_to_use: Overlapping ranges
+complexity: Medium
+tags: intervals
+example_kind: intervals
+example_data: [1,3], [2,6], [8,10], [15,18]
+
+@component
+id: in
+label: Input
+lane: Input
+kind: actor
+description: The problem input
+
+@component
+id: ds
+label: Result list
+lane: Data Structures
+kind: store
+description: Auxiliary structure
+
+@component
+id: s1
+label: Sort by start
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: s2
+label: Merge or append
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: out
+label: Time and Space
+lane: Result
+kind: monitor
+description: O(n log n)
+
+@connection
+from: in
+to: s1
+label: values
+type: data
+
+@connection
+from: s1
+to: ds
+label: update
+type: event
+
+@connection
+from: ds
+to: s2
+label: lookup
+type: data
+
+@connection
+from: s2
+to: s1
+label: next
+type: feedback
+
+@connection
+from: s2
+to: out
+label: answer
+type: data
+
+@step
+order: 1
+text: Start
+components: in, s1
+
+@trace
+order: 1
+highlight: 0,1
+pointers: N/A
+window: N/A
+state: merged = [1,6]
+note: 1-3 overlaps 2-6
+
+@trace
+order: 2
+highlight: 2
+pointers: N/A
+window: N/A
+state: merged = [1,6], [8,10]
+note: No overlap
+
+@trace
+order: 3
+highlight: 3
+pointers: N/A
+window: N/A
+state: merged = 3 intervals
+note: Done

@@ -1,0 +1,367 @@
+design_group: algorithms
+design_type: sliding_window
+design_level: advanced
+architecture: algorithm
+title: Longest substring without repeats
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+example_kind: array
+example_data: abcabcbb
+
+@zone
+name: Sliding window
+role: flow
+note: N/A
+
+@zone
+name: State
+role: state
+note: N/A
+
+@zone
+name: Always true
+role: state
+note: N/A
+
+@zone
+name: Edge cases
+role: state
+note: N/A
+
+@zone
+name: Cost
+role: state
+note: N/A
+
+@zone
+name: Same idea elsewhere
+role: support
+note: N/A
+
+@component
+id: C1
+label: Start empty
+lane: Sliding window
+kind: process
+description: left = 0, best = 0
+technologies: N/A
+
+@component
+id: C2
+label: Take next letter
+lane: Sliding window
+kind: process
+description: right moves one step
+technologies: N/A
+
+@component
+id: C3
+label: Seen inside window?
+lane: Sliding window
+kind: gateway
+description: last position at or after left
+technologies: N/A
+
+@component
+id: C4
+label: Move left
+lane: Sliding window
+kind: process
+description: just after the earlier copy
+technologies: N/A
+
+@component
+id: C5
+label: Remember position
+lane: Sliding window
+kind: store
+description: letter to index
+technologies: N/A
+
+@component
+id: C6
+label: Update best
+lane: Sliding window
+kind: process
+description: longer window wins
+technologies: N/A
+
+@component
+id: C7
+label: Letters left?
+lane: Sliding window
+kind: gateway
+description: right before the end
+technologies: N/A
+
+@component
+id: C8
+label: Return best
+lane: Sliding window
+kind: process
+description: length only
+technologies: N/A
+
+@component
+id: C9
+label: left
+lane: State
+kind: store
+description: start of the window
+technologies: N/A
+
+@component
+id: C10
+label: right
+lane: State
+kind: store
+description: current letter
+technologies: N/A
+
+@component
+id: C11
+label: last seen
+lane: State
+kind: store
+description: map letter to index
+technologies: N/A
+
+@component
+id: C12
+label: best
+lane: State
+kind: store
+description: longest so far
+technologies: N/A
+
+@component
+id: C13
+label: No repeats
+lane: Always true
+kind: gateway
+description: between left and right
+technologies: N/A
+
+@component
+id: C14
+label: best is final
+lane: Always true
+kind: gateway
+description: for all letters read
+technologies: N/A
+
+@component
+id: C15
+label: left never goes back
+lane: Always true
+kind: gateway
+description: so the cost stays linear
+technologies: N/A
+
+@component
+id: C16
+label: Empty text
+lane: Edge cases
+kind: monitor
+description: answer 0
+technologies: N/A
+
+@component
+id: C17
+label: All the same
+lane: Edge cases
+kind: monitor
+description: answer 1
+technologies: N/A
+
+@component
+id: C18
+label: All different
+lane: Edge cases
+kind: monitor
+description: answer is the length
+technologies: N/A
+
+@component
+id: C19
+label: Repeat outside window
+lane: Edge cases
+kind: monitor
+description: must be ignored
+technologies: N/A
+
+@component
+id: C20
+label: Time
+lane: Cost
+kind: monitor
+description: each letter once
+technologies: N/A
+
+@component
+id: C21
+label: Memory
+lane: Cost
+kind: monitor
+description: one entry per letter
+technologies: N/A
+
+@component
+id: C22
+label: At most K kinds
+lane: Same idea elsewhere
+kind: process
+description: count map
+technologies: N/A
+
+@component
+id: C23
+label: Smallest cover
+lane: Same idea elsewhere
+kind: process
+description: shrink from the left
+technologies: N/A
+
+@component
+id: C24
+label: Fixed size
+lane: Same idea elsewhere
+kind: process
+description: sum of K
+technologies: N/A
+
+@connection
+from: C1
+to: C2
+label: 
+type: data
+
+@connection
+from: C2
+to: C3
+label: 
+type: data
+
+@connection
+from: C3
+to: C4
+label: yes
+type: data
+
+@connection
+from: C3
+to: C5
+label: no
+type: data
+
+@connection
+from: C4
+to: C5
+label: 
+type: data
+
+@connection
+from: C5
+to: C6
+label: 
+type: data
+
+@connection
+from: C6
+to: C7
+label: 
+type: data
+
+@connection
+from: C7
+to: C2
+label: yes
+type: feedback
+
+@connection
+from: C7
+to: C8
+label: no
+type: data
+
+@connection
+from: C9
+to: C10
+label: 
+type: data
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A
+
+@trace
+order: 1
+highlight: 0
+pointers: N/A
+window: N/A
+state: left=0 right=0 best=1
+note: a is new
+
+@trace
+order: 2
+highlight: 1
+pointers: N/A
+window: N/A
+state: left=0 right=1 best=2
+note: b is new
+
+@trace
+order: 3
+highlight: 2
+pointers: N/A
+window: N/A
+state: left=0 right=2 best=3
+note: c is new, window abc
+
+@trace
+order: 4
+highlight: 3
+pointers: N/A
+window: N/A
+state: left=1 right=3 best=3
+note: a was at 0, left jumps to 1
+
+@trace
+order: 5
+highlight: 4
+pointers: N/A
+window: N/A
+state: left=2 right=4 best=3
+note: b was at 1, left jumps to 2
+
+@trace
+order: 6
+highlight: 5
+pointers: N/A
+window: N/A
+state: left=5 right=6 best=3
+note: b was at 4, left jumps to 5

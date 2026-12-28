@@ -59,7 +59,7 @@ home_ui <- function(id) {
           tags$li(tags$span(class = "step-n", 1), tags$div(tags$b("Elige un semestre"), tags$p("En el men\u00fa lateral; cada materia es una pesta\u00f1a horizontal."))),
           tags$li(tags$span(class = "step-n", 2), tags$div(tags$b("Lee la descripci\u00f3n"), tags$p("Arriba de cada materia: la descripci\u00f3n oficial, la ficha (horas, requisitos) y el temario."))),
           tags$li(tags$span(class = "step-n", 3), tags$div(tags$b("Estudia por temas"), tags$p("Las pesta\u00f1as Panorama y Tema 1, 2\u2026 tienen notas, f\u00f3rmulas, ejemplos resueltos, diagramas animables y autoevaluaci\u00f3n."))),
-          tags$li(tags$span(class = "step-n", 4), tags$div(tags$b("Importa tu material"), tags$p("Desde otro disco o carpeta: los archivos se asignan a cada materia y llenan la pesta\u00f1a Material del curso.")))))),
+          tags$li(tags$span(class = "step-n", 4), tags$div(tags$b("Extrae tu material"), tags$p("Herramientas \u203a Extraer material lee las carpetas de cada semestre (otro disco, USB, Google Drive) y escribe un archivo de texto por semestre en la carpeta que elijas.")))))),
       column(6, pbox("Concentraciones afines", icon_name = "puzzle-piece", status = "teal",
         tags$p("Las optativas profesionales y los t\u00f3picos permiten orientar la carrera hacia una concentraci\u00f3n. Entre las que lista la p\u00e1gina del programa:"),
         tags$div(class = "ch-tags", lapply(pr$concentraciones, function(x) tags$span(class = "topic-tag", x))),
