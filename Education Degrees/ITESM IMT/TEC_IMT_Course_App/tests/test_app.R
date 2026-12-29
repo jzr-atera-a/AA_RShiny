@@ -37,7 +37,7 @@ ok(grepl("^<svg", seriation_svg(all = TRUE, W = 1500)), "full seriation map")
 #    and nothing written into the course tabs
 source("tests/make_fixture.R")
 src <- make_fixture(file.path(tempdir(), "IMT_material")); out <- file.path(tempdir(), "IMT_extraido"); unlink(out, recursive = TRUE)
-mat_before <- tools::md5sum(list.files("data/material", full.names = TRUE))
+mat_before <- tools::md5sum(list.files("data/material", full.names = TRUE, recursive = TRUE))
 units_before <- tools::md5sum(list.files("data/units", full.names = TRUE))
 s <- ext_settings_default(APP_DIR); s$root <- src; s$output_dir <- out
 plan <- ext_scan(s, admin_course_dict())
@@ -63,7 +63,7 @@ ok(grepl("Estructura atomica", t1) && grepl("Numero atomico Z", t1), "PowerPoint
 ok(grepl("Enlace covalente", t1) && grepl("Ley de Ohm", t3), "text notes extracted")
 ok(grepl("MATERIA [0-9]+: MA00815 Matem", t1) && grepl("MATERIA [0-9]+: F00811", t1) && grepl("CONTENIDO", t1), "file organised course by course")
 ok(identical(units_before, tools::md5sum(list.files("data/units", full.names = TRUE))), "course tabs untouched by the extraction")
-ok(identical(mat_before, tools::md5sum(list.files("data/material", full.names = TRUE))), "material corpus untouched by the extraction")
+ok(identical(mat_before, tools::md5sum(list.files("data/material", full.names = TRUE, recursive = TRUE))), "material corpus untouched by the extraction")
 pr <- ext_progress(idx); ok(pr$pct == 100 && pr$failed == 0, "progress 100%, no failures")
 
 # 3b. every file format offered, including damaged and mislabelled files (marker word per file must reach the text file)
@@ -106,15 +106,16 @@ mf <- list.files("data/material", pattern = "^[A-Z].*[.]json$")
 ok(length(mf) >= 35, "material files for the courses")
 ok(all(paste0(sub("[.]json$", "", mf)) %in% names(PLAN$courses)), "material files match course ids")
 for (f in mf) { cid <- sub("[.]json$", "", f); ok(any(vapply(UNITS[[cid]]$tabs, function(t) identical(t$id, "material"), TRUE)), paste("Tu material tab in", cid)) }
-alltxt <- paste(unlist(lapply(list.files("data/material", full.names = TRUE), readLines, warn = FALSE, encoding = "UTF-8")), collapse = "\n")
-ok(!grepl("991796", alltxt) && !grepl("Ayala", alltxt, ignore.case = TRUE) && !grepl("@(itesm|gmail|hotmail|yahoo)", alltxt, ignore.case = TRUE), "no student id, co-author or e-mail in the material")
+alltxt <- paste(unlist(lapply(list.files("data/material", full.names = TRUE, recursive = TRUE), readLines, warn = FALSE, encoding = "UTF-8")), collapse = "\n")
+priv <- vapply(c("OTkxNzk2", "czMxNjAxMjI=", "QXlhbGE="), function(b) rawToChar(jsonlite::base64_dec(b)), "")   # identifiers that must never appear (encoded)
+ok(!any(vapply(priv, function(k) grepl(k, alltxt, ignore.case = TRUE), TRUE)) && !grepl("@(itesm|gmail|hotmail|yahoo)", alltxt, ignore.case = TRUE), "no student id, co-author or e-mail in the material")
 ok(inherits(material_ui("material"), "shiny.tag.list") && length(MAT_CHARTS) == 3, "career material page builds")
 for (ch in MAT_CHARTS) ok(inherits(build_chart(ch), "plotly"), paste("material chart", ch$title))
 ok(grepl("^<svg", hc_bars_svg(c("a", "b"), c(3, 1), pareto = TRUE)) && grepl("^<svg", hc_line_svg(c("x", "y", "z"), list(list(name = "s", values = c(1, 2, 3))))), "hub-style SVG charts")
 ok(file.exists("www/js/tec_kg.js"), "knowledge-graph script")
 
 # 3e. study tools adapted from AgentForge Academy: animated diagrams, simulators, code labs, self-assessment
-nk <- c(arq = 0, sim = 0, codelab = 0, autoeval = 0); nq <- 0
+nk <- c(arq = 0, conceptos = 0, sim = 0, codelab = 0, autoeval = 0); nq <- 0
 for (cid in names(UNITS)) for (t in UNITS[[cid]]$tabs) if (t$kind %in% LEARN_KINDS) {
   nk[[t$kind]] <- nk[[t$kind]] + 1
   ok(inherits(learn_page_ui(course(cid), t), "shiny.tag"), paste("study tool page", cid, t$kind))
@@ -136,6 +137,26 @@ ok(inherits(progress_page_body(), "shiny.tag.list"), "progress page builds")
 
 # 4. search and server
 s <- search_index(); ok(nrow(s) > 1000, "search index")
+# 3f. "Conceptos y formulas": LaTeX tabs for the math, statistics, programming and control courses; bundled KaTeX; full texts
+for (f in c("katex.min.js", "katex.min.css", "auto-render.min.js")) ok(file.exists(file.path("www/katex", f)), paste("KaTeX asset", f))
+ok(length(list.files("www/katex/fonts", "woff2$")) >= 10, "KaTeX fonts bundled")
+ncx <- 0
+for (cid in names(UNITS)) for (t in UNITS[[cid]]$tabs) if (identical(t$kind, "conceptos")) {
+  ncx <- ncx + 1
+  ok(length(t$formulas) >= 4 && length(t$cards) >= 3 && length(t$takeaways) >= 2, paste("conceptos complete", cid))
+  for (fm in t$formulas) ok(nzchar(fm$tex) && !grepl("\\$", fm$tex), paste("formula tex", cid, fm$name))
+  for (v in t$visuals) { ok(length(v$x) == length(v$series[[1]]$values), paste("plot aligned", cid)); ok(inherits(build_chart(v), "plotly"), paste("plot builds", cid)) }
+  ok(inherits(conceptos_ui(PLAN$courses[[cid]] %||% list(id = cid), t), "shiny.tag.list"), paste("conceptos UI", cid))
+}
+for (cid in c("MA00801","MA00815","MA00816","MA00817","MA00841","MA00835","IN00852","CB00801","CB00822","CB00823","CS00002","MR00033","MR00021","MR00022","MR00007","OP00811"))
+  ok(any(vapply(UNITS[[cid]]$tabs, function(t) identical(t$kind, "conceptos"), TRUE)), paste("conceptos tab present", cid))
+fulls <- list.files("data/material/full"); ok(length(fulls) > 0, "full texts of long documents kept")
+for (cid in names(UNITS)) { m <- mat_get(cid); if (!is.null(m)) for (d in m$docs) if (!is.null(d$full)) ok(d$full %in% fulls, paste("full text file", d$full)) }
+ok(ncx >= 30, "at least 30 conceptos tabs")
+ok(!any(grepl("fonts.googleapis|cdn\\.|unpkg", readLines("global.R", warn = FALSE))), "no external fonts or CDNs: the app is self-contained")
+ok(file.exists("www/css/fonts.css") && length(list.files("www/fonts", "woff2$")) >= 20, "Inter and JetBrains Mono bundled")
+cat(sprintf("conceptos tabs: %d\n", ncx))
+
 shiny::testServer(create_server(), { session$setInputs(nav_go = "MR00021"); session$setInputs(search_q = "laplace") })
 ui <- create_ui(); ok(inherits(ui, "shiny.tag"), "UI builds")
 

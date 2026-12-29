@@ -23,7 +23,7 @@ DPET_ENV <- new.env(parent = globalenv())
 DPET_FILES <- c("utils_timezone.R", "utils_common.R", "utils_api.R", "utils_export.R", "utils_ics.R",
                 "utils_calendar_export.R", "utils_titan.R", "utils_slack.R", "utils_zoom.R", "utils_muscle_body.R",
                 "utils_muscle.R", "utils_local_creds.R", "utils_gdrive.R", "utils_diagram.R", "utils_drive_export.R",
-                "utils_nav.R", "utils_tables.R", "utils_suite_tabs.R")
+                "utils_nav.R", "utils_tables.R", "utils_suite_tabs.R", "utils_goals.R")   # 1.4.69: goals
 for (f in DPET_FILES) sys.source(file.path("R", "dpet", f), envir = DPET_ENV, keep.source = FALSE)
 cat(sprintf("✓ [DPET] %d helper files loaded (Events, Day Planner, Travel, Exercise, Diet)\n", length(DPET_FILES)))
 

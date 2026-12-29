@@ -38,7 +38,7 @@ sankey_visualizations_ui <- function(id) {
       box(title = "Rendered Sankey", status = "success", solidHeader = TRUE, width = 12,
           htmlOutput(ns("status")),
           export_controls_ui(ns, ns("export_target"), "sankey_diagram"),
-          uiOutput(ns("sankey_output"))
+          hub_empty('Choose a saved Sankey above and press "Render Sankey"; it is drawn here.', uiOutput(ns("sankey_output")))
       )
     )
   )

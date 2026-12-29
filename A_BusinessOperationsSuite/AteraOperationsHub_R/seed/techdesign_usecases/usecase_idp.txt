@@ -1,0 +1,397 @@
+design_id: seed_usecase_idp
+design_group: ml_genai
+design_type: usecase_idp
+category: AI use cases
+domain: Mortgage & real estate, document services
+topic: Document processing
+title: Intelligent document processing: AWS GenAI IDP Accelerator (e.g. Rocket Close, Ricoh)
+variant: Serverless event pipeline with automatic evaluation against baselines
+summary: Documents land in an S3 input bucket from the web UI or directly, and EventBridge starts processing. A queue-sender Lambda records the event in AppSync and puts it on SQS. A queue-processor Lambda pulls batches, limits concurrency with a DynamoDB counter, and starts Step Functions workflows. In each workflow, Lambda calls Bedrock Data Automation to classify, extract and summarise. A results Lambda processes the output, and an evaluation Lambda compares it with known-correct baseline documents. Status reaches the CloudFront and Cognito web UI in real time.
+when_to_use: This is an event-driven, serverless batch pipeline with built-in accuracy measurement: every run can be scored against baseline documents. Turning documents into data is one of the five most adopted enterprise uses. Menlo's 2024 survey found 27 % adoption, and lenders, insurers and governments process document packets at huge volume.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,documents,document processing
+
+@component
+id: up
+label: Upload documents
+lane: Ingest
+kind: actor
+description: web UI or S3
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: s3in
+label: S3 input bucket
+lane: Ingest
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: eb
+label: Amazon EventBridge
+lane: Ingest
+kind: process
+description: detects uploads
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: qs
+label: Queue-Sender Lambda
+lane: Queueing
+kind: process
+description: records event
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sqs
+label: Amazon SQS
+lane: Queueing
+kind: store
+description: buffer
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: qp
+label: Queue-Processor Lambda
+lane: Queueing
+kind: process
+description: DynamoDB concurrency counter
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sfn
+label: Step Functions workflow
+lane: Workflow
+kind: process
+description: per document
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: res
+label: Process-Results Lambda
+lane: Workflow
+kind: process
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: bda
+label: Bedrock Data Automation
+lane: AI + evaluation
+kind: model
+description: classify, extract, summarise
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ev
+label: Evaluation Lambda
+lane: AI + evaluation
+kind: monitor
+description: vs baseline documents
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: s3out
+label: S3 output (JSON)
+lane: Results & UI
+kind: store
+description: results + eval reports
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: track
+label: AppSync + DynamoDB
+lane: Results & UI
+kind: store
+description: status tracking
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ui
+label: Web UI
+lane: Results & UI
+kind: actor
+description: CloudFront + Cognito
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: up
+to: s3in
+label: N/A
+type: data
+
+@connection
+from: s3in
+to: eb
+label: N/A
+type: data
+
+@connection
+from: eb
+to: qs
+label: invoke
+type: data
+
+@connection
+from: qs
+to: sqs
+label: N/A
+type: data
+
+@connection
+from: sqs
+to: qp
+label: batches
+type: data
+
+@connection
+from: qp
+to: sfn
+label: start
+type: control
+
+@connection
+from: sfn
+to: bda
+label: N/A
+type: data
+
+@connection
+from: bda
+to: res
+label: N/A
+type: data
+
+@connection
+from: res
+to: ev
+label: N/A
+type: data
+
+@connection
+from: ev
+to: s3out
+label: N/A
+type: data
+
+@connection
+from: qs
+to: track
+label: status
+type: event
+
+@connection
+from: track
+to: ui
+label: real-time updates
+type: data
+
+@step
+order: 1
+text: A document lands
+components: up,s3in,eb
+
+@step
+order: 2
+text: Buffer the load
+components: eb,qs,sqs
+
+@step
+order: 3
+text: Control concurrency
+components: sqs,qp,sfn
+
+@step
+order: 4
+text: AI reads the document
+components: sfn,bda,res
+
+@step
+order: 5
+text: Score against baselines
+components: res,ev,s3out
+
+@step
+order: 6
+text: Show live status
+components: qs,track,ui
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Documents land in an S3 input bucket from the web UI or directly, and EventBridge starts processing.
+
+@scene
+order: 2
+caption: A document lands
+move: flow
+components: up,s3in,eb
+flow: N/A
+packet: N/A
+detail: Uploads go to S3; EventBridge notices immediately.
+
+@scene
+order: 3
+caption: Buffer the load
+move: flow
+components: eb,qs,sqs
+flow: N/A
+packet: N/A
+detail: Events are recorded and queued on SQS.
+
+@scene
+order: 4
+caption: Control concurrency
+move: flow
+components: sqs,qp,sfn
+flow: N/A
+packet: N/A
+detail: A processor pulls batches and starts workflows within limits.
+
+@scene
+order: 5
+caption: AI reads the document
+move: flow
+components: sfn,bda,res
+flow: N/A
+packet: N/A
+detail: Bedrock Data Automation classifies, extracts and summarises.
+
+@scene
+order: 6
+caption: Score against baselines
+move: flow
+components: res,ev,s3out
+flow: N/A
+packet: N/A
+detail: An evaluation step compares output with known-correct documents.
+
+@scene
+order: 7
+caption: Show live status
+move: flow
+components: qs,track,ui
+flow: N/A
+packet: N/A
+detail: AppSync pushes progress to the web UI.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: This is an event-driven, serverless batch pipeline with built-in accuracy measurement: every run can be scored against baseline documents.
+
+@layer
+layer: Ingest
+component: S3 input bucket, EventBridge
+data: Raw PDFs and images
+why: Event-driven, no polling
+
+@layer
+layer: Buffering
+component: SQS, queue Lambdas, DynamoDB counter
+data: Document events, concurrency state
+why: Absorbs spikes without throttling the models
+
+@layer
+layer: Processing
+component: Step Functions + Lambda
+data: Workflow state per document
+why: Retries and visibility per step
+
+@layer
+layer: AI
+component: Amazon Bedrock Data Automation (and Bedrock models)
+data: Classes, fields, summaries
+why: Extraction without training custom models
+
+@layer
+layer: Quality + UI
+component: Evaluation Lambda, S3 outputs, AppSync, CloudFront, Cognito
+data: JSON results, evaluation reports, status
+why: Measured accuracy and transparency
+
+@decision
+title: Queue before the model
+text: SQS plus a concurrency counter protect model quotas during bursts.
+
+@decision
+title: Evaluation built in
+text: Baseline documents turn accuracy into a number for every configuration change.
+
+@decision
+title: Serverless economics
+text: You pay only while documents are processed.
+
+@tradeoff
+kind: risk
+text: Silent extraction errors on unusual layouts
+
+@tradeoff
+kind: risk
+text: Personal data in documents and logs
+
+@tradeoff
+kind: risk
+text: Throttling when volumes spike
+
+@reference
+title: Guidance for accelerated intelligent document processing on AWS
+author: Amazon Web Services (2026)
+url: https://docs.aws.amazon.com/solutions/accelerated-intelligent-document-processing-on-aws/
+
+@reference
+title: Rocket Close transforms mortgage document processing with Amazon Bedrock and Amazon Textract
+author: Amazon Web Services (2025)
+url: https://aws.amazon.com/blogs/machine-learning/rocket-close-transforms-mortgage-document-processing-with-amazon-bedrock-and-amazon-textract
+
+@reference
+title: How Ricoh built a scalable intelligent document processing solution on AWS
+author: Amazon Web Services (n.d.) How Ricoh built a scalable intelligent document processing solution on AWS. AWS Machine Learning Blog. Available at: https://aws.amazon.com/blogs/machine-learning/how-ricoh-built-a-scalable-intelligent-document-processing-solution-on-aws (Accessed: 26 December 2026)
+url: https://aws.amazon.com/blogs/machine-learning/how-ricoh-built-a-scalable-intelligent-document-processing-solution-on-aws
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: Anthropic Economic Index report: uneven geographic and enterprise AI adoption
+author: Anthropic (2025)
+url: https://www.anthropic.com/research/anthropic-economic-index-september-2025-report
+

@@ -109,3 +109,36 @@
   }
   document.addEventListener('DOMContentLoaded', function () { scan(); setInterval(scan, 800); $(document).on('shown.bs.tab', function () { setTimeout(scan, 60); Object.keys(editors).forEach(function (k) { editors[k].resize(); }); }); });
 })();
+
+// ---- LaTeX (KaTeX, bundled in www/katex) and the step-by-step derivation player of "Conceptos y formulas" ----
+(function () {
+  function renderTex() {
+    if (!window.renderMathInElement) return;
+    document.querySelectorAll('.tex:not([data-tex])').forEach(function (el) {
+      el.setAttribute('data-tex', '1');
+      try { renderMathInElement(el, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\[', right: '\\]', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); } catch (e) {}
+    });
+  }
+  function initDeriv(box) {
+    box.setAttribute('data-ready', '1');
+    var steps = box.querySelectorAll('.cx-step'), i = 0, cnt = box.querySelector('.cx-dcount');
+    function show(k) { i = Math.max(1, Math.min(steps.length, k)); steps.forEach(function (s, j) { s.classList.toggle('on', j < i); s.classList.toggle('cur', j === i - 1); });
+      cnt.textContent = 'Paso ' + i + ' de ' + steps.length; }
+    box.querySelector('.cx-next').addEventListener('click', function () { show(i + 1); });
+    box.querySelector('.cx-prev').addEventListener('click', function () { show(i - 1); });
+    box.querySelector('.cx-all').addEventListener('click', function () { show(steps.length); });
+    show(1);
+  }
+  function scan() { renderTex(); document.querySelectorAll('.cx-deriv:not([data-ready])').forEach(initDeriv); }
+  document.addEventListener('DOMContentLoaded', function () { scan(); setInterval(scan, 700); });
+})();
+
+/* Full text of long documents ("Tu material"): fetched on demand from data/material/full (served as /matfull). */
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('.doc-loadfull'); if (!b) return;
+  var box = b.closest('.doc-text'), f = box && box.getAttribute('data-full'); if (!f) return;
+  b.disabled = true; b.textContent = ' Cargando texto completo\u2026';
+  fetch('matfull/' + encodeURIComponent(f)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (t) { box.textContent = t; box.classList.add('doc-text-full'); })
+    .catch(function () { b.disabled = false; b.textContent = ' No se pudo cargar; intenta de nuevo'; });
+});

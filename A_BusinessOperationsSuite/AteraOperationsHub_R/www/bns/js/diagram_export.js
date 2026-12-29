@@ -186,7 +186,7 @@
     // blocks the main thread.
     setTimeout(function () {
       if (window.HubAnim) try { window.HubAnim.stopAll(); } catch (e) {}   // 1.4.32: pictures show the finished diagram
-      html2canvas(el, { scale: format === "gif" ? 1 : 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
+      html2canvas(el, { scale: format === "gif" ? 1 : Math.max(1, Math.min(4, Math.sqrt(100000000 / Math.max(1, el.scrollWidth * el.scrollHeight)), 32000 / Math.max(1, el.scrollWidth), 32000 / Math.max(1, el.scrollHeight))), backgroundColor: "#ffffff", useCORS: true, logging: false })
         .then(function (canvas) {
           if (format === "jpeg") exportAsJPEG(canvas, safeTitle);
           else if (format === "png") exportAsPNG(canvas, safeTitle);

@@ -40,6 +40,8 @@ generate_workout_ui <- function(id) {
           )
         ),
 
+        goal_link_ui(ns, "this workout"),   # 1.4.69: optional
+
         hr(),
 
         fluidRow(
@@ -85,6 +87,7 @@ generate_workout_server <- function(id, api_manager) {
 
     parsed_preview <- reactiveVal(NULL)
     session_type_react <- setup_session_type_cascade(input, output, session, api_manager)
+    gl_save <- goal_link_server(input, session, api_manager, function() input$workout_date)   # 1.4.69
 
     run_parse_preview <- function(text, quiet = FALSE) {
       if (trimws(text) == "") {
@@ -228,6 +231,8 @@ generate_workout_server <- function(id, api_manager) {
         parsed_df <- parse_exercise_text(current_text, default_tz = input$time_zone)
         rows_uploaded <- api_manager$bq_insert_exercise(parsed_df)
         api_manager$trigger_state_update_exercise()
+        wd <- as.character(parsed_df$workout_date[1] %||% input$workout_date); wst <- as.character(parsed_df$session_type[1] %||% "")   # 1.4.69: optional goal link
+        gl_save("exercise_log", paste(wd, wst, sep = "|"), paste0("Workout ", wd, " (", wst, ")"), wd)
 
         output$status <- renderUI({
           tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),

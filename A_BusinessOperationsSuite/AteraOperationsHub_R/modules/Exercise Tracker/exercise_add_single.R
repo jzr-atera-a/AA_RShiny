@@ -39,6 +39,7 @@ exercise_add_single_ui <- function(id) {
         textAreaInput(ns("observations"), "Observations:", rows = 4, placeholder = "Form cues, RPE, how it felt, recommendations..."),
 
         br(),
+        goal_link_ui(ns, "this workout"),   # 1.4.69: optional
         actionButton(ns("submit"), "Preview & Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
         br(), br(),
         htmlOutput(ns("status"))
@@ -52,6 +53,7 @@ exercise_add_single_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     session_type_react <- setup_session_type_cascade(input, output, session, api_manager)
+    gl_save <- goal_link_server(input, session, api_manager, function() input$workout_date)   # 1.4.69
     exercise_cat_react <- setup_exercise_category_cascade(input, output, session, api_manager)
 
     bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("workout_date", "session_notes", "row_type", "exercise_details", "metric_primary", "metric_secondary", "calories_burned", "observations"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
@@ -97,6 +99,7 @@ exercise_add_single_server <- function(id, api_manager) {
         df$time_zone <- bos_tz_value(input$time_zone)
         api_manager$bq_insert_exercise(df)
         api_manager$trigger_state_update_exercise()
+        gl_save("exercise_log", paste(workout_date_chr, st, sep = "|"), paste0("Workout ", workout_date_chr, " (", st, ")"), workout_date_chr)   # 1.4.69
 
         output$status <- renderUI({ tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"), " Entry submitted successfully!") })
         showNotification("✓ Entry submitted!", type = "message")

@@ -59,7 +59,7 @@ books_bulk_import_ui <- function(id) {
         width = 12,
         htmlOutput(ns("parse_info")),
         br(),
-        div(class = "preview-section", DT::dataTableOutput(ns("preview_table")))
+        div(class = "preview-section", hub_empty('The parsed rows appear here, exactly as they will be stored, once you parse the text above.', DT::dataTableOutput(ns("preview_table"))))
       )
     )
   )

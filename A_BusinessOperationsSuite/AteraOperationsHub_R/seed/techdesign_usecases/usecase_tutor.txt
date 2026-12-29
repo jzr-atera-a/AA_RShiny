@@ -1,0 +1,383 @@
+design_id: seed_usecase_tutor
+design_group: ml_genai
+design_type: usecase_tutor
+category: AI use cases
+domain: Education
+topic: AI tutoring
+title: AI tutoring and learning support: Khanmigo (Khan Academy)
+variant: Socratic tutor with context injection, math verification and moderation
+summary: The tutor prompt tells the model to ask questions that lead students through what they already know, offering support or a next step but never the answer. Each turn includes context: the current exercise, a summary of recent attempts, unmastered prerequisite skills and the last 24 hours of the session log. A pre-check decides whether a math agent must verify calculations, which saves time when it doesn't. Moderation flags unsafe interactions and emails a linked adult, and parents and teachers can see transcripts.
+when_to_use: The architecture is built around teaching: Socratic prompting, learner-history context and a separate math verifier. Child-safety controls involve the adults around the learner. Learning is one of the biggest consumer uses of AI worldwide. Educational instruction is the second-largest category of Claude.ai use, and practical guidance, which includes tutoring, is one of the top three ChatGPT topics.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,plan,ai tutoring
+
+@component
+id: stu
+label: Student
+lane: Learner
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ex
+label: Current exercise
+lane: Context
+kind: store
+description: Khan Academy content
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: hist
+label: Learning history summary
+lane: Context
+kind: store
+description: attempts, prerequisites
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: log
+label: Session log
+lane: Context
+kind: store
+description: last 24 hours
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: prompt
+label: Socratic tutor prompt
+lane: Tutor
+kind: store
+description: guide, don't answer
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: llm
+label: Tutor model
+lane: Tutor
+kind: model
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pre
+label: Math pre-check
+lane: Tutor
+kind: gateway
+description: is verification needed?
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: math
+label: Math agent
+lane: Tutor
+kind: process
+description: verifies calculations
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mod
+label: Moderation
+lane: Safety
+kind: gateway
+description: detects unsafe chats
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: flag
+label: Flag + email adult
+lane: Safety
+kind: process
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: parent
+label: Parent / teacher
+lane: Adults
+kind: actor
+description: sees transcripts
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: stu
+to: llm
+label: question
+type: data
+
+@connection
+from: ex
+to: llm
+label: N/A
+type: data
+
+@connection
+from: hist
+to: llm
+label: N/A
+type: data
+
+@connection
+from: log
+to: llm
+label: N/A
+type: data
+
+@connection
+from: prompt
+to: llm
+label: N/A
+type: data
+
+@connection
+from: llm
+to: pre
+label: N/A
+type: data
+
+@connection
+from: pre
+to: math
+label: if needed
+type: data
+
+@connection
+from: math
+to: llm
+label: verified
+type: feedback
+
+@connection
+from: llm
+to: mod
+label: reply
+type: data
+
+@connection
+from: mod
+to: stu
+label: safe reply
+type: data
+
+@connection
+from: mod
+to: flag
+label: flagged
+type: data
+
+@connection
+from: flag
+to: parent
+label: N/A
+type: data
+
+@connection
+from: stu
+to: parent
+label: chat history
+type: event
+
+@step
+order: 1
+text: The student asks
+components: stu,llm,ex
+
+@step
+order: 2
+text: Context is injected
+components: hist,log,llm
+
+@step
+order: 3
+text: Socratic by design
+components: prompt,llm
+
+@step
+order: 4
+text: Verify the maths when needed
+components: llm,pre,math
+
+@step
+order: 5
+text: Moderate every reply
+components: llm,mod,stu
+
+@step
+order: 6
+text: Adults stay informed
+components: mod,flag,parent,stu
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: The tutor prompt tells the model to ask questions that lead students through what they already know, offering support or a next step but never the answer.
+
+@scene
+order: 2
+caption: The student asks
+move: flow
+components: stu,llm,ex
+flow: N/A
+packet: N/A
+detail: Questions arrive in the context of an exercise.
+
+@scene
+order: 3
+caption: Context is injected
+move: flow
+components: hist,log,llm
+flow: N/A
+packet: N/A
+detail: Recent attempts, unmastered prerequisites and the session log inform the tutor.
+
+@scene
+order: 4
+caption: Socratic by design
+move: flow
+components: prompt,llm
+flow: N/A
+packet: N/A
+detail: The prompt leads with questions and never gives the answer.
+
+@scene
+order: 5
+caption: Verify the maths when needed
+move: flow
+components: llm,pre,math
+flow: N/A
+packet: N/A
+detail: A pre-check calls the math agent only when needed, saving latency.
+
+@scene
+order: 6
+caption: Moderate every reply
+move: flow
+components: llm,mod,stu
+flow: N/A
+packet: N/A
+detail: Unsafe interactions are detected before reaching the child.
+
+@scene
+order: 7
+caption: Adults stay informed
+move: flow
+components: mod,flag,parent,stu
+flow: N/A
+packet: N/A
+detail: Flags email a linked adult; transcripts are visible to parents and teachers.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: The architecture is built around teaching: Socratic prompting, learner-history context and a separate math verifier.
+
+@layer
+layer: Content
+component: Khan Academy exercises and articles
+data: Problems, hints, mastery data
+why: Grounding in trusted curriculum
+
+@layer
+layer: Learner model
+component: Learning history summary, session log
+data: Attempts, prerequisites, last 24 h of threads
+why: Personalised tutoring
+
+@layer
+layer: Pedagogy
+component: Socratic tutor prompt
+data: Prompt versions
+why: Learning, not answer delivery
+
+@layer
+layer: Verification
+component: Pre-check + math agent
+data: Calculations, expressions
+why: Mathematical correctness at acceptable latency
+
+@layer
+layer: Safety
+component: Moderation, adult alerts, transcript access
+data: Flags, notifications, logs
+why: Child safety and accountability
+
+@decision
+title: Don't give the answer
+text: Prompting for guided questions keeps students thinking.
+
+@decision
+title: Route around slow steps
+text: A pre-check skips the math agent when it is not needed.
+
+@decision
+title: Transparency to adults
+text: Visible transcripts and alerts build trust with parents and schools.
+
+@tradeoff
+kind: risk
+text: Math errors undermining trust
+
+@tradeoff
+kind: risk
+text: Students gaming the tutor for answers
+
+@tradeoff
+kind: risk
+text: Privacy of minors' data
+
+@reference
+title: How we built AI tutoring tools
+author: DiCerbo, K. (2024)
+url: https://blog.khanacademy.org/how-we-built-ai-tutoring-tools
+
+@reference
+title: How Khan Academy is building a better AI tutor: our most recent learnings
+author: Khan Academy (2026)
+url: https://blog.khanacademy.org/how-khan-academy-is-building-a-better-ai-tutor-our-most-recent-learnings/
+
+@reference
+title: What safety features does Khanmigo have?
+author: Khan Academy (2026)
+url: https://support.khanacademy.org/hc/en-us/articles/14394814244365
+
+@reference
+title: Anthropic Economic Index report: uneven geographic and enterprise AI adoption
+author: Anthropic (2025)
+url: https://www.anthropic.com/research/anthropic-economic-index-september-2025-report
+
+@reference
+title: How people use ChatGPT
+author: Chatterji, A., Cunningham, T., Deming, D.J., Hitzig, Z., Ong, C., Shan, C.Y. and Wadman, K. (2025)
+url: https://www.nber.org/papers/w34255
+

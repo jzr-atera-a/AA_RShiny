@@ -186,7 +186,7 @@ EXT_FORMAT_ES <- list(
 
 admin_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    rv <- reactiveValues(dir = admin_last_dir(), proc = NULL, insession = FALSE, tick = 0, msg = "", started_at = NULL, restarts = list())
+    rv <- reactiveValues(dir = admin_last_dir(), proc = NULL, insession = FALSE, tick = 0, msg = "", started_at = NULL, restarts = list(), owned = FALSE)
 
     # restore folders and options from the last scan
     observe({
@@ -315,7 +315,7 @@ admin_server <- function(id) {
       if (!identical(st$settings$engine, EXT_ENGINE_VERSION)) { showNotification("Pulsa Explorar carpetas de nuevo: la exploraci\u00f3n se hizo con la versi\u00f3n anterior de los lectores.", type = "warning", duration = 12); return(invisible(FALSE)) }
       s <- st$settings; s$visual_notes <- isTRUE(input$visual_notes); s$max_rows <- input$rows %||% 1e6; s$max_cols <- max(as.numeric(s$max_cols %||% 0), 16384); s$max_formulas <- max(as.numeric(s$max_formulas %||% 0), 1e6); s$part_timeout_min <- input$part_timeout %||% s$part_timeout_min %||% 10
       jsonlite::write_json(s, file.path(rv$dir, "settings.json"), auto_unbox = TRUE, pretty = TRUE)
-      unlink(file.path(rv$dir, "pause.flag"))
+      unlink(file.path(rv$dir, "pause.flag")); rv$owned <- TRUE
       if (requireNamespace("callr", quietly = TRUE)) {
         logf <- file.path(rv$dir, "worker_output.txt")
         unlink(logf)
@@ -329,9 +329,9 @@ admin_server <- function(id) {
                                args = list(app = APP_DIR, idx = normalizePath(rv$dir, winslash = "/")),
                                supervise = FALSE, stdout = logf, stderr = logf)
         app_log("INFO", "Extraction started in the background (process ", rv$proc$get_pid(), "); its own log: ", file.path(rv$dir, "log.txt"))
-        tec_say("background process ", rv$proc$get_pid(), " started; waiting for it to report (if it does not start within 45 s the run continues inside the app)")
+        tec_say("background process ", rv$proc$get_pid(), " started; waiting for it to report")
         rv$started_at <- Sys.time()
-      } else start_insession("callr is not installed")
+      } else { rv$owned <- FALSE; showNotification("Falta el paquete callr: instala callr o usa 'Ejecutar en esta sesi\u00f3n'.", type = "error", duration = 15); return(invisible(FALSE)) }
       if (nzchar(note)) showNotification(note, type = "message")
       invisible(TRUE)
     }
@@ -343,7 +343,7 @@ admin_server <- function(id) {
         done <- tryCatch({ if (requireNamespace("ps", quietly = TRUE)) { h <- ps::ps_handle(pid); for (k in ps::ps_children(h, recursive = TRUE)) try(ps::ps_kill(k), silent = TRUE); ps::ps_kill(h) } else tools::pskill(pid); TRUE },
                          error = function(e) FALSE)
       }
-      rv$insession <- FALSE; rv$proc <- NULL
+      rv$insession <- FALSE; rv$proc <- NULL; rv$owned <- FALSE
       ext_write_status(rv$dir, state = "paused", current = "", current_sub = "")
       ext_log(rv$dir, "STOPPED: ", why); app_log("WARN", "Extraction stopped: ", why)
       invisible(st)
@@ -371,14 +371,14 @@ admin_server <- function(id) {
       ext_log(rv$dir, "run started inside the app (", why, ")"); app_log("INFO", "Extraction runs inside the app: ", why)
       tec_say("running inside the app (", why, "). Keep this R session open; Pausar stops it after the current step.")
       ext_write_status(rv$dir, state = "running", pid = Sys.getpid(), mode = "in-app", started = ext_now())
-      rv$insession <- TRUE
+      rv$insession <- TRUE; rv$owned <- TRUE
     }
     observe({
       if (!rv$insession) return()
-      invalidateLater(150)
+      invalidateLater(400)
       isolate({
         if (file.exists(file.path(rv$dir, "pause.flag"))) { rv$insession <- FALSE; ext_write_status(rv$dir, state = "paused", current = ""); ext_assemble(rv$dir); ext_log(rv$dir, "paused by user"); return() }
-        res <- tryCatch(ext_run(rv$dir, batch = TRUE, max_secs = 2), error = function(e) { ext_log(rv$dir, "ERROR ", conditionMessage(e)); app_log("ERROR", "In-app extraction: ", conditionMessage(e)); "error" })
+        res <- tryCatch(ext_run(rv$dir, batch = TRUE, max_secs = 0.5), error = function(e) { ext_log(rv$dir, "ERROR ", conditionMessage(e)); app_log("ERROR", "In-app extraction: ", conditionMessage(e)); "error" })
         if (!identical(res, "stopped")) { rv$insession <- FALSE; if (identical(res, "error")) ext_write_status(rv$dir, state = "error") }
       })
     })
@@ -490,11 +490,17 @@ admin_server <- function(id) {
       dir <- rv$dir; f <- file.path(dir, "log.txt")
       isolate({
         if (!identical(con$dir, dir)) { con$dir <- dir; con$pos <- if (file.exists(f)) file.size(f) else 0
-          st0 <- ext_read_status(dir); if (!is.null(st0$state)) say("watching ", normalizePath(dir, winslash = "/", mustWork = FALSE), " (state: ", st0$state, ")") }
+          st0 <- ext_read_status(dir); if (!is.null(st0$state)) say("watching ", normalizePath(dir, winslash = "/", mustWork = FALSE), " (state: ", st0$state, ")")
+          if (identical(st0$state, "running") && !rv$owned) {
+            ext_write_status(dir, state = "paused", current = "", current_sub = "", message = "La extracci\u00f3n anterior se interrumpi\u00f3 al cerrar la app. Pulsa Iniciar / reanudar cuando quieras continuar.")
+            ext_log(dir, "previous run was interrupted (app closed); paused - press Start / resume to continue")
+            say("the previous extraction was interrupted when the app closed; it is now paused and will NOT restart by itself. Press 'Iniciar / reanudar' on Extraer material to continue.") } }
         if (file.exists(f) && file.size(f) > con$pos) {
           cn <- file(f, "rb"); seek(cn, con$pos); txt <- rawToChar(readBin(cn, "raw", file.size(f) - con$pos)); close(cn)
           con$pos <- file.size(f)
-          for (ln in strsplit(txt, "\r?\n")[[1]]) if (nzchar(ln)) say(ln)
+          lns <- Filter(nzchar, strsplit(txt, "\r?\n")[[1]])
+          if (length(lns) > 40) { say("(", length(lns) - 40, " earlier log lines not shown; the full log is in ", f, ")"); lns <- tail(lns, 40) }
+          for (ln in lns) say(ln)
           con$warned <- 0
         }
         st <- ext_read_status(dir); state <- st$state %||% ""
@@ -513,7 +519,7 @@ admin_server <- function(id) {
                         admin_verdict(pi, con$rate),
                         if (el > 300) " | if this does not change, press 'Skip this file' (or wait: the time limit skips it automatically)." else "")) }
           lim <- 60 * (suppressWarnings(as.numeric(ext_load_settings_limit(dir))) %||% 10)
-          if (el > lim && !isTRUE(con$killing) && !rv$insession) {           # time limit: stop the stuck step, mark it failed, carry on
+          if (rv$owned && el > lim && !isTRUE(con$killing) && !rv$insession) {           # time limit: stop the stuck step, mark it failed, carry on
             con$killing <- TRUE
             say(sprintf("TIME LIMIT: '%s' has been running for %s (limit %s). Stopping it, marking it as failed and carrying on with the next file.",
                         st$current %||% "", ext_fmt_secs(el), ext_fmt_secs(lim)))
@@ -532,12 +538,12 @@ admin_server <- function(id) {
             lg <- file.path(dir, "log.txt"); if (file.exists(lg)) for (ln in tail(readLines(lg, warn = FALSE), 5)) say("   log: ", ln)
             app_log("ERROR", "Background extraction did not start; output: ", paste(tail(wl, 8), collapse = " | "))
             if (alive_p) try(rv$proc$kill_tree(), silent = TRUE)
-            showNotification(paste("El proceso en segundo plano no arranc\u00f3", if (length(wl)) paste0("(", tail(wl, 1), ")") else "", "- la extracci\u00f3n contin\u00faa dentro de la app."), type = "warning", duration = 15)
-            start_insession("the background process did not start")
+            showNotification(paste("El proceso en segundo plano no arranc\u00f3", if (length(wl)) paste0("(", tail(wl, 1), ")") else "", ". La extracci\u00f3n qued\u00f3 en pausa; si quieres, usa 'Ejecutar en esta sesi\u00f3n'."), type = "warning", duration = 15)
+            rv$started_at <- NULL; rv$proc <- NULL; rv$owned <- FALSE; ext_write_status(dir, state = "paused", current = "")
           }
         }
         if (!is.null(rv$started_at) && identical(state, "running")) rv$started_at <- NULL
-        dead <- identical(state, "running") && !rv$insession && ((!is.null(rv$proc) && !rv$proc$is_alive()) || (!is.null(pi) && !isTRUE(pi$alive)))
+        dead <- rv$owned && identical(state, "running") && !rv$insession && ((!is.null(rv$proc) && !rv$proc$is_alive()) || (!is.null(pi) && !isTRUE(pi$alive)))
         lastlog <- if (dead && file.exists(file.path(dir, "log.txt"))) tail(readLines(file.path(dir, "log.txt"), warn = FALSE), 1) else ""
         if (dead && grepl("run (finished|stopped)$|paused by user$", lastlog)) {        # it ended normally; only its last status write was lost
           dead <- FALSE; rv$proc <- NULL; ext_write_status(dir, state = if (grepl("finished", lastlog)) "finished" else "paused", current = "")

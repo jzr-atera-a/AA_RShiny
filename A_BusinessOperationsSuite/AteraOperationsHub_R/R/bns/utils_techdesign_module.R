@@ -125,6 +125,29 @@ td_save_design <- function(api_manager, d, design_id = NULL, change_type = NULL,
 # shown can differ from the one Claude wrote (the Title box replaces it), so the stored record also gets the final title.
 td_extras_retitle <- function(resp, d) { t <- d$meta$title %||% ""; if (nzchar(t) && exists("hub_extras_tag", mode = "function")) try(hub_extras_tag(as.character(resp), t, save = FALSE), silent = TRUE); invisible() }
 
+# 1.4.68: the 20 AI use-case architectures imported from AgentForge Academy (tools/afa_import.R), ML / GenAI only.
+# Opening one makes no API call; it is a normal design afterwards (edit, Re-Parse & Draw, Save to BigQuery, save files).
+td_usecase_dir <- function() { c <- c(file.path(getwd(), "seed", "techdesign_usecases"), file.path(Sys.getenv("HUB_ROOT", "."), "seed", "techdesign_usecases")); c <- c[dir.exists(c)]; if (length(c)) c[1] else "" }
+td_usecase_choices <- function() {
+  d <- td_usecase_dir(); if (!nzchar(d)) return(character(0))
+  f <- list.files(d, pattern = "\\.txt$", full.names = TRUE); if (!length(f)) return(character(0))
+  ttl <- vapply(f, function(x) { h <- readLines(x, n = 12, warn = FALSE, encoding = "UTF-8"); t <- sub("^title:\\s*", "", grep("^title:", h, value = TRUE)[1]); if (is.na(t)) basename(x) else t }, "")
+  slug <- sub("\\.txt$", "", basename(f)); uc <- startsWith(slug, "usecase_")
+  o <- order(ttl); slug <- slug[o]; ttl <- unname(ttl[o]); uc <- uc[o]; out <- list()
+  if (any(uc)) out[[sprintf("AI use cases (%d)", sum(uc))]] <- as.list(setNames(slug[uc], ttl[uc]))
+  if (any(!uc)) out[[sprintf("ML system case studies (%d)", sum(!uc))]] <- as.list(setNames(slug[!uc], ttl[!uc]))
+  out
+}
+td_usecase_text <- function(slug) { d <- td_usecase_dir(); f <- file.path(d, paste0(basename(slug), ".txt")); if (!nzchar(d) || !file.exists(f)) stop("use case not found: ", slug); paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n") }
+td_usecase_ui <- function(ns) {
+  ch <- td_usecase_choices(); if (!length(ch)) return(NULL)
+  tags$div(class = "td-usecases", style = "border:1px solid #D5E3E2;border-radius:8px;padding:8px 12px;margin:6px 0 10px;background:#F6FAFA;",
+    tags$div(style = "font-weight:700;color:#002C3C;margin-bottom:4px;", icon("project-diagram"), " AI use-case architectures (20, from public sources; no API call)"),
+    hub_grid(cols = 4, hub_cell(span = 3, selectInput(ns("usecase"), NULL, choices = ch, width = "100%")),
+      tags$div(actionButton(ns("usecase_open"), "Open use case", icon = icon("eye"), class = "btn-default", style = "width:100%;"))),
+    tags$div(style = "font-size:12px;color:#4A5A63;", "Each one has its boxes, arrows (data, control, event, feedback), steps with why, layers, decisions, risks and sources. Press Play in Animation to walk through it."))
+}
+
 # 1.4.61: Original / Advanced, for every design tab. ns: the tab's namespace; kind_txt: what the original draws.
 td_arch_ui <- function(ns, kind_txt, example = TRUE) tagList(
   radioButtons(ns("level"), "Diagram style:", inline = TRUE, choices = setNames(c("original", "advanced"), c(sprintf("Original (%s)", sub("^an? ", "", kind_txt)), "Advanced architecture (14 forms, 30-80 boxes)")), selected = "original"),
@@ -155,6 +178,7 @@ techdesign_module_parts <- function(id, group) {
           actionButton(ns("recommend"), "Recommend and Design", icon = icon("lightbulb"), class = "btn-warning btn-lg", style = "width:100%;")),
         tags$hr(style = "margin:4px 0;")),
       hub_info(tags$strong("How this works:"), sprintf(" pick a design, describe your use case, and the Editing Tool fills in the entities (boxes), relationships (arrows), flow steps, trade-offs and references. The app computes the layout and draws %s, or one of the 14 advanced architectures. Each design is stored as ONE row in the Technical Designs table.", kind_txt)),
+      if (identical(group, "ml_genai")) td_usecase_ui(ns),   # 1.4.68: AI use cases (AgentForge)
       td_arch_ui(ns, kind_txt),   # 1.4.61: Original / Advanced
       hub_grid(cols = 4,
         hub_cell(span = 2, selectInput(ns("design_type"), "Design: *", choices = choices, width = "100%")),
@@ -259,6 +283,12 @@ techdesign_module_server <- function(id, api_manager, group) {
         editing_id(NULL); updateTextAreaInput(session, "gen_text", value = txt); d <- parse_techdesign_text(txt); draw(d)
         set_status("status-success", "fa fa-check-circle", sprintf("Reference design '%s': %d boxes. No API call was made. You can edit the text, save it to BigQuery or save files; Generate makes the same form for your own use case.", TD_ARCH_TYPES[[a]]$label, nrow(d$components)))
       }, error = function(e) set_status("status-error", "fa fa-times-circle", paste("Could not open the reference design:", app_err_text(e))))
+    })
+    observeEvent(input$usecase_open, {   # 1.4.68: no API call; the design keeps its own category, domain and topic
+      tryCatch({ txt <- td_force_header(td_usecase_text(input$usecase), group); editing_id(NULL)
+        updateTextAreaInput(session, "gen_text", value = txt); d <- parse_techdesign_text(txt); draw(d)
+        set_status("status-success", "fa fa-check-circle", sprintf("AI use case '%s': %d boxes, %d arrows, %d steps. No API call was made. You can edit the text, save it to BigQuery or save files.", d$meta$title, nrow(d$components), nrow(d$connections), nrow(d$steps)), warn_ui(d))
+      }, error = function(e) set_status("status-error", "fa fa-times-circle", paste("Could not open the use case:", app_err_text(e))))
     })
     chosen_type <- reactive({
       dt <- input$design_type %||% ""

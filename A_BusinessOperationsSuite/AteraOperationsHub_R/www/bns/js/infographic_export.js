@@ -50,7 +50,7 @@
   // SVG -> canvas at `scale` (capped so the bitmap stays within browser limits)
   function rasterize(svg, wantScale) {
     return new Promise(function (resolve, reject) {
-      var s = svgSize(svg), scale = Math.min(wantScale, Math.sqrt(14e6 / (s.w * s.h)), 16000 / s.h);
+      var s = svgSize(svg), scale = Math.min(wantScale, Math.sqrt(60e6 / (s.w * s.h)), 30000 / s.h, 30000 / s.w);   // 1.4.67: was 14 million pixels
       var img = new Image();
       img.onload = function () {
         var cv = document.createElement("canvas");
@@ -294,7 +294,7 @@
     function fail(e) { done(ind); console.error("[infographic_export]", e); alert("Export failed: " + (e && e.message ? e.message : e)); }
     try {
       if (fmt === "html") { download(new Blob([htmlDoc(svgs, title)], { type: "text/html;charset=utf-8" }), base + ".html"); done(ind); return; }
-      var scale = (fmt === "gif") ? 1 : 2;
+      var scale = (fmt === "gif") ? 1 : 4;   // 1.4.67: 4 pixels per unit of the drawing (was 2)
       setTimeout(function () {
         seq(svgs, function (svg) { return rasterize(svg, scale); }).then(function (cvs) {
           var cv0 = cvs[0];

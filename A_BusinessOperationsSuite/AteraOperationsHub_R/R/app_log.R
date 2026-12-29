@@ -159,7 +159,7 @@ APP_FILE_MARKS <- list(
   "R/utils_save_formats.R" = "save_gap_cut <- function",
   "R/utils_std_save.R" = "hub_inline_fa(",
   "www/js/bos_save.js" = "did not appear within 2 minutes",
-  "R/utils_upload_gate.R" = "open = attr(txt",
+  "R/api_manager.R" = "open = attr(txt",   # 1.4.68: this text is in api_manager.R (was listed under utils_upload_gate.R)
   "global.R" = ".debug_log_find <- function",
   "R/hub_directory.R" = "hub_directory_rows <- function",
   "R/hub_charts.R" = "hc_place_labels <- function",
@@ -200,7 +200,7 @@ APP_FILE_MARKS <- list(
   "modules/Day Planner/generate_schedule.R"          = "auto_include",
   "modules/Knowledge Suite/Strategic Analysis/diagram_tool_guide.R" = "PROBLEM SOLVING & SYNTHESIS",
   "modules/Knowledge Suite/Strategic Analysis/generate_diagram.R" = "spider_axes",
-  "R/bns/utils_techdesign_render.R"                  = "td-speed",
+  "R/bns/utils_techdesign_render.R"                  = "td_layers_html",   # 1.4.68 (was td-speed)
   "R/bns/utils_suite_tabs.R"                         = "parsed_text(",
   "R/utils_gcp.R"                                    = "check run:",
   "modules/Strategy Canvases/canvas_generate.R"      = "status = \"roadmapBulkStatus\"",
@@ -211,17 +211,45 @@ APP_FILE_MARKS <- list(
   "modules/Knowledge Suite/Knowledge Graph/visualize_kg_d3.R" = "kgsrc_ui(ns)",
   "modules/Knowledge Suite/Knowledge Graph/visualize_kg_cytoscape.R" = "kgsrc_ui(ns)",
   "R/bns/utils_bq_lazy.R"                            = "visualize_kg_d3 = c(\"kg\", \"mindmap\")",
-  "R/bns/utils_techdesign_social_module.R"           = "selectInput(ns(\"algo\"), \"Algorithm:\""
+  "R/bns/utils_techdesign_social_module.R"           = "selectInput(ns(\"algo\"), \"Algorithm:\"",
+  # 1.4.68
+  "R/bns/utils_techdesign_parse.R"                   = "decision   = c(\"title\", \"text\")",
+  "R/bns/utils_techdesign_module.R"                  = "td_usecase_ui",
+  "R/bns/utils_techdesign_story.R"                   = "td_story_guess_ids",
+  "R/bns/utils_techdesign_zz_advanced.R"             = "tda_arrow_legend",
+  "R/utils_std_save.R"                               = "GIF kept to 24 million pixels",
+  "seed/techdesign_usecases/usecase_coding.txt"      = "@layer",
+  # 1.4.69
+  "R/dpet/utils_goals.R"                             = "goals_link_save <- function",
+  "R/suite_dpet.R"                                   = "\"utils_goals.R\"",
+  "modules/Day Planner/goals_annual.R"               = "goals_add_annex(",
+  "modules/Day Planner/goals_monthly.R"              = "goals_save_monthly(",
+  "modules/Day Planner/goals_weekly.R"               = "goals_save_weekly(",
+  "modules/_module_registry.yml"                     = "goals_weekly: \"Weekly Plans\"",
+  "modules/Day Planner/generate_schedule.R"          = "gl_save(\"day_scheduler\"",
+  "modules/Exercise Tracker/generate_workout.R"      = "gl_save(\"exercise_log\"",
+  "modules/Travel Planning/travel_itinerary_planner.R" = "gl_save(\"plan_items\"",
+  "modules/Events Scheduling/scan_events.R"          = "goals_link_events(gl_save",
+  "modules/Day Planner/schedule_add_commitment.R"    = "gl_save(\"monthly_commitments\"",
+  # 1.4.70
+  "seed/personal_development.json"                   = "\"selfworth\"",
+  "modules/Exercise Tracker/personal_development.R"  = "goals_set_areas(",
+  "modules/Day Planner/goals_monthly.R"              = "sub_ids = input$subs",
+  "modules/Day Planner/goals_weekly.R"               = "sub_ids = input$subs",
+  "modules/_module_registry.yml"                     = "sec_personal_dev",
+  "R/dpet/utils_goals.R"                             = "goals_coverage <- function"
 )
 
 app_self_check <- function(version = get0("APP_VERSION", ifnotfound = "")) {
   stale <- character(0); missing <- character(0)
-  for (f in names(APP_FILE_MARKS)) {
+  for (i in seq_along(APP_FILE_MARKS)) {   # 1.4.68: by position - a file listed twice had only its first mark checked
+    f <- names(APP_FILE_MARKS)[i]
     if (!file.exists(f)) { missing <- c(missing, f); next }
     txt <- tryCatch(paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n"),
                     error = function(e) "")
-    if (!grepl(APP_FILE_MARKS[[f]], txt, fixed = TRUE)) stale <- c(stale, f)
+    if (!grepl(APP_FILE_MARKS[[i]], txt, fixed = TRUE)) stale <- c(stale, f)
   }
+  stale <- unique(stale); missing <- unique(missing)
   if (!length(stale) && !length(missing)) {
     app_log(sprintf("All %d checked files match version %s.", length(APP_FILE_MARKS), version), tag = "SelfCheck")
     return(invisible(TRUE))

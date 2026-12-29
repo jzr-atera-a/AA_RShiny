@@ -52,17 +52,43 @@ std_pdf_select <- function(id, class = "", label = TRUE) tags$span(class = "bos-
 #       vector_svg, bg, folders (the item's own folders), text_only (TRUE = text / table bar)
 # Returns list(files = list(list(format, ext, bytes)), notes = character()).
 # brand: list(logo, name, pages, bg, fg, footer = raw PNG of the logo / name strip) - the footer of every saved page.
+# 1.4.66: the pictures are now taken at higher resolution. If this computer's picture memory (ImageMagick's pixel
+# cache) cannot hold one, the files are made again from a smaller copy instead of failing, and the notes say so.
 std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL) {
+  tries <- 0L; w0 <- NA; t0 <- Sys.time()
+  repeat {
+    r <- tryCatch(.std_build_files_once(spec, formats, png, page, brand), error = function(e) e)
+    if (!inherits(r, "error") || is.null(png) || tries >= 4L ||
+        !grepl("cache resources exhausted|memory allocation|too large|exceeds|width or height|cannot allocate", conditionMessage(r), ignore.case = TRUE)) break
+    tries <- tries + 1L; gc()
+    im <- magick::image_read(png); i <- magick::image_info(im); if (is.na(w0)) w0 <- i$width
+    im <- magick::image_resize(im, paste0(max(600L, round(i$width * 0.75)), "x"))
+    png <- magick::image_write(im, format = "png"); rm(im); gc()
+  }
+  if (inherits(r, "error")) stop(r)
+  if (tries) {
+    w1 <- magick::image_info(magick::image_read(png))$width
+    r$notes <- c(r$notes, sprintf("The picture was made %d px wide instead of %d px: this computer's picture memory could not hold the full size.", w1, w0))
+  }
+  # 1.4.68 (as phone 1.4.71): the save message and the log say how big the saved picture is
+  if (!is.null(r$pic_size) && any(tolower(formats) %in% c("png", "jpg", "jpeg", "tiff", "tif", "gif")))
+    r$notes <- c(r$notes, sprintf("Picture (PNG, JPG, TIFF, GIF): %d x %d pixels.", as.integer(r$pic_size[1]), as.integer(r$pic_size[2])),
+                 if (!is.null(r$gif_size) && "gif" %in% tolower(formats)) sprintf("GIF kept to 24 million pixels (256 colours): %d x %d pixels.", as.integer(r$gif_size[1]), as.integer(r$gif_size[2])))
+  cat(sprintf("[Save] files made in %.1f s%s\n", as.numeric(difftime(Sys.time(), t0, units = "secs")), if (length(r$notes)) paste0(" - ", paste(r$notes, collapse = " ")) else ""))
+  r
+}
+
+.std_build_files_once <- function(spec, formats, png = NULL, page = "A4", brand = NULL) {
   out <- list(); notes <- character(0)
   tmp <- tempfile("std"); dir.create(tmp); on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   png_file <- NULL; img <- NULL
   if (!is.null(png)) {
-    img <- magick::image_flatten(magick::image_background(magick::image_read(png), spec$bg %|g|% brand$bg %|g|% "white"))
+    img <- magick::image_flatten(magick::image_background(magick::image_read(png), spec$bg %|g|% brand$bg %|g|% "white")); gc()   # 1.4.66: free each step's copy at once
     # 1.4.56: empty margins around the content are cut off (then an even border added), so the content is centred and
     # fills the width of the saved PNG / PDF page - no empty right half
     img <- tryCatch({ t <- magick::image_trim(img, fuzz = 6); ti <- magick::image_info(t)
       if (ti$width > 50 && ti$height > 50) magick::image_border(t, spec$bg %|g|% brand$bg %|g|% "white", paste0(max(24, round(ti$width * 0.015)), "x", max(24, round(ti$width * 0.015)))) else img },
-      error = function(e) img)
+      error = function(e) img); gc()
     png_file <- file.path(tmp, "pic.png"); magick::image_write(img, png_file, format = "png")
   }
   footer_file <- NULL
@@ -74,7 +100,10 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL
     pic <- if (!is.null(footer_file)) magick::image_append(c(img, magick::image_scale(magick::image_read(footer_file), as.character(magick::image_info(img)$width))), stack = TRUE) else img
     pic_file <- file.path(tmp, "picf.png"); magick::image_write(pic, pic_file, format = "png")
     png <- readBin(pic_file, "raw", file.size(pic_file))
+    img_info <- magick::image_info(img); pic_info <- magick::image_info(pic); rm(img, pic); gc()   # 1.4.66: read back only for the formats that need it
+    img <- NULL; pic <- NULL
   } else pic <- NULL
+  getpic <- function() { if (is.null(pic)) pic <<- magick::image_read(pic_file); pic }
   enc <- function(x) charToRaw(enc2utf8(x))
   rd <- function(f) readBin(f, "raw", file.size(f))
   title <- spec$title %|g|% "Visualisation"; sub <- spec$subtitle %|g|% ""; text <- spec$text %|g|% ""; data <- spec$data
@@ -101,15 +130,17 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL
               notes <- c(notes, sprintf("PDF: %s, %d page%s - the table as text in its own colours (header repeated on every page).", page, n, if (n == 1) "" else "s")); rd(o)
             } else { o <- file.path(tmp, "o.pdf"); n <- save_paged_pdf(png_file, o, page, title, footer = pdf_footer, one_page = isTRUE(spec$one_page))
               notes <- c(notes, sprintf("PDF: %s, %d page%s (%d x %d px picture of the whole content).", page, n, if (n == 1) "" else "s",
-                                        magick::image_info(img)$width, magick::image_info(img)$height)); rd(o) },
+                                        img_info$width, img_info$height)); rd(o) },
       pptx = if (length(spec$tables) && !isTRUE(spec$graphics) && !isTRUE(spec$has_caption)) {   # with a caption: the whole visual, so nothing is left out (1.4.44)
                 o <- file.path(tmp, "o.pptx"); rt_pptx(spec$tables, o, title, footer = pdf_footer); rd(o) } else { o <- file.path(tmp, "o.pptx"); save_paged_pptx(png_file, o, title, footer = pdf_footer, one_page = isTRUE(spec$one_page)); rd(o) },
       png = png,
-      jpg = magick::image_write(pic, format = "jpeg", quality = 92),
-      gif = magick::image_write(pic, format = "gif"),
-      tiff = magick::image_write(pic, format = "tiff", compression = "LZW"),
+      jpg = magick::image_write(getpic(), format = "jpeg", quality = 92),
+      gif = { g <- getpic(); gi <- magick::image_info(g)   # 1.4.67: a GIF has 256 colours; it is kept to 24 million pixels
+              if (gi$width * gi$height > 24e6) { g <- magick::image_resize(g, paste0(round(gi$width * sqrt(24e6 / (gi$width * gi$height))), "x")); gi2 <- magick::image_info(g); gif_size <- c(gi2$width, gi2$height) }   # 1.4.68: said in the notes
+              magick::image_write(g, format = "gif") },
+      tiff = magick::image_write(getpic(), format = "tiff", compression = "LZW"),
       svg = enc(if (!is.null(spec$vector_svg)) spec$vector_svg else {
-        i <- magick::image_info(pic)
+        i <- magick::image_info(getpic())
         sprintf('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%d" height="%d" viewBox="0 0 %d %d"><image width="%d" height="%d" xlink:href="data:image/png;base64,%s"/></svg>',
                 i$width, i$height, i$width, i$height, i$width, i$height, openssl::base64_encode(png))
       }),
@@ -123,7 +154,8 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL
     ext <- if (f == "source") spec$source[1] else f
     out[[length(out) + 1]] <- list(format = ext, ext = ext, bytes = bytes)
   }
-  list(files = out, notes = notes)
+  list(files = out, notes = notes, pic_size = if (exists("pic_info", inherits = FALSE)) c(pic_info$width, pic_info$height) else NULL,
+       gif_size = if (exists("gif_size", inherits = FALSE)) gif_size else NULL)
 }
 
 # The footer (logo / name in its script font) at the end of a saved HTML page.
@@ -504,11 +536,11 @@ std_bar_ui0 <- function(target_id, title = "Save visualisation", grid = FALSE) {
 # ------------------------------------------------------------------ page pieces + session wiring
 
 std_save_head <- function() tagList(
-  tags$script(src = "js/hub_calls.js"),   # 1.4.54: API call count + Stop next to every Generate button
-  tags$script(src = "js/palette.js"),
-  tags$script(src = "js/bos_save.js"),
-  tags$script(src = "js/bos_kg_live.js"),
-  tags$script(src = "js/bos_visualbox.js"),   # three-finger page scroll and the narrow-box button
+  tags$script(src = hub_v("js/hub_calls.js")),   # 1.4.54: API call count + Stop next to every Generate button
+  tags$script(src = hub_v("js/palette.js")),
+  tags$script(src = hub_v("js/bos_save.js")),
+  tags$script(src = hub_v("js/bos_kg_live.js")),
+  tags$script(src = hub_v("js/bos_visualbox.js")),   # three-finger page scroll and the narrow-box button
   tags$style(HTML("
     .bos-std-folder { font-size: 12.5px; color: #5b6475; margin: 4px 0 6px; }
     .bos-std-pagewrap { font-size: 12.5px; margin-right: 10px; }

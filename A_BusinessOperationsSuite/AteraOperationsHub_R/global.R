@@ -259,7 +259,7 @@ create_ui <- function() {
     ),
     dashboardBody(
       useShinyjs(),
-      tags$head(tags$style(HTML(app_css)), tags$script(HTML(hub_full_js)), tags$script(src = "js/dropdown_fix.js"), diagram_export_head(), std_save_head(), ga_head(), bns_head()),
+      tags$head(tags$style(HTML(app_css)), tags$script(HTML(hub_full_js)), tags$script(src = hub_v("js/dropdown_fix.js")), diagram_export_head(), std_save_head(), ga_head(), bns_head()),
       std_save_body(),                 # the save-folder chooser and the download link of the standard Save bars
       bns_body_ui(),                   # hidden upload input of the Knowledge Suite's "Save to Google Drive"
       ga_top_bar(),                    # Website Analytics pages only: demo/live banner + Period / Compare bar

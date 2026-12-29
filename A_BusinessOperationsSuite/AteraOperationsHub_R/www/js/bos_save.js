@@ -158,7 +158,7 @@
       var rect = orig.getBoundingClientRect();
       if (kind === "cy") {
         try {
-          var uri = orig._cyreg.cy.png({ full: true, scale: 3, bg: "#ffffff", output: "base64uri", maxWidth: 4000, maxHeight: 4000 });
+          var uri = orig._cyreg.cy.png({ full: true, scale: 4, bg: "#ffffff", output: "base64uri", maxWidth: 9000, maxHeight: 9000 });   // 1.4.66: was 3 x, at most 4000 px
           var holder0 = document.createElement("div");
           holder0.setAttribute("style", "width:100%;background:#fff;border-radius:8px");
           var im = document.createElement("img");
@@ -310,7 +310,11 @@
     // Desktop browsers draw canvases up to 32,767 px a side and ~268 M px (Chrome); stay well inside that so long pages keep a sharp, full scale.
     // Quality (Look bar): Standard (default) 3 x and at most 90 M pixels - sharp PDFs; High: 4 x, 160 M pixels (20 Dec 2026: was 1.5 x / 2.5 x, blurry PDFs)
     var hi = (function () { try { return (JSON.parse(localStorage.getItem("bos_look") || "{}").quality || "standard") === "high"; } catch (e) { return false; } })();
-    var maxPixels = opts.maxPixels || (hi ? 160000000 : 90000000), scale = opts.scale || (hi ? 4 : 3), maxSide = opts.maxSide || 32000;
+    // 1.4.66: wide drawings get more pixels (below); the totals are kept to what the app can turn into PDF, PowerPoint,
+    // JPG and TIFF files (the server makes a smaller copy if this computer still cannot)
+    // 1.4.67: 120 million pixels (160 at High): 50 million let a tall page (drawing, worked example, tables) fall to
+    // under 2 x. The server makes a smaller copy only if this computer cannot hold it.
+    var maxPixels = opts.maxPixels || (hi ? 160000000 : 120000000), scale = opts.scale || (hi ? 5 : 4), maxSide = opts.maxSide || 32000;
     return new Promise(function (resolve, reject) {
       loadH2C(function (err) {
         if (err) { reject(err); return; }
@@ -335,8 +339,36 @@
           fixForH2C(host);
           setTimeout(function () {   // let pictures in the copy (Cytoscape, canvases) decode first
             try {
-              var size = wholeSize(host, (document.getElementById(targetId) || document.body).getBoundingClientRect().width || window.innerWidth);
+              var w0 = (document.getElementById(targetId) || document.body).getBoundingClientRect().width || window.innerWidth;
+              // 1.4.67: a drawing shown smaller than its own size (a 1,120-unit design in an 800 px card) makes the copy
+              // wider, up to 2,200 px, so the drawing is laid out at its own size and the page gets shorter, not taller
+              try {
+                host.style.width = Math.ceil(w0) + "px";
+                var grow = 0;
+                host.querySelectorAll("svg[viewBox]").forEach(function (sv) {
+                  if (sv.parentElement && sv.parentElement.closest("svg")) return;
+                  var vb = sv.viewBox && sv.viewBox.baseVal, bw = sv.getBoundingClientRect().width;
+                  if (vb && bw >= 240 && vb.width > bw * 1.05) grow = Math.max(grow, Math.min(2000, vb.width) - bw);
+                });
+                if (grow > 0) w0 = Math.min(2200, w0 + grow + 8);
+              } catch (e) {}
+              var size = wholeSize(host, w0);
               var w = size[0], h = size[1];
+              // 1.4.66: a wide drawing (a 1920-unit architecture, a long timeline) is shown shrunk inside a narrow card, so
+              // 3 x the card gave its text only ~14 px. Raise the scale until every large drawing gets enough pixels
+              // for each unit of its own size: 4 (5 at High quality), and the rest of the page 4 x (5 x), within the limits below.
+              try {
+                var per = hi ? 5 : 4;
+                host.querySelectorAll("svg[viewBox]").forEach(function (sv) {
+                  if (sv.parentElement && sv.parentElement.closest("svg")) return;
+                  var vb = sv.viewBox && sv.viewBox.baseVal, bw = sv.getBoundingClientRect().width;
+                  if (vb && vb.width > 0 && bw >= 240) scale = Math.max(scale, Math.min(10, per * vb.width / bw));
+                });
+                host.querySelectorAll("canvas").forEach(function (cv) {   // canvases (charts, maps) keep their own pixels
+                  var bw = cv.getBoundingClientRect().width;
+                  if (bw >= 240 && cv.width > 0) scale = Math.max(scale, Math.min(10, cv.width / bw));
+                });
+              } catch (e) {}
               var run = function (sc, maxPx) {
                 var s2 = Math.min(sc, Math.sqrt(maxPx / Math.max(1, w * h)), maxSide / w, maxSide / h);
                 window.html2canvas(host, {
@@ -727,16 +759,17 @@
   var logoImg = null;
   function loadLogo() { return new Promise(function (res) { if (logoImg) return res(logoImg); var i = new Image(); i.onload = function () { logoImg = i; res(i); }; i.onerror = function () { res(null); }; i.src = "brand_logo_atera.png"; }); }
   function loadFont() { try { var f = new FontFace("DancingScriptX", "url(fonts/DancingScript.ttf)"); return f.load().then(function (ff) { document.fonts.add(ff); return true; }).catch(function () { return false; }); } catch (e) { return Promise.resolve(false); } }
-  // the footer strip of saved pages (logo / name) as a PNG data URL, 2000 px wide; "" when neither is chosen
+  // the footer strip of saved pages (logo / name) as a PNG data URL, 4000 px wide (1.4.66: was 2000, soft under the
+  // larger pictures); "" when neither is chosen
   window.bosFooterPng = function (b) {
     if (!b || (!b.logo && !b.name)) return Promise.resolve("");
     return Promise.all([b.logo ? loadLogo() : null, b.name ? loadFont() : false]).then(function (r) {
-      var w = 2000, h = 150, c = document.createElement("canvas"); c.width = w; c.height = h;
+      var k = 2, w = 2000 * k, h = 150 * k, c = document.createElement("canvas"); c.width = w; c.height = h;
       var g = c.getContext("2d"); g.fillStyle = b.bg; g.fillRect(0, 0, w, h);
-      g.globalAlpha = 0.28; g.fillStyle = b.fg; g.fillRect(50, 8, w - 100, 3); g.globalAlpha = 1;
-      var x = 50;
-      if (b.logo && r[0]) { var lh = 118, lw = lh * r[0].width / r[0].height; g.drawImage(r[0], x, (h - lh) / 2 + 6, lw, lh); x += lw + 50; }
-      if (b.name) { g.fillStyle = b.fg; g.font = "italic 600 64px DancingScriptX, cursive"; g.textBaseline = "middle"; g.fillText(b.nameText, x, h / 2 + 6); }
+      g.globalAlpha = 0.28; g.fillStyle = b.fg; g.fillRect(50 * k, 8 * k, w - 100 * k, 3 * k); g.globalAlpha = 1;
+      var x = 50 * k;
+      if (b.logo && r[0]) { var lh = 118 * k, lw = lh * r[0].width / r[0].height; g.drawImage(r[0], x, (h - lh) / 2 + 6 * k, lw, lh); x += lw + 50 * k; }
+      if (b.name) { g.fillStyle = b.fg; g.font = "italic 600 " + (64 * k) + "px DancingScriptX, cursive"; g.textBaseline = "middle"; g.fillText(b.nameText, x, h / 2 + 6 * k); }
       return c.toDataURL("image/png");
     });
   };

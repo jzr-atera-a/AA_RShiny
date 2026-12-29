@@ -1,0 +1,369 @@
+design_id: seed_usecase_marketing
+design_group: ml_genai
+design_type: usecase_marketing
+category: AI use cases
+domain: Travel & hospitality, banking
+topic: Marketing content
+title: Marketing content generation and personalisation: AWS generative AI marketing portal
+variant: ML segmentation → LLM generation → human review → multichannel delivery
+summary: A marketer builds a segment, either in Amazon Pinpoint from a CSV and filters, or with an Amazon Personalize batch job that finds customers likely to be interested (for example, in a particular flight route). Customer data and the marketer's prompt go to Amazon Bedrock, which writes email or SMS content in each customer's preferred language and channel. The marketer reviews or regenerates it, and Pinpoint sends it. A Prompt Iterator page, optionally with an auto-prompting LLM, refines prompts.
+when_to_use: A recommender model decides who receives a message, and the LLM writes it. Each customer gets their own variant before a person approves the campaign. Writing is the most common thing people ask AI to do at work. The largest study of ChatGPT use (1.5 million conversations) puts writing among the top three topics, and marketing is a top-three department for AI spend.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,customer,marketing content
+
+@component
+id: mkt
+label: Marketer
+lane: Marketer
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: prompt
+label: Prompt Iterator
+lane: Marketer
+kind: process
+description: refine prompts
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: csv
+label: Segment from CSV / filters
+lane: Segmentation
+kind: store
+description: Amazon Pinpoint
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pers
+label: Amazon Personalize
+lane: Segmentation
+kind: model
+description: batch segmentation
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cust
+label: Customer data
+lane: Segmentation
+kind: store
+description: interactions, preferences
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: bed
+label: Amazon Bedrock
+lane: Generation
+kind: model
+description: per-customer content
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: auto
+label: Auto-prompting LLM
+lane: Generation
+kind: model
+description: optional
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: review
+label: Review / regenerate
+lane: Review
+kind: actor
+description: marketer approves
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pin
+label: Amazon Pinpoint
+lane: Delivery
+kind: service
+description: campaign send
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: email
+label: Email
+lane: Delivery
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sms
+label: SMS
+lane: Delivery
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: mkt
+to: prompt
+label: N/A
+type: data
+
+@connection
+from: mkt
+to: csv
+label: build segment
+type: data
+
+@connection
+from: cust
+to: pers
+label: past interactions
+type: data
+
+@connection
+from: csv
+to: bed
+label: segment
+type: data
+
+@connection
+from: pers
+to: bed
+label: segment
+type: data
+
+@connection
+from: cust
+to: bed
+label: language, channel
+type: data
+
+@connection
+from: prompt
+to: bed
+label: prompt
+type: data
+
+@connection
+from: auto
+to: prompt
+label: suggests
+type: feedback
+
+@connection
+from: bed
+to: review
+label: N/A
+type: data
+
+@connection
+from: review
+to: bed
+label: regenerate
+type: feedback
+
+@connection
+from: review
+to: pin
+label: approved
+type: data
+
+@connection
+from: pin
+to: email
+label: N/A
+type: data
+
+@connection
+from: pin
+to: sms
+label: N/A
+type: data
+
+@step
+order: 1
+text: Pick the audience
+components: mkt,csv,cust,pers
+
+@step
+order: 2
+text: Craft the prompt
+components: mkt,prompt,auto
+
+@step
+order: 3
+text: Generate per customer
+components: csv,pers,cust,prompt,bed
+
+@step
+order: 4
+text: A person approves
+components: bed,review
+
+@step
+order: 5
+text: Send across channels
+components: review,pin,email,sms
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A marketer builds a segment, either in Amazon Pinpoint from a CSV and filters, or with an Amazon Personalize batch job that finds customers likely to be interested (for example, in a particular flight route).
+
+@scene
+order: 2
+caption: Pick the audience
+move: flow
+components: mkt,csv,cust,pers
+flow: N/A
+packet: N/A
+detail: A rule-based segment, or Personalize finds likely buyers from past behaviour.
+
+@scene
+order: 3
+caption: Craft the prompt
+move: flow
+components: mkt,prompt,auto
+flow: N/A
+packet: N/A
+detail: The Prompt Iterator (optionally an auto-prompting LLM) refines the brief.
+
+@scene
+order: 4
+caption: Generate per customer
+move: flow
+components: csv,pers,cust,prompt,bed
+flow: N/A
+packet: N/A
+detail: Bedrock writes in each customer's language and channel.
+
+@scene
+order: 5
+caption: A person approves
+move: flow
+components: bed,review
+flow: N/A
+packet: N/A
+detail: The marketer reviews and regenerates until satisfied.
+
+@scene
+order: 6
+caption: Send across channels
+move: flow
+components: review,pin,email,sms
+flow: N/A
+packet: N/A
+detail: Pinpoint delivers approved email and SMS.
+
+@scene
+order: 7
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: A recommender model decides who receives a message, and the LLM writes it.
+
+@layer
+layer: Audience
+component: Amazon Pinpoint segments, Amazon Personalize
+data: Customer attributes, interaction history
+why: Right message to the right people
+
+@layer
+layer: Prompting
+component: Prompt Iterator, auto-prompting LLM
+data: Prompt versions
+why: Consistent brand voice
+
+@layer
+layer: Generation
+component: Amazon Bedrock foundation models
+data: Per-customer drafts
+why: Personalisation at scale
+
+@layer
+layer: Control
+component: Marketer review
+data: Approvals, regenerations
+why: Brand and compliance check
+
+@layer
+layer: Delivery
+component: Amazon Pinpoint
+data: Email / SMS sends, engagement
+why: Measurable campaigns
+
+@decision
+title: Predictive segmentation first
+text: A recommender is cheaper and more accurate than asking an LLM who to target.
+
+@decision
+title: Language per recipient
+text: Generating in the customer's preferred language avoids separate translation workflows.
+
+@decision
+title: Human approval gate
+text: Generated marketing goes out only after review.
+
+@tradeoff
+kind: risk
+text: Off-brand or non-compliant claims
+
+@tradeoff
+kind: risk
+text: Using personal data without consent
+
+@tradeoff
+kind: risk
+text: Message fatigue from over-personalised volume
+
+@reference
+title: Building a generative AI marketing portal on AWS
+author: Nguyen, T., Kaindl, P. and Giorgini, B. (n.d.) Building a generative AI marketing portal on AWS. AWS Messaging Blog. Available at: https://aws.amazon.com/blogs/messaging-and-targeting/building-a-generative-ai-marketing-portal-on-aws (Accessed: 26 December 2026)
+url: https://aws.amazon.com/blogs/messaging-and-targeting/building-a-generative-ai-marketing-portal-on-aws
+
+@reference
+title: How people use ChatGPT
+author: Chatterji, A., Cunningham, T., Deming, D.J., Hitzig, Z., Ong, C., Shan, C.Y. and Wadman, K. (2025)
+url: https://www.nber.org/papers/w34255
+
+@reference
+title: How people are using ChatGPT
+author: OpenAI (2025)
+url: https://openai.com/index/how-people-are-using-chatgpt/
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: Anthropic Economic Index report: uneven geographic and enterprise AI adoption
+author: Anthropic (2025)
+url: https://www.anthropic.com/research/anthropic-economic-index-september-2025-report
+

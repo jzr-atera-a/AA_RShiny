@@ -2,6 +2,8 @@
 
 source("R/debug_capture.R")          # first: copy of the R console for Herramientas > Depuracion (also catches the start-up)
 Sys.setenv(NO_COLOR = "1"); options(crayon.enabled = FALSE, cli.num_colors = 1L)
+# never stop in the R debugger (RStudio "Break in code", options(error = browser)): a paused R session freezes every page of the app
+options(error = NULL, shiny.error = NULL, warn = 0)
 
 suppressPackageStartupMessages({
   library(shiny)
@@ -22,6 +24,7 @@ app_log_start(APP_VERSION)
 # ---- data ------------------------------------------------------------------------------------------------
 PLAN     <- load_plan("data/plan.json")       # programme, semesters and courses (single source of truth)
 UNITS    <- load_units("data/units")          # study tabs per course (R/units.R)
+if (dir.exists("data/material/full")) shiny::addResourcePath("matfull", normalizePath("data/material/full"))
 LEARN_SEM <- if (file.exists("data/learn_sem.json")) jsonlite::read_json("data/learn_sem.json", simplifyVector = FALSE) else list()
 build_learn_index(); build_lab_index()                # study tools (R/learn.R)
 app_log("INFO", "Data loaded: ", length(PLAN$courses), " courses, ", length(UNITS), " courses with study tabs, ",
@@ -40,14 +43,14 @@ create_ui <- function() {
     tags$div(class = "sidebar-foot", tags$div(class = "sf-mono", paste0("/ ", PLAN$program$clave, " \u00b7 v", APP_VERSION)), PLAN$program$institucion))
   body <- dashboardBody(
     tags$head(
-      tags$link(rel = "preconnect", href = "https://fonts.googleapis.com"),
-      tags$link(rel = "stylesheet", href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"),
+      tags$link(rel = "stylesheet", href = "css/fonts.css"),
       tags$link(rel = "stylesheet", href = "css/global.css"),
       tags$link(rel = "stylesheet", href = "css/theme.css"),
       tags$script(src = "js/app.js"),
       tags$script(src = "js/tec_kg.js"),
       tags$script(src = "ace/ace.js"), tags$script(src = "ace/mode-r.js"), tags$script(src = "ace/theme-one_dark.js"),
       tags$script(src = "js/tec_flow.js"), tags$script(src = "js/tec_learn.js"),
+      tags$link(rel = "stylesheet", href = "katex/katex.min.css"), tags$script(src = "katex/katex.min.js"), tags$script(src = "katex/auto-render.min.js"),
       tags$script(src = "js/dg_story.js"),
       tags$title("IMT \u00b7 Ingeniero en Mecatr\u00f3nica")),
     search_overlay(),
@@ -66,6 +69,10 @@ create_server <- function() {
     plan_server(output)
     material_server(output)
     learn_server(input, output, session)
+    # external links (SAMP, programa sintetico...): inside the RStudio window they would open a blank RStudio window,
+    # so the app asks R to open them in the computer's default browser
+    observeEvent(input$tec_open_url, { u <- input$tec_open_url$url %||% ""
+      if (grepl("^https?://", u)) { app_log("INFO", "Opening in the default browser: ", u); tryCatch(utils::browseURL(u), error = function(e) app_log("WARN", "Could not open ", u, ": ", conditionMessage(e))) } })
     home_server("home")
     debug_capture_stderr()                   # R messages, warnings and errors -> console copy, marked [stderr]
     debug_server("dbg")                      # Herramientas > Depuracion

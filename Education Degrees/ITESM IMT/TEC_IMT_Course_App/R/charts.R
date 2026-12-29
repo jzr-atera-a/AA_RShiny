@@ -9,7 +9,7 @@ PLOTLY_TYPES <- c("bar", "grouped", "donut", "waterfall", "diverging", "gantt", 
 WIDE_TYPES   <- c("gantt", "milestones", "table", "versus", "steps")
 DEFAULT_PAL  <- c("#2563EB", "#111827", "#7FA2F7", "#64748B", "#1D4ED8", "#A9B4C4", "#3B82F6", "#334155")
 
-num <- function(x) suppressWarnings(as.numeric(unlist(x)))
+num <- function(x) { if (is.list(x)) x <- lapply(x, function(v) if (is.null(v)) NA else v); suppressWarnings(as.numeric(unlist(x))) }
 chr <- function(x) as.character(unlist(x) %||% character(0))
 
 fmt_num <- function(v) {

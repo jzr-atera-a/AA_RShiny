@@ -54,6 +54,7 @@ add_single_event_ui <- function(id) {
                       placeholder = "Any extra notes — accessibility, age restrictions, dress code, special requirements... (optional)"),
 
         br(),
+        goal_link_ui(ns, "this event"),   # 1.4.69: optional
         actionButton(ns("submit"), "Submit Event", class = "btn-success btn-lg",
                      icon = icon("save"), style = "width: 100%;"),
         br(), br(),
@@ -68,6 +69,7 @@ add_single_event_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     cat_sub <- setup_events_category_cascade(input, output, session, api_manager)
+    gl_save <- goal_link_server(input, session, api_manager, function() input$event_date)   # 1.4.69
 
     bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("event_name", "organiser", "city", "country", "event_date", "event_time", "venue_name", "address", "description", "ticket_url", "price_range", "source_url", "extra_info"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
       if (!api_manager$bq_authenticated) {
@@ -134,6 +136,7 @@ add_single_event_server <- function(id, api_manager) {
         df$time_zone <- bos_tz_value(input$time_zone)
         api_manager$bq_insert_events(df)
         api_manager$trigger_state_update_events()
+        gl_save("city_events", paste(df$event_name[1], df$event_date[1], sep = "|"), paste0("Event: ", df$event_name[1]), df$event_date[1])   # 1.4.69
 
         output$status <- renderUI({
           tags$div(class = "status-success",

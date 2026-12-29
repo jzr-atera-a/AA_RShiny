@@ -126,6 +126,7 @@ save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer =
     if (!is.null(fimg)) graphics::rasterImage(save_raster(fimg), m, m * 0.6, m + cw, m * 0.6 + fh, interpolate = TRUE)
     if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 4 / 72, sprintf("Page %d of %d", (footer$offset %||% 0L) + match(list(b), bands), footer$total %||% length(bands)),
                                              adj = c(1, 0), cex = 0.75, col = footer$fg %||% "#555E6B")
+    rm(crop); gc()   # 1.4.66: one page's picture in memory at a time
   }
   length(bands)
 }

@@ -117,4 +117,4 @@ hub_req_end <- function(state = "done") {
 HUB_STOPPED_MSG <- "Stopped by you (Stop button). Nothing was saved; press Generate to start again."
 
 # the widget, placed by the browser next to every Generate button (www/js/hub_calls.js)
-hub_calls_head <- function() shiny::tags$script(src = "js/hub_calls.js")
+hub_calls_head <- function() shiny::tags$script(src = hub_v("js/hub_calls.js"))

@@ -1,10 +1,15 @@
 // www/js/bos_diagram.js - takes a PNG of a diagram in the browser for R/utils_diagram_export.R (whole visuals: www/js/bos_save.js).
-//   plotly : Plotly.toImage on the chart (exact, at 2x)
+//   plotly : Plotly.toImage on the chart (exact, at 3x; 1.4.66: was 2x)
 //   html   : an <svg> on its own is rasterised directly; anything else (canvases, Mermaid, HTML in an iframe)
 //            is drawn with html2canvas (loaded from the CDN the first time it is needed)
 // The server sends {target, kind, input, nonce, bg, width, height}; the answer goes back as input value
 // {nonce, png: "data:image/png;base64,..."} or {nonce, error: "..."}.
 (function () {
+  // 1.4.67: as sharp as wanted, within what a browser canvas can hold (100 million pixels, 32,000 px a side)
+  function bosSafeScale(el, want) {
+    try { var r = el.getBoundingClientRect(), w = Math.max(1, el.scrollWidth || r.width), h = Math.max(1, el.scrollHeight || r.height);
+      return Math.max(1, Math.min(want, Math.sqrt(100000000 / (w * h)), 32000 / w, 32000 / h)); } catch (e) { return 2; }
+  }
   var H2C = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
   var loading = {};
 
@@ -24,7 +29,7 @@
     var gd = el.classList.contains('js-plotly-plot') ? el : el.querySelector('.js-plotly-plot');
     if (!gd || !window.Plotly || !gd.data) return Promise.reject(new Error('the chart is not drawn yet'));
     var w = m.width || Math.max(gd.clientWidth, 900), h = m.height || Math.max(gd.clientHeight, 500);
-    return Plotly.toImage(gd, { format: 'png', width: w, height: h, scale: 2 });
+    return Plotly.toImage(gd, { format: 'png', width: w, height: h, scale: 4 });
   }
 
   function svgPng(svg, bg) {
@@ -32,6 +37,9 @@
       var box = svg.getBoundingClientRect();
       var vb = svg.viewBox && svg.viewBox.baseVal;
       var w = Math.ceil(box.width || (vb && vb.width) || 800), h = Math.ceil(box.height || (vb && vb.height) || 600);
+      // 1.4.66: drawn at 2 pixels per unit of the drawing's own size (at least 3 x the screen), at most 16000 px a side
+      var k = Math.max(4, vb && vb.width ? 4 * vb.width / w : 4);
+      k = Math.min(k, 16000 / w, 16000 / h, Math.sqrt(90000000 / Math.max(1, w * h)));
       var clone = svg.cloneNode(true);
       clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       clone.setAttribute('width', w);
@@ -40,10 +48,10 @@
       var url = URL.createObjectURL(blob), img = new Image();
       img.onload = function () {
         var c = document.createElement('canvas');
-        c.width = w * 2; c.height = h * 2;
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
         var g = c.getContext('2d');
         g.fillStyle = bg || '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-        g.scale(2, 2); g.drawImage(img, 0, 0, w, h);
+        g.scale(k, k); g.drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
         try { resolve(c.toDataURL('image/png')); } catch (e) { reject(e); }
       };
@@ -64,10 +72,10 @@
         var doc = frame.contentDocument;
         if (!doc || !doc.documentElement) throw new Error('the diagram frame cannot be read');
         var root = doc.documentElement;
-        return html2canvas(root, { backgroundColor: bg, scale: 2, useCORS: true, logging: false, window: frame.contentWindow,
+        return html2canvas(root, { backgroundColor: bg, scale: bosSafeScale(root, 4), useCORS: true, logging: false, window: frame.contentWindow,
                                    width: root.scrollWidth, height: root.scrollHeight, windowWidth: root.scrollWidth, windowHeight: root.scrollHeight });
       }
-      return html2canvas(el, { backgroundColor: bg, scale: 2, useCORS: true, logging: false });
+      return html2canvas(el, { backgroundColor: bg, scale: bosSafeScale(el, 4), useCORS: true, logging: false });
     }).then(function (canvas) { return canvas.toDataURL('image/png'); });
   }
 

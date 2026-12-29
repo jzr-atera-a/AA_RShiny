@@ -10,7 +10,9 @@ install.packages(c("shiny", "shinydashboard", "jsonlite", "htmltools", "plotly",
 shiny::runApp(".")                                          # desde la carpeta de la app
 ```
 
-`shinyFiles` es opcional: si está instalado aparece el botón «Examinar…» para elegir las carpetas en Extraer material. La app funciona sin internet; solo las tipografías Inter y JetBrains Mono se descargan de Google Fonts si hay conexión.
+`shinyFiles` es opcional: si está instalado aparece el botón «Examinar…» para elegir las carpetas en Extraer material. La app es autónoma y funciona sin internet: las tipografías (Inter y JetBrains Mono) y KaTeX van incluidas en `www/`.
+
+En RStudio conviene `shiny::runApp(".", launch.browser = TRUE)`: abre la app en el navegador del sistema. Si se usa la ventana de RStudio, los enlaces externos (ficha SAMP, «Programa sintético del departamento») se abren igualmente en el navegador predeterminado.
 
 ## Organización
 
@@ -96,15 +98,38 @@ Las 67 materias del plan tienen herramientas de estudio interactivas, en pestañ
 
 **Requisitos:** los mismos paquetes de siempre. El laboratorio de código usa `Rscript` de tu instalación de R. El editor y el motor de diagramas van incluidos en `www/` (Ace: licencia BSD, en `www/ace/LICENSE.txt`).
 
-## Tu material (semestres 1.º a 5.º, 8.º y 9.º)
+## Conceptos y fórmulas (LaTeX)
 
-El contenido de los archivos de texto por semestre (los que escribe **Extraer material**) ya está incorporado a la app como contenido fijo en `data/material/` (39 materias, 863 documentos con texto, 777 preguntas, 128 libros y manuales de referencia). Los semestres 6.º y 7.º (intercambio en RMIT) están pendientes de preprocesar.
+30 materias cuantitativas tienen la pestaña **«Conceptos y fórmulas»**, escrita a partir de su temario y del texto de tus archivos:
+
+- **Matemáticas y física:** MA00801, MA00815, MA00816, MA00817, MA00841, F00811, M00823.
+- **Estadística y calidad:** MA00835, IN00852, MR00002, IN00861.
+- **Programación y sistemas digitales:** CB00801, CB00822, CB00823, CS00002, MR00033, MR00034, MR00035, CS00881, MR00037.
+- **Control y sistemas inteligentes:** MR00021, MR00022, MR00007, OP00811.
+- **Circuitos, electrónica y actuadores:** E00831, E00832, E00854, E00861, E00006, E00007.
+
+Cada pestaña contiene:
+
+- la idea central y las ideas clave;
+- de 4 a 7 fórmulas tipografiadas con KaTeX, con sus variables («donde …») y notas;
+- derivaciones que se recorren paso a paso (Anterior, Siguiente paso, Ver todo), cada paso con su porqué;
+- un ejemplo resuelto con números;
+- gráficas interactivas con «Qué muestra»;
+- errores comunes y puntos para recordar;
+- las fórmulas y preguntas encontradas en tus propios apuntes y exámenes de esa materia.
+
+El contenido se genera con `content/learn/sk*.py` (función `K(...)`) y queda en `data/units/<clave>.json` con `kind = "conceptos"`.
+
+## Tu material (semestres 1.º a 9.º)
+
+El contenido de los archivos de texto por semestre (los que escribe **Extraer material**) ya está incorporado a la app como contenido fijo en `data/material/` (51 materias, 1151 documentos con texto, 1000 preguntas, 324 programas, 186 libros y manuales de referencia). Los semestres 6.º y 7.º (RMIT) se asignan a las materias IMT con la equivalencia confirmada. Del 7.º semestre solo está incorporada la parte extraída hasta ahora; tres carpetas (Manufacturing Systems, Mechatronics and Control, Thermofluid Mechanics) quedan como pendientes.
 
 - **Menú › Tu material**: panorama de la carrera. Indicadores, actividad mes a mes con franjas por semestre, Pareto de documentos por materia, flujo semestre → materia → tipo de documento (sankey), mapa de calor materia × tipo, mapa de palabras (treemap), grafo de materias conectadas por el vocabulario que comparten y la tabla de todos los documentos.
 - **Pestaña «Tu material» en cada materia** (la última, junto a Repaso): resumen por parciales; actividad en el tiempo; tipos de documento (Pareto); mapa de documentos; cobertura del temario oficial por parcial; grafo interactivo de términos (arrastrar, acercar, «Desenredar», «Ajustar a la vista»); términos característicos (tf-idf); lector de documentos con filtros y búsqueda en el texto completo; banco de preguntas con «Pregunta al azar»; fórmulas; tus programas; y libros de referencia (solo título y estructura, por derechos de autor).
 - Las gráficas siguen el estilo del Atera Operations Hub: título, ejes con unidades, panel «Calculado por la app», panel «Cómo leer la gráfica» y animación de entrada.
 - La búsqueda (lupa o Ctrl+K) incluye ahora el texto de tus documentos y tus preguntas.
 - Privacidad: se eliminaron correos, matrícula, teléfonos, direcciones y listas de integrantes. También se excluyeron documentos personales (CV y similares) y la tesis compartida.
+- **Texto completo:** el lector muestra los primeros 60 000 caracteres de cada documento. Los 16 documentos más largos guardan su texto íntegro en `data/material/full/` y el botón «Mostrar el texto completo» lo carga al momento, así no se pierde nada.
 - Extraer material no modifica `data/material/`; sigue escribiendo solo los archivos de texto en la carpeta que elijas.
 
 ## Extraer material (Herramientas › Extraer material)
@@ -168,11 +193,14 @@ Si el proceso en segundo plano no arranca en 45 s, la extracción continúa dent
 | Ruta | Contenido |
 |---|---|
 | `data/plan.json` | Programa, áreas, semestres y las 67 materias: horas, requisitos, descripción, temario, bibliografía, fuente y URL de SAMP |
-| `data/units/<clave>.json` | Panorama y pestañas de estudio de cada materia (113 pestañas, 409 visuales) |
+| `data/units/<clave>.json` | Panorama y pestañas de estudio de cada materia (425 pestañas, 1098 visuales) |
 | `data/extracted/` | Salida por defecto de Extraer material: un `.txt` por semestre y `_index/` (se crea al extraer) |
 | `R/plan.R` | Carga del plan y seriación |
 | `R/views.R` | Páginas de semestre y de materia, mapa de seriación SVG y pestañas diferidas |
 | `R/units.R` | Pestañas de estudio |
+| `R/conceptos.R`, `www/katex/` | Pestaña «Conceptos y fórmulas» y KaTeX 0.16.11 (licencia MIT) incluido |
+| `data/material/full/` | Texto íntegro de los documentos largos, cargado bajo demanda |
+| `www/fonts/`, `www/css/fonts.css` | Inter y JetBrains Mono (licencia SIL OFL 1.1) incluidas |
 | `R/diagrams.R`, `R/diagram_story.R` | Diagramas SVG y su animación |
 | `R/charts.R` | Gráficas plotly y bloques visuales |
 | `R/extract_engine.R`, `modules/admin.R`, `tools/extract_worker.R` | Extraer material (motor, pantalla y proceso en segundo plano) |

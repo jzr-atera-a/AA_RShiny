@@ -44,6 +44,7 @@ bulk_import_events_ui <- function(id) {
                         "[source_url]: N/A\n[extra_info]: N/A"
                       )),
 
+        goal_link_ui(ns, "the events uploaded"),   # 1.4.69: optional, every event of the upload
         fluidRow(
           column(4, actionButton(ns("parse"),  "Parse Events",      class = "btn-info btn-lg",
                                  icon = icon("cogs"),               style = "width: 100%;")),
@@ -63,7 +64,7 @@ bulk_import_events_ui <- function(id) {
         title = "Parsed Data Preview", status = "info", solidHeader = TRUE, width = 12,
         htmlOutput(ns("parse_info")),
         br(),
-        div(class = "preview-section", DT::dataTableOutput(ns("preview_table")))
+        div(class = "preview-section", hub_empty('The parsed rows appear here, exactly as they will be stored, once you parse the text above.', DT::dataTableOutput(ns("preview_table"))))
       )
     )
   )
@@ -74,6 +75,7 @@ bulk_import_events_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     parsed_data <- reactiveVal(NULL)
+    gl_save <- goal_link_server(input, session, api_manager)   # 1.4.69
 
     # Receive text from scan_events via api_manager$pending_bulk_text
     observeEvent(api_manager$pending_bulk_text_events(), {
@@ -150,6 +152,7 @@ bulk_import_events_server <- function(id, api_manager) {
       tryCatch({
         rows_uploaded <- api_manager$bq_insert_events(parsed_data())
         api_manager$trigger_state_update_events()
+        goals_link_events(gl_save, parsed_data())   # 1.4.69
 
         output$status <- renderUI({
           tags$div(class = "status-success",

@@ -12,7 +12,7 @@ app_log <- function(level = "INFO", ...) {
     if (isTRUE(file.size(APP_LOG_FILE) > 1e6)) file.rename(APP_LOG_FILE, paste0(APP_LOG_FILE, ".old"))   # keep it small
     cat(msg, "\n", file = APP_LOG_FILE, append = TRUE, sep = "")
   }, error = function(e) NULL)
-  cat("[TEC app] ", msg, "\n", sep = "")                    # stdout: R console and Herramientas > Depuracion
+  if (exists("tec_cat", mode = "function")) tec_cat("[TEC app] ", msg, "\n", sep = "") else try(cat("[TEC app] ", msg, "\n", sep = ""), silent = TRUE)                    # stdout: R console and Herramientas > Depuracion
   invisible(msg)
 }
 

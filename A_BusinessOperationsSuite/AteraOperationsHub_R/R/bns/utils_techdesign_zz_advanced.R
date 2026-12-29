@@ -149,6 +149,27 @@ tda_node_svg <- function(o) {
 # stroke="<step number>", and a link with no label but a label colour (lc) read the colour as its label.
 tda_ops_env <- function(o) if (is.environment(o)) o else list2env(o, parent = emptyenv())
 tda_st <- function(o) if (is.null(o$st)) "" else sprintf(' data-anim-step="%d"', as.integer(o$st))   # 1.4.62: story order for Play
+# 1.4.68: the four arrow kinds are told apart in the drawing itself (and so in every saved format). A data arrow keeps the
+# colour of its zone; control, event and feedback arrows get their own colour and dash, the same in every form.
+TDA_ARROW_KIND <- list(
+  data     = list(label = "Data flow (colour of its zone)", dash = NULL),
+  control  = list(label = "Control / trigger", dash = "9 4", light = "#0369A1", dark = "#7DD3FC"),
+  event    = list(label = "Event / message", dash = "2.5 4", light = "#B45309", dark = "#FCD34D", cap = "round"),
+  feedback = list(label = "Feedback loop", dash = "11 4 2.5 4", light = "#6D28D9", dark = "#C4B5FD"))
+tda_is_dark <- function(bg) { v <- grDevices::col2rgb(bg %||% "#FFFFFF"); sum(v * c(.299, .587, .114)) < 128 }
+tda_kind_style <- function(k, bg) { st <- TDA_ARROW_KIND[[k %||% "data"]]; if (is.null(st) || is.null(st$dash)) return(NULL); list(col = if (tda_is_dark(bg)) st$dark else st$light, dash = st$dash, cap = st$cap) }
+# A legend row for the arrow kinds the drawing really shows (visible arrows only), at y; returns list(svg, h).
+tda_arrow_legend <- function(ops, y, ink, muted, bg, x0 = 40) {
+  ks <- unique(unlist(lapply(ops, function(o) { o <- tda_ops_env(o); if (o$t %in% c("link", "curve") && !isTRUE(o$ghost) && nzchar(o$a %||% "") && is.null(o$so)) o$k %||% "data" })))
+  ks <- intersect(names(TDA_ARROW_KIND), ks); if (!length(ks) || identical(ks, "data")) return(list(svg = "", h = 0))
+  out <- sprintf('<g class="tda-legend" data-legend="arrows"><text x="%s" y="%s" font-size="13" font-weight="700" fill="%s">Arrows</text>', x0, y + 16, ink); x <- x0 + 66
+  for (k in ks) { st <- tda_kind_style(k, bg); col <- if (is.null(st)) muted else st$col; lab <- TDA_ARROW_KIND[[k]]$label
+    out <- paste0(out, sprintf('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="2.4"%s%s/><path d="M%s,%s L%s,%s L%s,%s Z" fill="%s"/><text x="%s" y="%s" font-size="12.5" fill="%s">%s</text>',
+      x, y + 12, x + 34, y + 12, col, if (is.null(st)) "" else sprintf(' stroke-dasharray="%s"', st$dash), if (!is.null(st$cap)) sprintf(' stroke-linecap="%s"', st$cap) else "",
+      x + 42, y + 12, x + 33, y + 7.5, x + 33, y + 16.5, col, x + 50, y + 16.5, muted, td_esc(lab)))
+    x <- x + 50 + tda_tw(lab, 12.5) + 30 }
+  list(svg = paste0(out, "</g>"), h = 40)
+}
 tda_svg <- function(ops, wid, bg = "#FFFFFF") {
   z <- vapply(ops, function(o) as.numeric(o$z %||% 2), 0); ops <- ops[order(z)]
   arrow <- function(p, q, w, col) { v <- q - p; L <- sqrt(sum(v^2)); if (L < .1) return(""); u <- v / L; n <- c(-u[2], u[1]); s <- 3.2 + w * 1.7; b <- q - u * s * 1.7
@@ -169,12 +190,13 @@ tda_svg <- function(ops, wid, bg = "#FFFFFF") {
     dot = sprintf('<circle cx="%s" cy="%s" r="%s" fill="%s"/>', tda_n(o$x), tda_n(o$y), o$r, o$f),
     step = sprintf('<g%s><circle cx="%s" cy="%s" r="%s" fill="%s"/><text x="%s" y="%s" font-size="12" font-weight="700" fill="%s" text-anchor="middle">%s</text></g>', tda_st(o), tda_n(o$x), tda_n(o$y), o$r, o$f, tda_n(o$x), tda_n(o$y + 4), o$c, td_esc(o$n)),
     curve = , link = { P <- matrix(as.numeric(unlist(o$p)), ncol = 2, byrow = TRUE); n <- nrow(P); if (n < 2) return(""); w <- o$sw %||% 2; cut <- function(a, b) { v <- b - a; L <- sqrt(sum(v^2)); if (L < 8) b else b - v / L * (4 + w * 1.6) }
+      ks <- if (is.null(o$so)) tda_kind_style(o$k, bg) else NULL; if (!is.null(ks)) { o$s <- ks$col; o$lc <- ks$col }   # 1.4.68: arrow kind colour
       Q <- P; if (!is.null(o$he)) Q[n, ] <- cut(P[n - 1, ], P[n, ]); if (!is.null(o$hs)) Q[1, ] <- cut(P[2, ], P[1, ])
       path <- if (o$t == "curve") { m <- if (is.null(o$bow)) 0 else o$bow; sprintf("M%s,%s C%s,%s %s,%s %s,%s", tda_n(Q[1, 1]), tda_n(Q[1, 2]), tda_n(P[2, 1]), tda_n(P[2, 2]), tda_n(P[3, 1]), tda_n(P[3, 2]), tda_n(Q[4, 1]), tda_n(Q[4, 2])) } else td_round_path(Q, 7)
       lab <- if (nzchar(o$l %||% "") && !is.null(o$lp)) { lp <- unlist(o$lp); tda_texts(o$l, lp[1] + 2, lp[2] + 12.5, 12, 16, o$lc %||% o$s, 600) } else ""
       if (!is.null(o$raw)) path <- o$raw
       sprintf('<g class="td-edge%s" data-from="%s" data-to="%s" data-type="%s"%s><path d="%s" fill="none" stroke="%s" stroke-width="%s"%s%s stroke-linejoin="round" data-anim-flow="%s"/>%s%s%s</g>', if (isTRUE(o$ghost)) " tda-ghost" else "", td_esc(o$a), td_esc(o$b), td_esc(o$k %||% "data"), tda_st(o),
-        path, o$s, w, if (!is.null(o$d)) ' stroke-dasharray="7 5"' else "", if (!is.null(o$so)) sprintf(' stroke-opacity="%s"', o$so) else "", if (isTRUE(o$ghost) || !nzchar(o$a %||% "")) "0" else "1", if (!is.null(o$he)) arrow(P[n - 1, ], P[n, ], w, o$s) else "", if (!is.null(o$hs)) arrow(P[2, ], P[1, ], w, o$s) else "", lab) }, "") }
+        path, o$s, w, if (!is.null(ks)) sprintf(' stroke-dasharray="%s"%s', ks$dash, if (!is.null(ks$cap)) sprintf(' stroke-linecap="%s"', ks$cap) else "") else if (!is.null(o$d)) ' stroke-dasharray="7 5"' else "", if (!is.null(o$so)) sprintf(' stroke-opacity="%s"', o$so) else "", if (isTRUE(o$ghost) || !nzchar(o$a %||% "")) "0" else "1", if (!is.null(o$he)) arrow(P[n - 1, ], P[n, ], w, o$s) else "", if (!is.null(o$hs)) arrow(P[2, ], P[1, ], w, o$s) else "", lab) }, "") }
   paste0('<style>.tda-ghost{opacity:0;pointer-events:none}.td-focus .td-edge.tda-ghost:not(.td-on){opacity:0!important}.td-focus .td-edge.tda-ghost.td-on{opacity:1!important}.td-node{cursor:pointer}</style>',
     paste(vapply(ops, one, ""), collapse = "\n"))
 }
@@ -449,14 +471,16 @@ td_layout_arch <- function(d, wid) {
     R <- list(); for (o in ops) if (o$t %in% c("node", "dia")) R[[o$id]] <- c(o$x, o$y, o$w, o$h); cn <- d$connections
     for (i in which(!(paste(cn$from, cn$to) %in% have))) { a <- R[[cn$from[i]]]; b <- R[[cn$to[i]]]; if (is.null(a) || is.null(b)) next; p <- a[1:2] + a[3:4] / 2; q <- b[1:2] + b[3:4] / 2; v <- q - p; nn <- c(-v[2], v[1]) * .12; ops[[length(ops) + 1]] <- list(z = 5, t = "curve", a = cn$from[i], b = cn$to[i], p = list(p, p + v / 3 + nn, p + v * 2 / 3 + nn, q), s = th$acc[2], sw = 2.5, he = 1, k = cn$type[i], ghost = TRUE) }
     sy <- tda_story(d, ops); ops <- sy$ops
-    bg <- d$arch$bg %||% th$bg; W <- box[3]; H <- box[4]; return(list(W = W, H = H, caps = sy$caps, svg = paste0(sprintf('<rect width="%s" height="%s" fill="%s"/><g transform="translate(0,%s)">', W, H, bg, -box[2]), tda_svg(ops, wid, bg), "</g>")))
+    bg <- d$arch$bg %||% th$bg; W <- box[3]; H <- box[4]; lg <- tda_arrow_legend(ops, H, th$ink, th$muted, bg); H <- H + lg$h   # 1.4.68: the arrow kinds under the drawing
+    return(list(W = W, H = H, caps = sy$caps, svg = paste0(sprintf('<rect width="%s" height="%s" fill="%s"/><g transform="translate(0,%s)">', W, H, bg, -box[2]), tda_svg(ops, wid, bg), "</g>", lg$svg)))
   }
   d$arch$zones <- td_arch_zones(d$arch$type, d$arch$zones, d$components); B <- tda_board(d); y <- TDA_LAYOUT[[d$arch$type]](B, d); sk <- attr(B$E$Z, "skip") %||% character(0)
   d0 <- d; if (d$arch$type == "sequence") d$connections <- d$connections[!(paste(d$connections$from, d$connections$to) %in% sk), , drop = FALSE]
   if (d$arch$type == "hub_spoke") { sp <- attr(B$E$Z, "spokes"); for (z in sp) B$E$Z[[z]] <- NULL; tda_links(B, d) } else tda_links(B, d, sk, zone_arrows = !(d$arch$type %in% c("decision_tree", "sequence", "matrix", "funnel")))
   ys <- unlist(lapply(B$E$ops, function(o) if (!is.null(o$h) && !is.null(o$y)) o$y + o$h)); H <- ceiling(max(ys, 200) + 34)
   sy <- tda_story(d0, B$E$ops)
-  list(W = 1920, H = H, caps = sy$caps, svg = paste0(sprintf('<rect width="1920" height="%s" fill="%s"/>', H, B$th$bg), tda_svg(sy$ops, wid, B$th$bg)), ops = B$E$ops, R = B$E$R)
+  lg <- tda_arrow_legend(B$E$ops, H - 10, B$th$ink, B$th$muted, B$th$bg); H <- H + lg$h   # 1.4.68: the arrow kinds under the drawing
+  list(W = 1920, H = H, caps = sy$caps, svg = paste0(sprintf('<rect width="1920" height="%s" fill="%s"/>', H, B$th$bg), tda_svg(sy$ops, wid, B$th$bg), lg$svg), ops = B$E$ops, R = B$E$R)
 }
 # ------------------------------------------------------------------ 1.4.62: the story that Play tells
 # Every box, zone frame, label and arrow gets data-anim-step (www/js/hub_anim.js "steps": parts appear in that order,

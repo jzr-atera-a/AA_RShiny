@@ -37,7 +37,7 @@ schedule_add_single_ui <- function(id) {
         textInput(ns("recommended_time"), "Recommended / Expected Time:", placeholder = "e.g., 9:00 AM - 11:00 AM (2h 00m)"),
         textAreaInput(ns("observations"), "Observations:", rows = 4, placeholder = "What to expect, tips, or directions..."),
 
-        br(),
+        goal_link_ui(ns, "this day plan"),   # 1.4.69: optional
         actionButton(ns("submit"), "Preview & Submit Entry", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
         br(), br(),
         htmlOutput(ns("status"))
@@ -51,6 +51,7 @@ schedule_add_single_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     day_type_react <- setup_schedule_daytype_cascade(input, output, session, api_manager)
+    gl_save <- goal_link_server(input, session, api_manager, function() input$schedule_date)   # 1.4.69
     country_city_react <- setup_schedule_country_city_cascade(input, output, session, api_manager)
 
     bq_gate_observe(input, output, session, "submit", source = function() paste(lapply(c("schedule_date", "trip_details", "row_type", "location_name", "location_details", "opening_hours", "recommended_time", "observations"), function(k) as.character(input[[k]] %|ug|% "")), collapse = "|"), suite = NULL, cut_text = NULL, handler = function() {
@@ -105,6 +106,7 @@ schedule_add_single_server <- function(id, api_manager) {
         df$time_zone <- bos_tz_value(input$time_zone)
         api_manager$bq_insert_schedule(df)
         api_manager$trigger_state_update_schedule()
+        gl_save("day_scheduler", schedule_date_chr, paste0("Day plan ", schedule_date_chr, " (", dt, ", ", city, ")"), schedule_date_chr)   # 1.4.69
 
         output$status <- renderUI({ tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"), " Entry submitted successfully!") })
         showNotification("✓ Entry submitted!", type = "message")

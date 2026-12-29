@@ -82,7 +82,7 @@ visualizations_ui <- function(id) {
         width = 12,
         collapsible = TRUE,
         export_controls_ui(ns, ns("export_target"), "book_summary"),
-        htmlOutput(ns("chapters_html"))
+        hub_empty("Choose a book above and press \"Load Visualizations\"; its chapters appear here.", htmlOutput(ns("chapters_html")))
       )
     ),
 

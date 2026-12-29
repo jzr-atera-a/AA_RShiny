@@ -1,0 +1,410 @@
+design_id: seed_usecase_coding
+design_group: ml_genai
+design_type: usecase_coding
+category: AI use cases
+domain: Software & technology
+topic: Coding agents
+title: Software engineering agents: GitHub Copilot coding agent
+variant: Event-triggered sandbox agent → pull request
+summary: An issue or chat prompt starts an agent session. GitHub Actions boots an ephemeral, firewalled VM, clones the repository and configures it from copilot-setup-steps.yml. The agent analyses the codebase with retrieval over GitHub code search, edits, runs tests and linters, and pushes commits to a draft pull request for a person to review before anything is merged.
+when_to_use: Compute isolation is the centre of this design: every task gets a fresh CI virtual machine, and the only output is a reviewable pull request. Coding is the clearest commercial winner. Menlo Ventures calls it generative AI's first killer use case, and Anthropic's Economic Index finds software work leads in almost every country. McKinsey's 2026 survey reports agents scaled most often in IT, knowledge management and software engineering.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,build,coding agents
+
+@component
+id: issue
+label: Issue assigned to Copilot
+lane: Developer
+kind: actor
+description: or a Chat prompt
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: session
+label: Agent session
+lane: GitHub
+kind: process
+description: session logs visible
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: vm
+label: Ephemeral Actions VM
+lane: Actions sandbox
+kind: service
+description: fresh per task
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: setup
+label: Clone + configure
+lane: Actions sandbox
+kind: process
+description: copilot-setup-steps.yml
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: search
+label: Code search retrieval
+lane: Actions sandbox
+kind: store
+description: RAG over the repo
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fw
+label: Firewall
+lane: Actions sandbox
+kind: gateway
+description: restricted internet
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mcp
+label: MCP servers
+lane: Actions sandbox
+kind: service
+description: extra tools
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: tests
+label: Tests and linters
+lane: Actions sandbox
+kind: monitor
+description: run in the VM
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: llm
+label: Coding model
+lane: Models
+kind: model
+description: selectable
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pr
+label: Draft pull request
+lane: Review
+kind: store
+description: commits + description
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: human
+label: Human reviewer
+lane: Review
+kind: actor
+description: approves or comments
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: issue
+to: session
+label: assign
+type: data
+
+@connection
+from: session
+to: vm
+label: boot
+type: control
+
+@connection
+from: vm
+to: setup
+label: N/A
+type: data
+
+@connection
+from: setup
+to: search
+label: index
+type: data
+
+@connection
+from: search
+to: llm
+label: context
+type: data
+
+@connection
+from: mcp
+to: llm
+label: tools
+type: control
+
+@connection
+from: llm
+to: tests
+label: edits
+type: data
+
+@connection
+from: tests
+to: llm
+label: failures
+type: feedback
+
+@connection
+from: vm
+to: fw
+label: egress
+type: control
+
+@connection
+from: tests
+to: pr
+label: push commits
+type: event
+
+@connection
+from: pr
+to: human
+label: N/A
+type: data
+
+@connection
+from: human
+to: session
+label: @copilot comments
+type: feedback
+
+@step
+order: 1
+text: A task is assigned
+components: issue,session
+
+@step
+order: 2
+text: A fresh sandbox boots
+components: session,vm
+
+@step
+order: 3
+text: The repo is cloned and configured
+components: vm,setup
+
+@step
+order: 4
+text: The agent reads the codebase
+components: setup,search,llm
+
+@step
+order: 5
+text: Edit, test, repeat
+components: llm,tests,mcp
+
+@step
+order: 6
+text: Network access is restricted
+components: vm,fw
+
+@step
+order: 7
+text: Work arrives as a draft PR
+components: tests,pr,human
+
+@step
+order: 8
+text: Comments steer the next round
+components: human,session
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: An issue or chat prompt starts an agent session.
+
+@scene
+order: 2
+caption: A task is assigned
+move: flow
+components: issue,session
+flow: N/A
+packet: N/A
+detail: Assigning an issue to Copilot (or prompting it) starts an agent session.
+
+@scene
+order: 3
+caption: A fresh sandbox boots
+move: flow
+components: session,vm
+flow: N/A
+packet: N/A
+detail: GitHub Actions starts a new VM for this task only.
+
+@scene
+order: 4
+caption: The repo is cloned and configured
+move: flow
+components: vm,setup
+flow: N/A
+packet: N/A
+detail: Setup steps install dependencies so tests can run.
+
+@scene
+order: 5
+caption: The agent reads the codebase
+move: flow
+components: setup,search,llm
+flow: N/A
+packet: N/A
+detail: Retrieval over GitHub code search supplies relevant files as context.
+
+@scene
+order: 6
+caption: Edit, test, repeat
+move: flow
+components: llm,tests,mcp
+flow: N/A
+packet: N/A
+detail: The model edits code; failing tests send it back to fix.
+
+@scene
+order: 7
+caption: Network access is restricted
+move: flow
+components: vm,fw
+flow: N/A
+packet: N/A
+detail: A firewall limits what the sandbox can reach.
+
+@scene
+order: 8
+caption: Work arrives as a draft PR
+move: flow
+components: tests,pr,human
+flow: N/A
+packet: N/A
+detail: Commits are pushed as the agent works; a person must review.
+
+@scene
+order: 9
+caption: Comments steer the next round
+move: flow
+components: human,session
+flow: N/A
+packet: N/A
+detail: Mentioning @copilot on the PR starts another iteration.
+
+@scene
+order: 10
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Compute isolation is the centre of this design: every task gets a fresh CI virtual machine, and the only output is a reviewable pull request.
+
+@layer
+layer: Trigger
+component: GitHub issue / Copilot Chat
+data: Task description, repository, branch
+why: Delegation fits the existing issue workflow
+
+@layer
+layer: Compute
+component: Ephemeral GitHub Actions VM
+data: Cloned repository, build cache, test outputs
+why: Isolation per task; uses Actions minutes
+
+@layer
+layer: Context
+component: GitHub code search retrieval, custom instructions, MCP
+data: Relevant files, repo conventions, external tool results
+why: Large repos never fit in one prompt
+
+@layer
+layer: Model
+component: Selectable coding model
+data: Prompts, diffs, tool calls
+why: Reasoning and code generation
+
+@layer
+layer: Output
+component: Draft pull request + session logs
+data: Commits, PR description, logs
+why: Humans review every change before merge
+
+@decision
+title: Sandbox per task
+text: A throwaway VM means a bad command cannot damage anyone's laptop or production.
+
+@decision
+title: Firewall by default
+text: Restricting egress limits data exfiltration through prompt injection in issues or code.
+
+@decision
+title: PR as the contract
+text: Using the pull request as the only output keeps existing branch protection and CI.
+
+@tradeoff
+kind: risk
+text: Injected instructions inside issues or code comments
+
+@tradeoff
+kind: risk
+text: Tests that pass but miss the intent
+
+@tradeoff
+kind: risk
+text: Cost from long sessions (Actions minutes plus model requests)
+
+@reference
+title: GitHub Copilot: meet the new coding agent
+author: GitHub (2025)
+url: https://github.blog/ai-and-ml/github-copilot/github-copilot-meet-the-new-coding-agent/
+
+@reference
+title: About GitHub Copilot coding agent
+author: GitHub (2026)
+url: https://docs.github.com/en/enterprise-cloud@latest/copilot/concepts/agents/coding-agent/about-coding-agent
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: Anthropic Economic Index report: uneven geographic and enterprise AI adoption
+author: Anthropic (2025)
+url: https://www.anthropic.com/research/anthropic-economic-index-september-2025-report
+
+@reference
+title: The state of AI in 2026: on the road to ROI
+author: McKinsey & Company (2026)
+url: https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai
+

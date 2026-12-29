@@ -1,6 +1,6 @@
 # tools/diagram_formats_check.R - every format from one picture; files read back with magick / pdftools.
 suppressMessages({ library(shiny); library(plotly) })
-source("R/utils_gdrive.R"); source("R/utils_diagram_export.R")
+source("R/hub_content.R"); source("R/utils_gdrive.R"); source("R/utils_diagram_export.R")   # 1.4.68: hub_inline_fa lives in hub_content.R
 pass <- 0; fail <- 0
 check <- function(n, ok, d = NULL) { ok <- isTRUE(ok); cat(if (ok) "PASS " else "FAIL ", n, if (!ok && !is.null(d)) paste(" ->", paste(format(d), collapse = " ")), "\n", sep = ""); if (ok) pass <<- pass + 1 else fail <<- fail + 1 }
 img <- magick::image_blank(900, 500, "#3366cc")

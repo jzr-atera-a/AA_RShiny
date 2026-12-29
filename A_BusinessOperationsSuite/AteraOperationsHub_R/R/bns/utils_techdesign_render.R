@@ -525,7 +525,7 @@ td_layout_class <- function(d, wid) {
 
 # ======================= FULL CARD =======================================
 td_legend_html <- function(d) {
-  if (td_is_arch(d)) return('<div class="td-legend"><strong>Reading it</strong> <span class="td-chip">solid arrow: normal flow</span><span class="td-chip">dashed arrow: control, event or feedback</span><span class="td-chip">colour: the zone</span><span class="td-chip">hover a box to see every connection it has</span></div>')   # 1.4.61
+  if (td_is_arch(d)) return('<div class="td-legend"><strong>Reading it</strong> <span class="td-chip">arrows: the key under the drawing tells data, control, event and feedback apart</span><span class="td-chip">box colour: its zone</span><span class="td-chip">hover a box to see every connection it has</span></div>')   # 1.4.61
   kind <- d$meta$diagram_kind
   kinds <- unique(d$components$kind); etypes <- unique(d$connections$type)
   chips <- vapply(kinds, function(k) {
@@ -636,7 +636,7 @@ render_techdesign <- function(d) {
     if (nzchar(m$when_to_use)) paste0('<div class="td-use"><h5><i class="fa fa-check-circle"></i> When to use</h5><p>', td_esc(m$when_to_use), '</p></div>') else "",
     if (nzchar(m$when_not_to_use)) paste0('<div class="td-avoid"><h5><i class="fa fa-times-circle"></i> When not to use</h5><p>', td_esc(m$when_not_to_use), '</p></div>') else "",
     '</div>',
-    steps_html, story$html, comp_html, trade_html, refs_html,
+    steps_html, story$html, comp_html, td_layers_html(d), trade_html, td_decisions_html(d), refs_html,   # 1.4.68: layers, decisions
     '</div>')
 
   js <- r"---(
@@ -734,4 +734,46 @@ td_components_table <- function(d) {
          '<table data-no-colwidth="1" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px;white-space:normal;overflow-wrap:anywhere;">',   # 1.4.22: fixed columns, text wraps
          '<colgroup><col style="width:14%"><col style="width:8%"><col style="width:11%"><col style="width:37%"><col style="width:22%"><col style="width:8%"></colgroup><thead><tr style="background:#002C3C;color:#fff;"><th style="padding:6px 8px;text-align:left;">Component</th><th style="padding:6px 8px;text-align:left;">Kind</th><th style="padding:6px 8px;text-align:left;">Lane</th><th style="padding:6px 8px;text-align:left;">What it does</th><th style="padding:6px 8px;text-align:left;">Technology</th><th style="padding:6px 8px;">Links</th></tr></thead><tbody>',
          rows, '</tbody></table></div>')
+}
+
+
+# 1.4.68: "Data architecture by layer" (Layer, Component, Data it holds or moves, Why it is there) and "Design decisions".
+# Written by Claude in the same reply (@layer, @decision). An advanced design without them gets the table built by the
+# app from its own zones: the boxes in each zone, the labels of the arrows that leave it, and the zone's note.
+td_layers_auto <- function(d) {
+  if (!td_is_arch(d) || !nrow(d$components)) return(NULL)
+  cm <- d$components; cn <- d$connections; ln <- unique(cm$lane[nzchar(cm$lane)]); if (length(ln) < 2) return(NULL)
+  z <- d$arch$zones; note_of <- function(l) { if (NROW(z) && l %in% z$name) td_na(z$note[match(l, z$name)]) else "" }
+  rows <- lapply(ln, function(l) { ids <- cm$id[cm$lane == l]; labs <- cm$label[cm$lane == l]
+    comp <- paste(head(labs, 6), collapse = ", "); if (length(labs) > 6) comp <- sprintf("%s and %d more", comp, length(labs) - 6)
+    lbl <- vapply(cn$label, td_na, ""); outer <- cn$from %in% ids & !(cn$to %in% ids)
+    out <- unique(lbl[outer & nzchar(lbl)]); if (!length(out)) out <- unique(lbl[cn$from %in% ids & nzchar(lbl)])
+    dat <- if (length(out)) paste(head(out, 4), collapse = ", ") else {   # unlabelled arrows: say where this layer's data goes
+      to <- unique(cm$lane[match(cn$to[outer], cm$id)]); to <- to[!is.na(to) & nzchar(to)]
+      fr <- unique(cm$lane[match(cn$from[cn$to %in% ids & !(cn$from %in% ids)], cm$id)]); fr <- fr[!is.na(fr) & nzchar(fr)]
+      paste(c(if (length(fr)) paste("from", paste(head(fr, 3), collapse = ", ")), if (length(to)) paste("to", paste(head(to, 3), collapse = ", "))), collapse = "; ") }
+    # why: the zone's own note, else what its most connected box does, named
+    why <- note_of(l); if (is.na(why) || !nzchar(why)) { k <- ids[order(-vapply(ids, function(i) sum(cn$from == i | cn$to == i), 0L))]
+      dk <- vapply(cm$description[match(k, cm$id)], td_na, ""); j <- which(nzchar(dk))[1]
+      why <- if (is.na(j)) "" else sprintf("%s: %s", cm$label[match(k[j], cm$id)], dk[j]) }
+    data.frame(layer = l, component = comp, data = dat, why = why, stringsAsFactors = FALSE) })
+  do.call(rbind, rows)
+}
+td_layers_html <- function(d) {
+  L <- d$layers; auto <- FALSE
+  if (is.null(L) || !nrow(L)) { L <- td_layers_auto(d); auto <- TRUE }
+  if (is.null(L) || !nrow(L)) return("")
+  th <- function(x, w) sprintf('<th style="padding:6px 8px;text-align:left;width:%s;">%s</th>', w, x)
+  rows <- paste(sprintf('<tr style="border-bottom:1px solid #E1E8EA;"><td style="padding:5px 8px;font-weight:700;color:#002C3C;">%s</td><td style="padding:5px 8px;">%s</td><td style="padding:5px 8px;color:#4A5A63;">%s</td><td style="padding:5px 8px;color:#4A5A63;">%s</td></tr>',
+                        td_esc(L$layer), td_esc(L$component), td_esc(L$data), td_esc(L$why)), collapse = "")
+  paste0('<div class="td-section td-layers"><h4><i class="fa fa-layer-group"></i> Data architecture by layer',
+         if (auto) ' <span style="font-weight:400;font-size:12px;color:#4A5A63;">(built by the app from the zones and their arrows)</span>' else '', '</h4>',
+         '<table data-no-colwidth="1" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px;white-space:normal;overflow-wrap:anywhere;"><thead><tr style="background:#002C3C;color:#fff;">',
+         th("Layer", "16%"), th("Components", "30%"), th(if (auto) "Data in and out" else "Data it holds or moves", "24%"), th(if (auto) "Its note, or what its busiest box does" else "Why it is there", "30%"), '</tr></thead><tbody>', rows, '</tbody></table></div>')
+}
+td_decisions_html <- function(d) {
+  D <- d$decisions; if (is.null(D) || !nrow(D)) return("")
+  cards <- paste(sprintf('<div style="flex:1 1 260px;min-width:0;border:1px solid #D5E3E2;border-left:4px solid #008A82;border-radius:8px;padding:8px 12px;background:#FFFFFF;"><div style="font-weight:700;color:#002C3C;margin-bottom:3px;">%s</div><div style="font-size:13px;color:#2E4A57;">%s</div></div>',
+                         td_esc(D$title), td_esc(D$text)), collapse = "")
+  paste0('<div class="td-section td-decisions"><h4><i class="fa fa-lightbulb"></i> Design decisions</h4><div style="display:flex;flex-wrap:wrap;gap:10px;">', cards, '</div></div>')
 }

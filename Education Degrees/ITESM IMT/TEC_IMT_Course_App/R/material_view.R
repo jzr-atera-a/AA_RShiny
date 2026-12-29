@@ -135,7 +135,9 @@ mat_docs_ui <- function(cid) {
                chip(paste(mat_fmt(d$words), "palabras")), chip(d$mtime), tags$span(class = "doc-rel muted", d$rel)),
       if (nzchar(d$summary %||% "")) tags$p(class = "doc-sum", d$summary),
       if (length(d$outline)) tags$div(class = "doc-outline", lapply(head(unlist(d$outline), 8), function(o) tags$span(class = "oc", o))),
-      tags$details(class = "doc-full", tags$summary(icon("file-alt"), " Leer el documento completo"), tags$div(class = "doc-text", d$text))))))
+      tags$details(class = "doc-full", tags$summary(icon("file-alt"), " Leer el documento completo"), tags$div(class = "doc-text", `data-full` = d$full, d$text,
+        if (!is.null(d$full)) tags$div(class = "doc-more", tags$button(type = "button", class = "btn btn-gold btn-xs doc-loadfull", icon("book-open"),
+          sprintf(" Mostrar el texto completo (%s caracteres)", format(d$full_chars %||% 0, big.mark = ","))))))))))
 }
 mat_qbank_ui <- function(cid) {
   m <- mat_get(cid); if (is.null(m) || !length(m$questions)) return(NULL)

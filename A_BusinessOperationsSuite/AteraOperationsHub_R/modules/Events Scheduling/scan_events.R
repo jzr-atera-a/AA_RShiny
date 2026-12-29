@@ -92,6 +92,8 @@ scan_events_ui <- function(id) {
           )
         ),
 
+        goal_link_ui(ns, "the events uploaded"),   # 1.4.69: optional, every event of the upload
+
         hr(),
 
         # ── Action buttons ────────────────────────────────────
@@ -145,6 +147,7 @@ scan_events_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     parsed_preview <- reactiveVal(NULL)
+    gl_save <- goal_link_server(input, session, api_manager)   # 1.4.69
 
     # Wire the Category -> Subcategory cascade (renamed to avoid colliding
     # with Funding Programmes' own Category cascade - see utils_common.R)
@@ -303,6 +306,7 @@ scan_events_server <- function(id, api_manager) {
         parsed_df     <- parse_events_text(current_text, default_tz = input$time_zone)
         rows_uploaded <- api_manager$bq_insert_events(parsed_df)
         api_manager$trigger_state_update_events()
+        goals_link_events(gl_save, parsed_df)   # 1.4.69
 
         output$status <- renderUI({
           tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),

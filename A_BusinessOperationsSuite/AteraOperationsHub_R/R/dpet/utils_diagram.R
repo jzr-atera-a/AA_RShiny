@@ -319,13 +319,15 @@ dg_draw <- function(spec, progress = 1) {
 dg_png_type <- function() if (capabilities("cairo")) "cairo" else getOption("bitmapType", "Xlib")
 
 # Opens the device for a format, draws, closes the device. Returns the file path.
-dg_device_write <- function(spec, format, file, progress = 1, width = DG_W, height = DG_H, antialias = TRUE) {
+# 1.4.66: a PNG is drawn at `hd` times the pixels with the same layout (res = 96 * hd), so it stays sharp when
+# zoomed or printed; GIF frames keep hd = 1.
+dg_device_write <- function(spec, format, file, progress = 1, width = DG_W, height = DG_H, antialias = TRUE, hd = 3) {
   format <- tolower(format)
   if (width < 480 || height < 300) stop("Diagram size too small (minimum 480 x 300 pixels)")
   if (format == "png") {
-    if (capabilities("cairo")) grDevices::png(file, width = width, height = height, units = "px", res = 96, bg = "white",
+    if (capabilities("cairo")) grDevices::png(file, width = width * hd, height = height * hd, units = "px", res = 96 * hd, bg = "white",
                                               type = "cairo", antialias = if (antialias) "default" else "none")
-    else grDevices::png(file, width = width, height = height, units = "px", res = 96, bg = "white")
+    else grDevices::png(file, width = width * hd, height = height * hd, units = "px", res = 96 * hd, bg = "white")
   } else if (format == "pdf") {
     grDevices::pdf(file, width = width / 96, height = height / 96, onefile = TRUE, title = spec$title %||% "Diagram")
   } else if (format == "svg") {
@@ -349,7 +351,7 @@ dg_table_html <- function(df) {
 dg_write_html <- function(spec, file) {
   tmp <- tempfile(fileext = ".png"); on.exit(unlink(tmp), add = TRUE)
   dg_device_write(spec, "png", tmp, width = DG_W, height = DG_H)
-  img <- if (!is.null(spec$svg)) spec$svg else sprintf('<img alt="%s" src="data:image/png;base64,%s">',
+  img <- if (!is.null(spec$svg)) spec$svg else sprintf('<img alt="%s" style="width:100%%;max-width:960px;height:auto" src="data:image/png;base64,%s">',
                                                        htmltools::htmlEscape(spec$title %||% ""),
                                                        jsonlite::base64_enc(readBin(tmp, "raw", file.info(tmp)$size)))
   page <- c(
@@ -565,7 +567,7 @@ dg_write_gif <- function(spec, file, frames = 16L, delay_cs = 10L, hold_cs = 200
   for (f in seq_len(frames)) {
     tmp <- tempfile(fileext = ".png")
     on.exit(unlink(tmp), add = TRUE)
-    dg_device_write(spec, "png", tmp, progress = f / frames, width = width, height = height, antialias = FALSE)
+    dg_device_write(spec, "png", tmp, progress = f / frames, width = width, height = height, antialias = FALSE, hd = 1)
     keys[[f]] <- dg_png_keys(tmp)
     unlink(tmp)
   }

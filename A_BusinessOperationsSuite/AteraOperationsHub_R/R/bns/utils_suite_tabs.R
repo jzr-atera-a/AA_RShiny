@@ -177,7 +177,7 @@ component_import_ui <- function(id, cfg) {
     ),
     fluidRow(
       box(title = "Parsed Data Preview", status = "info", solidHeader = TRUE, width = 12, collapsible = TRUE,
-          DT::dataTableOutput(ns("preview_table")))
+          hub_empty('The parsed rows appear here, exactly as they will be stored, once you parse the text above.', DT::dataTableOutput(ns("preview_table"))))
     )
   )
 }
@@ -276,7 +276,7 @@ tool_recommender_ui <- function(id, cfg) {
     ),
     fluidRow(
       box(title = cfg$results_title, status = "success", solidHeader = TRUE, width = 12, collapsible = TRUE,
-          DT::dataTableOutput(ns("recommendations_table")))
+          hub_empty(paste0(cfg$results_title %||% "The recommendations", " appear here, each with a link to its Generate tab."), DT::dataTableOutput(ns("recommendations_table"))))
     )
   )
 }

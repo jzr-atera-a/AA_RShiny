@@ -77,9 +77,9 @@ bns_source_module <- function(path, mod_id, meta) {
 
 # Head tags: its styles (scoped), the browser libraries its diagrams and exports use, and its scripts.
 bns_head <- function() {
-  cdn <- function(url) shiny::tags$script(src = url)
+  cdn <- function(url) shiny::tags$script(src = hub_v(url))   # 1.4.67: local scripts carry the version
   shiny::tagList(
-    shiny::tags$link(rel = "stylesheet", type = "text/css", href = "bns/bns.css"),
+    shiny::tags$link(rel = "stylesheet", type = "text/css", href = hub_v("bns/bns.css")),
     cdn("https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"),
     cdn("https://cdnjs.cloudflare.com/ajax/libs/d3-sankey/0.12.3/d3-sankey.min.js"),
     cdn("https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"),

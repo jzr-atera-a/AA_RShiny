@@ -20,6 +20,7 @@ UNIT_KINDS <- list(
   exam       = list(label = "Repaso",            icon = "graduation-cap",   order = 9),
   material   = list(label = "Tu material",       icon = "folder-open",      order = 10),
   arq        = list(label = "Diagrama animado",  icon = "project-diagram",  order = 2),
+  conceptos  = list(label = "Conceptos y f\u00f3rmulas", icon = "square-root-alt", order = 2.5),
   sim        = list(label = "Simulador",         icon = "sliders-h",        order = 4),
   codelab    = list(label = "Laboratorio de c\u00f3digo", icon = "code",   order = 5.5),
   autoeval   = list(label = "Autoevaluaci\u00f3n", icon = "check-double",   order = 9.5))

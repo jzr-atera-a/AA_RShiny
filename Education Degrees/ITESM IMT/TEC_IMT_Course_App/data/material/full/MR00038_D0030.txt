@@ -1,0 +1,1817 @@
+[p. 1]
+Chapter 4
+
+Development
+
+Challenging applications for AVs are in demanding environments that involve from
+just scientific research to industrious tasks. In agriculture, construction, and mining
+applications, AVs are required to improve the operator skills and to increase the pro-
+ductivity and safety by removing these operators from hazardous conditions of work
+[Corke 99] [Gambao 02] [Pilarski 02]. This chapter addresses a survey of the system-
+atic framework, developing the synthesis of an Autonomous Vehicle configuration to
+perform an underground mining task. This task was requested expressly by Industrias
+Peñoles, S.A. de C.V., an important mining company in Mexico [Peñoles 04]. In this
+chapter, the framework is applied from the abstraction of the assigned task and the
+mining environment to the analysis of components, providing a configuration with the
+sufficient specifications to build the robotic system. Since these results, two vehicle
+configurations are detailed and implemented in the next chapters. The first config-
+uration, discussed in the chapter 5, is a viable solution using available components;
+whereas, the second solution is formulated in the chapter 8, with the results of the
+autonomy analysis developed in the chapters 6 and 7.
+
+4.1 Study Case: The Tunnel-Profiling Task
+The tunnel-profiling is a periodical task carried out in the underground mining from
+the construction of the tunnels. The task consists of determining the dimensions and
+contour (or three dimensional characteristics) of the tunnel profiling by the measure-
+ments of distances, directions, and elevations of their walls. In addition to this tunnel
+surveying, the task includes the processing of the information and its digital display-
+ing. This information can be used for detect changes in tunnel geometry, estimation of
+extracted material, monitoring progress of excavation, and collection of drawings in-
+ventory, allowing the mining engineers settle down the actions for the work to be done.
+Thus, this mine survey must update permanently, not only for production reasons but
+also caution ones, since tunnels undergo continuous modifications by the material ex-
+traction and landslide.
+
+35
+
+[p. 2]
+36 Chapter 4. Development
+
+Figure 4.1: Miner makes the Tunnel-Profiling Task
+
+Although there exist many different methods and instruments to acquire tunnel-profile
+data of structures such as tunnels, some more successfully than others, having dif-
+ferent impact on speed, accuracy, range, and costs of operation [Bickel 82, Clarke 92,
+McCormac 99]. Actually in Peñoles mines, specialized miners make the operation man-
+ually utilizing traditional tools, such as level instrument, rules, steel or fiberglass tapes,
+compass, and in same case theodolites to collect data of the wall section of the tunnels.
+
+The workers draw a grid over the corridor (a network of horizontal and vertical spaced
+lines at particular distances), the intersection of such lines provide coordinates for
+locating the elevation of wall such as is shown in Figure 4.1. Then, the miners measure
+and record the information on paper, which is introduced to a digital computer for
+generating the tunnel profiling. Thus, the miners are exposed to hard environmental
+conditions, such as extreme temperature, high relative humidity, toxic vapors, the
+possibility of rock fall, and so on [Potvin 01]. Moreover, using current way to perform
+the tunnel profiling it becomes a slow process and scarce accuracy, because of the
+human, instruments, and nature errors. To improve the current process for gathering
+data (both precise and accurate), a robust system that allows obtaining the profile of
+the mine with greater rapidity and safety is required.
+
+4.2 Systematic Framework
+The systematic framework is applied to synthesize the configuration of the robotic
+system that carries out the tunnel-profiling task. The robotic vehicle will become a
+specific Mining Autonomous Vehicle (MAV) that should be generated without a prede-
+fined configuration or an existing design. The following sections outline the synthesis
+process addressed to configure the MAV from well defined specifications of the task
+and the environment.
+
+[p. 3]
+4.3. System Abstraction 37
+
+Task Specifications
+Providing the profile of the tunnel walls is the objective of the task. The elevation of
+the walls must be obtained at least every 2 meters along of the tunnel corridors, with
+a resolution at least 10 centimeters among measurements on the walls. The data must
+be displayed and record digitally, e.g. by means of a computer. The time to achieve
+the task should be less than the miner’s time, which is about 2 hours for a corridor so
+long as 50 meters.
+
+Environment Specification
+The type of mines where the task must be achieved is a network of tunnels at different
+level of deep connected by ramps to access the work places. The cross section of the
+tunnels is 3.5 m × 3.0 m, i.e. a small tunnel category; whereas the length of tunnel
+varies from 100 meters up to a pair of kilometers. The terrain is semi structured,
+since the mines are on active production, transporting the ore through heavy machines
+such as Load Haul Dump (LHD) vehicles that compact the floor. Beside the terrain is
+reinforced with a clay soil (called Tepetate). There is a distribution of rocks with an
+average height about 10 cm and holes with a depth less than 10 cm. The temperature
+into the tunnels varies from 10 ◦ C to 40 ◦ C, and a relative humidity between 60% and
+85%.
+
+4.3 System Abstraction
+4.3.1 Configuration Requirements
+The tunnel-profiling task (TPT) needs to make measurements of the tunnel distances,
+directions, and elevations through the MAV, a robotic system that must satisfy the
+list of quantitative and qualitative Task/Environment Specifications. All this informa-
+tion is mapped to Configuration Requirements (Table 4.1), which serves to relate the
+components that will integrate the configuration of the MAV, to be designed around
+these task and environment specifications, such as the task performance required and
+the environment dimensions.
+
+The Configuration Requirements are expressed as free quantifiers of variables that can
+be filled with inequalities on algebraic expressions; for example, the values for the width
+dimension are expressed as:
+
+width tunnel ≤ 4.0 m
+3.0 m ≤ width tunnel
+
+establishing a maximum value up to 4 m and a minimum value of 3 m for the width of
+the tunnel. Whereas, a constraint is related to the use of fuel, in this case ¬fuel which
+is read as No fuel, this is to avoid air contamination.
+
+[p. 4]
+38 Chapter 4. Development
+
+Table 4.1: Configuration Requirements
+
+Task/Environment Specifications Configuration Requirements
+
+Task
+Measurement Accuracy less than ± 5 cm accuracy measured ≤ ± 0.05 m
+⇒
+accuracy measured ≤ 0.05 m
+-0.05 m ≤ accuracy measured
+Measurement Resolution less than 1 cm resolution measured ≤ 0.01 m
+
+Sampling Resolution less than 10 cm sampling resolution ≤ 0.10 m
+on the walls
+Sampling Interval equal to 2 m sampling interval ≤ 2.00 m
+along the tunnel
+Time Task less than 2 hours task time ≤ 2 h
+to cover 50 m of the tunnel length ⇒
+2 h ≤ run time
+sampling time interval ≤ 277 s
+Environment
+Tunnel Height equal to 3.0 m ± 0.25 m height tunnel ≤ 3.00 m ± 0.25 m
+irregularities ⇒
+height tunnel ≤ 3.25 m
+2.75 m ≤ height tunnel
+Tunnel Width equal to 3.0 m ± 0.50 m width tunnel ≤ 3.5 m ± 0.5 m
+irregularities ⇒
+width tunnel ≤ 4.00 m
+3.00 m ≤ width tunnel
+Tunnel Length more than 50 m 50 m ≤ length tunnel ≤ 500 m
+and less than 500 m ⇒
+length tunnel ≤ 500 m
+50 m ≤ length tunnel
+Ceiling Elevation from 1 m above 1 m ≤ elevation ceiling
+the floor level
+Terrain:
+Lean clay soil lean clay
+Muddy up to 22% moisture soil ≤ 22 %
+Rock height up to 10 cm height rock ≤ 0.10 m
+A concentration up to 3.7 rocks distribution rock ≤ 3.7 rocks/m2
+per square meter ⇒
+0.10 m ≤ ground clearance
+
+[p. 5]
+4.3. System Abstraction 39
+
+Table 4.1: (continued)
+
+Task/Environment Specifications Configuration Requirements
+
+Hole diameter and depth up to 10 cm height hole ≤ 0.10 m
+A concentration up to 2.5 holes depth hole ≤ 0.10 m
+per square meter distribution hole ≤ 2.5 holes/m2
+⇒
+0.10 m ≤ diameter clearance
+Slopes between 10◦ and 20◦ slope ≤ 20 ◦
+10 ◦ ≤ slope
+Environmental Temperature temperature ≤ 40 ◦ C
+between 10 ◦ and 40 ◦ C 10 ◦ C ≤ temperature
+Environmental Relative Humidity humidity ≤ 85%
+between 60% and 85% 60% ≤ humidity
+Constraints
+Information computing digital
+(Acquisition and Manipulation)
+Power: No fuel (combustible) ¬ fuel
+
+Operation: Autonomous Control autonomous
+
+Communication: Wireless wireless link
+
+These Configuration Requirements also allow the derivation of other requirements
+through an iterative procedure during the synthesis process of the MAV, the objective
+is to state Configuration Requirements in as much detail as is possible. For instance,
+the sampling time per each interval is computed by the time of task required to cover
+a distance equivalent to 50 m at interval of the sampling, which is as:
+50 m
+intervals = +1
+sampling interval
+intervals = 26
+task time
+sampling time interval =
+intervals
+sampling time interval = 277 s
+
+As a requirement from Peñoles, in this exercise only the tunnel walls has been consid-
+ered until 1 meter over the floor; i.e., mainly the ceiling of the tunnel expressed as the
+quantifier elevation ceiling.
+
+[p. 6]
+40 Chapter 4. Development
+
+yn
+sampling_interval zn
+xn
+sampling_resolution
+y2
+4 z2
+x2
+3 y1
+2 x1 z1
+y0 3
+1 y0 2
+x0
+0 x0 z0 1
+0
+0 1 2 3 4
+(a) Vertical plane xy (b) Vertical planes xy throughout z axis
+
+Figure 4.2: Tunnel-profiling task integrates a 3-D workspace generated by the ver-
+tical planes xy, a set of measured points at sampling resolution on the wall (a),
+throughout a third z-axis along the tunnel at sampling interval (b).
+
+4.3.2 Geometric Description
+The TPT is physically interpreted as the dimensional estimation of the mine volume,
+determined by the measurements of distances, directions, and elevations. These mea-
+sured data are expressed geometrically in a space of three dimensions (3-D). This 3-D
+space is described by means of a system of coordinates, in which vertical planes xy
+in two dimensions are integrated with a set of measured points over and around the
+wall as is shown in Figure 4.2a; i.e., the profile of the wall for a particular position of
+the tunnel. Then, the complete profile the tunnel is conformed by the generation of
+these planes xy throughout a third z-axis at regular distance intervals along it, which
+is illustrated in Figure 4.2b.
+
+Therefore, the TPT is described as the construction of referenced vertical planes 2D
+into a coordinates system 3-D. This functional identification of the task is followed
+by a formal abstraction of the task and the environment formulated as a Geometric
+Description where compositions of motions must be generated and analyzed to perform
+the assigned task.
+
+This Geometric Description is formulated through the CSG solid modeling technique,
+representing the physical shape of the TPT abstraction (Figure 4.2) as a generic mining
+tunnel, which is made through the Boolean operations and basic motion of instantiated
+standard primitives of respective dimensions such as box and ellipses. These dimen-
+sions are based on the Configuration Requirements.
+
+Three standard primitives are needed to represent the generic tunnel, two boxes and
+one ellipse. The boxes and ellipse are specified as box(5, 5, 50), box(5, 0.5, 50), and
+ellipse(2, 3.25, 50), these dimensions correspond to the minimum long of the tunnel
+(50 m ≤ length tunnel), and a cross section that matches the maximum height and
+
+[p. 7]
+4.4. System Analysis 41
+
+∪*
+
+y_translate(●,-0.5)
+-*
+x_translate(●,-2.5)
+
+x_translate(●,-2.5) ellipse(2.00,3.25,50) box(5,0.5,50)
+y
+box(5,5,50) x z
+
+Figure 4.3: Geometric Description for the tunnel-profile task. The generic tunnel
+representation includes the Boolean operations, basic motions, and the standard
+primitives with respect to a common coordinate frame.
+
+width of the tunnel (height tunnel ≤ 3.25 m and width tunnel ≤ 4.0 m, respectively).
+The Geometric Description of the tunnel is drawn as a tree, as shown in Figure 4.3.
+
+The tree representation includes the set of operations and motions executed on each
+one of the instantiated primitives. The boxes only are used to limit the tunnel-profile
+task within 3-D space. Due to the real tunnel has no even walls is need to include this
+characteristic in its Geometric Description; therefore, the standard primitives are gen-
+erated by Right Straight Homogeneous Generalized Cylinder RSHGC models. Towards
+this goal, a factor ε is introduced to the cross function for producing the variations
+on the solid superficies, which were included in the Configuration Requirements. This
+factor is generated randomly, and is added in the function of the cross section 2D area,
+which is swept along a linear path normal to the plane of the area to create the stan-
+dard primitive. The representation of the tunnel is shown in Figure 4.4. The complete
+derivation of the Geometric Description is developed in the Appendix A.
+
+4.4 System Analysis
+4.4.1 Motion Compositions
+This framework phase consists of the composition of possible configurations, consider-
+ing exclusively the motions and their reachable configuration space, abstracting their
+physical or mechanical structure. The parameters to consider in this process are the
+number of DOF that depends strongly on the available knowledge to perform the task,
+which are captured as the abstraction of the task.
+
+The TPT is obtained in a 3-D workspace. Thus, the analysis begins with the combi-
+nation of three basic motions to reach each one of the points to measure and provide
+the tunnel profile. These motions could be prismatic (P ) or rotational (R), each one
+of these motions is identified by a sub index i, according with its order into the com-
+position. The following composition process addressed to formulate viable solutions.
+
+[p. 8]
+42 Chapter 4. Development
+
+Figure 4.4: Geometric Description of the tunnel with no even walls. This charac-
+teristics is generated by RSHGC technique, introducing an error factor ε equal to
+irregularities of the tunnel.
+
+Composition P1 P2 P3 :
+The first composition considers three translational displacements P P P : The motion
+P1 is horizontal to reach the tunnel interior, P2 is also horizontal to cover the tunnel
+wide; motion P3 is vertical to reach any point in the wall, according to the positions
+that keep previous displacements. The range that should reach P1 is exactly the tunnel
+length, whereas the operation range of P2 is the tunnel width and finally the range of
+P3 is the tunnel height requirements. The array origin is the left-down extreme of the
+tunnel. In Figure 4.5 are shown the composition and its C-space that is generated
+on the Geometric Description of the tunnel with the Configuration Requirements as
+metric to relate the operation range of each one of the motions.
+
+4
+50
+P (m)
+
+40
+2
+3
+
+30
+20 P (m)
+0 1
+0 10
+2 0
+4
+P (m)
+2
+
+P2
+P3
+P1 4
+50
+P (m)
+
+40
+2
+3
+
+30
+20 P (m)
+0 1
+0 10
+2 0
+4
+P (m)
+2
+
+Figure 4.5: Composition P1 P2 P3 , (left) the composition origin, (top) its discrete
+C-space, and (bottom) the continuous C-space.
+
+[p. 9]
+4.4. System Analysis 43
+
+4
+
+P (m)
+50
+2 40
+
+3
+30
+0 20 P (m)
+1
+0 10
+100
+0
+R (°)
+2
+
+P3
+
+R2
+4
+P1
+
+P (m)
+50
+2 40
+
+3
+30
+0 20 P (m)
+1
+0 10
+100
+0
+R (°)
+2
+
+Figure 4.6: Composition P1 R2 P3 , (left) the composition origin, (top) its discrete
+C-space, and (bottom) the continuous C-space.
+
+Composition P1 R2 P3 :
+The second motions array to formulate is a P RP , which consists of a horizontal motion
+P1 addressed towards the tunnel interior; followed by a rotational motion R2 that
+serves to orient the last motion P3 , which is a linear displacement. This composition
+of motions has as its origin the middle of the tunnel width at floor level. The range
+that should reach P1 is the tunnel length; the rotation operation range of motion R2 is
+180◦ to reach any point on the perimeter of the tunnel wall. Finally the range of P3 is
+between the width half of the tunnel and its height. These motions and their C-space
+are shown in Figure 4.6.
+
+Composition R1 P2 P3 :
+The third composition consists of an array RP P . In this case, the origin of this
+composition is situated in middle of the tunnel for both its length and its width. The
+composition initiates with a rotary motion R1 , the second element is a prismatic motion
+P2 to place the third motion towards the points of sampling. This latter motion is a
+linear displacement P3 . The range that should reach R1 is a turn up to 180◦ . The
+second motion P2 has an operation range about the tunnel half-length. The range
+for motion P3 is between the tunnel half-width more a capacity to develop a forward
+displacement as well as a backward. The Figure 4.7 displays these motions and their
+respective C-space.
+
+[p. 10]
+44 Chapter 4. Development
+
+30
+
+20
+
+P (m)
+2
+10
+200
+150
+0 100
+−2 50 R (°)
+0 1
+2 0
+P3
+P (m)
+P1 3
+
+30
+R1
+
+20
+P (m)
+2
+
+10
+200
+150
+0 100
+−2 50 R (°)
+0 0
+1
+2
+P (m)
+3
+
+Figure 4.7: Composition R1 P2 P3 , (left) the composition origin, (top) its discrete
+C-space, and (bottom) the continuous C-space.
+
+Composition R1 R2 P3 :
+A fourth set of motions generates a composition RRP . The origin of this composition
+is located at middle of the tunnel (both length and width, similar as above composition
+R1 P2 P3 ). The first motion R1 is a rotational movement and its range should reach a
+turn up to 180◦ ; in fact, it could be up to 360◦ . The second motion R2 is also rotational
+to deployed the third motion, which should be oriented towards the sampling points
+through this prismatic motion P3 . The second motion R2 has an operation range
+equivalent to 180◦ , but this motion requires a radius equal to the tunnel half-width. The
+P3 range presents the identical characteristics that the motion P3 in the composition
+R1 R2 P3 . The Figure 4.8 displays this composition and it’s C-space.
+
+Composition R1 R2 R3 :
+This fifth alternative is formulated just by rotational motions; i.e. an array RRR.
+In this composition, its origin is situated in middle of the tunnel width on the tunnel
+enter. The motion R1 together the motion R2 are to place the third motion R3 towards
+the sampling points. The range of the motion R1 is 180◦ . The second motion R2 also
+has an operation range of 180◦ and a link to cover a radius equal or less than tunnel
+half-width (in this analysis is 1.866 m). The range of motion R3 is a full turn 360◦ with
+a link less than tunnel half-width (in this analysis is 0.7 m). In Figure 4.9 are shown
+the composition of these motions and their formed C-space.
+
+[p. 11]
+4.4. System Analysis 45
+
+P3
+
+R2
+R1
+
+Figure 4.8: Composition R1 R2 P3 , (left) the composition origin, (top) its discrete
+C-space, and (bottom) the continuous C-space.
+
+R3
+
+R2
+
+R1
+
+Figure 4.9: Composition R1 R2 R3 , (left) the composition origin, (top) its discrete
+C-space, and (bottom) the continuous C-space.
+
+[p. 12]
+46 Chapter 4. Development
+
+R3
+R2
+
+R1
+
+P0
+
+Figure 4.10: Composition P0 R1 R2 R3 , (left) the composition origin, (top) its discrete
+C-space, and (bottom) the continuous C-space.
+
+Composition P0 R1 R2 R3 :
+The sixth alternative generated is properly the composition R1 R2 R3 attached to a
+prismatic motion P0 , which is located at beginning of the motions. Thus the trans-
+formation starts with this prismatic motion P0 to reach complete the length of the
+corridor. From the second to fourth motion are R1 R2 R3 , such as above described. In
+this case, the origin of this composition is situated in middle of the tunnel width on
+the tunnel enter. The motion P0 is horizontal to reach the tunnel interior, thus its
+operation range is exactly the tunnel length. The operation ranges of the motions R2
+and R3 are as aforementioned; whereas the range of the motion R1 is reduced to a
+value (0◦ ). Figure 4.10 depicts this four-DOF composition and its C-space.
+
+4.4.2 Configuration Templates
+Each one of the identified compositions is one entrance for the Configuration Template,
+which is an evaluation table with the specifications of each composition generated. The
+following analysis addresses the fulfillment through a parametric decomposition of the
+primitive motions that build the composition. This examination includes the number
+of DOF, the metrics of operation range, technical specifications, constraints, and the C-
+space formulation. This analysis allows quantifying each composition and determining
+its ability to perform the task.
+
+[p. 13]
+4.4. System Analysis 47
+
+Composition P1 P2 P3 :
+The composition P1 P2 P3 is formulated by three prismatic motions; each one is de-
+veloped on an axis whose order of application describes a Cartesian space. The first
+motion or DOF P1 should move lineally from 0 m to 50 m and it should carry the rest
+of motions along this range. This is a parametric specification that is related to the
+operator of translation P1 (z, d1 ), i.e., the variable d1 developed along of the z-axis. In
+addition, there exists a constraint with reference to the capacity of payload for this
+motion, denoted by P1 payload , to support the weight of the rest of motions, expressed as
+P2 weight and P3 weight . Thus, this constraint P1 payload depends of the variables P2 weight
+and P3 weight . The both conditions operation range and constraint are mapped into the
+composition specification column of the Configuration Template (Table 4.2).
+
+The second prismatic motion is adjusted to an operation range from 0 m to 4 m
+to reach the tunnel width, which is associated to the following translation operator
+P2 (z, d2 ). It should support the weight of the last motion P3 weight ; i.e., a constraint
+where P3 weight ≤ P2 payload .
+
+The motion P3 is a lineal displacement to reach properly the points on the wall, and
+it requires an operation range between 0 m and 3.25 m under the translation operator
+P3 (z, d3 ). The latter motion has no a constraint with respect to its payload capacity.
+All these features are mapped to the composition specifications, respectively.
+
+A parametric analysis over the effective displacement of each motion serves to define
+the span of operation required. This characteristic is addressed by the number of
+variants or instances that a motion develops to perform the task. It can be seen as the
+histogram in which the motion varies. Figure 4.11 depicts the operation spans for all
+the motions of the composition P1 P2 P3 . The results are included to the Composition
+Template.
+
+25 25 25
+Number of instances
+
+Number of instances
+
+Number of instances
+
+20 20 20
+
+15 15 15
+
+10 10 10
+
+5 5 5
+
+0 0 0
+0 10 20 30 40 50 0 1 2 3 4 0 1 2 3 4
+Motion P range (m) Motion P range (m) Motion P range (m)
+1 2 3
+
+Figure 4.11: Span histograms for the composition P1 P2 P3 . These histograms show
+the total displacement distribution in the composition to perform the task.
+
+[p. 14]
+48 Chapter 4. Development
+
+3.5 p =0 3.5 p =0
+1 1
+
+3 p =0 3 p = −0.085099
+2 2
+
+2.5 p =0 2.5 p = 1.0091
+3 3
+d (m)
+
+d (m)
+2 p4 = 0 2 p4 = −4.801
+3
+
+3
+1.5 p =0 1.5 p = 11.5397
+5 5
+
+1 p =0 1 p = −14.8983
+6 6
+
+0.5 p7 = 0 0.5 p7 = 10.2793
+
+0 p = 3.25 0 p = −0.05607
+8 8
+0 10 20 30 40 50 0 1 2 3 4
+d (m) d (m)
+1 2
+
+Figure 4.12: Approximation functions f (d1 ,d3 ) and f (d2 ,d3 ) to formulate the compo-
+sition P1 P2 P3 .
+
+The framework considers the C-space Formulation as another element to analyze the
+configuration. An analysis of the representative curves of this C-space is developed
+through a polynomial function to approximate the curves generated between the two
+motions.
+
+This polynomial function p(x) of degree n fits the data of the motions in a least-squares
+approximation, which is expressed as
+
+p(x) = p1 xn + p2 xn−1 + · · · + pn x + pn+1
+
+where pi are the coefficients. The order of the powers is associated to the simplicity of
+the C-space; i.e., the simplicity of the composition.
+
+In this case, the C-space of the composition P1 P2 P3 can be formulated by the functions
+f (d1 ,d3 ) and f (d2 ,d3 ), that are the representative curves between the motions P1 and
+P3 , and between P2 and P3 . Figure 4.12 shows these curves and the coefficients found
+in an approximating polynomial of degree allowed n = 7. For the function f (d1 ,d3 ),
+the formulation is a constant p8 = 3.25 therefore the order is zero; whereas the formu-
+lation of the function f (d2 ,d3 ) is approximated up to a power x6 since the coefficient
+p2 = −0.08.
+
+To complete the geometric analysis of the C-space, the framework use a fourth order
+B-Spline approximation for the function f (d1 ,d2 ,d3 ), quantifying the coefficients as a
+metric of the simplicity for the composition to perform the task. The result is shown
+in the Figure 4.13.
+
+[p. 15]
+4.4. System Analysis 49
+
+Figure 4.13: Spline approximation functions f (d1 ,d2 ,d3 ) to formulate the composition
+P1 P2 P3 (left) and its coefficients (right).
+
+Table 4.2: Configuration Template P1 P2 P3
+Template Range Specifications C-space Formulation
+P1 P2 P3 P1 [0,50] P1 (z,d1 ):
+3 DOF 0 m ≤ d1 ≤ 50 m d1 ≤ 50 m
+0 m ≤ d1
+50 m ≤ span d1
+P2 weight+P3 weight ≤ P1 payload
+
+P2 [0,4] P2 (z,d2 ):
+0 m ≤ d2 ≤ 4 m d2 ≤ 4 m
+0 m ≤ d2
+4 m ≤ span d2
+P3 weight ≤ P2 payload
+
+P3 [0,3.25] P3 (z,d3 ):
+0 m ≤ d3 ≤ 3.25 m d3 ≤ 3.25 m
+0 m ≤ d3
+3.25 m ≤ span d3
+
+f(d1 ,d3 ): 0
+f(d2 ,d3 ): 6
+f(d1 ,d2 ,d3 ): Coefficients∗
+
+* Fig.4.13
+
+[p. 16]
+50 Chapter 4. Development
+
+Composition P1 R2 P3 :
+The C-space described by the composition P1 R2 P3 is cylindrical space. Its first motion
+P1 should execute a operation range from 0 m to 50 m and it is constrained by the
+weight of the rest of motions R2 weight and P3 weight . The second motion R2 develops
+an operation range from 0◦ to 180◦ , which is associated to the following rotational
+operator R2 (z, θ2 ). It should support the weight of the last motion P3 weight ; i.e., a
+constraint where R3 weight ≤ P2 payload . The third motion P3 is to reach the points on
+the wall, requiring an operation range between 0 m and 3.25 m under the translation
+operator P3 (z, d3 ). This motion has no a constraint with respect to its payload capacity.
+
+Figure 4.14 depicts the operation spans for all the motions of the composition P1 R2 P3 ;
+whereas the approximation functions are shown in the Figure 4.15 and Figure 4.16. All
+the results are included to the Composition Template Table 4.3.
+
+25 25 25
+Number of instances
+
+Number of instances
+
+20 20 Number of instances 20
+
+15 15 15
+
+10 10 10
+
+5 5 5
+
+0 0 0
+0 10 20 30 40 50 0 50 100 150 0 1 2 3 4
+Motion P range (m) Motion R range (°) Motion P range (m)
+1 2 3
+
+Figure 4.14: Span histograms for the composition P1 R2 P3 . These histograms show
+the total displacement distribution in the composition to perform the task.
+
+3.5 p =0 3.5 p =0
+1 1
+
+3 p =0 3 p =0
+2 2
+
+2.5 p =0 2.5 p =0
+3 3
+d (m)
+
+d (m)
+
+2 p4 = 0 2 p4 = 0
+3
+
+3
+
+1.5 p =0 1.5 p =0
+5 5
+
+1 p =0 1 p = 0.0012171
+6 6
+
+0.5 p7 = 0 0.5 p7 = −0.01527
+
+0 p = 3.2403 0 p = 2.0163
+8 8
+0 10 20 30 40 50 0 50 100 150
+d (m)
+1
+θ (°)
+2
+
+Figure 4.15: Approximation functions f (d1 ,d3 ) and f (θ2 ,d3 ) to formulate the compo-
+sition P1 R2 P3 .
+
+[p. 17]
+4.4. System Analysis 51
+
+Figure 4.16: Spline approximation functions f (d1 ,θ2 ,d3 ) to formulate the composition
+P1 R2 P3 (left) and its coefficients (right).
+
+Table 4.3: Configuration Template P1 R2 P3
+Template Range Specifications C-space Formulation
+P1 R2 P3 P1 [0,50] P1 (z,d1 ):
+3 DOF 0 m ≤ d1 ≤ 50 m d1 ≤ 50 m
+0 m ≤ d1
+50 m ≤ span d1
+R2 weight+P3 weight ≤ P1 payload
+
+R2 [0◦ ,180◦ ] R2 (z,θ2 ):
+0◦ ≤ θ2 ≤ 180◦ θ2 ≤ 180◦
+0◦ ≤ θ2
+180◦ ≤ span θ2
+P3 weight ≤ R2 payload
+
+P3 [0,3.25] P3 (z,d3 ):
+0 m ≤ d3 ≤ 3.25 m d3 ≤ 3.25 m
+2 m ≤ d3
+1.25 m ≤ span d3
+
+f(d1 ,d3 ): 0
+f(θ2 ,d3 ): 2
+f(d1 ,θ2 ,d3 ): Coefficients∗
+
+* Fig.4.16
+
+[p. 18]
+52 Chapter 4. Development
+
+Composition R1 P2 P3 :
+In the composition R1 P2 P3 , the first motion R1 is associated by the following rota-
+tional operator R1 (z, θ1 ). The quantifier θ1 should execute a operation range from 0◦
+to 180◦ ; for this motion there exists a constraint because of the weight of the rest of
+motions P2 weight and P3 weight . The second motion P2 should develop a range of opera-
+tion from 0 m up to 25.2 m, which is associated to the following translational operator
+P2 (z, d2 ). It needs to support the weight of the last motion P3 weight ; i.e., a constraint
+where P3 weight ≤ P2 payload . The third motion P3 is to reach the points on the wall and
+requires an operation range between 0 m and 4 m. This range should be formed by
+a forward displacement and a backward displacement, thus the range can be ranged
+from -2 m to 2 m, under the translation operator P3 (z, d3 ). This latter motion has no
+a constraint with respect to its payload capacity.
+
+Figure 4.17 depicts the motion spans of this composition; whereas the approximation
+functions are shown in the Figure 4.18 and Figure 4.19, respectively. The results are
+summarized in the Composition Template Table 4.4.
+
+25 25 25
+Number of instances
+
+Number of instances
+
+Number of instances
+
+20 20 20
+
+15 15 15
+
+10 10 10
+
+5 5 5
+
+0 0 0
+0 50 100 150 0 10 20 30 −2 −1 0 1 2
+Motion R range (°) Motion P range (m) Motion P range (m)
+1 2 3
+
+Figure 4.17: Span histograms for the composition R1 P2 P3 . These histograms show
+the total displacement distribution in the composition to perform the task.
+
+30 30
+p =0 p =0
+1 1
+25 p =0 25 p =0
+2 2
+
+20 p3 = 0 20 p3 = 0
+d (m)
+
+d (m)
+
+p4 = 0 p4 = 0
+15 15
+2
+
+2
+
+p =0 p =0
+5 5
+10 10
+p = 0.0052418 p =0
+6 6
+5 p7 = −0.26213 5 p7 = 0
+
+0 p = 26.0184 0 p = 25
+8 8
+0 50 100 150 −2 −1 0 1 2
+θ (°) d (m)
+3
+1
+
+Figure 4.18: Approximation functions f (θ1 ,d3 ) and f (d2 ,d3 ) to formulate the compo-
+sition R1 P2 P3 .
+
+[p. 19]
+4.4. System Analysis 53
+
+Figure 4.19: Spline approximation functions f (θ1 ,d2 ,d3 ) to formulate the composition
+R1 P2 P3 (left) and its coefficients (right).
+
+Table 4.4: Configuration Template R1 P2 P3
+Template Range Specifications C-space Formulation
+R1 P2 P3 R1 [0◦ ,180◦ ] R1 (z,θ1 ):
+3 DOF 0◦ ≤ θ1 ≤ 180◦ θ1 ≤ 180◦
+0◦ ≤ θ1
+180◦ ≤ span θ1
+P2 weight+P3 weight ≤ R1 payload
+
+P2 [0,25.5] P2 (z,d2 ):
+0 m ≤ d2 ≤ 25.5 m d2 ≤ 25.5 m
+0 m ≤ d2
+25.5 m ≤ span d1
+P3 weight ≤ P2 payload
+
+P3 [0,4] P3 (z,d3 ):
+-2 m ≤ d3 ≤ 2 m d3 ≤ 2.0 m
+-2.0 m ≤ d3
+4.0 m ≤ span d3
+
+f(θ1 ,d2 ): 2
+f(d2 ,d3 ): 0
+f(θ1 ,d2 ,d3 ): Coefficients∗
+
+* Fig.4.19
+
+[p. 20]
+54 Chapter 4. Development
+
+Composition R1 R2 P3 :
+The composition R1 R2 P3 includes as first motion R1 a rotation that should turn a range
+from 0◦ to 180◦ and associated by the rotational operator R1 (z, θ1 ). The constraint of
+this motion is denoted as R2 weight + P3 weight ≤ P3 payload . The second motion R2 also
+has to develop a rotation from 0◦ to 180◦ , and it is associated to the following operator
+R2 (z, θ2 ). It requests a payload to support the weight of the last motion P3 weight . The
+last motion P3 involves an operation range about 25 m to reach the points on the wall.
+This motion is without constraint with respect to its payload capacity.
+
+The plotted histograms of the motion spans are shown in Figure 4.20; the approx-
+imation functions are shown in the Figure 4.21 and Figure 4.22. The Composition
+Template Table 4.5 shows the results.
+
+25 25 25
+Number of instances
+
+Number of instances
+
+Number of instances
+20 20 20
+
+15 15 15
+
+10 10 10
+
+5 5 5
+
+0 0 0
+0 50 100 150 0 50 100 150 0 10 20 30
+Motion R range (°) Motion R range (°) Motion P range (m)
+1 2 3
+
+Figure 4.20: Span histograms for the composition R1 R2 P3 . These histograms show
+the total displacement distribution in the composition to perform the task.
+
+30 30
+p =0 p =0
+1 1
+25 p =0 25 p =0
+2 2
+
+20 p3 = 0 20 p3 = 0
+d (m)
+
+d (m)
+
+p4 = 0 p4 = 0
+15 15
+3
+
+3
+
+p =0 p =0
+5 5
+10 10
+p =0 p = 0.021533
+6 6
+5 p7 = 0 5 p7 = −0.56649
+
+0 p = 25 0 p = 26.0514
+8 8
+0 50 100 150 0 50 100 150
+θ (°) θ (°)
+1 2
+
+Figure 4.21: Approximation functions f (θ1 ,d3 ) and f (θ2 ,d3 ) to formulate the compo-
+sition R1 R2 P3 .
+
+[p. 21]
+4.4. System Analysis 55
+
+Figure 4.22: Spline approximation functions f (θ1 ,θ2 ,d3 ) to formulate the composition
+R1 R2 P3 (left) and its coefficients (right).
+
+Table 4.5: Configuration Template R1 R2 P3
+Template Range Specifications C-space Formulation
+R1 R2 P3 R1 [0◦ ,180◦ ] R1 (z,θ1 ):
+3 DOF 0◦ ≤ θ1 ≤ 180◦ θ1 ≤ 180◦
+0◦ ≤ θ1
+180◦ ≤ span θ1
+R2 weight+P3 weight ≤ R1 payload
+
+R2 [0◦ ,180◦ ] R2 (z,θ2 ):
+0◦ ≤ θ2 ≤ 180◦ θ2 ≤ 180◦
+0◦ ≤ θ2
+180◦ ≤ span θ2
+P3 weight ≤ R2 payload
+
+P3 [0,30] P3 (z,d3 ):
+0 m ≤ d3 ≤ 30 m d3 ≤ 25.2 m
+0 m ≤ d3
+25.2 m ≤ span d3
+
+f(θ1 ,d3 ): 0
+f(θ2 ,d3 ): 2
+f(θ1 ,θ2 ,d3 ): Coefficients∗
+
+* Fig.4.22
+
+[p. 22]
+56 Chapter 4. Development
+
+Composition R1 R2 R3 :
+The composition R1 R2 R3 is constituted by three rotational motion. The first and sec-
+ond shows similar range between 0◦ and 180◦ . The farmer motion is associated to the
+rotational operator R1 (z, θ1 ), whereas the latter motion to R2 (z, θ2 ). The constraints
+for these motions are R2 weight + R3 weight ≤ R1 payload and R3 weight ≤ R2 payload , respec-
+tively. The third motion R3 develops a rotation from 0◦ up to 300◦ , and it is associated
+to the following operator R3 (z, θ3 ). This motion is without constraint with respect
+to its payload capacity. To reach the points on the wall, according the Geometric
+Description, both the second and third motion should be attached with a link with a
+predefined length; in this analysis, the links are 1.85 m and 0.7 m, respectively.
+
+The histograms are shown in Figure 4.23; the approximation functions are shown in
+the Figure 4.24. The Composition Template Table 4.6 shows the results. Since this
+motion is limited to reach completely the tunnel long, an approximation by means of
+B-splines is impracticable.
+
+25 25 25
+Number of instances
+
+Number of instances
+
+Number of instances
+
+20 20 20
+
+15 15 15
+
+10 10 10
+
+5 5 5
+
+0 0 0
+0 50 100 150 200 0 50 100 150 0 100 200 300
+Motion R range (°) Motion R range (°) Motion R range (°)
+1 2 3
+
+Figure 4.23: Span histograms for the composition R1 R2 R3 . These histograms show
+the total displacement distribution in the composition to perform the task.
+
+300
+p =0
+1
+250 p =0
+2
+
+200 p3 = 0
+θ (°)
+
+p4 = 0.0020079
+150
+3
+
+p = −0.16082
+5
+100
+p = 7.2691
+6
+50 p7 = −165.7352
+
+0 p = 1526.5198
+8
+0 50 100 150
+θ (°)
+2
+
+Figure 4.24: Approximation functions f (θ2 ,θ32 ) to formulate the composition R1 R2 R3 .
+
+[p. 23]
+4.4. System Analysis 57
+
+Table 4.6: Configuration Template R1 R2 R3
+Template Range Specifications C-space Formulation
+R1 R2 R3 R1 [0◦ ,180◦ ] R1 (z,θ1 ):
+3 DOF 0◦ ≤ θ1 ≤ 180◦ θ1 ≤ 180◦
+0◦ ≤ θ1
+180◦ ≤ span θ1
+R2 weight+R3 weight ≤ R1 payload
+
+R2 [0◦ ,180◦ ] R2 (z,θ2 ):
+0◦ ≤ θ2 ≤ 180◦ θ2 ≤ 180◦
+0◦ ≤ θ2
+180◦ ≤ span θ2
+1.85 m ≤ link θ2
+R3 weight ≤ R2 payload
+
+R3 [0◦ ,360◦ ] R3 (z,θ3 ):
+0◦ ≤ θ3 ≤ 360◦ θ3 ≤ 300◦
+0◦ ≤ θ3
+180◦ ≤ span θ3
+0.70 m ≤ link θ3
+
+f(θ2 ,θ3 ): 4
+
+[p. 24]
+58 Chapter 4. Development
+
+Composition P1 R2 R3 :
+Due to the last composition R1 R2 R3 is unfeasible to perform the task, the aggregation
+at beginning of a prismatic is the solution. This composition P0 R1 R2 R3 , where the
+first motion needs a range of operation from 0 m to 50 m, whereas that the motion
+R1 is constrained to a value equal to 0◦ . Thus, this composition becomes properly the
+composition P1 R2 R3 . The second shows an operation range between 0◦ and 180◦ , and
+associated to the rotational operator R2 (z, θ2 ). The motion R3 is associated to the
+rotational operator R3 (z, θ3 ), whereas its range is from 0◦ to 300◦ .
+
+The constraints for these motions are included in the Composition Template Table 4.7.
+The histograms are shown in Figure 4.25. Whereas the Figure 4.26 and Figure 4.27
+depict the approximation functions.
+
+25 25 25
+Number of instances
+
+Number of instances
+
+Number of instances
+20 20 20
+
+15 15 15
+
+10 10 10
+
+5 5 5
+
+0 0 0
+0 10 20 30 40 50 0 50 100 150 0 100 200 300
+Motion P range (m) Motion R range (°) Motion R range (°)
+1 2 3
+
+Figure 4.25: Span histograms for the composition P1 R2 R3 . These histograms show
+the total displacement distribution in the composition to perform the task.
+
+300 300
+p =0 p =0
+1 1
+250 p =0 250 p =0
+2 2
+
+200 p3 = 0 200 p3 = 0
+θ (°)
+
+θ (°)
+
+p4 = 0 p4 = 0.0020225
+150 150
+3
+
+3
+
+p =0 p = −0.16188
+5 5
+100 100
+p =0 p = 7.3119
+6 6
+50 p7 = 0 50 p7 = −166.6298
+
+0 p = 272.3278 0 p = 1533.8335
+8 8
+0 10 20 30 40 50 0 50 100 150
+P (m)
+1
+θ (°)
+2
+
+Figure 4.26: Approximation functions f (d1 ,θ3 ) and f (θ2 ,θ3 ) to formulate the compo-
+sition P1 R2 R3 .
+
+[p. 25]
+4.4. System Analysis 59
+
+Figure 4.27: Spline approximation functions f (d1 ,θ2 ,d3 ) to formulate the composition
+P1 R2 R3 (left) and its coefficients (right).
+
+Table 4.7: Configuration Template P1 R2 R3
+Template Range Specifications C-space Formulation
+P1 R2 R3 P1 [0,50] P1 (z,d1 ):
+3 DOF 0 m ≤ d1 ≤ 50 m d1 ≤ 50 m
+0 m ≤ d1
+50 m ≤ span d1
+R2 weight+R3 weight ≤ P1 payload
+
+R2 [0◦ ,180◦ ] R2 (z,θ2 ):
+0◦ ≤ θ2 ≤ 180◦ θ2 ≤ 180◦
+0◦ ≤ θ2
+180◦ ≤ span θ2
+1.85 m ≤ link θ2
+R3 weight ≤ R2 payload
+
+R3 [0◦ ,360◦ ] R3 (z,θ3 ):
+0◦ ≤ θ3 ≤ 360◦ θ3 ≤ 300◦
+0◦ ≤ θ3
+180◦ ≤ span θ3
+0.70 m ≤ link θ3
+
+f(d1 ,θ3 ): 0
+f(θ2 ,θ3 ): 4
+f(d1 ,θ2 ,θ3 ): Coefficients∗
+
+* Fig.4.27
+
+[p. 26]
+60 Chapter 4. Development
+
+4.4.3 Basic Configuration
+Criteria to evaluate the compositions are the DOF number involved and the simplic-
+ity to perform these motions, which is related to the C-space formulation order. In
+this analysis, the selection is based on the comparison of the Configuration Template
+information; referring to these results several observations are made:
+
+• All the compositions are constituted by three basic motions at diverse order and
+combination. A same number of DOF, including the composition P0 R1 R2 R3 that
+is transformed to the composition P1 R2 R3 .
+
+• However, the result of the composition R1 R2 R3 presents a disadvantage to com-
+plete the task, since the reachable workspace for this composition is limited to
+a vertical plane xy, only. The rest of compositions satisfy the total reachable
+workspace approached by the Geometric Description.
+
+• The results of the C-space formulation show two clusters based on the power
+order of the approximation representative functions. The first cluster consists of
+an order equal to 2nd, whereas the other is equal to 4th order. In the former
+are the compositions P1 R2 P3 , R1 P2 P3 , and R1 R2 P3 , and in the latter cluster are
+R1 R2 R3 and P1 R2 R3 . Whereas the composition P1 P2 P3 shows the highest power
+equal to 6th order.
+
+• The coefficients of the B-spline approximation indicate a more simplicity on the
+composition P1 R2 P3 , since these values are the smallest of the coefficients. The
+compositions P1 R2 R3 and R1 P2 P3 present the highest values. It can be seen that
+the compositions P1 R2 P3 , R1 R2 P3 , and P1 R2 R3 show a behavior more homoge-
+neous on these values.
+
+• The operation ranges vary about 0 to 50 m to prismatic motions and from 0◦ to
+180◦ on rotation motions. The lengthiest prismatic range corresponds properly
+to reach the total length of the tunnel, whereas the rotation range is to reach the
+semi-elliptic shape of the vertical planes xy.
+
+• Although the aforementioned are the operation ranges, the span of each motion
+indicates the amplitude required to perform the task. For instance, the last
+motion P3 in the composition P1 R2 P3 needs a range between 0 m and 3.25 m,
+but a span equal to 1.25 m; i.e., 1.25 m of effective translational motion.
+
+Under these observations and comparison, the analysis gives as result the selection of
+the fundamental composition P1 R2 P3 to perform the task. The selection is based on,
+principally, its described C-space and its polynomial functions, which show the smallest
+power order and coefficients. Furthermore, this composition presents the minor ranges
+and spans on its motions.
+
+[p. 27]
+4.4. System Analysis 61
+
+For example, the composition P1 P2 P3 and P1 R2 P3 show, in common, same require-
+ments for their first motion, but the second motion in the composition P1 P2 P3 devel-
+ops a translation up to 4 m, supporting the third motion. Thus, the component that
+embodies this motion has to be enough rigid to support the weight of the motion P3
+and to avoid instability. Both motions P3 , which reach the wall points, need similar
+operational range but the span of the composition selected is less. Besides, this mo-
+tion P3 in the composition R1 P2 P3 implies a requirement to develops a forward and
+backward displacement. Additionally, the second motion impacts strongly the stabil-
+ity, even more than in the previous case, due to the required span is longer (25.2 m ≤
+span d2 ).
+
+Therefore, the election is on the composition P1 R2 P3 since its uniformity and simplic-
+ity of the motions to perform the assigned task. This composition becomes the Basic
+Configuration that represents the template, which is used to lead the implementation
+of the robotic vehicle; i.e., the synthesis of the MAV.
+
+All the specifications of the selected composition are mapped to the Configuration
+Parameters that should be fulfilled by the components selection. Table 4.8 shows the
+Configuration Parameters.
+
+Table 4.8: Basic Configuration P1 R2 P3
+Configuration Parameters
+P1 R2 P3 P1 [0,50] P1 (z,d1 ):
+3 DOF d1 ≤ 50 m
+0 m ≤ d1
+50 m ≤ span d1
+∆d1 ≤ sampling interval
+R2 weight+P3 weight ≤ P1 payload
+
+R2 [0◦ ,180◦ ] R2 (z,θ2 ):
+θ2 ≤ 180◦
+0◦ ≤ θ2
+180◦ ≤ span θ2
+∆θ2 ≤ 1.76◦
+P3 weight ≤ R2 payload
+
+P3 [0,3.25] P3 (z,d3 ):
+d3 ≤ 3.25 m
+2 m ≤ d3
+1.25 m ≤ span d3
+
+[p. 28]
+62 Chapter 4. Development
+
+Start
+Situate Basic Configuration
+P1 = 0
+While P1 ≠ length_ tunnel
+For Execute R2 = 0° : ∆θ2 :180°
+Execute P3
+Measure Distance
+Next R2
+Build Plane xy
+Advance P1 = P1 + ∆d1
+End (while P1 )
+Build tunnel profile
+End
+
+Figure 4.28: Pseudo code of the basic strategy to perform the Basic Configuration.
+
+To perform the TPT, these motions of the Basic Configuration should be executed
+in such order of the selected composition. First, the prismatic motion is applied at
+intervals equal to the quantifier ∆d1 and defined by the requirement sampling interval.
+Hence, this quantifier is given as
+
+∆d1 ≤ sampling interval
+∆d1 ≤ 2 m
+
+This first motion is followed by the rotational motion at sampling interval quantifier
+∆θ2 which is derived from sampling resolution and height tunnel quantifiers, expressed
+by
+sampling resolution
+∆θ2 ≤ arctan
+height tunnel
+∆θ2 ≤ 1.76◦
+
+Finally, the third motion, a prismatic should be executed for reaching each one of the
+points in the tunnel space to generate the vertical planes xy along the tunnel (z-axis),
+defined by
+
+d3 ≤ 3.25 m
+2 m ≤ d3
+
+This sequence of execution is explicitly the basic strategy to achieve the TPT through
+the Basic Configuration; the pseudo-code of the strategy is shown in the Figure 4.28.
+The particular robotic system must be constituted with the correct components of
+hardware and software. Therefore, a process of matching the specifications with the
+characteristics of each component should be developed. The following sections outline
+this process.
+
+[p. 29]
+4.5. System Design 63
+
+4.5 System Design
+The robotic system is built from this Basic Configuration, each motion must be mapped
+to a subsystem into the AV structure. This structure constitutes an abstraction of the
+functional relation among the motions, in which the subsystems should be composed
+by specific components that satisfy the Configuration Requirements and Parameters.
+These components will be interlinked in a hierarchical and modular approach to sup-
+port the conceptual and physical implementation of the AV.
+
+To establish the mapping and synthesis order, each motion is analyzed considering
+its functionality into the Basic Configuration and determining the dependence and
+constraint propagation among the motions.
+
+4.5.1 Components
+The mapping of the Basic Configuration to an Autonomous Vehicle includes three fun-
+damental subsystems, in according to identical number of motions. The first motion
+P1 is mapped to Locomotion subsystem, the second motion R2 is to the Deployment
+subsystem, and the third motion P3 is to the Tool subsystem. Figure 4.29 shows the
+mapped motions into the AV structure.
+
+In the Basic Configuration (Table 4.8), there are constraints of the Configuration Para-
+meters, which related to P1 payload with the weight of the rest of the motions (R2 weight
+and P3 weight ). Besides, the second motion R2 is under the constraint P3 weight ≤
+R2 payload ; i.e., these motion have dependence constraints. Finally, the last motion
+presents independency constraint; therefore, the analysis is developed following an
+order inverse or backtracking sequence to the execution of the motion into the compo-
+sition.
+
+P3
+Autonomous
+R2 Vehicle
+P1
+
+Basic
+Configuration Subsystems Locomotion Deployment Tool
+
+Module Module Module Module Module
+
+Component Component Component Component Component
+
+Component Component Component Component Component Component Component Component Component Component Component
+
+Figure 4.29: Basic Configuration is mapped to functional subsystems in the hierar-
+chical AV structure.
+
+[p. 30]
+64 Chapter 4. Development
+
+4.5.2 Tool Subsystem
+The motion P3 is mapped to the Tool subsystem (Figure 4.29), since this motion is the
+measurement function of the wall points to form the vertical planes xy in conjunction
+with the motion R2 ; such as was defined in the task abstraction phase. Thus, these
+measurements result of the prismatic displacements toward a particular point of the
+tunnel ceiling. It can be performed by a device used to measure the linear displacement
+of an object or a sensor to measure the distance o presence of a target, which must
+implement this characteristic (i.e., a prismatic motion under the specifications defined
+in the Configuration Parameters).
+
+In contact and non-contact devices are classified the possible components to embody
+this motion. For instance, many moving mechanisms in robotics use a contact device-
+the end switch. This is an electrical switch that generates a signal as indication that
+the mechanism has the end position or target. An opposite principle is implemented
+in non-contact sensor that transmits some kind of signal and receives a reflected signal
+to detect the distance.
+
+The constraint digital for the manipulation of the information to build the tunnel pro-
+filing in a computer, reduce the selection of the sensor into the electric device, rather
+the merely mechanical such as tape meter. For this kind of electric devices, there are al-
+ternatives such as stroke linear potentiometer implemented with end switch, ultrasonic
+distance meter, and laser ranger finder. In the process of selection there are implicated
+the following features and technical specifications, such as: resolution and accuracy of
+the measurements, range of operation, power, data I/O, the measured object or wall
+made from (metal, plastic, etc.), physical dimensions, and environmental conditions
+of operation, as well as cost. Such features of the component must satisfy whole the
+Configuration Requirements and the Configuration Parameters to be selected.
+
+In the practice, a contact device can be used to measure linear displacement, which
+consist of front and rear bearings, metal housings, stainless steel shafts or stroke, and
+based on a resistive element and wiper assembly to provide the stroke’s position (such
+as the Linear Potentiometer LP[teléfono], manufactured by Omega, and the electro-
+hydraulic actuator Linear Potentiometer series 2HX-LRT by Parker). However, such
+devices have many drawbacks, for example, high mechanical load to reach the opera-
+tion range required. Therefore the analysis is focused on non-contact devices.
+
+Non-contact distance sensors are active instruments in which some kind of signal is
+transmitted and compute the distance from transit time of it. The transmitted en-
+ergy may be in a form of any radiation such as optical, electromagnetic, and acoustic.
+Transmission and reception of the ultrasonic energy is a basis for popular ultrasonic
+range meter, and the electromagnetic for the laser range finder, using a common tech-
+nique in Robotics the time-of-flight measurement (TOF).
+
+[p. 31]
+4.5. System Design 65
+
+Both classes of sensors have used wide in underground mining applications, under the
+rigorous demands of these harsh environments, which was reported by [Scheding 97].
+Nevertheless, there exist differences due to the physical principles of operation and
+technical features of these sensors, which must be analyzed to lead the selection of the
+component.
+
+Ultrasonic waves have a feature, they propagate with the speed of sound, which is
+slower than the light speed, thus time is much longer and making the measurements
+relatively simple. Laser ranger finders are electronic devices that operate by measuring
+the TOF of laser light pulses: a pulsed laser beam is emitted and reflected if it meets
+an object. There are with reflector and without reflector, obviously for this application
+are eliminated the finders with reflector, due to the necessary extra conditioning of the
+tunnels. Furthermore, there are instruments with an internal rotating mirror deflects
+the pulsed beam so that a fan-shaped scan is made of the surrounding area. In general,
+the data is available in real time for further evaluation via a serial interface.
+
+Although, these devices satisfy the motion P3 parameters, for the operation range (d3 )
+and the dynamic range (span d3 ), including environmental conditions of the Config-
+uration Requirements such as temperature, humidity, and digital I/O interface. An
+analysis is developed to investigate the accuracy and the precision between sensors.
+
+The ultrasonic sensor beamwidth is large and the energy is reflected in a diffuse man-
+ner, thus make it difficult to resolve the measurement in a particular point (punctual);
+therefore the results in the reflections is a poor that are both precise and accurate
+measurements.
+
+The Figure 4.30 shows the spot diameter as a beamwidth function, which relates to
+accuracy and precision (Configuration Requirements), the operation frequency (com-
+ponent features), and the target range (Configuration Parameters). The footprint
+of the incident beam, at the target surface in term of this beam dispersion angle κ
+([Everett 95]), is expressed as
+
+κ
+ds = 2 Rt tan (4.1)
+2
+where ds is the spot diameter and Rt denotes target range.
+
+The beam dispersion depends on the transmission wavelength λ and the transducer
+diameter dt , given as
+
+λ
+κ = 1.22 (4.2)
+dt
+
+[p. 32]
+66 Chapter 4. Development
+
+0.025 1.4
+
+1.2
+0.02
+1
+Spot diameter (m)
+
+Spot diameter (m)
+0.015 0.8
+
+0.01 0.6
+
+0.4
+0.005
+0.2
+
+0 0
+4 6 4 10
+2 4 5 2 8
+3 6
+0 2 14 0 4 4
+Target range (m) x 10 Target range (m) x 10
+Frequency (Hz) Frequency (Hz)
+
+Figure 4.30: Spot diameters for the laser (left) and ultrasonic (right) devices. The
+maximum spot diameter for laser sensor means that it is the best selection to achieve
+the motion P3 , satisfying and improving the accuracy and precision requirements.
+
+In the ultrasonic sensor the spot diameter reaches until 1.00 m, whereas in the laser
+telemeters the spot dimension is less than 0.02 m to reach 4.00 m of the target dis-
+tance. The fundamental reason is the beamwidth, which is the order of degrees for
+the ultrasonic energy (e.g. 10◦ -20◦ ), and with an order minor to half degree for light
+energy (e.g. 0.30◦ -0.10◦ ).
+
+This numerical comparison presents as the best component to a laser rangefinder, since
+it satisfies the Configuration Requirements and Parameters analyzed. Therefore, the
+motion P3 will be implemented by a laser rangefinder, which should be instanced by a
+specific laser device together its actuation and sensing requirements. This component
+selection is mapped to the AV structure into the Tool subsystem.
+
+4.5.3 Deployment Subsystem
+The second motion R2 is transformed to the Deployment subsystem. This motion is
+a rotational that allows deploying the motion P3 , i.e., the laser range finder toward
+the orientation required to reach the ceiling points and generate the series of measure-
+ments. The parameters are an operation range from 0◦ to 180◦ and a payload capacity
+to support the weight of the laser range finder. Therefore, it will be necessary to make
+a search of the component that satisfies these constraints, supported with the obtained
+results.
+
+To perform a turn into this range, there are different items of common use, such as me-
+chanical, hydraulic, pneumatic and electrical systems. The most widely used drive of
+this kind is an electromotor, among which there are DC motors, AC motors and step-
+per motors. The advantage of DC motor lies in the ease of speed control, whereas in
+AC motor requires the installation of sophisticated equipment, for example frequency
+transformers. For accurate positioning both DC and AC motors require feedbacks.
+
+[p. 33]
+4.5. System Design 67
+
+In contrast, stepper motors are suitable for accurate positioning and speed control.
+Such motor produces rotation through two independent coils that are controlled by
+impulses to move exactly a single step for forward and backward. These discrete steps
+are a size of certain angle per revolution, instead of a continuous motion in standard
+DC motors. The stepper motors are convenient for engagement with digital means
+(computer); hence, the alternative is a stepper motor or an arrangement as Pan Tilt
+Units (PTU).
+
+The selection for a particular PTU depends on the component features of the previous
+motion. Therefore, the evaluation is based on the technical specifications generated by
+the laser and the Configuration Requirements and Parameters, such as the quantifiers
+sampling resolution, resolution measured, accuracy measured, sampling time interval,
+and span θ2 . However, a PTU is the component selected; hence, this component is
+mapped to the AV structure as the Deployment subsystem.
+
+4.5.4 Locomotion Subsystem
+Because the action of the motion P3 is just to move throughout the tunnel, building,
+with its progression, the vertical planes xy along the z- axis. Thus, this motion is
+mapped to Locomotion subsystem, which must be selected with the Configuration Re-
+quirements and Parameters. In addition, the requirements for the second and third
+motion should be considered when these components will be instanced. However, the
+locomotion component is the physical device that must generate a linear displacement
+and support the payload, which are limited by the quantifiers 0 m ≤ d1 , d1 ≤ 50 m,
+and R2 weight+P3 weight ≤ P1 payload.
+
+To cover this operation range, there are linear guide systems such as a steel bar, wires,
+electrical bands and rail track. The requirement of mobility for this motion should
+be at least 50 m, which involves infrastructure to build a guide system, implying the
+construction and modification of the tunnel environment to allocate this kind of com-
+ponents. Furthermore, the rails had long tradition to transport the ore in underground
+mining; nevertheless, the rail tracks became an obstacle for commuting in the mine
+and many mines actually use a variety of different equipments to the mineral trans-
+port. The aforementioned construction is an impractical solution, due to the tunnels
+suffer continually modifications, precisely by extracting the material; in addition there
+are another criteria should be considered, such as deflection system, supports, rigidity,
+actuator load capacity, and drive for such linear guide systems.
+
+Therefore, this restriction may be solved using the engineering principles [Ivanov 94,
+Nordlund 96, Altshuller 01]. The principle of the segmentation to perform this long
+motion is negotiation by means of a mobile platform, a system that navigates into the
+tunnel carrying on the load of the Deployment and Tool subsystems.
+
+[p. 34]
+68 Chapter 4. Development
+
+There are a great variety of mobile platforms or vehicles, including ground, aerial, and
+underwater. For the kind of environment, the underwater and flying platforms are not
+analyzed for this effort. In particular, a flying vehicle such as a helicopter may resolve
+this situation; however its capacity of navigation is limited by the conditions and di-
+mensions of the tunnel. Therefore, ground mobile platforms are analyzed to perform
+this motion; these system options can be wheeled and legged locomotion with different
+wheel and footpad geometries [Chun 87, Fiorini 00].
+
+In both cases, the locomotion platform must support itself on the ground and generate
+traction to negotiate terrain for motion, avoiding be immobilized by the terrain. Com-
+parative studies, based on soil mechanics, determine the differences between wheeled
+and legged vehicles; on a soft surface the ability of a legged locomotion is greater than
+a wheeled, whereas that it is equivalent on hard surface. Wheeled vehicles move in
+continuous contact with the terrain, producing a constant compaction and nonlinear
+energy losses in soft terrains; whereas legged vehicles suspend themselves over the ter-
+rain on only discrete contact points, conserving energy [Bekker 69, Todd 85, Song 88,
+Bares 91].
+
+In comparison, wheeled vehicles have better speed mobility, and less weight, and legged
+vehicle only operate at low speed and are very complex. A typical wheeled vehicle only
+has 2 DOF whereas the simplest statically stable walker (6-legged frame walker) has 8
+DOF; however these latter platforms possess other advantages that cannot be matched
+by the other systems [Waldron 85, Huang 90b, Waldron 95]. An important design
+criterion for locomotion selection is based on the geometrical characteristics of the
+terrain, such as topography, geometry and size of obstacles. [Bekker 56, Pettersson 98,
+Sukhatme 97]. Thus, the vehicle geometry must be designed to meet the operation
+range locomotion under the terrain soil type, slope, and rock size distribution. Table
+4.9 shows the geophysical properties of the tunnel soil, which is a lean clay terrain
+(lean clay). In comparison with the rest of tabulated soils, this soil is classified as hard
+terrain [Wong 93, Solleiro 02].
+
+Table 4.9: Terrain properties.
+Soil Moisture n kc kφ c φ
+
+Dry sand 0% 1.10 0.10 3.90 0.15 28 ◦
+Sandy loam 15% 0.70 5.27 3.90 0.15 28 ◦
+Sandy loam 22% 0.20 7.00 3.00 0.20 38 ◦
+Clay 38% 0.50 12.0 16.0 0.60 13 ◦
+Heavy clay 40% 0.11 7.00 10.0 3.00 6◦
+Lean clay∗ 22% 0.20 45.0 120 10.0 20 ◦
+Snow - 1.60 0.07 0.08 0.15 20 ◦
+* Tunnel terrain
+
+[p. 35]
+4.5. System Design 69
+
+Figure 4.31: Tunnel terrain is compacted by the heavy vehicles during the constant
+mineral transportation.
+
+Due to the continuous activity of heavy vehicles, the terrain is compacted by these
+vehicles, such as Loud Haul Dump loaders, while transporting the ore throughout the
+underground mine (Fig. 4.31). The geometrical characterization of tunnel terrain is
+shown in Figure 4.32.
+
+The size-frequency distribution of rocks along the examined tunnel is plotted by the
+Fig. 4.33. This distribution is formulated by a power function used to describe rock
+population [Moore 89], which is expressed as
+
+N (D) = K D−2.66 (4.3)
+
+where N (D) is the cumulative number of rocks per square meter with diameter equal
+to D, and Kr is a constant determined from an estimation of the cumulative number
+of rocks equal to 0.10 m of the examined mine; for the tunnel site, Kr is 0.0081, i.e., a
+relation to 3.7 rocks/m2 (distribution rock).
+
+d
+slope
+d h
+
+h
+
+Holes:
+Diameter d and depth h equal to 0.10 m
+A distribution equal to 2.5 holes/m2
+
+Rocks:
+Diameter d and height h equal to 0.10 m
+A distribution equal to 3.7 rocks/m2
+
+Slopes:
+Nominal slopes between 10° and 20°
+
+Figure 4.32: Geometrical characteristics of the tunnel terrain.
+
+[p. 36]
+70 Chapter 4. Development
+
+5
+
+4.5
+
+4
+
+Rock Distribution (No/m2)
+3.5
+
+3
+
+2.5
+
+2
+
+1.5
+
+1
+
+0.5
+
+0
+0 0.1 0.2 0.3 0.4 0.5 0.6 0.7
+Rock Diameter (m)
+
+Figure 4.33: Distribution of rocks for diameter greater than 0.10 m.
+
+However, the population of rocks presents different histograms at wide of the tunnel,
+Figure 4.34 shows these histograms for a size of rock equal to 10 cm, 15 cm, and 20
+cm, respectively. This distribution is the result of the heavy vehicles, which push the
+rocks toward the sides of the tunnel while transporting the mineral.
+
+Having a similarity, the hole distribution is estimated using the above Moore’s expres-
+sion, given by
+
+N (D) = Kr D−2.66 (4.4)
+
+for this case, the Kh is 0.0055 since the distribution of hole with a diameter dh = 0.10
+m and depth hh = 0.10 m is equal to 2.5 holes/m2 (quantifier distribution hole). Figure
+4.35 depicts the hole distribution.
+
+200 100 50
+Rock Size 0.10 m Rock Size 0.15 m Rock Size 0.20 m
+80 40
+Rock Distribution
+
+Rock Distribution
+
+Rock Distribution
+
+150
+60 30
+100
+40 20
+50
+20 10
+
+0 0 0
+−2 −1 0 1 2 −2 −1 0 1 2 −2 −1 0 1 2
+width_tunnel (m) width_tunnel (m) width_tunnel (m)
+
+Figure 4.34: Histograms showing number of rocks wide of the tunnel.
+
+[p. 37]
+4.5. System Design 71
+
+5
+
+4.5
+
+4
+
+Hole Distribution (No/m2)
+3.5
+
+3
+
+2.5
+
+2
+
+1.5
+
+1
+
+0.5
+
+0
+0 0.1 0.2 0.3 0.4 0.5 0.6 0.7
+Hole Diameter (m)
+
+Figure 4.35: Distribution of holes for diameter greater than 0.10 m and depth up to
+0.10 m.
+
+Referring to these results the abovementioned differences, the selection is a wheeled
+vehicle to implement the motion P1 instead of a legged vehicle, since the terrain consist
+of a hard soil with a distribution of rocks and holes that allow a continuous contact
+of the wheeled vehicle. Thus a wheeled vehicle is mapped to the AV structure as the
+Locomotion subsystem.
+
+The AV structure is formulated by a wheeled vehicle to perform the motion along
+the tunnel, a stepper motor or PTU to orientate the tool mechanism, and a laser
+rangefinder to measure the tunnel profile, as shown in Figure 4.36.
+
+Autonomous
+Vehicle
+
+P1 R2 P3
+Locomotion Deployment Tool
+Wheeled Pant Tilt Laser
+Vehicle Unit Rangefinder
+
+Module Module Module Module Module
+
+Component Component Component Component Component
+
+Component Component Component Component Component Component Component Component Component Component Component
+
+Figure 4.36: Mining Autonomous Vehicle structure formulated by a wheeled vehicle,
+a pant tilt unit, and a laser rangefinder.
+
+[p. 38]
+72 Chapter 4. Development
+
+A parametric analysis serves to select the proper components for each one the subsys-
+tems. This instantiation process uses the Configuration Requirements and Configura-
+tion Parameters relating to the particular technical features of the components. In this
+way the MAV configuration is detailed with the necessary components, including all
+the actuation and sensing requirements that the components require.
+
+In the following chapters, two synthesized vehicle configurations are developed from
+the concentrated results in the robotic vehicle structure. The first synthesis allows the
+implementation of the MAV configuration, using available components to be rapidly
+deployed, and showing that the selected Basic Configuration is a viable solution to
+perform the tunnel profiling task. Chapter 5 addresses this MAV configuration.
+
+For the second robotic vehicle, the MAV configuration is formulated not only from these
+results and the Basic Configuration, but also the System Design phase involves the
+autonomy analysis to identify the kinematics requirements that improve the position
+estimation, the control and the perception requirements, from a parametric comparison
+of different steering mechanisms under equal operation conditions to select then the
+proper Locomotion subsystem. Chapters 6 and 7 integrate the autonomy analysis in
+the synthesis process to detail the MAV configuration and define an operational MAV
+prototype.

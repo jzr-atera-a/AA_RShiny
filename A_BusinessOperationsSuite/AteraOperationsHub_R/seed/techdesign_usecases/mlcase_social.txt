@@ -1,0 +1,383 @@
+design_id: seed_mlcase_social
+design_group: ml_genai
+design_type: mlcase_social
+category: AI use cases
+domain: Consumer internet
+topic: Social recommender
+title: Social media: a two-tower + DLRM recommender
+variant: Feed ranking: retrieve, rank, then re-rank under constraints
+summary: A social-media feed must pick about 20 items from billions within roughly 100 ms. A system that optimises only watch time drifts towards sensational content, collapses diversity and concentrates exposure on a few creators. Babushkin and Kravchenko (2025) use this as the canonical case for treating business–ML alignment as a safety problem: maximise engagement subject to safety, fairness, freshness and diversity constraints. The architecture is the industry-standard funnel of two-tower retrieval (Covington, Adams and Sargin, 2016; Yi et al., 2019), a DLRM-style multi-task ranker (Naumov et al., 2019) and a constrained re-ranker. Update: The numbers here are design targets for an interview-scale exercise, not figures published by any particular company.
+when_to_use: N/A
+when_not_to_use: N/A
+complexity: High
+tags: ml case study,social recommender
+
+@component
+id: u
+label: User request
+lane: Request
+kind: actor
+description: context
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fs
+label: Feature store
+lane: Request
+kind: store
+description: user, item, creator
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: tt
+label: Two-tower model
+lane: Retrieval
+kind: model
+description: user + item towers
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ann
+label: ANN index
+lane: Retrieval
+kind: store
+description: 10⁹ → 1,000 in ~10 ms
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: dlrm
+label: DLRM multi-task ranker
+lane: Ranking
+kind: model
+description: engage + safety heads
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cal
+label: Calibrated scores
+lane: Ranking
+kind: process
+description: per objective
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: con
+label: Constrained re-ranker
+lane: Re-ranking
+kind: gateway
+description: diversity, freshness, creator fairness
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: safe
+label: Integrity filter
+lane: Re-ranking
+kind: gateway
+description: policy classifiers
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: log
+label: Impression logs
+lane: Learning loop
+kind: store
+description: shown + not shown
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: train
+label: Training pipelines
+lane: Learning loop
+kind: process
+description: hourly embeddings, daily ranker
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: u
+to: tt
+label: N/A
+type: data
+
+@connection
+from: fs
+to: tt
+label: N/A
+type: data
+
+@connection
+from: tt
+to: ann
+label: user vector
+type: data
+
+@connection
+from: ann
+to: dlrm
+label: 1,000 candidates
+type: data
+
+@connection
+from: fs
+to: dlrm
+label: N/A
+type: data
+
+@connection
+from: dlrm
+to: cal
+label: N/A
+type: data
+
+@connection
+from: cal
+to: con
+label: 100
+type: data
+
+@connection
+from: con
+to: safe
+label: N/A
+type: data
+
+@connection
+from: safe
+to: u
+label: 20 items
+type: control
+
+@connection
+from: u
+to: log
+label: engagement
+type: event
+
+@connection
+from: log
+to: train
+label: N/A
+type: data
+
+@connection
+from: train
+to: tt
+label: N/A
+type: feedback
+
+@connection
+from: train
+to: dlrm
+label: N/A
+type: feedback
+
+@step
+order: 1
+text: 1. Requirements & scoping
+components: u,con,safe
+
+@step
+order: 2
+text: 2. Data pipeline
+components: u,log,train
+
+@step
+order: 3
+text: 3. Features & feature store
+components: fs,tt,dlrm
+
+@step
+order: 4
+text: 4. Modelling & training
+components: tt,ann,dlrm,cal
+
+@step
+order: 5
+text: 5. Evaluation & testing
+components: log,cal,con
+
+@step
+order: 6
+text: 6. Serving & deployment
+components: u,tt,ann,dlrm,con,safe
+
+@step
+order: 7
+text: 7. Monitoring & reliability
+components: log,train,tt,dlrm
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A social-media feed must pick about 20 items from billions within roughly 100 ms.
+
+@scene
+order: 2
+caption: 1. Requirements & scoping
+move: spotlight
+components: u,con,safe
+flow: N/A
+packet: N/A
+detail: Maximise watch time and shares subject to a safety score above 0.95, creator Gini below 0.60, at least 15% fresh items and intra-list diversity above 0.40.
+
+@scene
+order: 3
+caption: 2. Data pipeline
+move: flow
+components: u,log,train
+flow: N/A
+packet: N/A
+detail: Petabyte-scale impression and engagement logs, including items shown but not engaged with, so training data is not biased towards past rankings.
+
+@scene
+order: 4
+caption: 3. Features & feature store
+move: flow
+components: fs,tt,dlrm
+flow: N/A
+packet: N/A
+detail: User and item towers learn embeddings; dense and sparse features (DLRM) feed the ranker from one feature store.
+
+@scene
+order: 5
+caption: 4. Modelling & training
+move: flow
+components: tt,ann,dlrm,cal
+flow: N/A
+packet: N/A
+detail: Two-tower retrieval trained with in-batch negatives and sampling-bias correction; a multi-task DLRM ranker with engagement and safety heads.
+
+@scene
+order: 6
+caption: 5. Evaluation & testing
+move: spotlight
+components: log,cal,con
+flow: N/A
+packet: N/A
+detail: Offline recall@k and calibration per head; A/B tests that account for network effects between users.
+
+@scene
+order: 7
+caption: 6. Serving & deployment
+move: flow
+components: u,tt,ann,dlrm,con,safe
+flow: N/A
+packet: N/A
+detail: ANN retrieval in about 10 ms, ranking 1,000 candidates, constrained re-ranking to 20 items in about 100 ms end to end.
+
+@scene
+order: 8
+caption: 7. Monitoring & reliability
+move: flow
+components: log,train,tt,dlrm
+flow: N/A
+packet: N/A
+detail: Embedding and score drift, creator-exposure fairness, integrity metrics and feedback-loop checks.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Feed ranking: retrieve, rank, then re-rank under constraints
+
+@decision
+title: 1. Requirements & scoping: Constrained optimisation with explicit guardrails
+text: Single-metric optimisation causes harm the business pays for later
+
+@decision
+title: 2. Data pipeline: Log impressions, not just clicks
+text: Clicks alone are biased by what was shown
+
+@decision
+title: 3. Features & feature store: Separate user/item towers; shared feature store
+text: Item embeddings can be indexed offline; user vectors computed per request
+
+@decision
+title: 4. Modelling & training: Two-tower retrieval + DLRM multi-task ranking
+text: Retrieval must be cheap; ranking can be heavy on few items
+
+@decision
+title: 5. Evaluation & testing: Recall@k, calibration; network-aware A/B tests
+text: Users influence each other, which breaks naive A/B independence
+
+@decision
+title: 6. Serving & deployment: ANN index, GPU ranking, re-ranking with constraints
+text: The latency budget forces the funnel
+
+@decision
+title: 7. Monitoring & reliability: Drift, fairness and integrity dashboards
+text: A feed shapes its own future training data
+
+@tradeoff
+kind: con
+text: Engagement vs wellbeing: Guardrail metrics as hard constraints, not as terms with tiny weights.
+
+@tradeoff
+kind: con
+text: Feedback loops: The model trains on what it showed; exploration slots and logged propensities keep data informative.
+
+@tradeoff
+kind: con
+text: Creator fairness: Exposure concentration is measured (Gini) and capped in re-ranking.
+
+@reference
+title: Machine learning system design: with end-to-end examples
+author: Babushkin, V. and Kravchenko, A. (2025)
+url: https://www.manning.com/books/machine-learning-system-design
+
+@reference
+title: Proceedings of the 10th ACM Conference on Recommender Systems
+author: Covington, P., Adams, J. and Sargin, E. (2016)
+url: https://doi.org/10.1145/2959100.2959190
+
+@reference
+title: Proceedings of the 13th ACM Conference on Recommender Systems
+author: Yi, X., Yang, J., Hong, L., Cheng, D.Z., Heldt, L., Kumthekar, A., Zhao, Z., Wei, L. and Chi, E. (2019)
+url: https://doi.org/10.1145/3298689.3346996
+
+@reference
+title: Naumov, M. et al.
+author: Naumov, M. et al. (2019)
+url: https://arxiv.org/abs/1906.00091
+
+@reference
+title: Proceedings of the 13th ACM Conference on Recommender Systems
+author: Zhao, Z. et al. (2019)
+url: https://doi.org/10.1145/3298689.3346997
+
+@reference
+title: Proceedings of the 21st ACM SIGIR Conference
+author: Carbonell, J. and Goldstein, J. (1998)
+url: https://doi.org/10.1145/290941.291025
+
+@reference
+title: IEEE Transactions on Big Data
+author: Johnson, J., Douze, M. and Jégou, H. (2019)
+url: https://arxiv.org/abs/1702.08734
+

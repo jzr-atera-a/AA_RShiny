@@ -12,7 +12,9 @@ TD_BLOCK_KEYS <- list(
   reference  = c("title", "author", "url"),
   scene      = c("order", "caption", "move", "components", "flow", "packet", "detail"),   # 1.4.31 Story mode
   trace      = c("order", "highlight", "pointers", "window", "state", "note"),   # 1.4.59 algorithm worked example
-  zone       = c("name", "role", "note")   # 1.4.61 advanced architectures
+  zone       = c("name", "role", "note"),   # 1.4.61 advanced architectures
+  layer      = c("layer", "component", "data", "why"),   # 1.4.68 data architecture by layer
+  decision   = c("title", "text")   # 1.4.68 design decisions
 )
 TD_COLS <- list(
   components  = c("id", "label", "lane", "kind", "description", "technologies", "attributes", "methods"),
@@ -22,7 +24,9 @@ TD_COLS <- list(
   references  = c("title", "author", "url"),
   scenes      = c("order", "caption", "move", "components", "flow", "packet", "detail"),   # 1.4.31 Story mode
   traces      = c("order", "highlight", "pointers", "window", "state", "note"),   # 1.4.59
-  zones       = c("name", "role", "note")   # 1.4.61
+  zones       = c("name", "role", "note"),   # 1.4.61
+  layers      = c("layer", "component", "data", "why"),   # 1.4.68
+  decisions   = c("title", "text")   # 1.4.68
 )
 
 td_clean <- function(x) {
@@ -60,11 +64,12 @@ parse_techdesign_text <- function(text) {
   lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
 
   header <- list()
-  blocks <- list(component = list(), connection = list(), step = list(), tradeoff = list(), reference = list(), scene = list(), trace = list(), zone = list())
+  blocks <- list(component = list(), connection = list(), step = list(), tradeoff = list(), reference = list(), scene = list(), trace = list(), zone = list(), layer = list(), decision = list())
   cur_type <- NULL
   cur <- NULL
   last_key <- NULL
   warnings <- character(0)
+  skipping <- FALSE
 
   flush <- function() {
     if (!is.null(cur_type) && length(cur) > 0) {
@@ -76,12 +81,14 @@ parse_techdesign_text <- function(text) {
     line <- trimws(raw)
     if (line == "") next
 
-    m <- regmatches(line, regexec("^@(component|connection|step|tradeoff|reference|scene|trace|zone)\\s*$", line, ignore.case = TRUE))[[1]]
+    m <- regmatches(line, regexec("^@(component|connection|step|tradeoff|reference|scene|trace|zone|layer|decision)\\s*$", line, ignore.case = TRUE))[[1]]
     if (length(m) == 2) {
       flush()
-      cur_type <- tolower(m[2]); cur <- list(); last_key <- NULL
+      cur_type <- tolower(m[2]); cur <- list(); last_key <- NULL; skipping <- FALSE
       next
     }
+    if (grepl("^@[A-Za-z_]+\\s*$", line)) { flush(); cur_type <- NULL; cur <- NULL; last_key <- NULL; skipping <- TRUE; next }   # 1.4.68: a block this version does not know is skipped whole, never glued to the previous value
+    if (isTRUE(skipping)) next
 
     km <- regmatches(line, regexec("^([a-z_]+)\\s*:\\s*(.*)$", line))[[1]]
     allowed <- if (is.null(cur_type)) TD_HEADER_KEYS else TD_BLOCK_KEYS[[cur_type]]
@@ -112,6 +119,8 @@ parse_techdesign_text <- function(text) {
   refs  <- td_blocks_to_df(blocks$reference, TD_COLS$references)
   scenes <- td_blocks_to_df(blocks$scene, TD_COLS$scenes)
   traces <- td_blocks_to_df(blocks$trace, TD_COLS$traces)
+  layers <- td_blocks_to_df(blocks$layer, TD_COLS$layers); layers <- layers[nzchar(layers$layer), , drop = FALSE]   # 1.4.68
+  decisions <- td_blocks_to_df(blocks$decision, TD_COLS$decisions); decisions <- decisions[nzchar(decisions$title) | nzchar(decisions$text), , drop = FALSE]
 
   if (nrow(comps) < 2) stop("Fewer than 2 components were found - the text looks incomplete (was the response cut off?).")
   comps <- comps[nchar(comps$id) > 0 & nchar(comps$label) > 0, , drop = FALSE]
@@ -174,6 +183,7 @@ parse_techdesign_text <- function(text) {
 
   out <- list(meta = meta, components = comps, connections = conns, steps = steps,
        tradeoffs = trade, references = refs, scenes = scenes, traces = traces, warnings = warnings)
+  if (nrow(layers)) out$layers <- layers; if (nrow(decisions)) out$decisions <- decisions   # 1.4.68: only when written, so older designs are unchanged
   if (is_arch) out$arch <- arch
   out
 }
@@ -235,7 +245,9 @@ techdesign_to_text <- function(d) {
     blk("tradeoff", d$tradeoffs, TD_COLS$tradeoffs),
     blk("reference", d$references, TD_COLS$references),
     blk("scene", d$scenes %||% td_json_to_df("[]", TD_COLS$scenes), TD_COLS$scenes),
-    blk("trace", d$traces %||% td_json_to_df("[]", TD_COLS$traces), TD_COLS$traces))
+    blk("trace", d$traces %||% td_json_to_df("[]", TD_COLS$traces), TD_COLS$traces),
+    blk("layer", d$layers %||% td_json_to_df("[]", TD_COLS$layers), TD_COLS$layers),          # 1.4.68
+    blk("decision", d$decisions %||% td_json_to_df("[]", TD_COLS$decisions), TD_COLS$decisions))
   paste(all_lines, collapse = "\n")
 }
 
@@ -301,6 +313,10 @@ techdesign_from_row <- function(row) {
     warnings = character(0)
   )
   a <- td_arch_from_json(g("extras_json")); if (!is.null(a)) { out$arch <- a; out$meta$diagram_kind <- a$type }   # 1.4.61
+  for (k in c("layers", "decisions")) {   # 1.4.68: data architecture by layer, design decisions
+    x <- tryCatch(jsonlite::fromJSON(if (nzchar(g("extras_json"))) g("extras_json") else "{}", simplifyVector = FALSE)[[k]], error = function(e) NULL)
+    if (length(x)) { df <- td_json_to_df(as.character(jsonlite::toJSON(x, auto_unbox = TRUE)), TD_COLS[[k]]); if (nrow(df)) out[[k]] <- df }
+  }
   out
 }
 
@@ -311,5 +327,7 @@ td_extras_json <- function(d) {
   if (!is.null(d$traces) && nrow(d$traces)) parts <- c(parts, paste0('"trace":', td_df_to_json(d$traces)))
   ek <- d$meta$example_kind %||% ""; if (nzchar(ek)) parts <- c(parts, paste0('"example_kind":', jsonlite::toJSON(ek, auto_unbox = TRUE)), paste0('"example_data":', jsonlite::toJSON(d$meta$example_data %||% "", auto_unbox = TRUE)))
   if (td_is_arch(d)) parts <- c(parts, paste0('"arch":', td_arch_extras(d$arch)))   # 1.4.61: advanced architecture
+  if (!is.null(d$layers) && nrow(d$layers)) parts <- c(parts, paste0('"layers":', td_df_to_json(d$layers)))   # 1.4.68
+  if (!is.null(d$decisions) && nrow(d$decisions)) parts <- c(parts, paste0('"decisions":', td_df_to_json(d$decisions)))
   paste0("{", paste(parts, collapse = ","), "}")
 }

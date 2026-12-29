@@ -34,7 +34,7 @@ techdesign_bulk_import_ui <- function(id) {
           htmlOutput(ns("status"))
       )
     ),
-    fluidRow(box(title = "Validation Results", status = "info", solidHeader = TRUE, width = 12, DT::dataTableOutput(ns("preview"))))
+    fluidRow(box(title = "Validation Results", status = "info", solidHeader = TRUE, width = 12, hub_empty('Press "Parse & Validate" and the rows appear here exactly as they will be stored.', DT::dataTableOutput(ns("preview")))))
   )
 }
 

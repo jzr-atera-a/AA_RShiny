@@ -1,0 +1,387 @@
+design_id: seed_mlcase_av
+design_group: ml_genai
+design_type: mlcase_av
+category: AI use cases
+domain: Transport infrastructure
+topic: AV readiness
+title: Autonomous vehicles: road-segment readiness scoring
+variant: Road readiness: perception, physics and geometry into one explainable score
+summary: A pilot in Cambridge, UK scores about 500 road segments for autonomous-vehicle readiness, so operators can declare an operational design domain and plan routes. Each segment gets a score from 0 to 1 and a class: GREEN above 0.65, AMBER from 0.35 to 0.65, RED below 0.35. The UK Automated Vehicles Act 2024 (Royal Assent 20 May 2024) sets the regulatory scheme for authorising self-driving vehicles, so scores must be calibrated, explainable and auditable. The source app frames this as the Atera Analytics / CAM Pathfinder pilot; this page presents its architecture. Update: The Automated Vehicles Act 2024 is c. 10; many provisions are commenced by regulations, so check which are in force before relying on them (legislation.gov.uk).
+when_to_use: N/A
+when_not_to_use: N/A
+complexity: High
+tags: ml case study,av readiness
+
+@component
+id: osm
+label: Road geometry
+lane: Sources
+kind: store
+description: OpenStreetMap
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: img
+label: Street imagery
+lane: Sources
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sim
+label: Physics simulation
+lane: Sources
+kind: store
+description: Isaac Sim runs
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: exp
+label: Expert risk labels
+lane: Sources
+kind: actor
+description: rubric
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: geo
+label: Geometry features
+lane: Feature extraction
+kind: process
+description: 25: bearing, gradient, junctions
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: yolo
+label: Detection features
+lane: Feature extraction
+kind: model
+description: 12: YOLO on AV-critical classes
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: phy
+label: Physics features
+lane: Feature extraction
+kind: process
+description: 13: braking, lateral force
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: vec
+label: Segment feature vector
+lane: Feature store
+kind: store
+description: 50 features
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: xgb
+label: XGBoost readiness score
+lane: Scoring
+kind: model
+description: calibrated, SHAP
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cls
+label: GREEN / AMBER / RED
+lane: Scoring
+kind: gateway
+description: thresholds
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: map
+label: Risk map + routes
+lane: Use
+kind: service
+description: Pareto routes
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: rev
+label: Safety case review
+lane: Use
+kind: monitor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: osm
+to: geo
+label: N/A
+type: data
+
+@connection
+from: img
+to: yolo
+label: N/A
+type: data
+
+@connection
+from: sim
+to: phy
+label: N/A
+type: data
+
+@connection
+from: geo
+to: vec
+label: N/A
+type: data
+
+@connection
+from: yolo
+to: vec
+label: N/A
+type: data
+
+@connection
+from: phy
+to: vec
+label: N/A
+type: data
+
+@connection
+from: exp
+to: xgb
+label: labels
+type: data
+
+@connection
+from: vec
+to: xgb
+label: N/A
+type: data
+
+@connection
+from: xgb
+to: cls
+label: N/A
+type: data
+
+@connection
+from: cls
+to: map
+label: N/A
+type: data
+
+@connection
+from: cls
+to: rev
+label: N/A
+type: data
+
+@connection
+from: rev
+to: exp
+label: disagreements
+type: feedback
+
+@step
+order: 1
+text: 1. Requirements & scoping
+components: cls,map,rev
+
+@step
+order: 2
+text: 2. Data pipeline
+components: osm,img,sim,exp
+
+@step
+order: 3
+text: 3. Features & feature store
+components: geo,yolo,phy,vec
+
+@step
+order: 4
+text: 4. Modelling & training
+components: vec,xgb,exp
+
+@step
+order: 5
+text: 5. Evaluation & testing
+components: xgb,cls,rev
+
+@step
+order: 6
+text: 6. Serving & deployment
+components: cls,map
+
+@step
+order: 7
+text: 7. Monitoring & reliability
+components: rev,exp,xgb
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A pilot in Cambridge, UK scores about 500 road segments for autonomous-vehicle readiness, so operators can declare an operational design domain and plan routes.
+
+@scene
+order: 2
+caption: 1. Requirements & scoping
+move: spotlight
+components: cls,map,rev
+flow: N/A
+packet: N/A
+detail: Predict a calibrated readiness score per segment with three risk classes; explainability is a regulatory requirement for declaring an operational design domain.
+
+@scene
+order: 3
+caption: 2. Data pipeline
+move: spotlight
+components: osm,img,sim,exp
+flow: N/A
+packet: N/A
+detail: All batch: road geometry, street imagery, physics simulation outputs and expert labels for about 500 segments; no real-time need.
+
+@scene
+order: 4
+caption: 3. Features & feature store
+move: flow
+components: geo,yolo,phy,vec
+flow: N/A
+packet: N/A
+detail: Fifty features per segment: 25 from geometry, 12 from object detection and 13 from physics simulation, versioned together.
+
+@scene
+order: 5
+caption: 4. Modelling & training
+move: flow
+components: vec,xgb,exp
+flow: N/A
+packet: N/A
+detail: YOLO-family detection feeds features; gradient boosting scores readiness because it handles mixed features and gives SHAP explanations.
+
+@scene
+order: 6
+caption: 5. Evaluation & testing
+move: flow
+components: xgb,cls,rev
+flow: N/A
+packet: N/A
+detail: Spatial cross-validation by area (neighbouring segments are correlated), calibration, and agreement with expert labels on hard cases.
+
+@scene
+order: 7
+caption: 6. Serving & deployment
+move: flow
+components: cls,map
+flow: N/A
+packet: N/A
+detail: A batch-scored risk map and multi-criteria route planning (safety, energy, time) with three to five Pareto-optimal routes.
+
+@scene
+order: 8
+caption: 7. Monitoring & reliability
+move: flow
+components: rev,exp,xgb
+flow: N/A
+packet: N/A
+detail: Re-score after road works or map changes; review disagreements between the model and experts in the safety case.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Road readiness: perception, physics and geometry into one explainable score
+
+@decision
+title: 1. Requirements & scoping: Calibrated score + three classes per segment
+text: Operators and regulators need classes they can act on
+
+@decision
+title: 2. Data pipeline: Batch ingestion of four sources
+text: Roads change slowly; batch is cheaper and auditable
+
+@decision
+title: 3. Features & feature store: One 50-feature vector per segment
+text: Keeps perception, physics and geometry aligned
+
+@decision
+title: 4. Modelling & training: Detection model as feature extractor; XGBoost scorer
+text: Mixed tabular features; reason codes per segment
+
+@decision
+title: 5. Evaluation & testing: Spatial CV; calibration; expert agreement
+text: Random splits leak through spatial correlation
+
+@decision
+title: 6. Serving & deployment: Batch risk map; Pareto route planner
+text: Routes trade safety against energy and time
+
+@decision
+title: 7. Monitoring & reliability: Change-triggered re-scoring; safety-case review
+text: Readiness changes when the road changes
+
+@tradeoff
+kind: con
+text: Spatial leakage: Neighbouring segments share conditions; split by area, not by row.
+
+@tradeoff
+kind: con
+text: Explainability: A slightly less accurate but explainable model is the right choice when a safety case must be argued.
+
+@tradeoff
+kind: con
+text: Thresholds: Class thresholds are policy decisions; the model supplies a calibrated score.
+
+@reference
+title: Machine learning system design: with end-to-end examples
+author: Babushkin, V. and Kravchenko, A. (2025)
+url: https://www.manning.com/books/machine-learning-system-design
+
+@reference
+title: Automated Vehicles Act 2024
+author: Automated Vehicles Act 2024, c. 10. London: The Stationery Office (Royal Assent 20 May 2024). Available at: https://www.legislation.gov.uk/ukpga/2024/10/contents (Accessed: 26 December 2026)
+url: https://www.legislation.gov.uk/ukpga/2024/10/contents
+
+@reference
+title: Proceedings of the 22nd ACM SIGKDD Conference
+author: Chen, T. and Guestrin, C. (2016)
+url: https://arxiv.org/abs/1603.02754
+
+@reference
+title: Proceedings of the IEEE CVPR
+author: Redmon, J., Divvala, S., Girshick, R. and Farhadi, A. (2016)
+url: https://arxiv.org/abs/1506.02640
+
+@reference
+title: Advances in Neural Information Processing Systems
+author: Lundberg, S.M. and Lee, S.-I. (2017)
+url: https://arxiv.org/abs/1705.07874
+

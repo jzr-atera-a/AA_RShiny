@@ -49,6 +49,8 @@ generate_schedule_ui <- function(id) {
                                selected = c("events", "commitments", "followups", "plans")),
             uiOutput(ns("fixed_points"))),
 
+        goal_link_ui(ns, "this day plan"),   # 1.4.69: optional
+
         hr(),
 
         fluidRow(
@@ -93,6 +95,7 @@ generate_schedule_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     parsed_preview <- reactiveVal(NULL)
+    gl_save <- goal_link_server(input, session, api_manager, function() input$schedule_date)   # 1.4.69
     day_type_react <- setup_schedule_daytype_cascade(input, output, session, api_manager)
     country_city_react <- setup_schedule_country_city_cascade(input, output, session, api_manager)
 
@@ -285,6 +288,8 @@ generate_schedule_server <- function(id, api_manager) {
         parsed_df <- parse_schedule_text(current_text, default_tz = input$time_zone)
         rows_uploaded <- api_manager$bq_insert_schedule(parsed_df)
         api_manager$trigger_state_update_schedule()
+        gd <- as.character(parsed_df$schedule_date[1] %||% input$schedule_date)   # 1.4.69: optional goal link (the day plan = its date)
+        gl_save("day_scheduler", gd, paste0("Day plan ", gd, " (", parsed_df$day_type[1] %||% "", ", ", parsed_df$city[1] %||% "", ")"), gd)
 
         output$status <- renderUI({
           tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),

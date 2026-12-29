@@ -91,11 +91,11 @@ ga_period_condition <- function() {
 # Head tags + the bar shown above every Website Analytics page (banner, Period / Compare, Save charts)
 ga_head <- function() {
   shiny::tagList(
-    shiny::tags$link(rel = "stylesheet", type = "text/css", href = "ga/ga.css"),
-    shiny::tags$script(src = "ga/vendor/jspdf.umd.min.js"),
-    shiny::tags$script(src = "ga/vendor/jszip.min.js"),
-    shiny::tags$script(src = "ga/vendor/gifenc.js"),
-    shiny::tags$script(src = "ga/export.js"))
+    shiny::tags$link(rel = "stylesheet", type = "text/css", href = hub_v("ga/ga.css")),
+    shiny::tags$script(src = hub_v("ga/vendor/jspdf.umd.min.js")),   # 1.4.68: versioned like every other script (rule 26)
+    shiny::tags$script(src = hub_v("ga/vendor/jszip.min.js")),
+    shiny::tags$script(src = hub_v("ga/vendor/gifenc.js")),
+    shiny::tags$script(src = hub_v("ga/export.js")))
 }
 
 ga_top_bar <- function() {

@@ -310,7 +310,8 @@ travel_itinerary_planner_ui <- function(id) {
                  actionButton(ns("save_itinerary_bq"), "Save itinerary (BigQuery)", icon = icon("database"),
                              class = "btn-success", style = "width: 100%;")
           )
-        )
+        ),
+        goal_link_ui(ns, "this trip")   # 1.4.69: optional, saved with 'Save itinerary (BigQuery)'
       )
     ),
     drive_export_ui(ns)
@@ -322,6 +323,7 @@ travel_itinerary_planner_ui <- function(id) {
 
 travel_itinerary_planner_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
+    gl_save <- goal_link_server(input, session, api_manager, function() input$trip_start_date)   # 1.4.69
     
     
     ns <- session$ns
@@ -438,7 +440,7 @@ travel_itinerary_planner_server <- function(id, api_manager) {
     # It's a schematic layout, not a street map, but it always renders.
     generate_offline_map_png <- function(coords, itinerary_data, path, width_px = 900, height_px = 400) {
       tryCatch({
-        grDevices::png(path, width = width_px, height = height_px, res = 100)
+        grDevices::png(path, width = width_px * 3, height = height_px * 3, res = 300)   # 1.4.66: 3 x the pixels, same layout
         on.exit(grDevices::dev.off(), add = TRUE)
         
         lats <- coords$lats
@@ -1313,6 +1315,7 @@ travel_itinerary_planner_server <- function(id, api_manager) {
       pay <- tryCatch(as.character(jsonlite::toJSON(rv$itinerary_data, auto_unbox = TRUE, null = "null")), error = function(e) "")
       r <- hub_plan_save(api_manager, "travel", paste0("Trip: ", input$destination %||% ""), input$trip_start_date %||% "", "",
                          paste(format(input$trip_start_date %||% Sys.Date()), "to", format(input$trip_end_date %||% Sys.Date())), txt, pay)
+      if (isTRUE(r$bigquery)) gl_save("plan_items", r$id, paste0("Trip: ", input$destination %||% ""), format(input$trip_start_date %||% Sys.Date()))   # 1.4.69
       showNotification(if (isTRUE(r$bigquery)) "Itinerary saved to BigQuery (plan_items) and the app log." else
                        "Itinerary saved in the app log. BigQuery is not connected, so it was not stored there.", type = "message", duration = 7)
     })

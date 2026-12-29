@@ -76,17 +76,37 @@ td_story_chain <- function(ids, conns) {
 td_story_words <- function(x, n = 14) { w <- strsplit(trimws(x), "\\s+")[[1]]; if (length(w) > n) paste(c(w[1:n], "\u2026"), collapse = " ") else trimws(x) }
 
 # The default story when Claude wrote none: build, then one flow per step, then the result.
+# 1.4.68: a written step that lists no boxes (the reference designs) is matched to the zone whose name and box labels
+# share the most words with it (words of 4+ letters, plural s dropped). No shared word: no boxes, as before.
+TD_STORY_STOP <- c("layer", "component", "data", "path", "every", "with", "from", "that", "this", "then", "each", "only", "which", "their", "into", "when", "what", "where", "both", "same", "other", "more", "here", "there", "after", "before", "once", "zone", "lane", "step", "system", "service", "user", "event", "flow", "view")
+td_story_guess_ids <- function(d, text) {
+  cm <- d$components; if (!nrow(cm)) return(character(0))
+  w <- function(x) { v <- unique(sub("s$", "", tolower(unlist(strsplit(paste(x, collapse = " "), "[^A-Za-z0-9]+"))))); v[nchar(v) >= 4 & !v %in% TD_STORY_STOP] }
+  tw <- w(text); if (!length(tw)) return(character(0))
+  ln <- unique(cm$lane[nzchar(cm$lane)]); if (!length(ln)) return(character(0))
+  sc <- vapply(ln, function(l) 2 * length(intersect(tw, w(l))) + length(intersect(tw, w(cm$label[cm$lane == l]))), 0)
+  if (max(sc) < 2) return(character(0))   # its name shares a word, or two box labels do
+  best <- ln[sc == max(sc)]; if (length(best) > 2) return(character(0))
+  cm$id[cm$lane %in% best]
+}
 td_story_default <- function(d) {
   lab <- setNames(d$components$label, d$components$id)
-  sc <- list(list(move = "build", caption = sprintf("%s: the building blocks, in the order data reaches them", d$meta$title), components = "", flow = "", packet = "", detail = ""))
+  # 1.4.68: every scene also says why, in the design's own words: what the boxes of that step do (their descriptions)
+  why <- function(ids) { ds <- d$components[match(ids, d$components$id), c("label", "description"), drop = FALSE]
+    ds <- ds[nzchar(vapply(ds$description, td_na, "")), , drop = FALSE]; if (!nrow(ds)) return("")
+    td_trunc(paste(sprintf("%s: %s", ds$label, ds$description)[seq_len(min(3, nrow(ds)))], collapse = "; "), 150) }
+  sc <- list(list(move = "build", caption = sprintf("%s: the building blocks, in the order data reaches them", d$meta$title), components = "", flow = "", packet = "",
+                  detail = td_trunc(d$meta$summary %||% "", 150)))
   for (i in seq_len(nrow(d$steps))) {
     ids <- intersect(td_story_ids(d$steps$components[i]), d$components$id)
+    if (!length(ids)) ids <- td_story_guess_ids(d, d$steps$text[i])   # 1.4.68: a step that names no boxes gets the zone it talks about
     linked <- any(d$connections$from %in% ids & d$connections$to %in% ids)
     sc[[length(sc) + 1]] <- list(move = if (linked) "flow" else "spotlight", caption = td_story_words(d$steps$text[i], 16),
                                  components = paste(ids, collapse = ","), flow = "",            # all the links inside the step (fan-out)
-                                 packet = if (i == 1) "request" else "", detail = "")
+                                 packet = if (i == 1) "request" else "", detail = why(ids))
   }
-  sc[[length(sc) + 1]] <- list(move = "result", caption = "The whole flow, end to end", components = "", flow = "", packet = "", detail = "")
+  sc[[length(sc) + 1]] <- list(move = "result", caption = "The whole flow, end to end", components = "", flow = "", packet = "",
+                               detail = td_trunc(d$meta$when_to_use %||% "", 150))
   df <- do.call(rbind, lapply(seq_along(sc), function(i) data.frame(order = as.character(i), sc[[i]], stringsAsFactors = FALSE)))
   df[, TD_COLS$scenes]
 }
@@ -133,7 +153,7 @@ td_story_plan <- function(d) {
                                     result = "The whole flow, end to end", sprintf("%s", lab[[target]] %||% ""))
     out[[length(out) + 1]] <- list(move = mv, caption = cap, ids = as.list(ids), target = target,
       hops = lapply(seq_len(nrow(h$hops)), function(k) list(from = h$hops$from[k], to = h$hops$to[k], rev = h$hops$rev[k])),
-      packet = substr(td_na(sc$packet[i]), 1, 28), detail = substr(detail, 1, 90), copies = copies, parts = as.list(substr(parts, 1, 26)))
+      packet = substr(td_na(sc$packet[i]), 1, 28), detail = substr(detail, 1, 160), copies = copies, parts = as.list(substr(parts, 1, 26)))
   }
   if (!length(out) || out[[1]]$move != "build") out <- c(list(list(move = "build", caption = sprintf("%s: the building blocks", d$meta$title), ids = list(), target = "",
                                                                    hops = list(), packet = "", detail = "", copies = 3L, parts = list())), out)
@@ -151,7 +171,8 @@ TD_STORY_RULES <- paste0(
   "- drill: one block; detail = its 2-5 inner parts separated by semicolons, in the order they work.\n",
   "- swap: one block; detail = the new technology that replaces the current one.\n",
   "- result: detail = what improved, in words. Do not invent numbers unless the user gave them.\n",
-  "- caption: at most 12 plain words that say WHY this matters, not only what moves. packet: what one packet carries (e.g. order 42, user question), or N/A.\n")
+  "- caption: at most 12 plain words saying what happens in this scene. packet: what one packet carries (e.g. order 42, user question), or N/A.\n",
+  "- detail for build, flow and spotlight: one sentence of at most 22 words saying WHY this step matters (1.4.68: shown under the caption).\n")
 
 td_story_block_format <- function() paste0(
   "\nThen 5-8 story scenes, each a block starting with @scene:\n",
@@ -196,6 +217,7 @@ TD_STORY_CSS <- paste0(
   ".tds-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}",
   ".tds-list{margin:8px 0 0;padding-left:20px;font-size:12.5px;color:#002C3C}.tds-list li{cursor:pointer;margin:2px 0}",
   ".tds-list li.on{font-weight:700;color:#008A82}.tds-list b{color:#4A5A63;font-weight:600}",
+  ".tds-why{display:block;font-weight:400;color:#4A5A63;font-size:12px;margin:1px 0 4px}.tds-list li.on .tds-why{color:#2E6B67}",   # 1.4.68
   ".tds-notes{font-size:12px;color:#7F5F00;margin-top:6px}")
 
 td_story_html <- function(d, wid) {
@@ -206,7 +228,8 @@ td_story_html <- function(d, wid) {
   data <- list(scenes = p$scenes, order = p$order, labels = p$labels, title = d$meta$title %||% "", types = tinfo)
   json <- gsub("</", "<\\/", as.character(jsonlite::toJSON(data, auto_unbox = TRUE, null = "null")), fixed = TRUE)
   move_names <- c(build = "Build", flow = "Flow", spotlight = "Spotlight", overload = "Problem", scale = "Scale out", drill = "Inside", swap = "Swap", result = "Result")
-  items <- vapply(seq_along(p$scenes), function(i) sprintf('<li data-i="%d"><b>%s:</b> %s</li>', i - 1, move_names[[p$scenes[[i]]$move]], td_esc(p$scenes[[i]]$caption)), "")
+  items <- vapply(seq_along(p$scenes), function(i) { s <- p$scenes[[i]]; why <- if (s$move %in% c("scale", "drill")) "" else td_na(s$detail)   # 1.4.68: what, then why
+    sprintf('<li data-i="%d"><b>%s:</b> %s%s</li>', i - 1, move_names[[s$move]], td_esc(s$caption), if (nzchar(why)) sprintf('<span class="tds-why">%s</span>', td_esc(why)) else "") }, "")
   legend <- paste(vapply(types, function(t) sprintf('<span><i style="background:%s"></i>%s</span>', tinfo[[t]]$color, td_esc(tinfo[[t]]$label)), ""), collapse = "")
   # 1.4.45 (owner, 25 Dec 2026): ONE set of controls for the design - Play, Speed and Record video (+ the video's frame
   # shape). The section is on screen only: never in the PDF / PNG / other pictures, never in the saved HTML (which gets the
@@ -386,9 +409,9 @@ TD_STORY_JS <- r"---(
   };
   // ---- captions and the scene list ----
   function caption(i) { var s = P.scenes[i]; capN.textContent = "SCENE " + (i + 1) + " / " + P.scenes.length; capT.textContent = s.caption || "";
-    capD.textContent = (s.move === "result" || s.move === "overload" || s.move === "swap") ? (s.detail || "") : ""; capD.style.color = s.move === "overload" ? "#C0392B" : "#1E8449";
+    capD.textContent = (s.move === "scale" || s.move === "drill") ? "" : (s.detail || ""); capD.style.color = s.move === "overload" ? "#C0392B" : (s.move === "result" || s.move === "swap") ? "#1E8449" : "#2E4A57";   // 1.4.68: why, under every scene
     lis.forEach(function(l, k) { l.classList.toggle("on", k === i); }); }
-  function hold(s) { return 900 + 55 * String(s.caption || "").split(/\s+/).length; }
+  function hold(s) { var why = (s.move === "scale" || s.move === "drill") ? "" : (s.detail || ""); return 900 + 55 * String((s.caption || "") + " " + why).split(/\s+/).length; }   // 1.4.68: time to read both lines
   function run(from) {
     var my = ++token; tw = []; frame.classList.add("on"); setup(); running = true;
     if (from === 0 && P.scenes[0].move === "build") hideAll();

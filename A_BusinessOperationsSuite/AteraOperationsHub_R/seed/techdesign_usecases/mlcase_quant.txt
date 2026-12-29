@@ -1,0 +1,356 @@
+design_id: seed_mlcase_quant
+design_group: ml_genai
+design_type: mlcase_quant
+category: AI use cases
+domain: Asset management
+topic: Quant trading
+title: Quantitative trading: an alpha-signal pipeline
+variant: From point-in-time data to execution-aware signals
+summary: A mid-frequency systematic equities fund predicts forward returns over one to five days across liquid US mid- and large-cap stocks, and needs a Sharpe ratio above 1 after transaction costs. Signal-to-noise is extremely low and the data is full of traps: look-ahead bias, survivorship bias, corporate actions and overlapping labels. Babushkin and Kravchenko's framework applies, but evaluation follows López de Prado (2018): purged, embargoed walk-forward validation, because ordinary cross-validation leaks information between overlapping labels. Update: Regulatory reporting depends on the jurisdiction (for example MiFID II in the EU and UK); the design treats it as an audit-trail requirement on every signal and order.
+when_to_use: N/A
+when_not_to_use: N/A
+complexity: High
+tags: ml case study,quant trading
+
+@component
+id: px
+label: Prices + volumes
+lane: Data
+kind: store
+description: point-in-time, adjusted
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fund
+label: Fundamentals
+lane: Data
+kind: store
+description: as-reported dates
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: alt
+label: Alternative data
+lane: Data
+kind: store
+description: news sentiment
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pit
+label: Point-in-time feature store
+lane: Features
+kind: store
+description: no look-ahead
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fac
+label: Factor library
+lane: Features
+kind: process
+description: momentum, value, quality
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: wf
+label: Purged walk-forward training
+lane: Research
+kind: model
+description: embargo between folds
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ens
+label: Signal ensemble
+lane: Research
+kind: model
+description: regularised models
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: risk
+label: Risk model
+lane: Portfolio
+kind: gateway
+description: factor exposures
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: opt
+label: Portfolio optimiser
+lane: Portfolio
+kind: process
+description: costs, constraints
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ex
+label: Execution algos
+lane: Execution
+kind: service
+description: slicing, cost model
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pnl
+label: Live P&L + decay monitor
+lane: Execution
+kind: monitor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: px
+to: pit
+label: N/A
+type: data
+
+@connection
+from: fund
+to: pit
+label: N/A
+type: data
+
+@connection
+from: alt
+to: pit
+label: N/A
+type: data
+
+@connection
+from: pit
+to: fac
+label: N/A
+type: data
+
+@connection
+from: fac
+to: wf
+label: N/A
+type: data
+
+@connection
+from: wf
+to: ens
+label: N/A
+type: data
+
+@connection
+from: ens
+to: opt
+label: alpha
+type: data
+
+@connection
+from: risk
+to: opt
+label: neutralise
+type: data
+
+@connection
+from: opt
+to: ex
+label: orders
+type: data
+
+@connection
+from: ex
+to: pnl
+label: fills
+type: event
+
+@connection
+from: pnl
+to: wf
+label: decay → retire or retrain
+type: feedback
+
+@step
+order: 1
+text: 1. Requirements & scoping
+components: ens,opt,pnl
+
+@step
+order: 2
+text: 2. Data pipeline
+components: px,fund,alt,pit
+
+@step
+order: 3
+text: 3. Features & feature store
+components: pit,fac
+
+@step
+order: 4
+text: 4. Modelling & training
+components: fac,wf,ens
+
+@step
+order: 5
+text: 5. Evaluation & testing
+components: wf,pnl
+
+@step
+order: 6
+text: 6. Serving & deployment
+components: ens,risk,opt,ex
+
+@step
+order: 7
+text: 7. Monitoring & reliability
+components: ex,pnl,wf
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A mid-frequency systematic equities fund predicts forward returns over one to five days across liquid US mid- and large-cap stocks, and needs a Sharpe ratio above 1 after transaction costs.
+
+@scene
+order: 2
+caption: 1. Requirements & scoping
+move: spotlight
+components: ens,opt,pnl
+flow: N/A
+packet: N/A
+detail: Predict 1–5-day forward returns for a liquid universe; success is net-of-cost Sharpe above 1, with drawdown and capacity limits.
+
+@scene
+order: 3
+caption: 2. Data pipeline
+move: flow
+components: px,fund,alt,pit
+flow: N/A
+packet: N/A
+detail: Point-in-time prices adjusted for corporate actions, fundamentals keyed to their release dates, and alternative data with publication timestamps.
+
+@scene
+order: 4
+caption: 3. Features & feature store
+move: flow
+components: pit,fac
+flow: N/A
+packet: N/A
+detail: Cross-sectionally normalised price, fundamental and sentiment factors; every value dated to when it was knowable.
+
+@scene
+order: 5
+caption: 4. Modelling & training
+move: flow
+components: fac,wf,ens
+flow: N/A
+packet: N/A
+detail: Heavily regularised models in a purged, embargoed walk-forward scheme; ensembles across horizons.
+
+@scene
+order: 6
+caption: 5. Evaluation & testing
+move: spotlight
+components: wf,pnl
+flow: N/A
+packet: N/A
+detail: Information coefficient, turnover-adjusted Sharpe, deflated Sharpe for multiple testing, and stress periods.
+
+@scene
+order: 7
+caption: 6. Serving & deployment
+move: flow
+components: ens,risk,opt,ex
+flow: N/A
+packet: N/A
+detail: Signals feed a risk-aware optimiser; execution algorithms model market impact.
+
+@scene
+order: 8
+caption: 7. Monitoring & reliability
+move: flow
+components: ex,pnl,wf
+flow: N/A
+packet: N/A
+detail: Signal decay, crowding, factor drift and live versus backtest P&L.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: From point-in-time data to execution-aware signals
+
+@decision
+title: 1. Requirements & scoping: Net-of-cost Sharpe target with capacity and drawdown limits
+text: Gross returns that costs erase are worthless
+
+@decision
+title: 2. Data pipeline: Point-in-time, survivorship-free data
+text: Look-ahead and survivorship bias create fake alpha
+
+@decision
+title: 3. Features & feature store: Cross-sectional normalisation per date
+text: Removes market-wide moves so the model learns relative value
+
+@decision
+title: 4. Modelling & training: Regularised models; purged + embargoed walk-forward
+text: Overlapping labels leak across ordinary CV folds
+
+@decision
+title: 5. Evaluation & testing: IC, deflated Sharpe, stress tests
+text: Hundreds of trials make some look good by chance
+
+@decision
+title: 6. Serving & deployment: Optimiser with costs; execution algorithms
+text: Impact can exceed the predicted edge
+
+@decision
+title: 7. Monitoring & reliability: Decay and crowding monitors; kill switches
+text: Signals decay as others find them
+
+@tradeoff
+kind: con
+text: Signal vs noise: Low R² is normal; robustness across periods matters more than in-sample fit.
+
+@tradeoff
+kind: con
+text: Turnover vs edge: Faster signals have more edge and higher costs; optimise net of costs.
+
+@tradeoff
+kind: con
+text: Multiple testing: Record every backtest; deflate the Sharpe ratio by the number of trials.
+
+@reference
+title: Machine learning system design: with end-to-end examples
+author: Babushkin, V. and Kravchenko, A. (2025)
+url: https://www.manning.com/books/machine-learning-system-design
+
+@reference
+title: Advances in financial machine learning
+author: López de Prado, M. (2018)
+url: N/A
+

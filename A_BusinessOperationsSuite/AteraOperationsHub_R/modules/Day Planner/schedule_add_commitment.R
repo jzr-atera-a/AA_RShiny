@@ -35,7 +35,7 @@ schedule_add_commitment_ui <- function(id) {
           textAreaInput(ns("consequences_of_failure"), "Consequences of Not Delivering:", rows = 3,
                        placeholder = "What's at risk if we miss this?"),
 
-          br(),
+          goal_link_ui(ns, "this commitment"),   # 1.4.69: optional
           actionButton(ns("btn_save"), "Save Commitment", class = "btn-success btn-lg", icon = icon("save"), style = "width: 100%;"),
           br(), br(),
           htmlOutput(ns("save_status"))
@@ -62,6 +62,7 @@ schedule_add_commitment_server <- function(id, api_manager) {
   moduleServer(id, function(input, output, session) {
 
     last_saved_id <- reactiveVal(NULL)
+    gl_save <- goal_link_server(input, session, api_manager, function() input$deadline)   # 1.4.69
 
     category_react <- setup_commitment_category_cascade(input, output, session, api_manager)
     sector_react <- setup_commitment_sector_cascade(input, output, session, api_manager)
@@ -93,6 +94,7 @@ schedule_add_commitment_server <- function(id, api_manager) {
 
         new_id <- api_manager$bq_insert_commitment(df)
         last_saved_id(new_id)
+        gl_save("monthly_commitments", as.character(new_id), paste0("Commitment: ", substr(df$description, 1, 120)), as.character(input$deadline))   # 1.4.69
 
         output$save_status <- renderUI({
           tags$div(class = "status-success", tags$i(class = "fa fa-check-circle"),

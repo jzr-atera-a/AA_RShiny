@@ -1,0 +1,381 @@
+design_id: seed_usecase_support
+design_group: ml_genai
+design_type: usecase_support
+category: AI use cases
+domain: Banking (contact centres)
+topic: Customer service
+title: Customer service agents: Amazon Connect with Amazon Q in Connect (piloted at NatWest)
+variant: Omnichannel contact flow + AI agent assist + conversation analytics
+summary: Customers reach a contact flow over voice, chat or messaging. Amazon Lex handles predefined intents. Amazon Q in Connect, built from customisable AI prompts, guardrails and AI agents, answers open questions from knowledge bases and gives human agents real-time recommendations. Contact Lens transcribes, summarises, analyses sentiment and redacts sensitive data for quality reporting.
+when_to_use: This is a hybrid of deterministic intents, generative self-service and human agent assist on one shared contact record. Analytics run on every conversation. Customer service is the most common use case for agents in production. LangChain's survey of 1,340 practitioners found it the top primary agent deployment, which shows teams are now putting agents directly in front of customers.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,customer,customer service
+
+@component
+id: cust
+label: Customer
+lane: Customer
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: chan
+label: Voice, chat, messaging
+lane: Amazon Connect
+kind: gateway
+description: one contact record
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: flow
+label: Contact flow
+lane: Amazon Connect
+kind: process
+description: routing logic
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: lex
+label: Amazon Lex intents
+lane: AI layer
+kind: model
+description: predefined flows
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: q
+label: Q in Connect AI agents
+lane: AI layer
+kind: model
+description: prompts + AI agents
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: guard
+label: AI guardrails
+lane: AI layer
+kind: gateway
+description: customisable
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: kb
+label: Knowledge bases
+lane: Knowledge & data
+kind: store
+description: articles, policies
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: prof
+label: Customer profile
+lane: Knowledge & data
+kind: store
+description: personalisation
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ws
+label: Agent workspace
+lane: Human agents & QA
+kind: actor
+description: suggested responses
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: lens
+label: Contact Lens
+lane: Human agents & QA
+kind: monitor
+description: summaries, sentiment, redaction
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: rep
+label: Quality reporting
+lane: Human agents & QA
+kind: monitor
+description: accuracy and safety
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: cust
+to: chan
+label: N/A
+type: data
+
+@connection
+from: chan
+to: flow
+label: N/A
+type: data
+
+@connection
+from: flow
+to: lex
+label: known intent
+type: data
+
+@connection
+from: flow
+to: q
+label: open question
+type: data
+
+@connection
+from: q
+to: kb
+label: retrieve
+type: data
+
+@connection
+from: q
+to: prof
+label: personalise
+type: data
+
+@connection
+from: guard
+to: q
+label: N/A
+type: control
+
+@connection
+from: lex
+to: ws
+label: escalate
+type: data
+
+@connection
+from: q
+to: ws
+label: real-time recommendations
+type: data
+
+@connection
+from: chan
+to: lens
+label: transcripts
+type: event
+
+@connection
+from: lens
+to: rep
+label: N/A
+type: data
+
+@step
+order: 1
+text: The customer gets in touch
+components: cust,chan,flow
+
+@step
+order: 2
+text: Known intents stay deterministic
+components: flow,lex
+
+@step
+order: 3
+text: Open questions go to AI agents
+components: flow,q,kb,prof
+
+@step
+order: 4
+text: Guardrails shape every answer
+components: guard,q
+
+@step
+order: 5
+text: Human agents get live help
+components: lex,q,ws
+
+@step
+order: 6
+text: Every conversation is analysed
+components: chan,lens,rep
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Customers reach a contact flow over voice, chat or messaging.
+
+@scene
+order: 2
+caption: The customer gets in touch
+move: flow
+components: cust,chan,flow
+flow: N/A
+packet: N/A
+detail: Every channel lands on one contact record.
+
+@scene
+order: 3
+caption: Known intents stay deterministic
+move: flow
+components: flow,lex
+flow: N/A
+packet: N/A
+detail: Lex handles predefined flows such as balance checks.
+
+@scene
+order: 4
+caption: Open questions go to AI agents
+move: flow
+components: flow,q,kb,prof
+flow: N/A
+packet: N/A
+detail: Q in Connect retrieves from knowledge bases and the customer profile.
+
+@scene
+order: 5
+caption: Guardrails shape every answer
+move: flow
+components: guard,q
+flow: N/A
+packet: N/A
+detail: Prompts, guardrails and agents are all customisable.
+
+@scene
+order: 6
+caption: Human agents get live help
+move: flow
+components: lex,q,ws
+flow: N/A
+packet: N/A
+detail: Escalations arrive with suggested responses and actions.
+
+@scene
+order: 7
+caption: Every conversation is analysed
+move: flow
+components: chan,lens,rep
+flow: N/A
+packet: N/A
+detail: Contact Lens summarises, scores sentiment and redacts sensitive data.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: This is a hybrid of deterministic intents, generative self-service and human agent assist on one shared contact record.
+
+@layer
+layer: Channels
+component: Amazon Connect voice, chat, messaging
+data: Audio, messages, contact attributes
+why: One record across channels
+
+@layer
+layer: Self-service
+component: Amazon Lex + Q in Connect AI agents
+data: Intents, prompts, AI agent config
+why: Deterministic where possible, generative where needed
+
+@layer
+layer: Knowledge
+component: Knowledge bases, customer profiles
+data: Articles, policies, profile fields
+why: Grounded, personalised answers
+
+@layer
+layer: Assist
+component: Agent workspace (or partner desktop such as Salesforce)
+data: Suggested responses, actions
+why: Faster resolution for humans
+
+@layer
+layer: Analytics
+component: Contact Lens, custom reporting
+data: Transcripts, summaries, sentiment, redactions
+why: Quality and safety monitoring
+
+@decision
+title: Keep deterministic paths
+text: Regulated, high-volume intents stay in Lex flows with predictable outcomes.
+
+@decision
+title: Optimise the knowledge base
+text: Answer quality depends on well-structured articles more than on the model.
+
+@decision
+title: Report on AI quality
+text: NatWest's pilot built reporting to monitor accuracy and safety of generated responses.
+
+@tradeoff
+kind: risk
+text: Confident wrong answers on policy questions
+
+@tradeoff
+kind: risk
+text: Prompt injection through customer messages
+
+@tradeoff
+kind: risk
+text: Personal data in transcripts and summaries
+
+@reference
+title: Use Amazon Q in Connect for generative AI-powered agent assistance in real-time
+author: Amazon Web Services (2026)
+url: https://docs.aws.amazon.com/connect/latest/adminguide/amazon-q-connect.html
+
+@reference
+title: Guidance for AI enhanced Amazon Connect customer experience
+author: Amazon Web Services (2026)
+url: https://docs.aws.amazon.com/solutions/ai-enhanced-amazon-connect-customer-experience/
+
+@reference
+title: Insights and learnings from Amazon Q in Connect at NatWest
+author: Amazon Web Services (2025)
+url: https://aws.amazon.com/blogs/contact-center/insights-and-learning-of-amazon-q-in-connect-at-natwest
+
+@reference
+title: State of agent engineering
+author: LangChain (2026)
+url: https://www.langchain.com/2026-state-of-agent-engineering
+
+@reference
+title: State of AI agents
+author: LangChain (2024)
+url: https://www.langchain.com/stateofaiagents
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+

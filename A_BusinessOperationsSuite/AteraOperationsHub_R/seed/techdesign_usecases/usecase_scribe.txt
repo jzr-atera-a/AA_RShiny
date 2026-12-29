@@ -1,0 +1,374 @@
+design_id: seed_usecase_scribe
+design_group: ml_genai
+design_type: usecase_scribe
+category: AI use cases
+domain: Healthcare
+topic: Clinical scribes
+title: Ambient clinical documentation: AWS HealthScribe
+variant: Speech pipeline with evidence-linked note generation
+summary: Patient–clinician conversations are captured as audio, streamed or in batch. HealthScribe transcribes with word-level timestamps, identifies speaker roles, classifies dialogue by clinical relevance (small talk, subjective, objective), extracts medical terms and generates preliminary notes such as chief complaint, history, assessment and plan. Every sentence links back to the transcript so clinicians can verify it before finalising. Audio and text are not retained, and customer-managed keys can add encryption.
+when_to_use: This is a speech-first pipeline with sentence-level evidence mapping. The clinician stays in control, and the service keeps no patient data. Ambient scribes are healthcare's breakout AI product, with $600M of spend in 2025. Healthcare is the largest vertical for AI spend and, with tech, media and telecoms, the industry reporting the most agent use.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,documents,clinical scribes
+
+@component
+id: conv
+label: Patient–clinician conversation
+lane: Consultation
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cap
+label: Audio capture
+lane: Clinical application
+kind: process
+description: stream or batch
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: s3
+label: Encrypted S3
+lane: Clinical application
+kind: store
+description: optional customer key
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: asr
+label: Speech recognition
+lane: AWS HealthScribe
+kind: model
+description: word-level timestamps
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: spk
+label: Speaker roles
+lane: AWS HealthScribe
+kind: process
+description: patient / clinician
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: seg
+label: Dialogue classification
+lane: AWS HealthScribe
+kind: process
+description: subjective, objective, small talk
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: terms
+label: Medical term extraction
+lane: AWS HealthScribe
+kind: model
+description: conditions, medications
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: note
+label: Preliminary clinical note
+lane: AWS HealthScribe
+kind: model
+description: evidence-linked sentences
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ret
+label: No data retained
+lane: AWS HealthScribe
+kind: gateway
+description: audio and text
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ui
+label: Review and edit
+lane: Clinician review
+kind: actor
+description: check each sentence's evidence
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: rec
+label: Clinical record
+lane: Record
+kind: store
+description: finalised note
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: conv
+to: cap
+label: N/A
+type: data
+
+@connection
+from: cap
+to: s3
+label: N/A
+type: data
+
+@connection
+from: s3
+to: asr
+label: N/A
+type: data
+
+@connection
+from: asr
+to: spk
+label: N/A
+type: data
+
+@connection
+from: spk
+to: seg
+label: N/A
+type: data
+
+@connection
+from: seg
+to: terms
+label: N/A
+type: data
+
+@connection
+from: terms
+to: note
+label: N/A
+type: data
+
+@connection
+from: ret
+to: asr
+label: N/A
+type: control
+
+@connection
+from: note
+to: ui
+label: sentence → transcript links
+type: data
+
+@connection
+from: ui
+to: rec
+label: finalised
+type: data
+
+@step
+order: 1
+text: Capture the visit
+components: conv,cap,s3
+
+@step
+order: 2
+text: Transcribe precisely
+components: s3,asr
+
+@step
+order: 3
+text: Who said what
+components: asr,spk
+
+@step
+order: 4
+text: Find what matters clinically
+components: spk,seg,terms
+
+@step
+order: 5
+text: Draft the note with evidence
+components: terms,note
+
+@step
+order: 6
+text: Privacy by design
+components: ret,asr
+
+@step
+order: 7
+text: The clinician decides
+components: note,ui,rec
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Patient–clinician conversations are captured as audio, streamed or in batch.
+
+@scene
+order: 2
+caption: Capture the visit
+move: flow
+components: conv,cap,s3
+flow: N/A
+packet: N/A
+detail: The clinical app records the conversation by stream or batch.
+
+@scene
+order: 3
+caption: Transcribe precisely
+move: flow
+components: s3,asr
+flow: N/A
+packet: N/A
+detail: Word-level timestamps let every claim be traced.
+
+@scene
+order: 4
+caption: Who said what
+move: flow
+components: asr,spk
+flow: N/A
+packet: N/A
+detail: Speaker roles separate patient from clinician.
+
+@scene
+order: 5
+caption: Find what matters clinically
+move: flow
+components: spk,seg,terms
+flow: N/A
+packet: N/A
+detail: Dialogue is classified and medical terms are extracted.
+
+@scene
+order: 6
+caption: Draft the note with evidence
+move: flow
+components: terms,note
+flow: N/A
+packet: N/A
+detail: Each sentence references the transcript.
+
+@scene
+order: 7
+caption: Privacy by design
+move: flow
+components: ret,asr
+flow: N/A
+packet: N/A
+detail: Input audio and output text are not retained by the service.
+
+@scene
+order: 8
+caption: The clinician decides
+move: flow
+components: note,ui,rec
+flow: N/A
+packet: N/A
+detail: Notes are reviewed and edited before entering the record.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: This is a speech-first pipeline with sentence-level evidence mapping.
+
+@layer
+layer: Capture
+component: Clinical application, encrypted S3
+data: Consultation audio
+why: Integrates with existing clinical software
+
+@layer
+layer: Speech
+component: Medical speech recognition
+data: Transcript with timestamps and speakers
+why: Accurate, attributable text
+
+@layer
+layer: Understanding
+component: Dialogue classification, medical term extraction
+data: Segments, conditions, medications, treatments
+why: Structure for notes and coding
+
+@layer
+layer: Generation
+component: Clinical note generation
+data: Note sections with evidence links
+why: Reduces documentation burden
+
+@layer
+layer: Governance
+component: No retention, KMS keys, HIPAA eligibility
+data: Encryption keys, audit
+why: Trust with patient data
+
+@decision
+title: Evidence for every sentence
+text: Traceability is what makes review fast and safe.
+
+@decision
+title: Retain nothing
+text: Not storing audio or text reduces privacy risk and simplifies compliance.
+
+@decision
+title: Assistive, not autonomous
+text: Output is preliminary; clinicians finalise.
+
+@tradeoff
+kind: risk
+text: Transcription errors in noisy rooms or with accents
+
+@tradeoff
+kind: risk
+text: Omissions in the generated note
+
+@tradeoff
+kind: risk
+text: Over-reliance by busy clinicians
+
+@reference
+title: AWS HealthScribe
+author: Amazon Web Services (2026)
+url: https://docs.aws.amazon.com/transcribe/latest/dg/health-scribe.html
+
+@reference
+title: AWS HealthScribe: responsible AI overview
+author: Amazon Web Services (2026)
+url: https://docs.aws.amazon.com/ai/responsible-ai/aws-healthscribe/overview.html
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: The state of AI in 2025: agents, innovation, and transformation
+author: McKinsey & Company (2025)
+url: https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai-2025
+

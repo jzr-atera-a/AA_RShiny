@@ -16,7 +16,7 @@ DIAGRAM_IMAGE_FORMATS <- c("pdf", "png", "jpg", "gif", "tiff", "svg")
 
 # js + css for the bar; added once to the page head (global.R)
 diagram_export_head <- function() tagList(
-  tags$script(src = "js/bos_diagram.js"),
+  tags$script(src = hub_v("js/bos_diagram.js")),
   tags$style(HTML("
     .bos-diagram-save { margin-top: 10px; padding: 10px 12px; border: 1px solid #b2dfdb; border-left: 4px solid #008A82; border-radius: 8px; background: #f8fafa; }
     .bos-diagram-save .bos-ds-title { font-weight: 600; margin-bottom: 4px; display: block; color: #002C3C; }

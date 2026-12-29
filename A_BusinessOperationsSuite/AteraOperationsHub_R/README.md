@@ -3,9 +3,57 @@
 One app that joins the **Business Operations Suite** (funding, applications, Gantt delivery, canvases, contacts, outreach,
 Slack, website analytics, day planner, events, travel, health, media) and **BooksNetworksStrategySixS 1.5.0** (Library,
 book summaries, comparison tables, mind maps, knowledge graphs, Sankey flows, strategic analysis, Six Sigma, technical
-designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.10**, same as the
-Android app 1.4.12). Run it like the suite: open `app.R` and
+designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.70**; the Android app is at 1.4.72, which has the 1.4.68 and 1.4.69 changes, and gets 1.4.70 next, see
+"Known gaps with the phone" below). Run it like the suite: open `app.R` and
 press Run App (same packages; keys from `C:/111_SecA/_q_api`).
+
+## 1.4.70 (28 Dec 2026)
+
+* **Health Tracker > Personal Development** (`modules/Exercise Tracker/personal_development.R`): 16 areas (physical,
+  health, mental, intellectual, intelligence, learning, communication, social, professional, economic, appearance,
+  spirituality, creativity, influence, love, self-worth), each with what it covers, research findings with numbers,
+  practices, measures, an example goal and sources. Content: `seed/personal_development.json` (shared with the phone;
+  researched 28 Dec 2026).
+* Annual goals <-> areas, both ways: tick areas on a goal (Annual Goals) or link goals to an area (Personal
+  Development). Rules: at most 12 official goals a year; each official goal serves at least one area; the coverage line
+  shows the areas no official goal serves yet (the aim: all 16 by the 12). After 31 January an official goal's areas
+  change only by annex. Areas are optional for unofficial goals.
+* Your own subcategories under each area (Personal Development). Only the areas map to annual goals; subcategories
+  map, optionally, to monthly and weekly plans. A plan whose subcategory's area is not among its annual goals' areas
+  gets a note, not a refusal. Removing a subcategory keeps its history.
+* BigQuery, same dataset, new append-only tables: `goal_dev_areas` (areas of each goal), `goal_dev_subareas`
+  (subcategories, versioned, `year = 0`) and `goal_plan_subareas` (subcategories of each monthly / weekly plan).
+  `goals_annual`, `goals_monthly` and `goals_weekly` are not changed.
+
+## 1.4.69 (28 Dec 2026)
+
+* **Plans & Calendar > Goals**: Annual Goals, Monthly Plans, Weekly Plans (`modules/Day Planner/goals_*.R`, rules and
+  storage in `R/dpet/utils_goals.R`). Official annual goals change freely until 31 January, then only by annexes;
+  unofficial goals at any time. Monthly plans must serve annual goals; weekly plans must serve monthly plans of the
+  months the week touches.
+* BigQuery, same dataset as the planning tables: `goals_annual`, `goal_annexes`, `goals_monthly`, `goals_weekly`
+  (append-only versions) and `goal_links` (optional links from `day_scheduler`, `exercise_log`, `plan_items`,
+  `city_events` and `monthly_commitments`, keyed by the day plan's date, the workout's date and session, the travel
+  item's id, the event's name and date, and the commitment's id). Existing tables are not changed.
+* Test without BigQuery: `HUB_ROOT=<folder> Rscript tests/hub/run_goals_app.R` (goals in memory; `GOALS_TODAY=2027-02-05`
+  shows the locked state).
+
+## 1.4.68 (28 Dec 2026)
+
+* **Technical Designs > ML / GenAI > AI use-case architectures**: 20 designs (16 AI use cases, 4 ML system case
+  studies) in `seed/techdesign_usecases/`, opened with no API call. They come from AgentForge Academy through
+  `tools/afa_import.R` (`Rscript tools/afa_import.R <AgentForge folder>`), which copies boxes, arrows, steps, layers,
+  decisions, risks and references as they are and invents nothing.
+* Arrow kinds (data, control, event, feedback) in the Advanced drawings, with a key under the drawing.
+* New design sections: Data architecture by layer (`@layer`) and Design decisions (`@decision`); unknown `@blocks`
+  are skipped whole.
+* Rules the app keeps: `APP_CONSTRAINTS.md` at the top of the zip.
+
+### Known gaps with the phone (rule 28)
+
+The Android app 1.4.72 has everything up to 1.4.69. It does not have yet the 1.4.70 changes: Personal Development,
+the areas on annual goals (with the 12-goal and coverage rules) and the subcategories on monthly and weekly plans.
+They are being ported as phone 1.4.73.
 
 ## Finding your way
 
@@ -70,7 +118,7 @@ file indexing. Dark mode, text size and read aloud were already on every page (w
 
 ## Parity with the Android app 1.3.0 - 1.4.1 (Dec 2026)
 
-Version **1.4.1** (`APP_VERSION` in `R/app_extras.R`). Everything the Android app added in 1.3.0, 1.4.0 and 1.4.1 is here,
+From version **1.4.1** (today's version is in `APP_VERSION` in `R/app_extras.R`). Everything the Android app added in 1.3.0, 1.4.0 and 1.4.1 is here,
 except the App Lock (it uses the phone's own screen lock).
 
 **Saving (1.4.0 / 1.4.1)** - one standard Save bar on every tab that shows something.

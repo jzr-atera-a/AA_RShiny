@@ -1,0 +1,188 @@
+# modules/_module_registry.yml
+# Single source of truth for the sidebar.
+#   groups:   one sidebar entry per group, in this order. Its `modules` appear as horizontal sub-tabs.
+#             `planned` lists the sub-tabs later phases will add (shown as "Coming next" on the page).
+#             `admin: true` = only admins see it, and it needs the admin code (except on Windows).
+#   modules:  each id is backed by modules/<Group folder>/<id>.R defining <id>_ui(id) and <id>_server(id, ctx).
+#             Set enabled: false to hide a sub-tab without deleting it.
+#             roles: who may open it (admin is always included). Default: [member]. Partners only see
+#             sub-tabs that list `partner`, and only the opportunities shared with them.
+
+app:
+  name: "Collaboration Planning"
+  version: "0.1.0"
+
+groups:
+  - id: home
+    label: "Home"
+    icon: "house"
+    blurb: "Every opportunity on one board, by stage, and what needs you."
+    modules: [home_board]
+
+  - id: calendar
+    label: "Calendar"
+    icon: "calendar-days"
+    blurb: "Every deadline and key date in one calendar: who is on it, what they must do, and the follow-up until it is done."
+    modules: [calendar_view, my_actions, follow_up, comms_log, calendar_charts]
+    from: "Atera Operations Hub (Events Scheduling, Day Planner commitments, Communications, Titan)"
+
+  - id: portfolio
+    label: "Portfolio"
+    icon: "chart-line"
+    blurb: "Every bet on one map: what to fund, stop or scale, and the gates between stages."
+    modules: [opportunities, portfolio_map, funding_rounds, gate_reviews]
+
+  - id: discover
+    label: "1 Discover"
+    icon: "magnifying-glass-dollar"
+    blurb: "Find funding programmes and keep their details checked."
+    modules: [programmes_browse, programme_search, programme_bulk_import, programme_add, programme_charts]
+    from: "Funding Programmes"
+
+  - id: qualify
+    label: "2 Qualify"
+    icon: "bullseye"
+    blurb: "Check eligibility and score how well each programme fits us."
+    modules: [eligibility_check, team_scoring, team_ranking, go_no_go]
+    from: "Grant Compass, BooksNetworks"
+
+  - id: teamup
+    label: "3 Team up"
+    icon: "people-group"
+    blurb: "Find partners, reach out, and track who is in each bid."
+    modules: [collaborators, partner_match, outreach, consortium, invitations, partner_deals, doc_requests]
+    from: "Business Operations Suite, Grant Compass"
+
+  - id: decide
+    label: "4 Decide"
+    icon: "scale-balanced"
+    blurb: "Decide in writing and in your own time."
+    modules: [decisions, decision_log, meet_by_exception]
+    from: "Grant Compass"
+
+  - id: plan
+    label: "5 Plan"
+    icon: "diagram-project"
+    blurb: "Turn a go decision into work packages, owners, risks and budget."
+    modules: [work_packages, raci, risk_register, budget]
+    from: "Business Operations Suite, BooksNetworks"
+
+  - id: write
+    label: "6 Write"
+    icon: "pen-to-square"
+    blurb: "Answer each programme's questions within their word limits."
+    modules: [section_drafts, question_sets, canvas, submit_checklist]
+    from: "Business Operations Suite"
+
+  - id: deliver
+    label: "7 Deliver"
+    icon: "list-check"
+    blurb: "Run the work week by week on Trello."
+    modules: [weekly_updates, milestones, trello_board, exploitation_plan, monitoring_meetings, spend_profile]
+    from: "Business Operations Suite, Grant Compass"
+
+  - id: learn
+    label: "8 Learn"
+    icon: "graduation-cap"
+    blurb: "Record each result and what to do better next time."
+    modules: [outcomes, win_rate]
+    from: "New"
+
+  - id: experiments
+    label: "Experiments"
+    icon: "flask"
+    blurb: "Test ideas with evidence: what must be true, how to test it, what was learned."
+    modules: [ideas_insights, test_cards, learning_cards, experiment_library]
+
+  - id: technology
+    label: "Technology"
+    icon: "satellite-dish"
+    blurb: "Which technologies to adopt, trial, assess or hold, how ready they are, and what is being proven."
+    modules: [tech_radar, technologies, poc_tracker, watch_list]
+
+  - id: partners
+    label: "Partners"
+    icon: "handshake"
+    blurb: "Partner organisations, agreements, IP, access and requests."
+    modules: [my_deal, my_documents, organisations, partner_access, agreements, ip_register, requests]
+
+  - id: admin
+    label: "Admin"
+    icon: "sliders"
+    blurb: "Settings, users, storage and connections. Admins only."
+    admin: true
+    modules: [admin_access, admin_access_review, admin_storage, admin_claude, admin_funding_scan, admin_titan, admin_trello, admin_notifications, admin_general, admin_data, admin_previous_apps, admin_activity]
+
+modules:
+  home_board:          { enabled: true, roles: [member, partner] }
+  calendar_view:       { enabled: true, roles: [member, partner] }
+  my_actions:          { enabled: true, roles: [member, partner] }
+  follow_up:           { enabled: true }
+  comms_log:           { enabled: true }
+  calendar_charts:     { enabled: true }
+  admin_funding_scan:  { enabled: true }
+  admin_titan:         { enabled: true }
+  opportunities:       { enabled: true }
+  portfolio_map:       { enabled: true }
+  funding_rounds:      { enabled: true }
+  gate_reviews:        { enabled: true }
+  exploitation_plan:   { enabled: true }
+  monitoring_meetings: { enabled: true }
+  spend_profile:       { enabled: true }
+  ideas_insights:      { enabled: true }
+  test_cards:          { enabled: true }
+  learning_cards:      { enabled: true }
+  experiment_library:  { enabled: true }
+  tech_radar:          { enabled: true }
+  technologies:        { enabled: true }
+  poc_tracker:         { enabled: true }
+  watch_list:          { enabled: true }
+  organisations:       { enabled: true }
+  partner_access:      { enabled: true }
+  agreements:          { enabled: true }
+  ip_register:         { enabled: true }
+  requests:            { enabled: true, roles: [member, partner] }
+  my_deal:             { enabled: true, roles: [member, partner] }
+  my_documents:        { enabled: true, roles: [member, partner] }
+  invitations:         { enabled: true }
+  partner_deals:       { enabled: true }
+  doc_requests:        { enabled: true }
+  programme_search:    { enabled: true }
+  programme_bulk_import: { enabled: true }
+  programme_add:       { enabled: true }
+  programme_charts:    { enabled: true }
+  eligibility_check:   { enabled: true }
+  team_scoring:        { enabled: true }
+  team_ranking:        { enabled: true }
+  go_no_go:            { enabled: true }
+  collaborators:       { enabled: true }
+  partner_match:       { enabled: true }
+  outreach:            { enabled: true }
+  consortium:          { enabled: true }
+  decisions:           { enabled: true, roles: [member, partner] }
+  decision_log:        { enabled: true, roles: [member, partner] }
+  meet_by_exception:   { enabled: true }
+  work_packages:       { enabled: true }
+  raci:                { enabled: true }
+  risk_register:       { enabled: true }
+  budget:              { enabled: true }
+  section_drafts:      { enabled: true }
+  canvas:              { enabled: true }
+  submit_checklist:    { enabled: true }
+  weekly_updates:      { enabled: true, roles: [member, partner] }
+  milestones:          { enabled: true }
+  trello_board:        { enabled: true }
+  outcomes:            { enabled: true }
+  win_rate:            { enabled: true }
+  admin_access_review: { enabled: true }
+  admin_notifications: { enabled: true }
+  programmes_browse:   { enabled: true }
+  question_sets:       { enabled: true }
+  admin_access:        { enabled: true }
+  admin_storage:       { enabled: true }
+  admin_claude:        { enabled: true }
+  admin_trello:        { enabled: true }
+  admin_general:       { enabled: true }
+  admin_data:          { enabled: true }
+  admin_previous_apps: { enabled: true }
+  admin_activity:      { enabled: true }

@@ -1,0 +1,361 @@
+design_id: seed_usecase_search
+design_group: ml_genai
+design_type: usecase_search
+category: AI use cases
+domain: Regulated enterprises (cross-industry)
+topic: Enterprise search (RAG)
+title: Enterprise search and knowledge assistants: Baseline Microsoft Foundry chat on Azure
+variant: Network-isolated RAG chat with private endpoints
+summary: Employees use a chat UI hosted on App Service, built to the baseline App Service guidance. The web app reaches Foundry Agent Service over a private endpoint using its managed identity. Agent Service orchestrates requests, calls tools, enforces content safety and calls an Azure OpenAI model, grounding answers in Azure AI Search. Conversation threads live in Azure Cosmos DB and files in Storage. Every PaaS service is joined to the virtual network by Private Link, and Azure Firewall controls egress.
+when_to_use: Network isolation is the defining feature: no public endpoints, no stored keys, and bring-your-own storage for chat state. Regulated enterprises need these before RAG is allowed near their data. Chatting with company knowledge is the most widely scaled AI tool. McKinsey's 2026 survey found chatbots are the most widely scaled AI tool, and knowledge management is one of the three functions where agents are scaled most.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,knowledge,enterprise search (rag)
+
+@component
+id: user
+label: Employee
+lane: Users
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: agw
+label: Application Gateway + WAF
+lane: Edge
+kind: gateway
+description: per App Service baseline
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: app
+label: Chat UI on App Service
+lane: App tier
+kind: service
+description: managed identity
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pe
+label: Private endpoints
+lane: App tier
+kind: gateway
+description: Private Link
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: agent
+label: Foundry Agent Service
+lane: Agent tier
+kind: process
+description: orchestration, content safety
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: model
+label: Azure OpenAI model
+lane: Agent tier
+kind: model
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fw
+label: Azure Firewall
+lane: Agent tier
+kind: gateway
+description: controls egress
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: search
+label: Azure AI Search
+lane: Data (private endpoints)
+kind: store
+description: grounding index
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cosmos
+label: Azure Cosmos DB
+lane: Data (private endpoints)
+kind: store
+description: thread state
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: stor
+label: Azure Storage
+lane: Data (private endpoints)
+kind: store
+description: uploaded files
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mon
+label: Azure Monitor
+lane: Data (private endpoints)
+kind: monitor
+description: logs, App Insights
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: user
+to: agw
+label: N/A
+type: data
+
+@connection
+from: agw
+to: app
+label: N/A
+type: data
+
+@connection
+from: app
+to: pe
+label: N/A
+type: data
+
+@connection
+from: pe
+to: agent
+label: no public access
+type: data
+
+@connection
+from: agent
+to: model
+label: N/A
+type: data
+
+@connection
+from: agent
+to: search
+label: knowledge
+type: data
+
+@connection
+from: agent
+to: cosmos
+label: threads
+type: data
+
+@connection
+from: agent
+to: stor
+label: files
+type: data
+
+@connection
+from: agent
+to: fw
+label: tool egress
+type: control
+
+@connection
+from: app
+to: mon
+label: N/A
+type: event
+
+@connection
+from: agent
+to: mon
+label: N/A
+type: event
+
+@step
+order: 1
+text: Users reach a hardened web app
+components: user,agw,app
+
+@step
+order: 2
+text: Private link to the agent
+components: app,pe,agent
+
+@step
+order: 3
+text: Ground the answer
+components: agent,search,model
+
+@step
+order: 4
+text: Keep state in your own resources
+components: agent,cosmos,stor
+
+@step
+order: 5
+text: Control outbound traffic
+components: agent,fw
+
+@step
+order: 6
+text: Observe everything
+components: app,agent,mon
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Employees use a chat UI hosted on App Service, built to the baseline App Service guidance.
+
+@scene
+order: 2
+caption: Users reach a hardened web app
+move: flow
+components: user,agw,app
+flow: N/A
+packet: N/A
+detail: Traffic enters through the web tier of the App Service baseline.
+
+@scene
+order: 3
+caption: Private link to the agent
+move: flow
+components: app,pe,agent
+flow: N/A
+packet: N/A
+detail: The app calls Agent Service over a private endpoint with its managed identity.
+
+@scene
+order: 4
+caption: Ground the answer
+move: flow
+components: agent,search,model
+flow: N/A
+packet: N/A
+detail: Agent Service searches the AI Search index before calling the model.
+
+@scene
+order: 5
+caption: Keep state in your own resources
+move: flow
+components: agent,cosmos,stor
+flow: N/A
+packet: N/A
+detail: Threads go to Cosmos DB and files to Storage, both private.
+
+@scene
+order: 6
+caption: Control outbound traffic
+move: flow
+components: agent,fw
+flow: N/A
+packet: N/A
+detail: Tool calls to the internet pass through Azure Firewall.
+
+@scene
+order: 7
+caption: Observe everything
+move: flow
+components: app,agent,mon
+flow: N/A
+packet: N/A
+detail: Azure Monitor collects telemetry from both tiers.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Network isolation is the defining feature: no public endpoints, no stored keys, and bring-your-own storage for chat state.
+
+@layer
+layer: Edge + UI
+component: App Service chat UI (zone-redundant)
+data: Sessions, user identity
+why: Secure, highly available front end
+
+@layer
+layer: Orchestration
+component: Foundry Agent Service (standard setup)
+data: Agent definitions, tool calls, safety results
+why: Enterprise-grade control
+
+@layer
+layer: Knowledge
+component: Azure AI Search
+data: Chunked, embedded documents
+why: Grounding for every answer
+
+@layer
+layer: State
+component: Azure Cosmos DB, Azure Storage
+data: Conversation threads, files
+why: Customer-owned, private data
+
+@layer
+layer: Network
+component: Virtual network, Private Link, Azure Firewall
+data: All service traffic
+why: No public endpoints, controlled egress
+
+@decision
+title: No secrets
+text: Managed identities replace stored keys everywhere.
+
+@decision
+title: Bring your own storage
+text: Chat and agent state live in the customer's own Cosmos DB and Storage.
+
+@decision
+title: Egress through a firewall
+text: Agents that browse or call tools cannot reach arbitrary hosts.
+
+@tradeoff
+kind: risk
+text: Over-broad index access (users seeing documents they should not)
+
+@tradeoff
+kind: risk
+text: Stale indexes giving outdated answers
+
+@tradeoff
+kind: risk
+text: Prompt injection inside indexed documents
+
+@reference
+title: Baseline Microsoft Foundry chat reference architecture
+author: Microsoft (2026)
+url: https://learn.microsoft.com/en-us/azure/architecture/ai-ml/architecture/baseline-microsoft-foundry-chat
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: The state of AI in 2026: on the road to ROI
+author: McKinsey & Company (2026)
+url: https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai
+

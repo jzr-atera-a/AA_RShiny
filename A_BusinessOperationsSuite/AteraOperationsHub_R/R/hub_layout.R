@@ -134,6 +134,12 @@ hub_row <- function(title, ...) shiny::div(class = "hub-row", shiny::p(class = "
 hub_grid <- function(..., cols = 4) shiny::div(class = paste0("hub-g", cols), ...)
 hub_cell <- function(..., span = 1) shiny::div(class = if (span > 1) paste0("hub-span", span) else NULL, ...)
 hub_note <- function(...) shiny::p(class = "hub-note", ...)
+# 1.4.65 (as the phone 1.4.61): a box that fills only after a button press says what will appear in it. The line shows
+# while the output inside is empty, and again whenever it is emptied.
+hub_empty <- function(text, ...) {
+  text <- gsub('"([^"]*)"', "\u201c\\1\u201d", text); text <- gsub('["\\]', "", text)   # quoted button names keep curly quotes
+  shiny::div(class = "hub-empty", style = sprintf("--hub-empty:\"%s\"", text), ...)
+}
 hub_info <- function(...) shiny::div(class = "hub-info", ...)
 # The tab's action buttons: one row, equal widths (4 a row; more wrap)
 hub_btns <- function(...) shiny::div(class = "hub-btns", ...)

@@ -39,7 +39,7 @@ diagram_visualizations_ui <- function(id) {
           htmlOutput(ns("status")),
           export_controls_ui(ns, ns("export_target"), "strategy_diagram"),
           de_toolbar_ui(ns),   # tap-to-edit, undo / redo, versions, text version (R/utils_diagram_editor.R)
-          uiOutput(ns("diagram_output"))
+          hub_empty('Choose a saved diagram above and press "Render Diagram"; it is drawn here.', uiOutput(ns("diagram_output")))
       )
     )
   )

@@ -186,6 +186,12 @@ generate_techdesign_prompt <- function(group, design_type, design_label, guidanc
     "\nThen 2-5 references, each a block starting with @reference:\n",
     "@reference\ntitle: <real book, paper or documentation title>\nauthor: <author or organisation, or N/A>\n",
     "url: <the exact address of a page the web search returned in this conversation, otherwise N/A>\n",
+    if (kind != "class") paste0(   # 1.4.68: data architecture by layer and design decisions (same single call)
+      "\nThen 3-6 data layers, each a block starting with @layer:\n",
+      "@layer\nlayer: <name of the layer, e.g. Ingestion, Storage, Serving>\ncomponent: <the components or technologies in it>\n",
+      "data: <what data it holds or moves, in a few words>\nwhy: <one sentence: why this layer is there>\n",
+      "\nThen 3-5 design decisions, each a block starting with @decision:\n",
+      "@decision\ntitle: <the decision in 3-6 words>\ntext: <one sentence: what was chosen and why>\n") else "",
     if (exists("td_story_block_format")) td_story_block_format() else ""   # 1.4.31 Story mode
   )
 

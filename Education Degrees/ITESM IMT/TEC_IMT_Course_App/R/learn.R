@@ -8,7 +8,7 @@
 #     mastery card; results are kept on this computer (progress file) and summarised in "Mi progreso".
 # Content comes from data/units/<id>.json (tabs built by work_tec/content/learn/*.py).
 
-LEARN_KINDS <- c("arq", "sim", "codelab", "autoeval")
+LEARN_KINDS <- c("arq", "conceptos", "sim", "codelab", "autoeval")
 
 # ---- progress store (kept outside the app folder, so reinstalling the app keeps it) ---------------------------------
 PROG_DIR <- local({ d <- tryCatch(tools::R_user_dir("TEC_IMT_Course_App", "data"), error = function(e) file.path(tempdir(), "tecimt"))
@@ -18,7 +18,7 @@ PROG_COLS <- c("ts", "course", "kind", "item", "score", "max")
 .prog <- new.env()
 prog_load <- function() {
   if (!is.null(.prog$df)) return(.prog$df)
-  df <- tryCatch(utils::read.csv(PROG_FILE, stringsAsFactors = FALSE, encoding = "UTF-8"), error = function(e) NULL)
+  df <- if (file.exists(PROG_FILE)) tryCatch(suppressWarnings(utils::read.csv(PROG_FILE, stringsAsFactors = FALSE, encoding = "UTF-8")), error = function(e) NULL) else NULL
   if (is.null(df) || !all(PROG_COLS %in% names(df))) df <- data.frame(ts = character(0), course = character(0), kind = character(0), item = character(0), score = numeric(0), max = numeric(0), stringsAsFactors = FALSE)
   .prog$df <- df[, PROG_COLS]; .prog$df
 }
@@ -128,7 +128,7 @@ learn_page_ui <- function(c0, t) {
   cid <- c0$id
   head <- tags$div(class = "unit-head", tags$div(class = "uh-kicker", paste(c0$clave, t$tab, sep = " \u00b7 ")), tags$h2(class = "uh-title", t$title),
                    if (!is.null(t$tagline)) tags$p(class = "uh-tag", t$tagline))
-  lead <- if (!is.null(t$lead)) tags$div(class = "insight-box", tags$div(class = "ib-title", icon("lightbulb"), " La idea central"), tags$p(HTML(md_inline(t$lead))))
+  lead <- if (!is.null(t$lead)) tags$div(class = "insight-box", tags$div(class = "ib-title", icon("lightbulb"), " La idea central"), tags$p(class = if (identical(t$kind, "conceptos")) "tex", HTML(md_inline(t$lead))))
   body <- switch(t$kind,
     arq = tagList(
       tags$div(class = "tip-box", icon("info-circle"), " ", tags$b("C\u00f3mo leerlo. "), "Las columnas son capas; los bloques, componentes coloreados por tipo. Pulsa ",
@@ -140,6 +140,7 @@ learn_page_ui <- function(c0, t) {
         tags$div(class = "chapter-grid", lapply(t$notes, function(n) tags$div(class = "chapter-card", tags$div(class = "ch-title", n$t), tags$div(class = "ch-desc", HTML(md_inline(n$b))))))),
       tags$h3(class = "lq-h3", "Bloques del diagrama"), flow_parts_table(t$flow),
       cite_box(t$refs, paste0("cite-", cid))),
+    conceptos = conceptos_ui(c0, t),
     sim = tagList(lapply(seq_along(t$sims), function(k) sim_ui(t$sims[[k]], paste0(cid, "_", k)))),
     codelab = tagList(tags$div(class = "tip-box", icon("code"), " Escribe R en el editor y pulsa ", tags$b("Ejecutar pruebas"),
                                ". Tu c\u00f3digo corre en un proceso aparte de R en esta computadora (l\u00edmite de 5 s por prueba); las pruebas comparan tus resultados con los de la soluci\u00f3n de referencia."),
