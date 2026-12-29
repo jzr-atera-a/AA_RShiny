@@ -19,6 +19,6 @@ about_ui <- function(id) {
           tags$li("New framework diagrams go in ", tags$code("data/diagrams.yml"), " and are referenced by id from a course or a week."),
           tags$li("To build weekly units from the raw course folders, run ", tags$b("Tools > Admin"), " first: it writes one text file per term with all the material, ready to turn into summaries, tables and diagrams.")))),
     fluidRow(jbs_box("Sources and conventions", icon_name = "book", width = 12,
-      tags$p("All content is drawn from the submitted work and the MBA Programme Handbook. Page numbers in fact tables refer to the bound 'MBA Works and Essays' volume, or to the slide number for presentations. ",
+      tags$p("All content is drawn from the submitted work and the MBA Programme Handbook. Page numbers in fact tables refer to the numbered 'Works and Essays' compendium (letter edition, v2), or to the slide number for presentations. ",
              "Where the official assignment brief was not available, the guidelines tab says that the task is described as addressed in the submission."))))
 }

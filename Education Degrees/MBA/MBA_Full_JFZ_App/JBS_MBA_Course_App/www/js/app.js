@@ -37,3 +37,15 @@ $(document).on('shiny:inputchanged', function (ev) {
   }, 60);
 });
 $(document).on('shown.bs.tab', function () { setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 80); });
+
+// External links: inside RStudio's window (or its Viewer) a target=_blank link opens an empty RStudio window, so the
+// app asks R to open the address in the default web browser. In a normal browser the link opens a new tab as usual.
+(function () {
+  var inRStudio = /RStudio|QtWebEngine|Electron/i.test(navigator.userAgent) || (window.parent !== window);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return;
+    if (!inRStudio || !(window.Shiny && Shiny.setInputValue)) return;
+    e.preventDefault();
+    Shiny.setInputValue('jbs_open_url', { url: a.href, nonce: Math.random() }, { priority: 'event' });
+  }, true);
+})();

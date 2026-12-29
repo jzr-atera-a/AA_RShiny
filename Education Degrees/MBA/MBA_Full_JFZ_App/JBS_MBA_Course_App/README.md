@@ -7,8 +7,10 @@ The Cambridge MBA 2024-2025 is organised here term by term and course by course.
 ```r
 install.packages(c("shiny", "shinydashboard", "plotly", "DT", "yaml", "jsonlite", "htmltools", "commonmark",
                    "pdftools", "xml2", "readxl", "callr", "processx", "shinyFiles"))
-shiny::runApp(".")
+shiny::runApp(".", launch.browser = TRUE)
 ```
+
+To update from an earlier version, delete the old folder and unzip this one in its place (the zip has no outer folder). Your progress is kept outside the app folder, in `tools::R_user_dir("JBS_MBA_Course_App", "data")`.
 
 ## How it is organised
 
@@ -235,3 +237,14 @@ Unit, written-work and Frameworks tabs are built the first time they are opened.
 - a brief "Loading…" appears the first time a tab opens.
 
 The helpers are `lazy_tab()` and `register_lazy_tabs()` in `R/views.R`.
+
+## Version 2.0: study tools, compendium and explanations
+
+- **Self-contained.** Fonts (Nunito, Playfair Display, JetBrains Mono, with their licences), KaTeX and the Ace editor are inside `www/`; the app makes no call to Google Fonts or a CDN and works offline. In RStudio's viewer, external links open in your browser.
+- **Concepts & formulas** (15 courses): key ideas, every formula written in LaTeX with an explanation, step-by-step derivations (Back / Next step / Show all), a worked example, charts, common mistakes and takeaways.
+- **Simulator** (23 courses): NPV/IRR, WACC and leverage, Black-Scholes, efficient frontier, VC method, FX parity, prospect theory, market equilibrium, Cournot, regression, newsvendor, queues, Six Sigma, inference, private credit, LBO, DuPont, customer lifetime value, Bass diffusion, ZOPA, Taylor rule, principal-agent and M&A accretion/dilution. Each has a guide: what to try and what to notice.
+- **Code lab** (12 R exercises): edit the code and press Run; it runs in a separate R process and is checked against the expected answer. Hints and a solution are available.
+- **Self-check** (all 30 courses): five questions and an exit question per course, with feedback. Results feed **Tools > My progress** (Not started, In progress, Competent, Mastered).
+- **Explanations everywhere.** Every diagram and chart (757) opens with "What you will see"; all 197 study-note formulas have LaTeX and a description; concepts and formulas show the passage from the course material or from your own work where they are discussed.
+- **Start Here > Works & Essays.** The numbered compendium (letter edition, v2, 201 pages): dedication and introduction (English and Spanish), the Lanvern Prize, the index of the 20 works with pages and hand-in dates linked to each work, and a word-by-word coverage review against the app. Page numbers on every work and in fact tables now refer to this edition. The MBA130 op-ed carries the prize badge.
+- Tests: `Rscript tests/test_app.R` now also checks the study tabs, simulators, labs, compendium page ranges and that nothing is loaded from the internet.

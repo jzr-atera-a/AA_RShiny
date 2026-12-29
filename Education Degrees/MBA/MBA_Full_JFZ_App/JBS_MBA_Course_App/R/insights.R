@@ -9,7 +9,7 @@ PLOTLY_TYPES <- c("bar", "grouped", "donut", "waterfall", "diverging", "gantt", 
 WIDE_TYPES   <- c("gantt", "milestones", "table", "versus", "steps")
 DEFAULT_PAL  <- c("#1a3a6a", "#E8A020", "#2A6FB5", "#2E9D6A", "#C0392B", "#8e44ad", "#16a085", "#7f8c8d")
 
-num <- function(x) suppressWarnings(as.numeric(unlist(x)))
+num <- function(x) { if (is.list(x)) x <- lapply(x, function(v) if (is.null(v)) NA else v); suppressWarnings(as.numeric(unlist(x))) }   # null-safe: gaps stay aligned
 chr <- function(x) as.character(unlist(x) %||% character(0))
 
 fmt_num <- function(v) {
@@ -266,7 +266,7 @@ facts_view <- function(ins) {
   tags$table(class = "facts-table",
     tags$thead(tags$tr(tags$th("What the text states"), tags$th("Figure"), tags$th("Where"))),
     tags$tbody(lapply(ins$facts, function(f) tags$tr(tags$td(f$what), tags$td(class = "fv", f$value), tags$td(class = "fp", page_ref(f$page, basis))))),
-    tags$caption(if (basis == "deck") "Slide numbers refer to the original deck." else "Page numbers refer to the bound MBA Works and Essays volume."))
+    tags$caption(if (basis == "deck") "Slide numbers refer to the original deck." else "Page numbers refer to the numbered Works and Essays compendium (letter edition, v2)."))
 }
 
 # ---- analytics helpers ---------------------------------------------------------------------------------------

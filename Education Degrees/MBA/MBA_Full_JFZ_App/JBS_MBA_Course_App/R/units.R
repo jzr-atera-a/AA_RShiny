@@ -21,7 +21,11 @@ UNIT_KINDS <- list(
   readings    = list(label = "Readings",         icon = "book",               order = 6),
   project     = list(label = "Project",          icon = "rocket",             order = 7),
   assessment  = list(label = "Assessment",       icon = "clipboard-check",    order = 8),
-  exam        = list(label = "Exam preparation", icon = "graduation-cap",     order = 9))
+  exam        = list(label = "Exam preparation", icon = "graduation-cap",     order = 9),
+  conceptos   = list(label = "Concepts & formulas", icon = "square-root-alt",  order = 3.5),
+  sim         = list(label = "Simulator",        icon = "sliders-h",          order = 5.1),
+  codelab     = list(label = "Code lab",         icon = "code",               order = 5.2),
+  quiz        = list(label = "Self-check",       icon = "question-circle",    order = 8.5))
 
 load_units <- function(dir = "data/units") {
   out <- list()
@@ -58,7 +62,7 @@ visuals_ui <- function(vis, prefix) {
   if (!length(vis)) return(NULL)
   out <- list(); grid <- list()
   flush <- function() { if (length(grid)) out[[length(out) + 1]] <<- tags$div(class = "vis-grid", grid); grid <<- list() }
-  for (k in seq_along(vis)) { v <- vis[[k]]; el <- visual_ui(v, prefix, k)
+  for (k in seq_along(vis)) { v <- vis[[k]]; el <- vis_wrap(v, visual_ui(v, prefix, k))
     if (v$type %in% PLOTLY_TYPES) grid[[length(grid) + 1]] <- el else { flush(); out[[length(out) + 1]] <- el } }
   flush()
   tags$div(class = "unit-visuals", tags$div(class = "vis-head", icon("project-diagram"), " Diagrams and charts", tags$span(class = "vis-n", length(vis))), out)
@@ -81,10 +85,15 @@ unit_page_ui <- function(c0, t) {
       if (!is.null(x$lesson)) tags$div(class = "ch-lesson", tags$b("Lesson: "), x$lesson)) })))
   side <- list(
     if (length(t$concepts)) pbox("Key concepts", icon_name = "key", status = "warning", sub = length(t$concepts),
-      lapply(t$concepts, function(x) tags$div(class = "framework-card", tags$h5(x$term), tags$p(x$def)))),
+      lapply(t$concepts, function(x) tags$div(class = "framework-card", tags$h5(x$term), tags$p(x$def),
+        if (!is.null(x$exp)) tags$p(class = "fc-exp tex", HTML(md_inline(x$exp))), ctx_quote(x$ctx)))),
     if (length(t$formulas)) pbox("Formulas and rules", icon_name = "square-root-alt", status = "dark",
-      lapply(t$formulas, function(x) tags$div(class = "formula", tags$div(class = "f-name", x$name), tags$div(class = "f-expr", x$expr),
-                                              if (!is.null(x$note)) tags$div(class = "f-note", x$note)))),
+      lapply(t$formulas, function(x) tags$div(class = "formula", tags$div(class = "f-name", x$name),
+        if (!is.null(x$tex)) tags$div(class = "tex tex-d f-tex", paste0("$$", x$tex, "$$")) else tags$div(class = "f-expr", x$expr),
+        if (!is.null(x$desc)) tags$div(class = "f-desc tex", HTML(md_inline(x$desc))),
+        if (!is.null(x$note)) tags$div(class = "f-note", x$note),
+        if (!is.null(x$tex)) tags$details(class = "f-plain", tags$summary("Written as text"), tags$code(x$expr)),
+        ctx_quote(x$ctx)))),
     if (length(t$takeaways)) pbox("Takeaways", icon_name = "flag-checkered", status = "success", tags$ol(class = "take-list", lapply(unlist(t$takeaways), tags$li))),
     if (length(t$works)) pbox("Your work for this", icon_name = "pen-nib", status = "danger",
       lapply(unlist(t$works), function(w) go_link(paste0("w_", w), tags$div(class = "framework-card", tags$h5(WORKS[[w]]$title %||% w),
@@ -95,7 +104,7 @@ unit_page_ui <- function(c0, t) {
   tags$div(class = "pane unit-pane",
     hero(kicker = toupper(paste(c0$code, t$tab, sep = " \u00b7 ")), title = t$title, subtitle = t$tagline, colour = col, badges = unlist(t$topics)),
     headline_view(list(headline = t$headline), col),
-    fluidRow(column(8, notes, example, cases), column(4, side)),
+    fluidRow(column(8, notes, mine_box(t$mine), example, cases), column(4, side)),
     visuals_ui(t$visuals, paste0(c0$id, "_", t$id)),
     if (length(t$check)) pbox("Check yourself", icon_name = "question-circle", status = "info", sub = paste(length(t$check), "questions"),
       lapply(t$check, function(q) tags$details(class = "check-q", tags$summary(q$q), tags$div(class = "check-a", HTML(md_inline(q$a)))))))

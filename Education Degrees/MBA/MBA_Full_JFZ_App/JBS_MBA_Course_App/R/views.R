@@ -47,9 +47,9 @@ course_page_ui <- function(cid, g) {
   n_wk <- length(c0$weeks)
   panels <- list(tabPanel(title = tagList(icon("clipboard-list"), "Course & guidelines"), value = paste0("ov_", cid), course_overview_ui(c0)))
   add <- function(p) panels[[length(panels) + 1]] <<- p
-  if (!is.null(u)) for (t in unit_tabs_before_works(u)) add(tabPanel(title = unit_tab_label(t), value = t$uid, local({ tt <- t; lazy_tab(tt$uid, function() unit_page_ui(c0, tt)) })))
+  if (!is.null(u)) for (t in unit_tabs_before_works(u)) add(tabPanel(title = unit_tab_label(t), value = t$uid, local({ tt <- t; lazy_tab(tt$uid, function() if (tt$kind %in% LEARN_KINDS) learn_page_ui(c0, tt) else unit_page_ui(c0, tt)) })))
   for (wid in c0$works) add(tabPanel(title = tagList(icon(work_icon(WORKS[[wid]])), WORKS[[wid]]$short), value = paste0("w_", wid), local({ w0 <- wid; lazy_tab(paste0("w_", w0), function() work_unit_ui(w0)) })))
-  if (!is.null(u)) for (t in unit_tabs_after_works(u)) add(tabPanel(title = unit_tab_label(t), value = t$uid, local({ tt <- t; lazy_tab(tt$uid, function() unit_page_ui(c0, tt)) })))
+  if (!is.null(u)) for (t in unit_tabs_after_works(u)) add(tabPanel(title = unit_tab_label(t), value = t$uid, local({ tt <- t; lazy_tab(tt$uid, function() if (tt$kind %in% LEARN_KINDS) learn_page_ui(c0, tt) else unit_page_ui(c0, tt)) })))
   if (n_d) add(tabPanel(title = tagList(icon("project-diagram"), "Frameworks"), value = paste0("fw_", cid), lazy_tab(paste0("fw_", cid), function() frameworks_ui(c0))))
   if (n_wk) for (wk in c0$weeks) add(tabPanel(title = tagList(icon("calendar-week"), wk$tab %||% wk$title %||% wk$id), value = paste0("wk_", cid, "_", wk$id), week_ui(c0, wk)))
   if (is.null(u) && !n_wk) add(tabPanel(title = tagList(icon("calendar-week"), "Units"), value = paste0("wk_", cid), weeks_placeholder_ui(c0)))
@@ -126,8 +126,10 @@ work_unit_ui <- function(wid) {
     hero(kicker = toupper(paste(w$kind, w$hand_in, sep = " \u00b7 ")), title = w$title,
          subtitle = paste0(c0$code, " ", c0$title, if (!is.null(w$team)) paste0("  |  ", w$team) else ""), colour = col,
          badges = c(if (!is.null(w$words)) paste0(fmt_int(w$words), " words", if (!is.null(w$word_limit)) paste0(" (limit ", fmt_int(w$word_limit), ")")),
-                    if (!is.null(w$bound)) paste0("Bound volume pp. ", w$bound),
+                    if (!is.null(w$bound)) paste0("Compendium pp. ", w$bound),
                     if (!is.null(ins)) paste(length(ins$charts), "visuals"), if (!is.null(STORY[[wid]])) paste(length(STORY[[wid]]$frames), "storyboard frames"))),
+    if (!is.null(w$prize)) tags$div(class = "prize-box", tags$span(class = "prize-badge", icon("trophy"), " ", w$prize),
+      tags$p(style = "margin:8px 0 0", "Written as an op-ed for a general business readership, the prize recognises it as the best essay in the subject (compendium, page 163).")),
     tags$div(class = "work-pills", unique_tabset(do.call(tabsetPanel, c(list(id = paste0("pills_", wid), type = "pills"), pills)))))
 }
 

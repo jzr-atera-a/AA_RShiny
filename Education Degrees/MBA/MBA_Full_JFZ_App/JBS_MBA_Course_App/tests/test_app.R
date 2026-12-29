@@ -44,4 +44,18 @@ shiny::testServer(create_server(), {
   session$setInputs(search_q = "critical fractile")
   stopifnot(grepl("Unit|Concept", as.character(output$search_results$html)))
 })
-cat("All checks passed:", length(WORKS), "works,", length(DIAGRAMS), "diagrams,", sum(vapply(STORY, function(s) length(s$frames), 0)), "storyboard frames,", n_sc, "animated scenes,", length(LAYOUT$courses), "courses,", n_tabs, "unit tabs,", n_vis, "unit visuals\n")
+
+# ---- v2.0 study engine, compendium and self-contained checks ----
+n_learn <- 0
+for (cid in names(UNITS)) for (t in UNITS[[cid]]$tabs) if (t$kind %in% LEARN_KINDS) { n_learn <- n_learn + 1; invisible(as.character(learn_page_ui(LAYOUT$courses[[cid]], t))) }
+stopifnot(n_learn >= 78)
+for (cid in names(UNITS)) for (t in UNITS[[cid]]$tabs) for (v in t$visuals) stopifnot(nzchar(v$intro %||% ""))
+for (S in SIMS) { r <- S$f(setNames(lapply(S$params, function(q) q$value), vapply(S$params, function(q) q$id, ""))); stopifnot(!is.null(r$plot), length(r$stats) > 0) }
+stopifnot(length(SIMS) == 23, all(names(SIMS) %in% names(SIM_GUIDE)))
+stopifnot(length(LAB_INDEX) >= 12)
+invisible(as.character(compendium_ui("t"))); invisible(as.character(progress_ui("t")))
+stopifnot(length(COMP$index) == 20, !is.null(WORKS$MBA130$prize))
+for (r in COMP$index) stopifnot(identical(WORKS[[r$work]]$bound, paste0(r$from, "-", r$to)))
+txt <- unlist(lapply(c(list.files("R", full.names = TRUE), "global.R", list.files("www/css", full.names = TRUE)), readLines, warn = FALSE))
+stopifnot(!any(grepl("fonts.googleapis|cdn.jsdelivr|cdnjs", txt)), file.exists("www/katex/katex.min.js"), file.exists("www/ace/ace.js"), length(list.files("www/fonts", recursive = TRUE)) >= 20)
+cat("All checks passed:", length(WORKS), "works,", length(DIAGRAMS), "diagrams,", sum(vapply(STORY, function(s) length(s$frames), 0)), "storyboard frames,", n_sc, "animated scenes,", length(LAYOUT$courses), "courses,", n_tabs, "unit tabs,", n_vis, "unit visuals,", n_learn, "study tabs,", length(SIMS), "simulators,", length(LAB_INDEX), "labs\n")
