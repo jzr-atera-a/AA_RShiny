@@ -1,0 +1,390 @@
+design_id: seed_usecase_sales
+design_group: ml_genai
+design_type: usecase_sales
+category: AI use cases
+domain: Consumer electronics / B2B commerce
+topic: Sales agents
+title: Sales and CRM agents: Salesforce Agentforce (e.g. reMarkable)
+variant: Metadata-aware reasoning engine over a unified CRM
+summary: Requests from Slack, the web or the CRM reach the Atlas Reasoning Engine. A concierge orchestrator coordinates agents that reason deliberatively with self-reflection, using asynchronous, event-driven, graph-based workflows. Retrieval draws on Einstein for Data Cloud and the org's own metadata, because generic reasoning failed in heavily customised orgs. Variables enforce deterministic order (for example, verify a user before disclosing data), and actions run inside Salesforce or through external APIs.
+when_to_use: The architecture is built around the customer's own metadata, meaning object models and business logic, so the same engine behaves correctly in thousands of different CRM setups. Sales is where AI most often pays back in revenue. McKinsey's 2026 survey says gains are reported most often in marketing and sales, and Menlo finds AI-native challengers hold 78 % of the sales category.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,customer,sales agents
+
+@component
+id: user
+label: Seller or buyer
+lane: Channels
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: chan
+label: Slack, web, CRM
+lane: Channels
+kind: gateway
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: conc
+label: Concierge orchestrator
+lane: Atlas Reasoning Engine
+kind: process
+description: coordinates agents
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: reason
+label: Deliberative reasoning
+lane: Atlas Reasoning Engine
+kind: model
+description: self-reflection
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: graph
+label: Event-driven graph workflows
+lane: Atlas Reasoning Engine
+kind: process
+description: asynchronous
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: dc
+label: Einstein for Data Cloud
+lane: Data & metadata
+kind: store
+description: retrieval
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: meta
+label: Org metadata
+lane: Data & metadata
+kind: store
+description: objects, business logic
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: acts
+label: Agent actions
+lane: Actions
+kind: service
+description: e.g. summarizeRecord
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mule
+label: External APIs
+lane: Actions
+kind: external
+description: integrations
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: vars
+label: Determinism via variables
+lane: Trust & control
+kind: gateway
+description: e.g. verify before disclosing
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: tl
+label: Trust + metadata layer
+lane: Trust & control
+kind: gateway
+description: governance
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: user
+to: chan
+label: N/A
+type: data
+
+@connection
+from: chan
+to: conc
+label: N/A
+type: data
+
+@connection
+from: conc
+to: reason
+label: N/A
+type: data
+
+@connection
+from: dc
+to: reason
+label: retrieved data
+type: data
+
+@connection
+from: meta
+to: reason
+label: org semantics
+type: data
+
+@connection
+from: reason
+to: graph
+label: N/A
+type: data
+
+@connection
+from: graph
+to: acts
+label: N/A
+type: data
+
+@connection
+from: graph
+to: mule
+label: N/A
+type: data
+
+@connection
+from: vars
+to: graph
+label: prescribed order
+type: control
+
+@connection
+from: tl
+to: conc
+label: N/A
+type: control
+
+@connection
+from: graph
+to: chan
+label: response
+type: feedback
+
+@step
+order: 1
+text: A request arrives
+components: user,chan,conc
+
+@step
+order: 2
+text: The orchestrator plans
+components: conc,reason
+
+@step
+order: 3
+text: Reasoning uses the org's own data
+components: dc,meta,reason
+
+@step
+order: 4
+text: Workflows run as event-driven graphs
+components: reason,graph
+
+@step
+order: 5
+text: Variables enforce order
+components: vars,graph
+
+@step
+order: 6
+text: Actions execute
+components: graph,acts,mule
+
+@step
+order: 7
+text: Trust wraps everything
+components: tl,conc,chan
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Requests from Slack, the web or the CRM reach the Atlas Reasoning Engine.
+
+@scene
+order: 2
+caption: A request arrives
+move: flow
+components: user,chan,conc
+flow: N/A
+packet: N/A
+detail: Sellers or customers ask through Slack, the web or the CRM.
+
+@scene
+order: 3
+caption: The orchestrator plans
+move: flow
+components: conc,reason
+flow: N/A
+packet: N/A
+detail: A concierge coordinates the agents needed.
+
+@scene
+order: 4
+caption: Reasoning uses the org's own data
+move: flow
+components: dc,meta,reason
+flow: N/A
+packet: N/A
+detail: Data Cloud retrieval plus metadata give org-specific meaning.
+
+@scene
+order: 5
+caption: Workflows run as event-driven graphs
+move: flow
+components: reason,graph
+flow: N/A
+packet: N/A
+detail: Asynchronous, concurrent steps guard the agent's actions.
+
+@scene
+order: 6
+caption: Variables enforce order
+move: flow
+components: vars,graph
+flow: N/A
+packet: N/A
+detail: Compliance steps happen in a prescribed sequence.
+
+@scene
+order: 7
+caption: Actions execute
+move: flow
+components: graph,acts,mule
+flow: N/A
+packet: N/A
+detail: Inside Salesforce, or through external APIs.
+
+@scene
+order: 8
+caption: Trust wraps everything
+move: flow
+components: tl,conc,chan
+flow: N/A
+packet: N/A
+detail: Existing trust and metadata infrastructure governs the run.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: The architecture is built around the customer's own metadata, meaning object models and business logic, so the same engine behaves correctly in thousands of different CRM setups.
+
+@layer
+layer: Channels
+component: Slack, web, CRM surfaces
+data: Messages, user identity
+why: Agents where sellers already work
+
+@layer
+layer: Reasoning
+component: Atlas Reasoning Engine (pluggable reasoners)
+data: Plans, reflections, workflow state
+why: Deliberative System 2 reasoning
+
+@layer
+layer: Data
+component: Einstein for Data Cloud retrieval
+data: Unified customer and business data
+why: Grounded, current answers
+
+@layer
+layer: Semantics
+component: Org metadata
+data: Object models, business logic
+why: Correct behaviour in customised orgs
+
+@layer
+layer: Actions
+component: Agent actions, external APIs
+data: Record updates, API calls
+why: Turning answers into work done
+
+@decision
+title: Composable reasoning
+text: The monolithic reasoner was split into components customers can chain or replace.
+
+@decision
+title: Determinism where it matters
+text: Variables force compliance steps before data is disclosed.
+
+@decision
+title: Bring your own model
+text: Custom models inherit deployment, trust and governance layers automatically.
+
+@tradeoff
+kind: risk
+text: Acting on stale or duplicate CRM records
+
+@tradeoff
+kind: risk
+text: Over-automation of customer contact (spam risk)
+
+@tradeoff
+kind: risk
+text: Disclosure of data across permission boundaries
+
+@reference
+title: Inside Agentforce: revealing the Atlas Reasoning Engine
+author: Mui, P. and Nyberg, S. (2024)
+url: https://engineering.salesforce.com/inside-the-brain-of-agentforce-revealing-the-atlas-reasoning-engine/
+
+@reference
+title: How Agentforce delivers trusted, extensible AI agents for enterprise orchestration
+author: Salesforce Engineering (2025)
+url: https://engineering.salesforce.com/how-agentforce-delivers-trusted-extensible-ai-agents-for-enterprise-orchestration/
+
+@reference
+title: What is a reasoning engine for AI agents?
+author: Salesforce (2024)
+url: https://www.salesforce.com/in/news/stories/reasoning-engine-for-ai-agents/
+
+@reference
+title: The state of AI in 2026: on the road to ROI
+author: McKinsey & Company (2026)
+url: https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+

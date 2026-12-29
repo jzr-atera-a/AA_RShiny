@@ -1,0 +1,387 @@
+design_id: seed_usecase_legal
+design_group: ml_genai
+design_type: usecase_legal
+category: AI use cases
+domain: Legal services
+topic: Legal AI
+title: Legal research and document review: Harvey (on Azure)
+variant: Agentic search loop with sufficiency check across licensed sources
+summary: A lawyer's question goes into a ReAct-style loop. The agent first understands the question and plans, then chooses sources and writes a query for each: Vault documents, iManage, LexisNexis case law and more than 150 knowledge sources. It reasons over the results, applying legal standards to the facts, and checks completeness. If there are gaps, it goes back to retrieval with refined queries. The final answer is backed by citations. A separate Data Factory pipeline discovers sources for new jurisdictions, turns them into tools and evaluates them before launch.
+when_to_use: Retrieval is adaptive: simple questions resolve quickly, complex ones trigger extensive research. A second agent pipeline keeps the source catalogue growing. Legal is the second-largest vertical for AI spend after healthcare. Spend reached $650M in 2025, up from $350M in 2024.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,documents,legal ai
+
+@component
+id: q
+label: Lawyer's question
+lane: Lawyer
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: plan
+label: Understand + plan
+lane: Agent loop
+kind: model
+description: which sources?
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sel
+label: Tool selection + retrieval
+lane: Agent loop
+kind: process
+description: one query per source
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: reason
+label: Reason + synthesise
+lane: Agent loop
+kind: model
+description: apply legal standards
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: check
+label: Completeness check
+lane: Agent loop
+kind: gateway
+description: enough to answer?
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: vault
+label: Vault documents
+lane: Knowledge sources
+kind: store
+description: client files
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: iman
+label: iManage
+lane: Knowledge sources
+kind: external
+description: document management
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: lexis
+label: LexisNexis case law
+lane: Knowledge sources
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ks
+label: 150+ knowledge sources
+lane: Knowledge sources
+kind: store
+description: jurisdictions
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ans
+label: Citation-backed answer
+lane: Output
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fac
+label: Source discovery agents
+lane: Data Factory
+kind: process
+description: new jurisdictions
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: evalp
+label: Source evaluation
+lane: Data Factory
+kind: monitor
+description: synthetic scenarios
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: q
+to: plan
+label: N/A
+type: data
+
+@connection
+from: plan
+to: sel
+label: N/A
+type: data
+
+@connection
+from: sel
+to: vault
+label: N/A
+type: data
+
+@connection
+from: sel
+to: iman
+label: N/A
+type: data
+
+@connection
+from: sel
+to: lexis
+label: N/A
+type: data
+
+@connection
+from: sel
+to: ks
+label: N/A
+type: data
+
+@connection
+from: sel
+to: reason
+label: passages
+type: data
+
+@connection
+from: reason
+to: check
+label: N/A
+type: data
+
+@connection
+from: check
+to: sel
+label: gaps: refine queries
+type: feedback
+
+@connection
+from: check
+to: ans
+label: sufficient
+type: data
+
+@connection
+from: fac
+to: evalp
+label: N/A
+type: data
+
+@connection
+from: evalp
+to: ks
+label: launch as tools
+type: control
+
+@step
+order: 1
+text: Understand and plan
+components: q,plan
+
+@step
+order: 2
+text: Search the right sources
+components: plan,sel,vault,iman,lexis,ks
+
+@step
+order: 3
+text: Reason over the results
+components: sel,reason
+
+@step
+order: 4
+text: Check completeness
+components: reason,check,sel
+
+@step
+order: 5
+text: Answer with citations
+components: check,ans
+
+@step
+order: 6
+text: Grow the source catalogue
+components: fac,evalp,ks
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A lawyer's question goes into a ReAct-style loop.
+
+@scene
+order: 2
+caption: Understand and plan
+move: flow
+components: q,plan
+flow: N/A
+packet: N/A
+detail: The agent decides what information it needs and where to look.
+
+@scene
+order: 3
+caption: Search the right sources
+move: flow
+components: plan,sel,vault,iman,lexis,ks
+flow: N/A
+packet: N/A
+detail: A query is written for each chosen source.
+
+@scene
+order: 4
+caption: Reason over the results
+move: flow
+components: sel,reason
+flow: N/A
+packet: N/A
+detail: Legal standards are applied to the specific facts.
+
+@scene
+order: 5
+caption: Check completeness
+move: flow
+components: reason,check,sel
+flow: N/A
+packet: N/A
+detail: If gaps remain, retrieval runs again with refined queries.
+
+@scene
+order: 6
+caption: Answer with citations
+move: flow
+components: check,ans
+flow: N/A
+packet: N/A
+detail: Findings are synthesised with citations to source documents.
+
+@scene
+order: 7
+caption: Grow the source catalogue
+move: flow
+components: fac,evalp,ks
+flow: N/A
+packet: N/A
+detail: Agents find new jurisdictions' sources, which are tested before launch.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Retrieval is adaptive: simple questions resolve quickly, complex ones trigger extensive research.
+
+@layer
+layer: Question
+component: Harvey Assistant / Deep Research
+data: Lawyer's query, matter context
+why: Research grounded in the matter
+
+@layer
+layer: Agent loop
+component: Plan → retrieve → reason → check
+data: Plans, queries, intermediate findings
+why: Adaptive depth of research
+
+@layer
+layer: Sources
+component: Vault, iManage, LexisNexis, 150+ sources
+data: Client documents, case law, legislation
+why: Authoritative, licensed content
+
+@layer
+layer: Source pipeline
+component: Data Factory: discovery + evaluation agents
+data: New jurisdiction sources, test scenarios
+why: Scale from 6 to 60+ jurisdictions
+
+@layer
+layer: Infrastructure
+component: Microsoft Azure AI infrastructure
+data: Models co-located with compute
+why: Enterprise trust for law firms
+
+@decision
+title: Loop until sufficient
+text: An explicit completeness check replaces one-shot retrieval.
+
+@decision
+title: Licensed sources as tools
+text: Each source is a tool with its own query, not one big index.
+
+@decision
+title: Evaluate sources before launch
+text: New sources are tested with synthetic scenarios and production simulation.
+
+@tradeoff
+kind: risk
+text: Fabricated or mis-cited authorities
+
+@tradeoff
+kind: risk
+text: Confidential client data crossing matters
+
+@tradeoff
+kind: risk
+text: Jurisdiction mix-ups
+
+@reference
+title: How agentic search unlocks legal research intelligence at Harvey
+author: Li, L., Nair, V., Stern, A., Felgueres, P., Qi, C. and Cerles, P. (2025)
+url: https://www.harvey.ai/blog/how-agentic-search-unlocks-legal-research-intelligence
+
+@reference
+title: Using agents to scale Harvey's knowledge sources
+author: Goel, S. and Bello, C. (2026)
+url: https://www.harvey.ai/blog/using-agents-to-scale-harveys-knowledge-sources
+
+@reference
+title: Harvey makes lawyers more efficient with Azure AI infrastructure
+author: Microsoft (2024)
+url: https://www.microsoft.com/en/customers/story/19750-harvey-azure-open-ai-service
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+

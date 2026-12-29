@@ -131,29 +131,119 @@ hub_gen_assets <- function() shiny::singleton(shiny::tags$head(
 "))))
 
 # Page bodies: a plain tabItem for one-module sections, a tabItem with horizontal tabs otherwise.
-nav_tab_items <- function(layout, registry, ui_fn_of) {
+# 1.4.75: every section's screens are in the page from the start, as inert <template>s (prepared once and cached on
+# disk until the app's files change), so opening a section shows it at once even while the R process is busy (e.g.
+# connecting Claude and BigQuery after start-up). The browser fills a section the first time it is opened, or quietly in
+# the background; its servers start once its screens are in place (nav_lazy_wire).
+# (1.4.74 asked the R process for a section's screens when it was opened: on the owner's PC every tab waited.)
+NAV_EAGER_GROUPS <- c("home")
+nav_section_ui <- function(g, s, registry, ui_fn_of) {   # the content of one section
   meta <- registry$modules
+  if (length(s$modules) == 1) { mid <- s$modules; return(nav_with_options(mid, ui_fn_of(mid)(mid))) }
+  panels <- lapply(s$modules, function(mid) {
+    ttl <- s$tab_labels[[mid]] %||% meta[[mid]]$label
+    shiny::tabPanel(title = shiny::tagList(shiny::icon(meta[[mid]]$icon %||% "circle"), ttl),
+                    value = mid, nav_with_options(mid, ui_fn_of(mid)(mid)))
+  })
+  # the section opens on its Claude Generate tab (registry "default"), else on its first tab
+  sel <- if (!is.null(s$default) && s$default %in% s$modules) s$default else NULL
+  shiny::div(class = "section-tabs", do.call(shiny::tabsetPanel, c(list(id = paste0("tabs_", s$id), type = "tabs", selected = sel), panels)))
+}
+.nav_cache <- new.env()
+nav_cache_file <- function() file.path(tryCatch(content_root(), error = function(e) getwd()), "_hub_data", "ui_cache.rds")
+nav_signature <- function() {   # the files the screens are made from (content, not dates)
+  f <- c("global.R", list.files(c("R", "modules"), pattern = "\\.(R|yml|json)$", recursive = TRUE, full.names = TRUE),
+         list.files("seed", pattern = "\\.json$", recursive = TRUE, full.names = TRUE))
+  paste(get0("APP_VERSION", ifnotfound = ""), R.version.string, as.character(utils::packageVersion("shiny")),
+        digest_md5(paste(f, unname(tools::md5sum(f)), collapse = "|")))
+}
+digest_md5 <- function(x) { tf <- tempfile(); on.exit(unlink(tf)); writeLines(x, tf); unname(tools::md5sum(tf)) }
+# The screens of every section but Start Here, as HTML, plus what they need in the page head.
+nav_prepare <- function(layout, registry, ui_fn_of) {
+  if (!is.null(.nav_cache$sections)) return(invisible(.nav_cache))
+  sig <- tryCatch(nav_signature(), error = function(e) "")
+  f <- nav_cache_file()
+  if (nzchar(sig) && file.exists(f)) {
+    x <- tryCatch(readRDS(f), error = function(e) NULL)
+    ok <- !is.null(x) && identical(x$sig, sig) &&
+          all(vapply(x$deps, function(d) is.null(d$src$file) || dir.exists(d$src$file) || !is.null(d$package), TRUE))
+    if (ok) { for (k in names(x)) assign(k, x[[k]], envir = .nav_cache); cat("[Nav] screens loaded from the cache\n"); return(invisible(.nav_cache)) }
+  }
+  t0 <- Sys.time(); cat("[Nav] preparing the screens of every tab (once after an update) ...\n")
+  base <- htmltools::renderTags(shiny::tagList(hub_gen_assets(), hub_std_assets(), live_log_output("nav_cache_probe")))
+  seen <- base$singletons; deps <- base$dependencies; secs <- list()
+  for (g in layout$groups) if (!g$id %in% NAV_EAGER_GROUPS) for (s in g$sections) {
+    r <- htmltools::renderTags(nav_section_ui(g, s, registry, ui_fn_of), singletons = seen)
+    seen <- r$singletons; deps <- c(deps, r$dependencies)
+    secs[[s$id]] <- paste0(as.character(r$head), as.character(r$html))
+  }
+  deps <- htmltools::resolveDependencies(deps)
+  x <- list(sig = sig, sections = secs, head = as.character(base$head), deps = deps)
+  for (k in names(x)) assign(k, x[[k]], envir = .nav_cache)
+  tryCatch({ dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE); saveRDS(x, f) }, error = function(e) cat("[Nav] cache not saved:", conditionMessage(e), "\n"))
+  cat(sprintf("[Nav] screens prepared in %.1f s (%d sections, %.1f MB)\n", as.numeric(difftime(Sys.time(), t0, units = "secs")), length(secs), sum(nchar(unlist(secs))) / 1e6))
+  invisible(.nav_cache)
+}
+NAV_FILL_JS <- "
+(function(){
+  function fill(sec){ var ph = document.getElementById('lazy_' + sec), t = document.getElementById('tpl_' + sec);
+    if (!ph || !t || ph.getAttribute('data-filled')) return false; ph.setAttribute('data-filled', '1');
+    Shiny.renderContent(ph, {html: t.innerHTML, deps: []}); t.parentNode.removeChild(t); return true; }
+  function open(sec){ if (!sec || !window.Shiny) return; try { fill(sec); } catch(e) { console.error('[Nav] ' + sec, e); }
+    Shiny.setInputValue('nav_built', sec, {priority: 'event'}); }
+  window.hubNavOpen = open;
+  $(document).on('shiny:inputchanged', function(e){ if (e.name === 'sidebar_menu' && e.value) open(e.value); });
+  $(document).on('shiny:connected', function(){
+    Shiny.addCustomMessageHandler('nav_fill', function(sec){ open(sec); });
+    // the rest, quietly, when the browser is idle (each one is then instant to open)
+    var ids = Array.prototype.map.call(document.querySelectorAll('template[id^=tpl_]'), function(t){ return t.id.slice(4); }), i = 0;
+    var later = window.requestIdleCallback || function(f){ return setTimeout(function(){ f({timeRemaining: function(){ return 10; }}); }, 80); };
+    function step(dl){ while (i < ids.length && dl.timeRemaining() > 6) { try { fill(ids[i]); } catch(e) {} i++; } if (i < ids.length) later(step); }
+    setTimeout(function(){ later(step); }, 2500);
+  });
+})();"
+nav_tab_items <- function(layout, registry, ui_fn_of) {
+  pc <- nav_prepare(layout, registry, ui_fn_of)
   out <- list()
   blurb_of <- function(g, s) if (!is.null(s$blurb) && nzchar(s$blurb))
     shiny::div(class = "section-blurb", shiny::span(class = "section-blurb-path", paste0(g$label, " \u203a ", s$label)), " ", s$blurb)
   for (g in layout$groups) for (s in g$sections) {
-    if (length(s$modules) == 1) {
-      mid <- s$modules
-      out[[length(out) + 1]] <- shinydashboard::tabItem(tabName = s$id, blurb_of(g, s), nav_with_options(mid, ui_fn_of(mid)(mid)))
-      next
-    }
-    panels <- lapply(s$modules, function(mid) {
-      ttl <- s$tab_labels[[mid]] %||% meta[[mid]]$label
-      shiny::tabPanel(title = shiny::tagList(shiny::icon(meta[[mid]]$icon %||% "circle"), ttl),
-                      value = mid, nav_with_options(mid, ui_fn_of(mid)(mid)))
-    })
-    # the section opens on its Claude Generate tab (registry "default"), else on its first tab
-    sel <- if (!is.null(s$default) && s$default %in% s$modules) s$default else NULL
-    out[[length(out) + 1]] <- shinydashboard::tabItem(tabName = s$id, blurb_of(g, s),
-      shiny::div(class = "section-tabs",
-                 do.call(shiny::tabsetPanel, c(list(id = paste0("tabs_", s$id), type = "tabs", selected = sel), panels))))
+    body <- if (g$id %in% NAV_EAGER_GROUPS) nav_section_ui(g, s, registry, ui_fn_of)
+            else shiny::tagList(shiny::div(id = paste0("lazy_", s$id), class = "nav-lazy",
+                                  shiny::div(class = "nav-lazy-wait", shiny::icon("spinner", class = "fa-spin"), " Opening ", s$label, "...")),
+                                shiny::tags$template(id = paste0("tpl_", s$id), shiny::HTML(pc$sections[[s$id]] %||% "")))
+    out[[length(out) + 1]] <- shinydashboard::tabItem(tabName = s$id, blurb_of(g, s), body)
   }
   out
+}
+# what the prepared screens need in the page: their CSS/JS libraries, the shared head blocks and the fill script
+nav_page_head <- function() shiny::tagList(.nav_cache$deps, shiny::tags$head(shiny::HTML(.nav_cache$head %||% ""), shiny::tags$script(shiny::HTML(NAV_FILL_JS))))
+nav_lazy_wire <- function(input, output, session, layout, registry, ui_fn_of, server_fn_of, api_manager, all_ids = character(0)) {
+  where <- list(); started <- new.env(); built <- new.env()
+  for (g in layout$groups) for (s in g$sections) where[[s$id]] <- list(g = g, s = s)
+  start <- function(mid) { if (isTRUE(started[[mid]])) return(invisible()); started[[mid]] <- TRUE
+    t0 <- Sys.time(); tryCatch(server_fn_of(mid)(mid, api_manager), error = function(e) cat("[Nav] tab", mid, "failed to start:", conditionMessage(e), "\n"))
+    dt <- as.numeric(difftime(Sys.time(), t0, units = "secs")); if (dt > 0.5) cat(sprintf("[Nav] tab %s started in %.1f s\n", mid, dt)) }
+  build <- function(sec) {   # from nav_goto / Search / recent tabs: the browser fills the section, then says nav_built
+    w <- where[[sec]]; if (is.null(w)) return(invisible(FALSE))
+    if (w$g$id %in% NAV_EAGER_GROUPS) { for (mid in w$s$modules) start(mid); return(invisible(TRUE)) }
+    if (!isTRUE(built[[sec]])) session$sendCustomMessage("nav_fill", sec)
+    invisible(TRUE)
+  }
+  ready <- new.env(); session$userData$nav_ready <- ready   # sections whose screens are in the browser
+  sec_of <- list(); for (g in layout$groups) for (s in g$sections) for (mid in s$modules) sec_of[[mid]] <- s$id
+  session$userData$nav_sec_of <- sec_of
+  for (g in layout$groups) if (g$id %in% NAV_EAGER_GROUPS) for (s in g$sections) { ready[[s$id]] <- TRUE; build(s$id) }
+  # modules in no section (none today) start as before
+  insec <- unlist(lapply(layout$groups, function(g) lapply(g$sections, function(s) s$modules)))
+  for (mid in setdiff(all_ids, insec)) start(mid)
+  session$userData$nav_build <- build
+  shiny::observeEvent(input$sidebar_menu, build(input$sidebar_menu), ignoreNULL = TRUE)   # a second way in, should the browser's own one miss
+  shiny::observeEvent(input$nav_built, { w <- where[[input$nav_built]]; if (is.null(w)) return()
+    built[[input$nav_built]] <- TRUE; ready[[input$nav_built]] <- TRUE; t0 <- Sys.time(); for (mid in w$s$modules) start(mid)
+    bb <- session$userData$bns; if (!is.null(bb)) for (mid in w$s$modules) tryCatch(bb$build(mid), error = function(e) NULL)   # Knowledge Suite tabs
+    dt <- as.numeric(difftime(Sys.time(), t0, units = "secs")); if (dt > 0.3) cat(sprintf("[Nav] %s servers started in %.1f s\n", w$s$label, dt)) })
+  invisible(build)
 }
 
 # Go to a module's tab from server code (replaces updateTabItems(..., "sidebar_menu", selected = <module id>)).
@@ -176,6 +266,7 @@ nav_goto <- function(session, tab) {
   }
   m <- .nav_env$map[[tab]]
   sec <- if (is.null(m)) tab else m$section
+  b <- tryCatch(root$userData$nav_build, error = function(e) NULL); if (is.function(b)) b(sec)   # 1.4.74: build it first
   shinydashboard::updateTabItems(root, "sidebar_menu", selected = sec)
   if (!is.null(m$inner)) shiny::updateTabsetPanel(root, paste0("tabs_", sec), selected = m$inner)
   invisible(TRUE)

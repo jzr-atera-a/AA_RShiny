@@ -1,0 +1,345 @@
+design_id: seed_usecase_productivity
+design_group: ml_genai
+design_type: usecase_productivity
+category: AI use cases
+domain: Workplace software (all sectors)
+topic: Productivity copilots
+title: Workplace productivity assistants: Microsoft 365 Copilot
+variant: Tenant-graph grounding with permission trimming
+summary: A user prompts Copilot inside Word, Teams or Outlook. Copilot preprocesses the prompt by grounding it in Microsoft Graph, which holds emails, chats and documents the user already has permission to see, and in the semantic index built at tenant and user level. The grounded prompt goes to the LLM inside the Microsoft 365 service boundary. The response is post-processed with more grounding calls, responsible AI checks, security, compliance and Purview tasks, and command generation, then returned to the app. Conditional Access and MFA still apply.
+when_to_use: Access control is inherited from the tenant: Copilot can only see what the signed-in user can see, through the same Graph that powers search. General-purpose copilots take most horizontal AI spend. Menlo estimates $7.2B in 2025, and productivity assistance was the second most common agent use in LangChain's 2024 survey.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,knowledge,productivity copilots
+
+@component
+id: user
+label: User
+lane: User
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: app
+label: Word, Teams, Outlook
+lane: Microsoft 365 apps
+kind: gateway
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ca
+label: Conditional Access + MFA
+lane: Microsoft 365 apps
+kind: gateway
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: resp
+label: Answer in the app
+lane: Microsoft 365 apps
+kind: store
+description: with citations
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pre
+label: Pre-processing
+lane: Copilot orchestration
+kind: process
+description: grounding
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: post
+label: Post-processing
+lane: Copilot orchestration
+kind: gateway
+description: RAI checks, Purview, commands
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: g
+label: Microsoft Graph
+lane: Tenant data
+kind: store
+description: mail, chats, files user can access
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: si
+label: Semantic index
+lane: Tenant data
+kind: store
+description: tenant + user level
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: llm
+label: Large language model
+lane: LLM (service boundary)
+kind: model
+description: within M365 boundary
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: user
+to: app
+label: N/A
+type: data
+
+@connection
+from: ca
+to: app
+label: N/A
+type: control
+
+@connection
+from: app
+to: pre
+label: prompt
+type: data
+
+@connection
+from: pre
+to: g
+label: permission-trimmed
+type: data
+
+@connection
+from: pre
+to: si
+label: semantic search
+type: data
+
+@connection
+from: pre
+to: llm
+label: grounded prompt
+type: data
+
+@connection
+from: llm
+to: post
+label: response
+type: data
+
+@connection
+from: post
+to: g
+label: more grounding
+type: data
+
+@connection
+from: post
+to: resp
+label: N/A
+type: data
+
+@connection
+from: resp
+to: user
+label: N/A
+type: data
+
+@step
+order: 1
+text: Prompt inside the app
+components: user,app,ca
+
+@step
+order: 2
+text: Ground in the user's own data
+components: app,pre,g
+
+@step
+order: 3
+text: Add semantic matches
+components: pre,si
+
+@step
+order: 4
+text: Call the model inside the boundary
+components: pre,llm
+
+@step
+order: 5
+text: Post-process before showing
+components: llm,post,g
+
+@step
+order: 6
+text: Answer in context
+components: post,resp,user
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A user prompts Copilot inside Word, Teams or Outlook.
+
+@scene
+order: 2
+caption: Prompt inside the app
+move: flow
+components: user,app,ca
+flow: N/A
+packet: N/A
+detail: Identity checks such as Conditional Access and MFA still apply.
+
+@scene
+order: 3
+caption: Ground in the user's own data
+move: flow
+components: app,pre,g
+flow: N/A
+packet: N/A
+detail: Graph returns only content the user can already access.
+
+@scene
+order: 4
+caption: Add semantic matches
+move: flow
+components: pre,si
+flow: N/A
+packet: N/A
+detail: The semantic index finds related content by meaning.
+
+@scene
+order: 5
+caption: Call the model inside the boundary
+move: flow
+components: pre,llm
+flow: N/A
+packet: N/A
+detail: Customer data stays inside the Microsoft 365 service boundary.
+
+@scene
+order: 6
+caption: Post-process before showing
+move: flow
+components: llm,post,g
+flow: N/A
+packet: N/A
+detail: Responsible AI, security, compliance and Purview checks, plus command generation.
+
+@scene
+order: 7
+caption: Answer in context
+move: flow
+components: post,resp,user
+flow: N/A
+packet: N/A
+detail: The result appears in the app the user is working in.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Access control is inherited from the tenant: Copilot can only see what the signed-in user can see, through the same Graph that powers search.
+
+@layer
+layer: Surfaces
+component: Word, PowerPoint, Teams, Outlook
+data: Prompts, documents in focus
+why: AI where work already happens
+
+@layer
+layer: Identity
+component: Entra ID, Conditional Access, MFA
+data: User identity, policies
+why: Same access rules as the rest of M365
+
+@layer
+layer: Grounding
+component: Microsoft Graph
+data: Mail, chats, files, people signals
+why: Personal, permission-trimmed context
+
+@layer
+layer: Index
+component: Semantic index (tenant + user)
+data: Lexical and semantic representations
+why: Meaning-based retrieval
+
+@layer
+layer: Governance
+component: Post-processing: RAI, Purview, compliance
+data: Responses, sensitivity labels
+why: Policy-compliant output
+
+@decision
+title: Reuse existing permissions
+text: No new access model: Copilot inherits what users can already open.
+
+@decision
+title: Index once, use everywhere
+text: The same index powers Microsoft Search and Copilot grounding.
+
+@decision
+title: Admin exclusions
+text: Sites can be excluded from search and the semantic index.
+
+@tradeoff
+kind: risk
+text: Oversharing: users with too-broad permissions surface sensitive files
+
+@tradeoff
+kind: risk
+text: Hallucinated meeting actions
+
+@tradeoff
+kind: risk
+text: Data residency and retention questions
+
+@reference
+title: Microsoft 365 Copilot architecture and how it works
+author: Microsoft (2026)
+url: https://learn.microsoft.com/copilot/microsoft-365/microsoft-365-copilot-architecture
+
+@reference
+title: Semantic indexing for Microsoft 365 Copilot
+author: Microsoft (2026)
+url: https://learn.microsoft.com/microsoftsearch/semantic-index-for-copilot
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: State of AI agents
+author: LangChain (2024)
+url: https://www.langchain.com/stateofaiagents
+

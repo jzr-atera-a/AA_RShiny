@@ -1,0 +1,396 @@
+design_id: seed_usecase_workflow
+design_group: ml_genai
+design_type: usecase_workflow
+category: AI use cases
+domain: Cross-industry back office
+topic: Workflow automation
+title: Internal workflow automation: OpenAI Agents SDK on Temporal
+variant: Durable workflow with replayable event history
+summary: The agent loop, tool selection and handoffs run inside a Temporal Workflow, and every model call runs as an Activity that is retried durably. Tools are Activities exposed with activity_as_tool. The Temporal Service records an event history, so a crashed worker resumes exactly where it stopped instead of re-running (and re-paying for) the whole run. Updates and queries let people interact with long-running processes.
+when_to_use: Reliability comes from the orchestration engine rather than the agent framework: deterministic workflow code is separated from non-deterministic model and tool calls. Internal automation is the fastest-growing agent category in large organisations. LangChain's survey found it was the top primary use case in companies with more than 10,000 employees, and Menlo finds internal use cases outnumber customer-facing ones.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,build,workflow automation
+
+@component
+id: start
+label: Start workflow
+lane: Triggers
+kind: actor
+description: API call or schedule
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sig
+label: Updates / queries
+lane: Triggers
+kind: actor
+description: human input, approvals
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: loop
+label: Agent loop
+lane: Temporal Workflow
+kind: process
+description: OpenAI Agents SDK Runner
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: hand
+label: Handoffs
+lane: Temporal Workflow
+kind: process
+description: between agents
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mcall
+label: Model-call Activity
+lane: Activities
+kind: service
+description: retried durably
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: tool
+label: Tool Activities
+lane: Activities
+kind: service
+description: activity_as_tool
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sand
+label: Sandbox Activities
+lane: Activities
+kind: service
+description: isolated compute
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: hist
+label: Event history
+lane: Temporal Service
+kind: store
+description: enables replay
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: queue
+label: Task queues + workers
+lane: Temporal Service
+kind: process
+description: scale out
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: llm
+label: LLM API
+lane: External systems
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: apis
+label: Business APIs / MCP
+lane: External systems
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: start
+to: loop
+label: N/A
+type: data
+
+@connection
+from: sig
+to: loop
+label: update
+type: control
+
+@connection
+from: loop
+to: mcall
+label: N/A
+type: data
+
+@connection
+from: loop
+to: tool
+label: N/A
+type: data
+
+@connection
+from: loop
+to: sand
+label: N/A
+type: data
+
+@connection
+from: loop
+to: hand
+label: N/A
+type: data
+
+@connection
+from: hand
+to: loop
+label: next agent
+type: feedback
+
+@connection
+from: mcall
+to: llm
+label: N/A
+type: data
+
+@connection
+from: tool
+to: apis
+label: N/A
+type: data
+
+@connection
+from: loop
+to: hist
+label: events
+type: event
+
+@connection
+from: hist
+to: loop
+label: replay after crash
+type: feedback
+
+@connection
+from: queue
+to: mcall
+label: dispatch
+type: control
+
+@step
+order: 1
+text: A workflow starts
+components: start,loop
+
+@step
+order: 2
+text: Model calls become Activities
+components: loop,mcall,llm
+
+@step
+order: 3
+text: Tools are Activities too
+components: loop,tool,apis
+
+@step
+order: 4
+text: Agents hand off
+components: loop,hand
+
+@step
+order: 5
+text: Everything is recorded
+components: loop,hist
+
+@step
+order: 6
+text: Crashes resume, not restart
+components: hist,loop,queue
+
+@step
+order: 7
+text: People can step in
+components: sig,loop
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: The agent loop, tool selection and handoffs run inside a Temporal Workflow, and every model call runs as an Activity that is retried durably.
+
+@scene
+order: 2
+caption: A workflow starts
+move: flow
+components: start,loop
+flow: N/A
+packet: N/A
+detail: An API call or schedule starts a durable agent run.
+
+@scene
+order: 3
+caption: Model calls become Activities
+move: flow
+components: loop,mcall,llm
+flow: N/A
+packet: N/A
+detail: Each LLM call is retried with timeouts, independent of the worker.
+
+@scene
+order: 4
+caption: Tools are Activities too
+move: flow
+components: loop,tool,apis
+flow: N/A
+packet: N/A
+detail: Business systems are called with durable retries.
+
+@scene
+order: 5
+caption: Agents hand off
+move: flow
+components: loop,hand
+flow: N/A
+packet: N/A
+detail: Multi-agent handoffs stay inside the same durable workflow.
+
+@scene
+order: 6
+caption: Everything is recorded
+move: flow
+components: loop,hist
+flow: N/A
+packet: N/A
+detail: The event history captures every step's result.
+
+@scene
+order: 7
+caption: Crashes resume, not restart
+move: flow
+components: hist,loop,queue
+flow: N/A
+packet: N/A
+detail: A new worker replays history and continues from the last step.
+
+@scene
+order: 8
+caption: People can step in
+move: flow
+components: sig,loop
+flow: N/A
+packet: N/A
+detail: Updates deliver approvals into a waiting workflow.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Reliability comes from the orchestration engine rather than the agent framework: deterministic workflow code is separated from non-deterministic model and tool calls.
+
+@layer
+layer: Orchestration
+component: Temporal Workflow (agent loop)
+data: Deterministic control flow, agent state
+why: Survives process and machine failures
+
+@layer
+layer: Execution
+component: Activities (model, tools, sandboxes)
+data: Inputs/outputs of each external call
+why: Retries, timeouts, idempotency per call
+
+@layer
+layer: State
+component: Temporal event history
+data: Ordered events of the run
+why: Exact replay; audit trail for free
+
+@layer
+layer: Scaling
+component: Task queues and workers
+data: Pending tasks
+why: Horizontal scale and isolation
+
+@layer
+layer: Integration
+component: LLM APIs, MCP servers, business APIs
+data: Requests and responses
+why: The real work the agent does
+
+@decision
+title: Separate the deterministic from the random
+text: Workflow code must be deterministic; LLM calls live in Activities.
+
+@decision
+title: Never pay twice
+text: Completed model calls are not repeated after a crash, saving tokens.
+
+@decision
+title: Long waits are cheap
+text: A workflow can wait days for an approval without holding resources.
+
+@tradeoff
+kind: risk
+text: Non-deterministic code inside workflows breaks replay
+
+@tradeoff
+kind: risk
+text: Retries on side-effecting tools without idempotency keys
+
+@tradeoff
+kind: risk
+text: Event histories growing too large on very long runs
+
+@reference
+title: Production-ready agents with the OpenAI Agents SDK + Temporal
+author: Davis, C. (2025)
+url: https://temporal.io/blog/announcing-openai-agents-sdk-integration
+
+@reference
+title: OpenAI Agents SDK integration
+author: Temporal Technologies (2026)
+url: https://docs.temporal.io/develop/python/integrations/openai-agents
+
+@reference
+title: Introducing Temporal and agentic sandboxes: the OpenAI Agents SDK
+author: Ruhe, E. and Steving, J. (2026)
+url: https://temporal.io/blog/introducing-temporal-and-agentic-sandboxes-openai-agents-sdk
+
+@reference
+title: State of agent engineering
+author: LangChain (2026)
+url: https://www.langchain.com/2026-state-of-agent-engineering
+
+@reference
+title: State of AI agents
+author: LangChain (2024)
+url: https://www.langchain.com/stateofaiagents
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+

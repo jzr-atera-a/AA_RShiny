@@ -109,18 +109,21 @@ test_that("1.4.70 personal development areas: required for official goals, 12 at
     read = function(m, k, year) { d <- STORE2[[k]]; if (is.null(d)) NULL else d[d$year == year, , drop = FALSE] },
     append = function(m, k, df) { STORE2[[k]] <- rbind(E$goals_shape(STORE2[[k]], k), E$goals_shape(df, k)); invisible(TRUE) })
   on.exit(E$GOALS_IO <- old_io)
-  ar <- E$goals_dev_areas(); expect_equal(length(ar), 16L)
-  expect_true(all(c("physical", "economic", "spirituality", "creativity", "influence", "love", "selfworth") %in% names(ar)))
+  ar <- E$goals_dev_areas(); expect_equal(length(ar), 20L)
+  expect_true(all(c("physical", "economic", "spirituality", "creativity", "influence", "love", "selfworth", "family", "meditation", "travel", "character", "focus", "rest_nutrition") %in% names(ar)))
+  expect_false(any(c("intellectual", "mental") %in% names(ar)))
+  expect_equal(ar[["intelligence"]], "Intelligence & Judgement")   # 1.4.73: renamed, same id (saved links unchanged)
   day("2027-01-05")
   expect_error(E$goals_save_annual(m, 2028, list(goal_type = "official", title = "No area")), "at least one personal development area")
   expect_error(E$goals_save_annual(m, 2028, list(goal_type = "official", title = "Bad", areas = "wealth")), "Unknown")
   E$goals_save_annual(m, 2028, list(goal_type = "unofficial", title = "Unofficial, no area"))   # optional for unofficial
   ids <- names(ar)
-  for (i in 1:12) E$goals_save_annual(m, 2028, list(goal_type = "official", title = paste("Goal", i), areas = ids[c(i, if (i <= 4) i + 12)]))
+  for (i in 1:12) E$goals_save_annual(m, 2028, list(goal_type = "official", title = paste("Goal", i), areas = ids[c(i, if (i <= 8) i + 12)]))
   expect_error(E$goals_save_annual(m, 2028, list(goal_type = "official", title = "13th", areas = "love")), "already 12 official")
   t <- E$goals_tree(m, 2028); cv <- E$goals_coverage(t)
   expect_equal(cv$n_official, 12L); expect_equal(length(cv$missing), 0L); expect_true(cv$complete)
-  expect_match(E$goals_coverage_html(cv), "All 16 personal development areas")
+  expect_match(E$goals_coverage_html(cv), "All 20 personal development areas")
+  expect_match(E$goals_status_html(E$goals_tree(m, 2028)), "Fully covered")
   expect_match(E$goals_tree_html(t), "Spirituality")
   # dropping one official goal frees a place and opens a gap
   g12 <- "AG-2028-13"; E$goals_save_annual(m, 2028, list(goal_type = "official", title = "Goal 12", areas = "selfworth", status = "Dropped"), goal_id = "AG-2028-13")
@@ -163,5 +166,54 @@ test_that("1.4.70 subcategories: yours under each area, mapped to monthly and we
   t <- E$goals_tree(m, 2029); expect_equal(t$plan_subs[[paste0("monthly|", mp)]], s1); expect_false(s2 %in% names(E$goals_sub_choices(t$subs)))
   E$goals_save_monthly(m, 2029, list(month = "2029-03", title = "Base 3", annual_goal_ids = g), plan_id = mp)   # none picked: cleared
   expect_equal(E$goals_tree(m, 2029)$plan_subs[[paste0("monthly|", mp)]], character(0)); ok()
+})
+test_that("1.4.71: 5 categories of 4, removed areas move, the status panel says what is missing", {
+  STORE4 <- new.env(); old_io <- E$GOALS_IO
+  E$GOALS_IO <- list(ready = function(m) TRUE,
+    read = function(m, k, year) { d <- STORE4[[k]]; if (is.null(d)) NULL else d[d$year == year, , drop = FALSE] },
+    append = function(m, k, df) { STORE4[[k]] <- rbind(E$goals_shape(STORE4[[k]], k), E$goals_shape(df, k)); invisible(TRUE) })
+  on.exit(E$GOALS_IO <- old_io); day("2030-01-05")
+  cs <- E$goals_dev_categories(); expect_equal(length(cs), 5L); expect_true(all(vapply(cs, function(c) length(c$areas), 0L) == 4L))
+  expect_setequal(unlist(lapply(cs, function(c) unlist(c$areas))), names(E$goals_dev_areas()))
+  expect_equal(unname(E$goals_area_category()[c("rest_nutrition", "character", "travel", "family", "focus")]), c("body", "mind", "intellect", "relationships", "work"))
+  # a 1.4.70 row with removed areas: mental -> meditation, intellectual -> learning; an old subcategory moves too
+  g <- E$goals_save_annual(m, 2030, list(goal_type = "official", title = "Old", areas = "physical"))
+  STORE4$dev <- rbind(STORE4$dev, E$goals_shape(data.frame(link_id = "GD-999999999999999", created_at = Sys.time(), year = 2030L, goal_id = g, areas = "mental,intellectual,physical"), "dev"))
+  expect_equal(E$goals_tree(m, 2030)$areas[[g]], c("meditation", "learning", "physical"))
+  E$GOALS_IO$append(m, "subs", E$goals_row("subs", list(sub_id = "SC-mental-01", version = 1L, year = 0L, area_id = "mental", name = "Calm", description = "", active = TRUE, change_note = "created")))
+  expect_equal(E$goals_subs(m)$area_id[E$goals_subs(m)$sub_id == "SC-mental-01"], "meditation")
+  expect_equal(E$goals_check_areas("intellectual", "official"), "learning")
+  h <- E$goals_status_html(E$goals_tree(m, 2030))
+  expect_match(h, "Not fully covered yet"); expect_match(h, "Define 11 more official objectives"); expect_match(h, "Objective 12 &mdash; not defined yet")
+  expect_match(h, "Missing areas: Health"); expect_match(h, "Body &amp; Health <span class=\"gd-cat-n\">1/4")
+  cv <- E$goals_coverage(E$goals_tree(m, 2030)); expect_equal(cv$by_cat$body$served, 1L); expect_equal(cv$by_cat$mind$served, 1L); expect_equal(length(cv$missing), 17L); ok()
+})
+test_that("1.4.74: matrix usage, balance, month and week calendars Monday to Sunday, period statistics", {
+  STORE5 <- new.env(); old_io <- E$GOALS_IO
+  E$GOALS_IO <- list(ready = function(m) TRUE,
+    read = function(m, k, year) { d <- STORE5[[k]]; if (is.null(d)) NULL else d[d$year == year, , drop = FALSE] },
+    append = function(m, k, df) { STORE5[[k]] <- rbind(E$goals_shape(STORE5[[k]], k), E$goals_shape(df, k)); invisible(TRUE) })
+  on.exit(E$GOALS_IO <- old_io); day("2031-01-05")
+  g1 <- E$goals_save_annual(m, 2031, list(goal_type = "official", title = "A", areas = "physical,economic"))
+  g2 <- E$goals_save_annual(m, 2031, list(goal_type = "official", title = "B", areas = "physical,love"))
+  g3 <- E$goals_save_annual(m, 2031, list(goal_type = "official", title = "C", areas = "physical"))
+  t <- E$goals_tree(m, 2031); U <- E$goals_usage(t)
+  expect_equal(U$usage[["physical"]], 3L); expect_equal(U$links, 5L); expect_equal(U$over_at, 3L)
+  expect_equal(U$state[["physical"]], "over"); expect_equal(U$state[["love"]], "ok"); expect_equal(U$state[["health"]], "none")
+  h <- E$goals_matrix_html(t); expect_match(h, "Objective 4|4</span> <i>not defined yet"); expect_match(h, "gx-u gx-over")
+  expect_match(E$goals_stats_html(t), "Over-used areas")
+  mp <- E$goals_save_monthly(m, 2031, list(month = "2031-01", title = "M", annual_goal_ids = g2))
+  wp <- E$goals_save_weekly(m, list(week_start = "2031-01-13", title = "W", monthly_plan_ids = mp))
+  E$goals_link_save(m, "exercise_log", "x1", "Run 5 km", "2031-01-15", weekly = wp)
+  E$goals_link_save(m, "city_events", "x2", "Talk", "2031-01-19", annual = g1)
+  t <- E$goals_tree(m, 2031); col <- E$goals_goal_colors(t$annual)
+  it <- E$goals_cal_items(t, as.Date("2031-01-13"), as.Date("2031-01-19")); expect_equal(nrow(it), 2L); expect_equal(it$goals[[1]], g2)   # via the weekly -> monthly plan
+  mh <- E$goals_month_cal_html(t, 2031, 1)
+  expect_match(mh, "January 2031"); expect_match(mh, "<div>Mon</div><div>Tue</div>"); expect_match(mh, "<div class=\"gc-dn\">29</div>")   # starts Mon 29 Dec 2030
+  expect_match(mh, "Workout</span> Run 5 km"); expect_match(mh, col[[g2]], fixed = TRUE)
+  wh <- E$goals_week_cal_html(t, as.Date("2031-01-13"))
+  expect_match(wh, "13 Jan &ndash; 19 Jan 2031"); expect_match(wh, "<b>Mon</b> 13 Jan"); expect_match(wh, "<b>Sun</b> 19 Jan"); expect_match(wh, "Talk")
+  st <- E$goals_period_stats_html(t, as.Date("2031-01-13"), as.Date("2031-01-19"), "week"); expect_match(st, "2 / 3"); expect_match(st, "on 2 of 7 days")
+  expect_match(E$goals_period_stats_html(t, as.Date("2031-01-01"), as.Date("2031-01-31"), "month"), "Monthly plans"); ok()
 })
 cat(sprintf("test_goals: all %d groups passed\n", n_ok))

@@ -1,0 +1,401 @@
+design_id: seed_usecase_itops
+design_group: ml_genai
+design_type: usecase_itops
+category: AI use cases
+domain: Cloud operations
+topic: IT ops (SRE) agents
+title: IT operations and incident response: Azure SRE Agent (used at Microsoft)
+variant: Alert-triggered response plans + persistent memory
+summary: Alerts from Azure Monitor, PagerDuty or ServiceNow arrive through triggers. A response plan matching severity or title decides what the agent does. The agent queries logs and metrics, consults runbooks and its memory of past incidents, and can create tickets, GitHub issues or Azure CLI mitigations. Run modes control how much autonomy it has.
+when_to_use: Unlike a chat assistant, this agent is driven by events and plans written in advance, and it keeps an organisational memory that improves with every incident. IT is where agents scale first. In McKinsey's 2025 and 2026 surveys, IT is among the functions where companies most often report scaling agents, and in 2024 IT was the largest department buyer of generative AI.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,build,it ops (sre) agents
+
+@component
+id: mon
+label: Azure Monitor alerts
+lane: Signals
+kind: external
+description: default platform
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: pd
+label: PagerDuty / ServiceNow
+lane: Signals
+kind: external
+description: incident platforms
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: obs
+label: Logs and metrics
+lane: Signals
+kind: store
+description: App Insights, Kusto
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: trig
+label: Triggers + response plans
+lane: Response plans
+kind: gateway
+description: by severity or title
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: agent
+label: SRE Agent
+lane: SRE Agent
+kind: model
+description: investigates
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mem
+label: Memory and knowledge
+lane: SRE Agent
+kind: store
+description: past investigations
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cli
+label: Azure CLI mitigations
+lane: Actions
+kind: service
+description: run modes limit autonomy
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mcp
+label: Any API via MCP
+lane: Actions
+kind: service
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ticket
+label: Prefilled incident ticket
+lane: Actions
+kind: store
+description: full investigation
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: docs
+label: Runbooks + architecture docs
+lane: People & knowledge
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: eng
+label: On-call engineer
+lane: People & knowledge
+kind: actor
+description: Teams, Outlook
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: mon
+to: trig
+label: N/A
+type: data
+
+@connection
+from: pd
+to: trig
+label: N/A
+type: data
+
+@connection
+from: trig
+to: agent
+label: matching incident
+type: data
+
+@connection
+from: agent
+to: obs
+label: query
+type: control
+
+@connection
+from: agent
+to: mem
+label: N/A
+type: data
+
+@connection
+from: docs
+to: mem
+label: added knowledge
+type: data
+
+@connection
+from: agent
+to: mcp
+label: N/A
+type: control
+
+@connection
+from: agent
+to: cli
+label: mitigate
+type: control
+
+@connection
+from: agent
+to: ticket
+label: N/A
+type: data
+
+@connection
+from: ticket
+to: eng
+label: N/A
+type: data
+
+@connection
+from: eng
+to: agent
+label: follow-up chat
+type: feedback
+
+@connection
+from: cli
+to: mem
+label: fix that worked
+type: event
+
+@step
+order: 1
+text: Alerts arrive from incident platforms
+components: mon,pd,trig
+
+@step
+order: 2
+text: A response plan decides
+components: trig,agent
+
+@step
+order: 3
+text: Investigate with real telemetry
+components: agent,obs
+
+@step
+order: 4
+text: Use memory and runbooks
+components: agent,mem,docs
+
+@step
+order: 5
+text: Act within the allowed run mode
+components: agent,cli,mcp
+
+@step
+order: 6
+text: Hand over with a full summary
+components: agent,ticket,eng
+
+@step
+order: 7
+text: Fixes become knowledge
+components: cli,mem
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Alerts from Azure Monitor, PagerDuty or ServiceNow arrive through triggers.
+
+@scene
+order: 2
+caption: Alerts arrive from incident platforms
+move: flow
+components: mon,pd,trig
+flow: N/A
+packet: N/A
+detail: Azure Monitor by default, or PagerDuty and ServiceNow.
+
+@scene
+order: 3
+caption: A response plan decides
+move: flow
+components: trig,agent
+flow: N/A
+packet: N/A
+detail: Rules on severity or title pick which investigation steps to run.
+
+@scene
+order: 4
+caption: Investigate with real telemetry
+move: flow
+components: agent,obs
+flow: N/A
+packet: N/A
+detail: The agent queries logs and metrics instead of guessing.
+
+@scene
+order: 5
+caption: Use memory and runbooks
+move: flow
+components: agent,mem,docs
+flow: N/A
+packet: N/A
+detail: Past investigations and added runbooks are recalled automatically.
+
+@scene
+order: 6
+caption: Act within the allowed run mode
+move: flow
+components: agent,cli,mcp
+flow: N/A
+packet: N/A
+detail: Mitigations run through Azure CLI or any API via MCP, within the autonomy granted.
+
+@scene
+order: 7
+caption: Hand over with a full summary
+move: flow
+components: agent,ticket,eng
+flow: N/A
+packet: N/A
+detail: A prefilled ticket reaches the on-call engineer, who can keep chatting with the agent.
+
+@scene
+order: 8
+caption: Fixes become knowledge
+move: flow
+components: cli,mem
+flow: N/A
+packet: N/A
+detail: What worked is remembered for next time.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Unlike a chat assistant, this agent is driven by events and plans written in advance, and it keeps an organisational memory that improves with every incident.
+
+@layer
+layer: Signals
+component: Azure Monitor, PagerDuty, ServiceNow
+data: Alerts, incident metadata
+why: Where incidents already originate
+
+@layer
+layer: Policy
+component: Triggers and response plans
+data: Rules by severity / title, investigation steps
+why: Predictable behaviour for known incident types
+
+@layer
+layer: Telemetry
+component: Application Insights, Log Analytics, Azure Data Explorer
+data: Logs, metrics, traces
+why: Evidence for diagnosis
+
+@layer
+layer: Memory
+component: Agent memory and knowledge base
+data: Past investigations, runbooks, architecture docs
+why: Institutional knowledge that compounds
+
+@layer
+layer: Action
+component: Azure CLI, MCP tools, GitHub, tickets
+data: Mitigation commands, issues, summaries
+why: Changes under explicit run modes
+
+@decision
+title: Plans before autonomy
+text: Response plans encode what the team already trusts, then autonomy grows by run mode.
+
+@decision
+title: Memory as a product feature
+text: Every investigation adds to knowledge, unlike static runbooks that go stale.
+
+@decision
+title: MCP for the long tail
+text: Any internal API can become a tool without waiting for a native connector.
+
+@tradeoff
+kind: risk
+text: Wrong mitigation on the wrong resource
+
+@tradeoff
+kind: risk
+text: Over-broad permissions in unrestricted mode
+
+@tradeoff
+kind: risk
+text: Alert storms overwhelming the agent
+
+@reference
+title: Overview of Azure SRE Agent
+author: Microsoft (2026)
+url: https://learn.microsoft.com/en-us/azure/sre-agent/overview
+
+@reference
+title: Incident management in Azure SRE Agent
+author: Microsoft (2026)
+url: https://learn.microsoft.com/en-us/azure/sre-agent/incident-management
+
+@reference
+title: How we build Azure SRE Agent with agentic workflows
+author: Microsoft (2026)
+url: https://techcommunity.microsoft.com/blog/appsonazureblog/how-we-build-azure-sre-agent-with-agentic-workflows/4508753
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: The state of AI in 2025: agents, innovation, and transformation
+author: McKinsey & Company (2025)
+url: https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai-2025
+
+@reference
+title: The state of AI in 2026: on the road to ROI
+author: McKinsey & Company (2026)
+url: https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai
+

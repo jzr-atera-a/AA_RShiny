@@ -1,0 +1,409 @@
+design_id: seed_mlcase_bank
+design_group: ml_genai
+design_type: mlcase_bank
+category: AI use cases
+domain: Retail banking
+topic: Banking NBA
+title: Banking: next-best-action across channels
+variant: Next-best-action: predict in the ML platform, decide in the decision hub
+summary: A UK retail bank wants to send the right message through the right channel at the right time across app, email, SMS, push, ATM and branch. The business goal is customer lifetime value, held back by contact-frequency caps and by conduct rules: since 31 July 2023 the FCA Consumer Duty requires firms to deliver good outcomes for retail customers (FCA, 2022). The design separates prediction (propensity, churn and channel models in the ML platform) from decisioning (eligibility, contact policy and arbitration in a decision hub such as Pega Customer Decision Hub). Update: Since the source app was written, Google renamed Vertex AI: on 22 April 2026 it became part of Gemini Enterprise Agent Platform, and Vertex AI services and roadmap now ship only through it (Google Cloud, 2026). The ML components below keep their function; only the product names changed. Conduct requirements are framed under the Consumer Duty, which raised the bar set by the older Treating Customers Fairly principles.
+when_to_use: N/A
+when_not_to_use: N/A
+complexity: High
+tags: ml case study,banking nba
+
+@component
+id: core
+label: Core banking
+lane: Sources
+kind: store
+description: nightly batch
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: dig
+label: Digital events
+lane: Sources
+kind: store
+description: streaming
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ext
+label: External data
+lane: Sources
+kind: store
+description: weekly refresh
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: bq
+label: BigQuery warehouse
+lane: Warehouse
+kind: store
+description: point-in-time history
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fs
+label: Feature store
+lane: Warehouse
+kind: store
+description: spend, recency, engagement
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: prop
+label: Propensity models
+lane: ML platform
+kind: model
+description: XGBoost per product
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: churn
+label: Churn + channel models
+lane: ML platform
+kind: model
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ts
+label: Send-time optimiser
+lane: ML platform
+kind: model
+description: Thompson sampling
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: elig
+label: Eligibility + contact policy
+lane: Decision hub
+kind: gateway
+description: caps, suitability
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: arb
+label: Arbitration
+lane: Decision hub
+kind: process
+description: P × C × V × L
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: chan
+label: App, email, SMS, push, ATM
+lane: Channels
+kind: service
+description: single best action
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: fb
+label: Responses
+lane: Channels
+kind: monitor
+description: click, convert, opt-out
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: core
+to: bq
+label: N/A
+type: data
+
+@connection
+from: dig
+to: bq
+label: N/A
+type: data
+
+@connection
+from: ext
+to: bq
+label: N/A
+type: data
+
+@connection
+from: bq
+to: fs
+label: N/A
+type: data
+
+@connection
+from: fs
+to: prop
+label: N/A
+type: data
+
+@connection
+from: fs
+to: churn
+label: N/A
+type: data
+
+@connection
+from: fs
+to: ts
+label: N/A
+type: data
+
+@connection
+from: prop
+to: arb
+label: propensity
+type: data
+
+@connection
+from: churn
+to: elig
+label: N/A
+type: data
+
+@connection
+from: elig
+to: arb
+label: N/A
+type: data
+
+@connection
+from: ts
+to: chan
+label: when
+type: data
+
+@connection
+from: arb
+to: chan
+label: what
+type: data
+
+@connection
+from: chan
+to: fb
+label: N/A
+type: event
+
+@connection
+from: fb
+to: bq
+label: outcomes
+type: feedback
+
+@step
+order: 1
+text: 1. Requirements & scoping
+components: chan,arb,elig
+
+@step
+order: 2
+text: 2. Data pipeline
+components: core,dig,ext,bq
+
+@step
+order: 3
+text: 3. Features & feature store
+components: bq,fs
+
+@step
+order: 4
+text: 4. Modelling & training
+components: fs,prop,churn,ts
+
+@step
+order: 5
+text: 5. Evaluation & testing
+components: prop,churn,fb
+
+@step
+order: 6
+text: 6. Serving & deployment
+components: prop,arb,chan,ts,elig
+
+@step
+order: 7
+text: 7. Monitoring & reliability
+components: chan,fb,bq
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A UK retail bank wants to send the right message through the right channel at the right time across app, email, SMS, push, ATM and branch.
+
+@scene
+order: 2
+caption: 1. Requirements & scoping
+move: spotlight
+components: chan,arb,elig
+flow: N/A
+packet: N/A
+detail: Decompose 'right message, channel, time' into propensity, churn, channel and timing problems, with contact caps and the Consumer Duty as constraints.
+
+@scene
+order: 3
+caption: 2. Data pipeline
+move: flow
+components: core,dig,ext,bq
+flow: N/A
+packet: N/A
+detail: Nightly core-banking batches, streaming digital events and weekly external data land in the warehouse with timestamps.
+
+@scene
+order: 4
+caption: 3. Features & feature store
+move: flow
+components: bq,fs
+flow: N/A
+packet: N/A
+detail: Temporal spend patterns, lifestyle segments, channel engagement and contact recency, joined point-in-time.
+
+@scene
+order: 5
+caption: 4. Modelling & training
+move: flow
+components: fs,prop,churn,ts
+flow: N/A
+packet: N/A
+detail: One gradient-boosting propensity model per product, plus churn and channel models; Thompson sampling learns send times.
+
+@scene
+order: 6
+caption: 5. Evaluation & testing
+move: spotlight
+components: prop,churn,fb
+flow: N/A
+packet: N/A
+detail: PR-AUC for churn, AUC and lift@10% for propensity offline; online CTR and conversion with opt-out rate as a guardrail.
+
+@scene
+order: 7
+caption: 6. Serving & deployment
+move: flow
+components: prop,arb,chan,ts,elig
+flow: N/A
+packet: N/A
+detail: Daily batch scores for push, email and SMS; real-time re-scoring for in-app and ATM events; arbitration picks one action.
+
+@scene
+order: 8
+caption: 7. Monitoring & reliability
+move: flow
+components: chan,fb,bq
+flow: N/A
+packet: N/A
+detail: Monthly PSI drift checks, outcome monitoring by segment, and contact-fatigue alerts.
+
+@scene
+order: 9
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Next-best-action: predict in the ML platform, decide in the decision hub
+
+@decision
+title: 1. Requirements & scoping: Six problems (propensity per product, churn, channel, send time) under contact caps
+text: A single 'engagement' model cannot be governed or explained
+
+@decision
+title: 2. Data pipeline: Batch + streaming into one warehouse
+text: Digital events need minutes, core banking can wait for the night
+
+@decision
+title: 3. Features & feature store: Point-in-time features from one store
+text: Prevents leakage across contact history
+
+@decision
+title: 4. Modelling & training: Gradient boosting per product; Thompson sampling for timing
+text: Tabular data, explainable with SHAP, fast to score
+
+@decision
+title: 5. Evaluation & testing: Offline lift@10%; online conversion with opt-out guardrail
+text: Lift is what marketing budgets buy; opt-outs protect the relationship
+
+@decision
+title: 6. Serving & deployment: Batch daily, real-time on events; arbitration in the decision hub
+text: Most channels are scheduled; only a few need sub-second decisions
+
+@decision
+title: 7. Monitoring & reliability: PSI monthly; outcome and fairness by segment
+text: Propensities drift with rates, seasons and campaigns
+
+@tradeoff
+kind: con
+text: Prediction vs decisioning: Models estimate propensity; business rules, values and levers decide. Keeping them apart lets marketing tune priorities without retraining.
+
+@tradeoff
+kind: con
+text: Contact fatigue: More messages lift short-term conversion and raise opt-outs. Caps and a fatigue feature encode the trade-off.
+
+@tradeoff
+kind: con
+text: Explainability: Gradient boosting with SHAP gives reason codes that complaint handlers and regulators can read.
+
+@reference
+title: Machine learning system design: with end-to-end examples
+author: Babushkin, V. and Kravchenko, A. (2025)
+url: https://www.manning.com/books/machine-learning-system-design
+
+@reference
+title: Action arbitration
+author: Pega Academy (2024)
+url: https://academy.pega.com/topic/action-arbitration/v3/in/69621
+
+@reference
+title: PS22/9: A new Consumer Duty
+author: Financial Conduct Authority (2022)
+url: https://www.fca.org.uk/publications/policy-statements/ps22-9-new-consumer-duty
+
+@reference
+title: Proceedings of the 22nd ACM SIGKDD Conference
+author: Chen, T. and Guestrin, C. (2016)
+url: https://arxiv.org/abs/1603.02754
+
+@reference
+title: Advances in Neural Information Processing Systems
+author: Chapelle, O. and Li, L. (2011)
+url: https://papers.nips.cc/paper/4321-an-empirical-evaluation-of-thompson-sampling
+
+@reference
+title: Introducing Gemini Enterprise Agent Platform, powering the next wave of agents
+author: Google Cloud (2026)
+url: https://cloud.google.com/blog/products/ai-machine-learning/introducing-gemini-enterprise-agent-platform
+
+@reference
+title: Gemini Enterprise Agent Platform release notes: Vertex AI to Agent Platform naming changes
+author: Google Cloud (2026)
+url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes
+

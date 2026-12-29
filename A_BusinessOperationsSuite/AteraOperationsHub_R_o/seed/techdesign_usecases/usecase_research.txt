@@ -1,0 +1,363 @@
+design_id: seed_usecase_research
+design_group: ml_genai
+design_type: usecase_research
+category: AI use cases
+domain: Knowledge work (consulting, finance, science)
+topic: Deep research
+title: Deep research and summarisation: Claude Research (Anthropic)
+variant: Orchestrator–worker multi-agent with citation pass
+summary: A lead agent plans the research, saves the plan to memory (long tasks can exceed the context window) and spawns subagents that search in parallel, each with its own context. Subagents return condensed findings. When the lead judges the information sufficient, a CitationAgent places citations against the sources, and the user gets a cited report.
+when_to_use: This design scales by spending more tokens in parallel. Each subagent has a separate context window, at the cost of about 15× the tokens of a normal chat. Research was the top agent use case in 2024 and was still second in 2025. Agents shine at combining large volumes of information and reasoning across sources.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,knowledge,deep research
+
+@component
+id: q
+label: Research question
+lane: User
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: lead
+label: Lead agent
+lane: Lead researcher
+kind: model
+description: plans and delegates
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: mem
+label: Memory
+lane: Lead researcher
+kind: store
+description: saved research plan
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: s1
+label: Subagent A
+lane: Parallel subagents
+kind: model
+description: own context window
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: s2
+label: Subagent B
+lane: Parallel subagents
+kind: model
+description: own context window
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: s3
+label: Subagent C
+lane: Parallel subagents
+kind: model
+description: own context window
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: web
+label: Web search
+lane: Tools
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ws
+label: Workspace + integrations
+lane: Tools
+kind: external
+description: Google Workspace, MCP
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cite
+label: CitationAgent
+lane: Output
+kind: model
+description: attributes claims
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: rep
+label: Cited report
+lane: Output
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: q
+to: lead
+label: N/A
+type: data
+
+@connection
+from: lead
+to: mem
+label: plan
+type: data
+
+@connection
+from: lead
+to: s1
+label: task
+type: data
+
+@connection
+from: lead
+to: s2
+label: task
+type: data
+
+@connection
+from: lead
+to: s3
+label: task
+type: data
+
+@connection
+from: s1
+to: web
+label: N/A
+type: data
+
+@connection
+from: s2
+to: web
+label: N/A
+type: data
+
+@connection
+from: s3
+to: ws
+label: N/A
+type: data
+
+@connection
+from: s1
+to: lead
+label: findings
+type: feedback
+
+@connection
+from: s2
+to: lead
+label: findings
+type: feedback
+
+@connection
+from: s3
+to: lead
+label: findings
+type: feedback
+
+@connection
+from: lead
+to: cite
+label: report + sources
+type: data
+
+@connection
+from: cite
+to: rep
+label: N/A
+type: data
+
+@step
+order: 1
+text: The lead agent plans
+components: q,lead
+
+@step
+order: 2
+text: The plan is saved to memory
+components: lead,mem
+
+@step
+order: 3
+text: Subagents fan out
+components: lead,s1,s2,s3
+
+@step
+order: 4
+text: They search different sources
+components: s1,s2,s3,web,ws
+
+@step
+order: 5
+text: Findings flow back condensed
+components: s1,s2,s3,lead
+
+@step
+order: 6
+text: A citation pass attributes claims
+components: lead,cite,rep
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A lead agent plans the research, saves the plan to memory (long tasks can exceed the context window) and spawns subagents that search in parallel, each with its own context.
+
+@scene
+order: 2
+caption: The lead agent plans
+move: flow
+components: q,lead
+flow: N/A
+packet: N/A
+detail: It analyses the question and writes a research plan.
+
+@scene
+order: 3
+caption: The plan is saved to memory
+move: flow
+components: lead,mem
+flow: N/A
+packet: N/A
+detail: Long research can exceed the context window, so the plan persists.
+
+@scene
+order: 4
+caption: Subagents fan out
+move: flow
+components: lead,s1,s2,s3
+flow: N/A
+packet: N/A
+detail: Each explores one direction in parallel with its own context.
+
+@scene
+order: 5
+caption: They search different sources
+move: flow
+components: s1,s2,s3,web,ws
+flow: N/A
+packet: N/A
+detail: Web search, Google Workspace and other integrations.
+
+@scene
+order: 6
+caption: Findings flow back condensed
+move: flow
+components: s1,s2,s3,lead
+flow: N/A
+packet: N/A
+detail: The lead decides whether more research is needed.
+
+@scene
+order: 7
+caption: A citation pass attributes claims
+move: flow
+components: lead,cite,rep
+flow: N/A
+packet: N/A
+detail: The CitationAgent finds exact sources for each claim.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: This design scales by spending more tokens in parallel.
+
+@layer
+layer: Planning
+component: Lead agent (larger model)
+data: Research plan, budget
+why: Breadth-first decomposition
+
+@layer
+layer: Memory
+component: External memory store
+data: Plan and intermediate state
+why: Survives context limits
+
+@layer
+layer: Workers
+component: Parallel subagents (smaller models)
+data: Search results, condensed findings
+why: Parallel token spend = more capacity
+
+@layer
+layer: Tools
+component: Web search, Workspace, MCP integrations
+data: Documents, pages, emails
+why: Breadth of sources
+
+@layer
+layer: Attribution
+component: CitationAgent
+data: Claim-to-source mapping
+why: Verifiable output
+
+@decision
+title: Use where value is high
+text: About 15× the tokens of chat: worth it only for complex, valuable questions.
+
+@decision
+title: LLM-as-judge with rubrics
+text: Factuality, citation accuracy and efficiency are graded, plus human testing.
+
+@decision
+title: Resumable agents
+text: Checkpointing and rainbow deployments keep long runs alive through updates.
+
+@tradeoff
+kind: risk
+text: Duplicate work across subagents
+
+@tradeoff
+kind: risk
+text: Low-quality sources ranked above authoritative ones
+
+@tradeoff
+kind: risk
+text: Runaway token cost on simple questions
+
+@reference
+title: How we built our multi-agent research system
+author: Anthropic (2025)
+url: https://www.anthropic.com/engineering/multi-agent-research-system
+
+@reference
+title: State of AI agents
+author: LangChain (2024)
+url: https://www.langchain.com/stateofaiagents
+
+@reference
+title: State of agent engineering
+author: LangChain (2026)
+url: https://www.langchain.com/2026-state-of-agent-engineering
+

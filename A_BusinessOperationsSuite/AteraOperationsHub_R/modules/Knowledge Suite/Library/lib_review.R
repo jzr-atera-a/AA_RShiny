@@ -42,7 +42,7 @@ lib_review_server <- function(id, api_manager) {
     load <- function(select = NULL) {
       d <- lib_all(api_manager, "deck"); decks(d)
       ch <- if (length(d)) setNames(names(d), vapply(d, function(x) sprintf("%s  (%d due / %d)", lib_chr(x$title), length(lib_due_cards(x)), length(x$cards %||% list())), "")) else c("(no decks yet)" = "")
-      updateSelectInput(session, "deck", choices = ch, selected = select %||% (if (isolate(input$deck) %in% names(d)) isolate(input$deck) else ch[1]))
+      updateSelectInput(session, "deck", choices = ch, selected = select %||% (if (isTRUE(isolate(input$deck) %in% names(d))) isolate(input$deck) else ch[1]))
     }
     observeEvent(LIB_CHANGED(), { if (!length(queue())) load() })   # a deck made in another tab (Import and Export)
     observe({

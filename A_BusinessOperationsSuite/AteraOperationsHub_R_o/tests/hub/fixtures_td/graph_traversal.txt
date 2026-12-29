@@ -1,0 +1,106 @@
+design_group: algorithms
+design_type: graph_traversal
+category: Coding
+domain: Interview
+topic: Patterns
+title: Number of Islands
+summary: Flood fill each island.
+when_to_use: Connected regions on a grid
+complexity: Medium
+tags: graph_traversal
+example_kind: grid
+example_data: 1,1,0,0;1,0,0,1;0,0,1,1;0,0,0,1
+
+@component
+id: in
+label: Input
+lane: Input
+kind: actor
+description: The problem input
+
+@component
+id: ds
+label: Visited set
+lane: Data Structures
+kind: store
+description: Auxiliary structure
+
+@component
+id: s1
+label: Scan cells
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: s2
+label: Flood fill
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: out
+label: Time and Space
+lane: Result
+kind: monitor
+description: O(rows x cols)
+
+@connection
+from: in
+to: s1
+label: values
+type: data
+
+@connection
+from: s1
+to: ds
+label: update
+type: event
+
+@connection
+from: ds
+to: s2
+label: lookup
+type: data
+
+@connection
+from: s2
+to: s1
+label: next
+type: feedback
+
+@connection
+from: s2
+to: out
+label: answer
+type: data
+
+@step
+order: 1
+text: Start
+components: in, s1
+
+@trace
+order: 1
+highlight: 0,0;0,1;1,0
+pointers: N/A
+window: N/A
+state: islands = 1
+note: First island
+
+@trace
+order: 2
+highlight: 1,3;2,2;2,3;3,3
+pointers: N/A
+window: N/A
+state: islands = 2
+note: Second island
+
+@trace
+order: 3
+highlight: N/A
+pointers: N/A
+window: N/A
+state: islands = 2
+note: Scan ends

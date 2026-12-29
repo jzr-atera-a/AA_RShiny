@@ -3,9 +3,81 @@
 One app that joins the **Business Operations Suite** (funding, applications, Gantt delivery, canvases, contacts, outreach,
 Slack, website analytics, day planner, events, travel, health, media) and **BooksNetworksStrategySixS 1.5.0** (Library,
 book summaries, comparison tables, mind maps, knowledge graphs, Sankey flows, strategic analysis, Six Sigma, technical
-designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.70**; the Android app is at 1.4.72, which has the 1.4.68 and 1.4.69 changes, and gets 1.4.70 next, see
+designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.76**; the Android app is at 1.4.73, which has everything up to 1.4.70, and gets 1.4.71 and 1.4.72 next, see
 "Known gaps with the phone" below). Run it like the suite: open `app.R` and
 press Run App (same packages; keys from `C:/111_SecA/_q_api`).
+
+## 1.4.76 (29 Dec 2026)
+
+* CollaborationPlanning in Funding & Projects: 30 screens from CollaborationPlanning 0.5 (`R/collab_planning05/`, wrappers in
+  `modules/Collaboration Planning/`), run through `R/suite_cp5.R` on the CP 0.8.0 storage (`CP_ENV`, tables `cp_<table>`).
+  0.5 keys planning rows by programme, 0.8.0 by project: `cp5_to08` / `cp5_to05` translate (projects made with
+  `create_project_for`). 0.5's extra programme columns go to `cp_programme_extra`; 0.5-only tables are new `cp_` tables.
+  Budget lines: 0.8.0 has no line id, so a line is (project, partner, category), latest wins; a removed line is stored at 0, "removed".
+  Tables connect only when a Funding & Projects tab is opened. Partner-portal screens are not included.
+* Tests: `tests/hub/test_cp5.R`; browser test app `tests/hub/run_cp5_app.R` (CSV test mode, no keys).
+
+## 1.4.75 (29 Dec 2026)
+
+* Fix of 1.4.74: sections were rendered by the server when opened (`renderUI`), so while the R process was busy after
+  start-up (connecting Claude and BigQuery with the owner's keys) every tab stayed on "Opening ...". Now
+  `nav_prepare()` renders every section once into HTML (cached in `<save folder>/_hub_data/ui_cache.rds`, keyed by the
+  md5 of the app's files, R and Shiny versions) and the page carries them as inert `<template>`s; `NAV_FILL_JS` puts a
+  section in place in the browser when it is opened (and the rest when the browser is idle), then sends `nav_built` so
+  its servers start. Tested with the R process held busy for 25 s: every section showed at once.
+* Page usable in 1.2 s (3.4 MB page, inert until used). First start after an update: about 12 s more here to prepare.
+
+## 1.4.74 (29 Dec 2026)
+
+* **Start-up speed.** Measured here: the page took 5.5 s to build and 10 s to write (3.8 MB, all 229 tabs) before
+  anything showed; usable after 13 s (over a minute on the owner's PC). Now: 1.0 s, 155 KB. `nav_tab_items()` puts only
+  Start Here (`NAV_EAGER_GROUPS`) in the page; every other section is a placeholder that `nav_lazy_wire()` fills the
+  first time it is opened (menu, Search, recent tabs, `nav_goto()`), then starts its servers once the browser reports
+  the screens bound (`nav_built`), so every tab starts as it did before, with its inputs in place. The Knowledge Suite
+  builds its tabs only after that too (`session$userData$nav_ready`). All 60 sections opened and checked here.
+* Annual Goals: objectives x areas matrix (`goals_matrix_html`) and statistics (`goals_stats_html`); over-used = at
+  least 3 objectives and twice the average per area.
+* Monthly / Weekly Plans: calendars Monday to Sunday (`goals_month_cal_html`, `goals_week_cal_html`), coloured by
+  annual objective (`goals_goal_colors`), and the period in numbers (`goals_period_stats_html`).
+
+## 1.4.73 (29 Dec 2026)
+
+* Personal Development: the area `intelligence` is renamed Intelligence & Judgement (same id, so saved links are
+  unchanged), with judgement research (Chang et al. 2016), practices and a measure added in `seed/personal_development.json`.
+
+## 1.4.72 (29 Dec 2026)
+
+* **Funding & Projects > Business Execution** (`modules/Business Execution/`, engine `R/hub_bizexec.R`): Dashboard,
+  Targets, Posts & E-mails, E-mail Sequences, Grant Applications, Automation.
+* Targets are entered by hand; each names where its actual comes from (`BX_SOURCES`): GA4 through the Website tabs'
+  connection (demo data until it is connected), the queue and the communications log, the grant pipeline, or a value
+  entered per period. Pace = actual against target x share of the period gone (green >= 100%, amber >= 80%).
+* One queue for LinkedIn posts and e-mails (`biz_queue`). Modes: `confirm` (sent only by a click) and `auto` (sent
+  when due, in business hours). Two runners send auto items: the app every 5 minutes while open (after a Business
+  Execution tab was opened in the session), and `tools/hub_jobs.R` from Windows Task Scheduler every 15 minutes
+  (command in the Automation tab). Each claims an item before sending (`bx_send_item`), so no item goes twice.
+  The job reads the keys folder like the app (BigQuery key, linkedin_cred.txt, authenticateT.R) and never logs a key;
+  it sends e-mail through the Titan mailbox. Log: `<save folder>/_hub_data/bizexec_jobs.log`.
+* Sequences become queue items per contact, at business-hours times; replies are not read by the app, so Stop is
+  pressed by hand. Grant applications keep the competition's questions and word limits (entered from its brief),
+  readiness, an answer library and a Claude assessor check.
+* BigQuery, dataset `business_strategy`, new append-only tables: `biz_targets`, `biz_actuals`, `biz_queue`,
+  `biz_sequences`, `biz_grant_applications`, `biz_grant_answers`. No existing table changes.
+* Tests: `tests/hub/test_bizexec.R`; browser launcher with in-memory tables and fake senders:
+  `BX_SEED=1 tests/hub/run_bizexec_app.R`.
+
+## 1.4.71 (29 Dec 2026)
+
+* Personal Development: 20 areas in 5 categories of 4 (`categories` in `seed/personal_development.json`). New areas:
+  Rest & Nutrition (sleep and diet, from Health), Meditation, Character & values, Family, Strategic travel and Focus &
+  Efficiency; Influence is now Leadership & Influence (same id). Intellectual and Mental were removed: their saved
+  links read as Learning and Meditation (`aliases` in the seed file). Researched 29 Dec 2026, sources in the file.
+* Annual Goals: the panel "Objectives and personal development" (`goals_status_html()`): defined objectives of 12,
+  objectives with an area, areas covered of 20, the 12 objective slots with their area chips and a tick, and one card
+  per category with every area ticked or marked missing. Areas are picked from 5 coloured category cards
+  (`goals_area_picker()`), also in the annex form.
+* Personal Development: the area browser is grouped by category, with the number of official objectives per area.
+* No table changes.
 
 ## 1.4.70 (28 Dec 2026)
 
@@ -51,9 +123,8 @@ press Run App (same packages; keys from `C:/111_SecA/_q_api`).
 
 ### Known gaps with the phone (rule 28)
 
-The Android app 1.4.72 has everything up to 1.4.69. It does not have yet the 1.4.70 changes: Personal Development,
-the areas on annual goals (with the 12-goal and coverage rules) and the subcategories on monthly and weekly plans.
-They are being ported as phone 1.4.73.
+The Android app 1.4.73 has everything up to 1.4.70. It does not have yet the 1.4.71 changes (the 20 areas in 5
+categories, the Objectives and personal development panel, the category pickers) nor 1.4.72 (Business Execution).
 
 ## Finding your way
 

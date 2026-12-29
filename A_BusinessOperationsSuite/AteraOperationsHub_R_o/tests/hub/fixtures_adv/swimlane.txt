@@ -1,0 +1,455 @@
+design_group: data_processing
+design_type: custom
+design_level: advanced
+architecture: swimlane
+title: Hospital bed and lab data platform
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Sources
+role: lane
+note: hospital systems
+
+@zone
+name: Ingestion
+role: lane
+note: every message once
+
+@zone
+name: Storage
+role: lane
+note: open tables
+
+@zone
+name: Processing
+role: lane
+note: N/A
+
+@zone
+name: Serving
+role: lane
+note: staff screens
+
+@zone
+name: Governance
+role: side
+note: N/A
+
+@zone
+name: Recovery
+role: support
+note: N/A
+
+@zone
+name: Operations
+role: support
+note: who watches what
+
+@component
+id: C1
+label: Admissions
+lane: Sources
+kind: external
+description: HL7 messages
+technologies: N/A
+
+@component
+id: C2
+label: Laboratory
+lane: Sources
+kind: external
+description: results per sample
+technologies: N/A
+
+@component
+id: C3
+label: Bed sensors
+lane: Sources
+kind: external
+description: occupied or free
+technologies: N/A
+
+@component
+id: C4
+label: Pharmacy
+lane: Sources
+kind: external
+description: orders and doses
+technologies: N/A
+
+@component
+id: C5
+label: Message broker
+lane: Ingestion
+kind: queue
+description: ordered per patient
+technologies: N/A
+
+@component
+id: C6
+label: Parser
+lane: Ingestion
+kind: process
+description: HL7 to JSON
+technologies: N/A
+
+@component
+id: C7
+label: Validator
+lane: Ingestion
+kind: gateway
+description: codes and units
+technologies: N/A
+
+@component
+id: C8
+label: De-identify
+lane: Ingestion
+kind: process
+description: names replaced by keys
+technologies: N/A
+
+@component
+id: C9
+label: Schema registry
+lane: Ingestion
+kind: store
+description: versions per message
+technologies: N/A
+
+@component
+id: C10
+label: Raw zone
+lane: Storage
+kind: store
+description: as received, encrypted
+technologies: N/A
+
+@component
+id: C11
+label: Clean zone
+lane: Storage
+kind: store
+description: matched patients
+technologies: N/A
+
+@component
+id: C12
+label: Reference data
+lane: Storage
+kind: store
+description: wards, tests, units
+technologies: N/A
+
+@component
+id: C13
+label: Feature tables
+lane: Storage
+kind: store
+description: per stay, hourly
+technologies: N/A
+
+@component
+id: C14
+label: Bed forecast
+lane: Processing
+kind: model
+description: next 24 hours by ward
+technologies: N/A
+
+@component
+id: C15
+label: Lab turnaround
+lane: Processing
+kind: process
+description: time from sample to result
+technologies: N/A
+
+@component
+id: C16
+label: Alert rules
+lane: Processing
+kind: process
+description: critical values
+technologies: N/A
+
+@component
+id: C17
+label: Quality scores
+lane: Processing
+kind: monitor
+description: per source, daily
+technologies: N/A
+
+@component
+id: C18
+label: Ward board
+lane: Serving
+kind: service
+description: live beds
+technologies: N/A
+
+@component
+id: C19
+label: Lab dashboard
+lane: Serving
+kind: service
+description: delays by test
+technologies: N/A
+
+@component
+id: C20
+label: Pager
+lane: Serving
+kind: service
+description: critical result to doctor
+technologies: N/A
+
+@component
+id: C21
+label: Research export
+lane: Serving
+kind: gateway
+description: approved studies only
+technologies: N/A
+
+@component
+id: C22
+label: Consent register
+lane: Governance
+kind: store
+description: per patient and purpose
+technologies: N/A
+
+@component
+id: C23
+label: Access review
+lane: Governance
+kind: process
+description: every quarter
+technologies: N/A
+
+@component
+id: C24
+label: Data catalogue
+lane: Governance
+kind: store
+description: owner and meaning
+technologies: N/A
+
+@component
+id: C25
+label: Retention rules
+lane: Governance
+kind: process
+description: delete on date
+technologies: N/A
+
+@component
+id: C26
+label: Audit trail
+lane: Governance
+kind: store
+description: every read
+technologies: N/A
+
+@component
+id: C27
+label: Dead-letter topic
+lane: Recovery
+kind: queue
+description: bad records, untouched
+technologies: N/A
+
+@component
+id: C28
+label: Replay job
+lane: Recovery
+kind: process
+description: a time range again
+technologies: N/A
+
+@component
+id: C29
+label: Backfill lane
+lane: Recovery
+kind: process
+description: own cluster, low priority
+technologies: N/A
+
+@component
+id: C30
+label: Reconcile
+lane: Recovery
+kind: monitor
+description: counts and totals
+technologies: N/A
+
+@component
+id: C31
+label: Freshness alarm
+lane: Operations
+kind: monitor
+description: late source, page owner
+technologies: N/A
+
+@component
+id: C32
+label: Cost by team
+lane: Operations
+kind: monitor
+description: storage and compute
+technologies: N/A
+
+@component
+id: C33
+label: On-call rota
+lane: Operations
+kind: actor
+description: first answer in minutes
+technologies: N/A
+
+@component
+id: C34
+label: Restore drill
+lane: Operations
+kind: process
+description: every quarter
+technologies: N/A
+
+@connection
+from: C1
+to: C5
+label: ADT events
+type: event
+
+@connection
+from: C2
+to: C6
+label: results
+type: data
+
+@connection
+from: C3
+to: C7
+label: occupancy
+type: event
+
+@connection
+from: C5
+to: C6
+label: in order
+type: data
+
+@connection
+from: C6
+to: C7
+label: 
+type: data
+
+@connection
+from: C7
+to: C8
+label: accepted
+type: data
+
+@connection
+from: C7
+to: C27
+label: rejected
+type: feedback
+
+@connection
+from: C8
+to: C10
+label: append
+type: data
+
+@connection
+from: C8
+to: C11
+label: match
+type: data
+
+@connection
+from: C11
+to: C14
+label: stays
+type: data
+
+@connection
+from: C12
+to: C15
+label: codes
+type: data
+
+@connection
+from: C13
+to: C16
+label: values
+type: data
+
+@connection
+from: C14
+to: C18
+label: forecast
+type: data
+
+@connection
+from: C15
+to: C19
+label: minutes
+type: data
+
+@connection
+from: C16
+to: C20
+label: critical
+type: event
+
+@connection
+from: C28
+to: C5
+label: again
+type: feedback
+
+@connection
+from: C22
+to: C21
+label: allow
+type: control
+
+@connection
+from: C24
+to: C11
+label: describe
+type: control
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

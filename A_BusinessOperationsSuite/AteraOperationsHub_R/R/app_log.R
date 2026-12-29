@@ -237,7 +237,38 @@ APP_FILE_MARKS <- list(
   "modules/Day Planner/goals_monthly.R"              = "sub_ids = input$subs",
   "modules/Day Planner/goals_weekly.R"               = "sub_ids = input$subs",
   "modules/_module_registry.yml"                     = "sec_personal_dev",
-  "R/dpet/utils_goals.R"                             = "goals_coverage <- function"
+  "R/dpet/utils_goals.R"                             = "goals_coverage <- function",
+  # 1.4.71
+  "seed/personal_development.json"                   = "\"rest_nutrition\"",
+  "R/dpet/utils_goals.R"                             = "goals_status_html <- function",
+  "modules/Day Planner/goals_annual.R"               = "goals_picked(input, \"areas\")",
+  "modules/Exercise Tracker/personal_development.R"  = "pd-nav-b",
+  # 1.4.72
+  "R/hub_bizexec.R"                                  = "bx_send_item <- function",
+  "modules/Business Execution/biz_dashboard.R"       = "biz_dashboard_server",
+  "modules/Business Execution/biz_queue.R"           = "open_id(",
+  "modules/Business Execution/biz_grants.R"          = "bx_assess_prompt(",
+  "modules/Business Execution/biz_automation.R"      = "bx_run_due(",
+  "tools/hub_jobs.R"                                 = "bx_run_due(m, senders, \"job\")",
+  "modules/_module_registry.yml"                     = "sec_business_exec",
+  # 1.4.73
+  "seed/personal_development.json"                   = "Intelligence & Judgement",
+  # 1.4.74
+  "R/utils_nav.R"                                    = "nav_lazy_wire <- function",
+  "R/utils_nav.R"                                    = "NAV_FILL_JS <- ",
+  # 1.4.76: CollaborationPlanning screens on the shared cp_ tables
+  "R/suite_cp5.R"                                    = "cp5_to08 <- function",
+  "R/suite_cp5.R"                                    = "CP5_ONLY_TABLES",
+  "R/collab_planning05/modules/work_packages.R"      = "work_packages_ui",
+  "modules/Collaboration Planning/cp_budget.R"       = "cp5_server",
+  "global.R"                                         = 'source("R/suite_cp5.R")',
+  "modules/_module_registry.yml"                     = "cp_partner_match",
+  "global.R"                                         = "nav_page_head(),",
+  "global.R"                                         = "nav_lazy_wire(input, output, session",
+  "R/suite_bns.R"                                    = "session$userData$nav_ready",
+  "R/dpet/utils_goals.R"                             = "goals_month_cal_html <- function",
+  "modules/Day Planner/goals_weekly.R"               = "goals_week_cal_html(",
+  "modules/Day Planner/goals_annual.R"               = "goals_matrix_html("
 )
 
 app_self_check <- function(version = get0("APP_VERSION", ifnotfound = "")) {

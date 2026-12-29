@@ -1,0 +1,106 @@
+design_group: algorithms
+design_type: heap_priority_queue
+category: Coding
+domain: Interview
+topic: Patterns
+title: K-th Largest with a Min-Heap
+summary: Keep k largest in a min-heap.
+when_to_use: Top-k
+complexity: Medium
+tags: heap_priority_queue
+example_kind: heap
+example_data: 3, 5, 8, 9, 6
+
+@component
+id: in
+label: Input
+lane: Input
+kind: actor
+description: The problem input
+
+@component
+id: ds
+label: Min-heap size k
+lane: Data Structures
+kind: store
+description: Auxiliary structure
+
+@component
+id: s1
+label: Push
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: s2
+label: Pop smallest
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: out
+label: Time and Space
+lane: Result
+kind: monitor
+description: O(n log k)
+
+@connection
+from: in
+to: s1
+label: values
+type: data
+
+@connection
+from: s1
+to: ds
+label: update
+type: event
+
+@connection
+from: ds
+to: s2
+label: lookup
+type: data
+
+@connection
+from: s2
+to: s1
+label: next
+type: feedback
+
+@connection
+from: s2
+to: out
+label: answer
+type: data
+
+@step
+order: 1
+text: Start
+components: in, s1
+
+@trace
+order: 1
+highlight: 0
+pointers: N/A
+window: N/A
+state: heap top = 3
+note: Root is the smallest
+
+@trace
+order: 2
+highlight: 0,1,2
+pointers: N/A
+window: N/A
+state: push 9, pop 3
+note: Keep k = 4
+
+@trace
+order: 3
+highlight: 0
+pointers: N/A
+window: N/A
+state: answer = 5
+note: Top of heap is the answer

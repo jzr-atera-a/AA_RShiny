@@ -29,7 +29,12 @@ goals_monthly_ui <- function(id) {
         actionButton(ns("save"), "Save monthly plan to BigQuery", icon = icon("save"), class = "btn-success", style = "width:100%;"),
         htmlOutput(ns("save_status"))),
       box(title = "This month serves", status = "primary", solidHeader = TRUE, width = 5, htmlOutput(ns("serves")),
-        h4("Weekly plans under this month"), htmlOutput(ns("weeks"))))
+        h4("Weekly plans under this month"), htmlOutput(ns("weeks")))),
+    # 1.4.74: the month as a calendar (Monday to Sunday), coloured by the annual objective each plan or activity serves
+    fluidRow(box(title = tagList(icon("calendar-alt"), " Month calendar"), status = "primary", solidHeader = TRUE, width = 12,
+      p(style = "color:#4A5A63;", "The monthly plans of the month on top, each week's plans as a bar over its week, and the day plans, workouts, trips, events and commitments linked to your goals on their day. Colours: the annual objective served."),
+      htmlOutput(ns("calendar")))),
+    fluidRow(box(title = tagList(icon("chart-bar"), " This month in numbers"), status = "primary", solidHeader = TRUE, width = 12, htmlOutput(ns("period_stats"))))
   )
 }
 
@@ -43,6 +48,9 @@ goals_monthly_server <- function(id, api_manager) {
       tryCatch(goals_tree(m, y), error = function(e) structure(list(), err = conditionMessage(e)))
     })
     month_key <- reactive(sprintf("%s-%s", input$year, input$month))
+    output$calendar <- renderUI({ t <- data(); if (is.null(t$annual)) return(NULL); tagList(tags$style(HTML(paste0(GOALS_CSS3, GOALS_CSS4, BX_CSS))), HTML(goals_month_cal_html(t, input$year, input$month))) })
+    output$period_stats <- renderUI({ t <- data(); if (is.null(t$annual)) return(NULL); f <- as.Date(paste0(month_key(), "-01")); l <- seq(f, by = "month", length.out = 2)[2] - 1
+      HTML(goals_period_stats_html(t, f, l, "month")) })
     output$load_status <- renderUI({ e <- attr(data(), "err"); if (!is.null(e)) tags$div(class = "status-error", icon("exclamation-triangle"), " ", e) })
     observe({ t <- data(); if (is.null(t$subs)) return()   # 1.4.70
       updateSelectizeInput(session, "subs", choices = goals_sub_choices(t$subs), selected = isolate(input$subs)) })

@@ -30,7 +30,10 @@ goals_weekly_ui <- function(id) {
       box(title = "This week serves", status = "primary", solidHeader = TRUE, width = 5, htmlOutput(ns("serves")))),
     fluidRow(box(title = "Linked to this week: day plans, workouts, travel, events and commitments", status = "primary", solidHeader = TRUE, width = 12,
       p(style = "color:#4A5A63;", "Link them when you save them in Plan the Day, Workouts, Travel Planning, Events or Commitments (optional box 'Link ... to my goals')."),
-      DT::DTOutput(ns("linked"))))
+      DT::DTOutput(ns("linked")))),
+    # 1.4.74: the week as a calendar, Monday to Sunday, coloured by the annual objective served
+    fluidRow(box(title = tagList(icon("calendar-week"), " Week calendar"), status = "primary", solidHeader = TRUE, width = 12, htmlOutput(ns("calendar")))),
+    fluidRow(box(title = tagList(icon("chart-bar"), " This week in numbers"), status = "primary", solidHeader = TRUE, width = 12, htmlOutput(ns("period_stats"))))
   )
 }
 
@@ -39,6 +42,10 @@ goals_weekly_server <- function(id, api_manager) {
     m <- api_manager; rev <- goals_changed(session)
     say <- function(cls, txt) output$save_status <- renderUI(tags$div(class = cls, txt))
     ws <- reactive(goals_monday(input$week %||% goals_today())); wl <- reactive(goals_week_label(ws()))
+    cal_tree <- reactive({ x <- data(); if (is.null(x$annual)) return(NULL)   # the same pieces as a goals tree
+      list(annual = x$annual, monthly = x$monthly, weekly = x$weekly, links = x$links) })
+    output$calendar <- renderUI({ t <- cal_tree(); if (is.null(t)) return(NULL); tagList(tags$style(HTML(paste0(GOALS_CSS3, GOALS_CSS4, BX_CSS))), HTML(goals_week_cal_html(t, ws()))) })
+    output$period_stats <- renderUI({ t <- cal_tree(); if (is.null(t)) return(NULL); HTML(goals_period_stats_html(t, ws(), ws() + 6, "week")) })
     data <- reactive({
       rev(); req(m$tab_open("goals_weekly"))
       if (!goals_connected(m)) return(structure(list(), err = "BigQuery is not connected yet (API Settings). Goals are stored there."))

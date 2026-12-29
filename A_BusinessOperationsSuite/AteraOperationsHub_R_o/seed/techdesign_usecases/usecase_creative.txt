@@ -1,0 +1,372 @@
+design_id: seed_usecase_creative
+design_group: ml_genai
+design_type: usecase_creative
+category: AI use cases
+domain: Media, design & advertising
+topic: Creative generation
+title: Image and creative content generation: Adobe Firefly Services
+variant: API generation pipeline with provenance (Content Credentials)
+summary: A client app gets an OAuth token from Adobe IMS and sends a prompt and settings to the Firefly API, which validates the token. Any reference image goes to AES-256-encrypted S3 behind a pre-signed URL and is deleted after 24 hours. Firefly generates the asset and attaches a Content Credentials (C2PA) manifest, saved to the Content Credentials cloud. Output is returned as a pre-signed URL. The app can pass it to the Photoshop or Lightroom APIs for asynchronous edits, with results written to the customer's own storage.
+when_to_use: Provenance is a first-class output: every generated asset carries tamper-evident metadata. The pipeline composes generation with editing APIs and customer storage. Creative production is a sizeable and growing AI market. Menlo counts $360M on creator tools and 7 % of departmental spend on design, and arts and entertainment tasks make up 8.2 % of Claude.ai use.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,plan,creative generation
+
+@component
+id: app
+label: Client application
+lane: Client app
+kind: actor
+description: prompt + settings
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ims
+label: Adobe IMS
+lane: Adobe identity
+kind: gateway
+description: OAuth server-to-server
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: api
+label: Firefly API
+lane: Firefly Services
+kind: gateway
+description: validates token
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ref
+label: Reference image
+lane: Firefly Services
+kind: store
+description: encrypted S3, deleted in 24 h
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: gen
+label: Firefly generation
+lane: Firefly Services
+kind: model
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cc
+label: Content Credentials
+lane: Firefly Services
+kind: gateway
+description: C2PA manifest
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: out
+label: Pre-signed output URL
+lane: Firefly Services
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ps
+label: Photoshop / Lightroom API
+lane: Photoshop / Lightroom APIs
+kind: gateway
+description: async job
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: job
+label: Edit job
+lane: Photoshop / Lightroom APIs
+kind: process
+description: status link
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ccc
+label: Content Credentials cloud
+lane: Storage
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: cust
+label: Customer storage
+lane: Storage
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: app
+to: ims
+label: get token
+type: data
+
+@connection
+from: app
+to: api
+label: prompt
+type: data
+
+@connection
+from: api
+to: ims
+label: validate
+type: control
+
+@connection
+from: api
+to: ref
+label: reference
+type: data
+
+@connection
+from: ref
+to: gen
+label: N/A
+type: data
+
+@connection
+from: api
+to: gen
+label: N/A
+type: data
+
+@connection
+from: gen
+to: cc
+label: N/A
+type: data
+
+@connection
+from: cc
+to: ccc
+label: save manifest
+type: data
+
+@connection
+from: gen
+to: out
+label: N/A
+type: data
+
+@connection
+from: out
+to: ps
+label: edit request
+type: data
+
+@connection
+from: ps
+to: job
+label: N/A
+type: data
+
+@connection
+from: job
+to: cust
+label: finished image
+type: data
+
+@step
+order: 1
+text: Authenticate
+components: app,ims,api
+
+@step
+order: 2
+text: Optional reference content
+components: api,ref
+
+@step
+order: 3
+text: Generate
+components: ref,api,gen
+
+@step
+order: 4
+text: Attach provenance
+components: gen,cc,ccc
+
+@step
+order: 5
+text: Hand off for editing
+components: gen,out,ps
+
+@step
+order: 6
+text: Results land in your storage
+components: ps,job,cust
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: A client app gets an OAuth token from Adobe IMS and sends a prompt and settings to the Firefly API, which validates the token.
+
+@scene
+order: 2
+caption: Authenticate
+move: flow
+components: app,ims,api
+flow: N/A
+packet: N/A
+detail: The app gets a token from Adobe IMS; every API call is validated.
+
+@scene
+order: 3
+caption: Optional reference content
+move: flow
+components: api,ref
+flow: N/A
+packet: N/A
+detail: Reference images sit in encrypted storage and are deleted after 24 hours.
+
+@scene
+order: 4
+caption: Generate
+move: flow
+components: ref,api,gen
+flow: N/A
+packet: N/A
+detail: Firefly creates the asset from prompt, settings and reference.
+
+@scene
+order: 5
+caption: Attach provenance
+move: flow
+components: gen,cc,ccc
+flow: N/A
+packet: N/A
+detail: A Content Credentials manifest is attached and saved to the cloud.
+
+@scene
+order: 6
+caption: Hand off for editing
+move: flow
+components: gen,out,ps
+flow: N/A
+packet: N/A
+detail: The output URL can go to Photoshop or Lightroom APIs.
+
+@scene
+order: 7
+caption: Results land in your storage
+move: flow
+components: ps,job,cust
+flow: N/A
+packet: N/A
+detail: Async edit jobs write finished images to customer storage.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: Provenance is a first-class output: every generated asset carries tamper-evident metadata.
+
+@layer
+layer: Identity
+component: Adobe IMS (OAuth server-to-server)
+data: Client ID, tokens
+why: Every call authenticated
+
+@layer
+layer: Generation
+component: Firefly API and models
+data: Prompts, settings, generated assets
+why: Commercial-use image generation
+
+@layer
+layer: Transient storage
+component: AES-256 encrypted S3 with pre-signed URLs
+data: Reference and output images (time-limited)
+why: Minimises data exposure
+
+@layer
+layer: Provenance
+component: Content Credentials (C2PA)
+data: Manifests: tool, actions, issuer
+why: Transparency about AI use
+
+@layer
+layer: Editing + delivery
+component: Photoshop / Lightroom APIs, customer storage
+data: Edited assets, job status
+why: Automated creative supply chain
+
+@decision
+title: Provenance by default
+text: Content Credentials are applied automatically to fully generated assets.
+
+@decision
+title: Short-lived data
+text: Reference content is deleted after 24 hours; pre-signed URLs expire.
+
+@decision
+title: Composable APIs
+text: Generation, editing and storage chain into batch creative workflows.
+
+@tradeoff
+kind: risk
+text: Brand-unsafe or infringing outputs
+
+@tradeoff
+kind: risk
+text: Provenance metadata stripped downstream
+
+@tradeoff
+kind: risk
+text: Volume costs in large campaigns
+
+@reference
+title: Security fact sheet: Adobe Firefly Services
+author: Adobe (2024)
+url: https://adobe.com/content/dam/cc/en/trust-center/ungated/whitepapers/creative-cloud/adobe-firefly-services-security-fact-sheet.pdf
+
+@reference
+title: Content Credentials overview
+author: Adobe (2025)
+url: https://helpx.adobe.com/firefly/using/content-credentials.html
+
+@reference
+title: 2025: the state of generative AI in the enterprise
+author: Tully, T., Redfern, J., Das, D. and Xiao, D. (2025)
+url: https://menlovc.com/perspective/2025-the-state-of-generative-ai-in-the-enterprise/
+
+@reference
+title: Anthropic Economic Index report: uneven geographic and enterprise AI adoption
+author: Anthropic (2025)
+url: https://www.anthropic.com/research/anthropic-economic-index-september-2025-report
+

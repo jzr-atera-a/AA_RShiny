@@ -1,0 +1,374 @@
+design_id: seed_usecase_forecast
+design_group: ml_genai
+design_type: usecase_forecast
+category: AI use cases
+domain: Retail (home improvement, e-commerce)
+topic: Supply chain forecasting
+title: Demand forecasting and supply chain planning: Google Cloud retail reference architecture (e.g. Cainz)
+variant: Batch warehouse ML: BigQuery → forecasting models → optimisation
+summary: Sales and inventory data enter through Dataflow, Dataproc, Cloud Composer and Apigee into a data layer of Cloud Storage, BigQuery, Spanner and Cloud SQL. Vertex AI runs demand forecasting, profitability forecasting and an optimisation solver that places the relevant inventory at the relevant node, within capacity constraints. BigQuery ML's ARIMA_PLUS gives a low-code alternative where forecasts can be regenerated in hours. Results go to planners' front ends.
+when_to_use: This is classic predictive ML, not an LLM agent. Batch forecasts are computed where the data lives, then an optimiser turns them into decisions, which is often the highest-ROI AI in operations. Forecasting is where AI most reliably cuts cost. McKinsey's 2026 survey reports cost reductions most often in supply chain management, service operations and manufacturing, and advanced manufacturers use agents mainly in supply chain and inventory.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,plan,supply chain forecasting
+
+@component
+id: pos
+label: Sales: stores + e-commerce
+lane: Sources
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: inv
+label: Inventory + DC capacity
+lane: Sources
+kind: external
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: df
+label: Dataflow / Dataproc
+lane: Ingestion
+kind: process
+description: batch + streaming
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: comp
+label: Cloud Composer
+lane: Ingestion
+kind: process
+description: orchestration
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: api
+label: Apigee
+lane: Ingestion
+kind: gateway
+description: partner APIs
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: bq
+label: BigQuery
+lane: Data cloud
+kind: store
+description: sales history
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: gcs
+label: Cloud Storage
+lane: Data cloud
+kind: store
+description: raw files
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: span
+label: Spanner / Cloud SQL
+lane: Data cloud
+kind: store
+description: operational data
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: arima
+label: BigQuery ML ARIMA_PLUS
+lane: AI/ML
+kind: model
+description: low-code forecasts
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: vf
+label: Vertex AI forecasting
+lane: AI/ML
+kind: model
+description: demand + profitability
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: opt
+label: Optimisation solver
+lane: AI/ML
+kind: process
+description: inventory at the right node
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: dash
+label: Planner dashboards
+lane: Front end
+kind: actor
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: pos
+to: df
+label: N/A
+type: data
+
+@connection
+from: inv
+to: api
+label: N/A
+type: data
+
+@connection
+from: comp
+to: df
+label: schedules
+type: control
+
+@connection
+from: df
+to: bq
+label: N/A
+type: data
+
+@connection
+from: gcs
+to: bq
+label: N/A
+type: data
+
+@connection
+from: api
+to: span
+label: N/A
+type: data
+
+@connection
+from: bq
+to: arima
+label: N/A
+type: data
+
+@connection
+from: bq
+to: vf
+label: N/A
+type: data
+
+@connection
+from: arima
+to: opt
+label: forecasts
+type: data
+
+@connection
+from: vf
+to: opt
+label: forecasts
+type: data
+
+@connection
+from: span
+to: opt
+label: capacity constraints
+type: data
+
+@connection
+from: opt
+to: dash
+label: N/A
+type: data
+
+@connection
+from: dash
+to: comp
+label: re-plan
+type: feedback
+
+@step
+order: 1
+text: Ingest sales and inventory
+components: pos,inv,df,api,comp
+
+@step
+order: 2
+text: Land it in the warehouse
+components: df,gcs,bq,api,span
+
+@step
+order: 3
+text: Forecast demand
+components: bq,arima,vf
+
+@step
+order: 4
+text: Optimise placement
+components: arima,vf,span,opt
+
+@step
+order: 5
+text: Plan and re-plan
+components: opt,dash,comp
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Sales and inventory data enter through Dataflow, Dataproc, Cloud Composer and Apigee into a data layer of Cloud Storage, BigQuery, Spanner and Cloud SQL.
+
+@scene
+order: 2
+caption: Ingest sales and inventory
+move: flow
+components: pos,inv,df,api,comp
+flow: N/A
+packet: N/A
+detail: Pipelines and APIs bring data in on a schedule.
+
+@scene
+order: 3
+caption: Land it in the warehouse
+move: flow
+components: df,gcs,bq,api,span
+flow: N/A
+packet: N/A
+detail: BigQuery holds history; operational stores hold capacity.
+
+@scene
+order: 4
+caption: Forecast demand
+move: flow
+components: bq,arima,vf
+flow: N/A
+packet: N/A
+detail: ARIMA_PLUS in SQL, or Vertex AI forecasting models.
+
+@scene
+order: 5
+caption: Optimise placement
+move: flow
+components: arima,vf,span,opt
+flow: N/A
+packet: N/A
+detail: A solver turns forecasts and constraints into inventory decisions.
+
+@scene
+order: 6
+caption: Plan and re-plan
+move: flow
+components: opt,dash,comp
+flow: N/A
+packet: N/A
+detail: Planners review, and supply changes trigger new runs.
+
+@scene
+order: 7
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: This is classic predictive ML, not an LLM agent.
+
+@layer
+layer: Ingestion
+component: Dataflow, Dataproc, Cloud Composer, Apigee
+data: POS, e-commerce, inventory, partner feeds
+why: Reliable scheduled pipelines
+
+@layer
+layer: Data cloud
+component: BigQuery, Cloud Storage, Spanner, Cloud SQL
+data: Sales history, capacity, product data
+why: Single source of truth
+
+@layer
+layer: Forecasting
+component: BigQuery ML ARIMA_PLUS, Vertex AI forecasting
+data: Forecasts by SKU, store, week
+why: Demand and profitability predictions
+
+@layer
+layer: Optimisation
+component: Vertex AI-hosted solver
+data: Placement plans
+why: Decisions, not just numbers
+
+@layer
+layer: Front end
+component: Planner dashboards
+data: Plans, exceptions
+why: Human planning loop
+
+@decision
+title: Bring models to the data
+text: Training in BigQuery avoids moving large sales histories.
+
+@decision
+title: Hours, not weeks
+text: Low-code ARIMA_PLUS lets planners regenerate forecasts after network changes.
+
+@decision
+title: Forecast + optimise
+text: Placement under capacity constraints is what saves money.
+
+@tradeoff
+kind: risk
+text: Structural breaks (promotions, pandemics) breaking models
+
+@tradeoff
+kind: risk
+text: Data quality gaps across stores
+
+@tradeoff
+kind: risk
+text: Planners not trusting opaque forecasts
+
+@reference
+title: Forecasting 'relevant inventory' at 'relevant nodes' for retailers' success
+author: Rafee, M. (2023)
+url: https://cloud.google.com/blog/topics/retail/retailers-improve-margins-with-better-forecasting-and-stocking
+
+@reference
+title: Retailers find flexible demand forecasting models in BigQuery ML
+author: Hannachi, S. (2021)
+url: https://cloud.google.com/blog/products/data-analytics/get-started-with-data-analytics-demand-forecasting-with-ml-models
+
+@reference
+title: Cainz: using Vertex AI for demand forecasting to optimize sales-planning predictions
+author: Google Cloud (n.d.) Cainz: using Vertex AI for demand forecasting to optimize sales-planning predictions. Google Cloud customer story. Available at: https://cloud.google.com/customers/cainz (Accessed: 26 December 2026)
+url: https://cloud.google.com/customers/cainz
+
+@reference
+title: The state of AI in 2026: on the road to ROI
+author: McKinsey & Company (2026)
+url: https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai
+

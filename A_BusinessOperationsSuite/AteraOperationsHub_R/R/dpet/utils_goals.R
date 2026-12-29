@@ -35,7 +35,7 @@ GOAL_COLS <- list(
 GOALS_SUB_YEAR <- 0L   # subcategories are not tied to a year
 GOALS_OFFICIAL_MAX <- 12L   # 1.4.70: the official goals of a year
 
-# 1.4.70: Health Tracker > Personal Development - the 16 areas (seed/personal_development.json, shared with the phone)
+# 1.4.70: Health Tracker > Personal Development - the 20 areas in 5 categories since 1.4.71 (seed/personal_development.json, shared with the phone)
 goals_dev_content <- function() {
   if (is.null(GOALS_STATE$dev)) {
     c0 <- c(file.path(getwd(), "seed", "personal_development.json"), file.path(Sys.getenv("HUB_ROOT", "."), "seed", "personal_development.json"))
@@ -45,6 +45,10 @@ goals_dev_content <- function() {
   GOALS_STATE$dev
 }
 goals_dev_areas <- function() { a <- goals_dev_content()$areas; setNames(vapply(a, function(x) x$name, ""), vapply(a, function(x) x$id, "")) }   # id -> name, in order
+# 1.4.71: the 5 categories (id, name, icon, areas) and the areas removed since 1.4.70 -> where their saved links go
+goals_dev_categories <- function() goals_dev_content()$categories
+goals_area_category <- function() { cs <- goals_dev_categories(); setNames(rep(vapply(cs, function(c) c$id, ""), vapply(cs, function(c) length(c$areas), 0L)), unlist(lapply(cs, function(c) unlist(c$areas)))) }
+goals_area_alias <- function(ids) { al <- unlist(goals_dev_content()$aliases %||% list()); ids <- ifelse(ids %in% names(al), al[ids], ids); unique(unname(ids)) }
 GOAL_INT <- c("version", "year", "annex_no")
 
 goals_connected <- function(m) isTRUE(m$bq_authenticated)   # the goals tables live in BigQuery (tests replace this)
@@ -149,13 +153,13 @@ goals_save_annual <- function(m, year, f, goal_id = NULL, today = goals_today())
 }
 # 1.4.70: the areas of a goal --------------------------------------------------------------------------------------
 goals_check_areas <- function(areas, goal_type) {
-  a <- goals_ids(areas); bad <- setdiff(a, names(goals_dev_areas()))
+  a <- goals_area_alias(goals_ids(areas)); bad <- setdiff(a, names(goals_dev_areas()))
   if (length(bad)) stop("Unknown personal development area: ", paste(bad, collapse = ", "))
   if (identical(goal_type, "official") && !length(a)) stop("An official goal must serve at least one personal development area: tick one or more.")
   a[order(match(a, names(goals_dev_areas())))]
 }
 goals_write_areas <- function(m, year, goal_id, areas) {   # only when they changed
-  cur <- goals_load(m, "dev", year); old <- goals_ids(cur$areas[cur$goal_id == goal_id])
+  cur <- goals_load(m, "dev", year); old <- goals_area_alias(goals_ids(cur$areas[cur$goal_id == goal_id]))
   if (identical(sort(old), sort(areas))) return(invisible(FALSE))
   GOALS_IO$append(m, "dev", goals_row("dev", list(link_id = sub("^GL-", "GD-", goals_link_id()), year = year, goal_id = goal_id, areas = paste(areas, collapse = ","))))
   invisible(TRUE)
@@ -167,7 +171,7 @@ goals_set_areas <- function(m, year, goal_id, areas, today = goals_today()) {
   if (goals_locked(g$goal_type, year, today)) stop(sprintf("Official goals are fixed since %s: change their areas with an annex (Annual Goals).", format(goals_lock_date(year), "%d %B %Y")))
   goals_write_areas(m, year, goal_id, goals_check_areas(areas, g$goal_type))
 }
-goals_areas_map <- function(dev) setNames(lapply(dev$goal_id, function(g) goals_ids(dev$areas[dev$goal_id == g])), dev$goal_id)
+goals_areas_map <- function(dev) setNames(lapply(dev$goal_id, function(g) { a <- goals_area_alias(goals_ids(dev$areas[dev$goal_id == g])); a[a %in% names(goals_dev_areas())] }), dev$goal_id)
 # Coverage of the year: per area the official and unofficial goals serving it; areas no official goal serves; official goals with no area.
 goals_coverage <- function(t) {
   ar <- goals_dev_areas(); A <- t$annual[t$annual$status != "Dropped", , drop = FALSE]; mp <- t$areas %||% list()
@@ -176,7 +180,10 @@ goals_coverage <- function(t) {
                                                 unofficial = un[vapply(un, function(g) a %in% (mp[[g]] %||% character(0)), TRUE)]))
   names(by_area) <- names(ar)
   missing <- names(ar)[vapply(by_area, function(x) !length(x$official), TRUE)]
-  list(areas = ar, by_area = by_area, n_official = length(of), missing = missing,
+  cat_of <- goals_area_category(); cats <- goals_dev_categories()
+  by_cat <- setNames(lapply(cats, function(c) { a <- unlist(c$areas); list(name = c$name, icon = c$icon, areas = a, served = sum(a %in% setdiff(names(ar), missing)),
+    goals = unique(unlist(lapply(a, function(x) by_area[[x]]$official)))) }), vapply(cats, function(c) c$id, ""))
+  list(areas = ar, by_area = by_area, by_cat = by_cat, n_official = length(of), official = of, missing = missing,
        no_area = of[vapply(of, function(g) !length(mp[[g]] %||% character(0)), TRUE)],
        complete = length(of) == GOALS_OFFICIAL_MAX && !length(missing) && !any(vapply(of, function(g) !length(mp[[g]] %||% character(0)), TRUE)))
 }
@@ -244,12 +251,13 @@ goals_save_weekly <- function(m, f, plan_id = NULL) {
   plan_id
 }
 
-# ---- 1.4.70: personal development subcategories (yours, under the 16 areas) -------------------------------------
-# Only the 16 areas map to annual goals. Subcategories are optional and map to monthly and weekly plans.
-goals_subs <- function(m, all = FALSE) { s <- goals_load(m, "subs", GOALS_SUB_YEAR); if (all) s else s[s$active %in% TRUE, , drop = FALSE] }
+# ---- 1.4.70: personal development subcategories (yours, under the 20 areas) -------------------------------------
+# Only the 20 areas map to annual goals. Subcategories are optional and map to monthly and weekly plans.
+goals_subs <- function(m, all = FALSE) { s <- goals_load(m, "subs", GOALS_SUB_YEAR); if (nrow(s)) s$area_id <- vapply(s$area_id, goals_area_alias, "")   # 1.4.71: removed areas
+  if (all) s else s[s$active %in% TRUE, , drop = FALSE] }
 goals_save_sub <- function(m, area_id, name, description = "", sub_id = NULL, active = TRUE) {
   name <- trimws(name %||% ""); if (!nzchar(name)) stop("Give the subcategory a name.")
-  if (!area_id %in% names(goals_dev_areas())) stop("Unknown personal development area: ", area_id)
+  area_id <- goals_area_alias(area_id); if (!area_id %in% names(goals_dev_areas())) stop("Unknown personal development area: ", area_id)
   cur <- goals_subs(m, all = TRUE); new <- is.null(sub_id) || !nzchar(sub_id)
   if (!new) { old <- cur[cur$sub_id == sub_id, , drop = FALSE]; if (!nrow(old)) stop("That subcategory was not found."); area_id <- old$area_id }
   same <- cur[cur$active %in% TRUE & cur$area_id == area_id & tolower(cur$name) == tolower(name) & (new | cur$sub_id != (sub_id %||% "")), , drop = FALSE]
@@ -407,3 +415,296 @@ goals_changed <- function(session = shiny::getDefaultReactiveDomain()) {
   if (is.null(root$userData$goals_rev)) root$userData$goals_rev <- shiny::reactiveVal(0L)
   root$userData$goals_rev
 }
+
+# ---- 1.4.71: objectives <-> 20 areas in 5 categories: picker and status panel ------------------------------------
+GOALS_CAT_COLOR <- c(body = "#27AE60", mind = "#8E44AD", intellect = "#2E86C1", relationships = "#E67E22", work = "#008A82")
+goals_cat_color <- function(cat) unname(GOALS_CAT_COLOR[cat] %|NA|% "#008A82")
+`%|NA|%` <- function(a, b) ifelse(is.na(a), b, a)
+# One checkbox group per category, drawn as coloured chips; read back with goals_picked(input, prefix).
+goals_area_picker <- function(ns, prefix, label, hint = NULL) {
+  ar <- goals_dev_areas()
+  tags$div(class = "gd-pick", tags$label(class = "gd-pick-label", label), if (!is.null(hint)) tags$div(class = "gd-hint", hint),
+    tags$div(class = "gd-pick-grid", lapply(goals_dev_categories(), function(c) { a <- unlist(c$areas)
+      tags$div(class = "gd-pick-cat", style = sprintf("--gd-c:%s;", goals_cat_color(c$id)),
+        tags$div(class = "gd-pick-head", icon(c$icon), " ", c$name),
+        checkboxGroupInput(ns(paste0(prefix, "_", c$id)), NULL, choices = setNames(a, unname(ar[a])), inline = TRUE)) })))
+}
+goals_picker_ids <- function(prefix) paste0(prefix, "_", vapply(goals_dev_categories(), function(c) c$id, ""))
+goals_picked <- function(input, prefix) { ids <- unlist(lapply(goals_picker_ids(prefix), function(i) input[[i]])); ids[order(match(ids, names(goals_dev_areas())))] }
+goals_picker_set <- function(session, prefix, selected) for (c in goals_dev_categories()) {
+  a <- unlist(c$areas); updateCheckboxGroupInput(session, paste0(prefix, "_", c$id), selected = intersect(selected %||% character(0), a)) }
+
+# The status panel: is every objective linked, and is every area covered?
+goals_status_html <- function(t) {
+  esc <- function(x) htmltools::htmlEscape(x); cv <- goals_coverage(t); ar <- cv$areas; mp <- t$areas %||% list()
+  nA <- length(ar); served <- nA - length(cv$missing); off <- t$annual[t$annual$goal_type == "official" & t$annual$status != "Dropped", , drop = FALSE]
+  with_area <- sum(vapply(off$goal_id, function(g) length(mp[[g]] %||% character(0)) > 0, TRUE))
+  ring <- function(v, n, lab, sub, col) { p <- if (n > 0) min(1, v / n) else 0; ok <- v >= n
+    sprintf('<div class="gd-kpi"><svg viewBox="0 0 64 64" class="gd-ring"><circle cx="32" cy="32" r="27" class="gd-ring-bg"/><circle cx="32" cy="32" r="27" class="gd-ring-fg" style="stroke:%s;stroke-dasharray:%.1f 170;"/><text x="32" y="36" class="gd-ring-t">%d/%d</text></svg><div><div class="gd-kpi-l">%s %s</div><div class="gd-kpi-s">%s</div></div></div>',
+            if (ok) "#1e7e4a" else col, 169.6 * p, v, n, lab, if (ok) '<span class="gd-ok">&#10004;</span>' else "", sub) }
+  kpis <- paste0('<div class="gd-kpis">',
+    ring(cv$n_official, GOALS_OFFICIAL_MAX, "Official objectives", if (cv$n_official < GOALS_OFFICIAL_MAX) sprintf("%d still to define", GOALS_OFFICIAL_MAX - cv$n_official) else "all 12 defined", "#E67E22"),
+    ring(with_area, if (cv$n_official) cv$n_official else GOALS_OFFICIAL_MAX, "Objectives linked to an area", if (length(cv$no_area)) paste("no area yet:", esc(paste(cv$no_area, collapse = ", "))) else "every objective serves an area", "#E67E22"),
+    ring(served, nA, "Areas covered", if (length(cv$missing)) sprintf("%d not covered yet", length(cv$missing)) else "no area is missing", "#C0392B"), '</div>')
+  banner <- if (cv$complete) sprintf('<div class="gd-banner gd-banner-ok"><span class="gd-big">&#10004;</span> Fully covered: the %d official objectives serve all %d personal development areas.</div>', GOALS_OFFICIAL_MAX, nA)
+    else sprintf('<div class="gd-banner gd-banner-todo"><b>Not fully covered yet.</b> %s</div>', paste(c(
+      if (cv$n_official < GOALS_OFFICIAL_MAX) sprintf("Define %d more official objective%s.", GOALS_OFFICIAL_MAX - cv$n_official, if (GOALS_OFFICIAL_MAX - cv$n_official > 1) "s" else ""),
+      if (length(cv$no_area)) sprintf("Link an area to %s.", esc(paste(cv$no_area, collapse = ", "))),
+      if (length(cv$missing)) sprintf("Missing area%s: %s.", if (length(cv$missing) > 1) "s" else "", esc(paste(ar[cv$missing], collapse = ", ")))), collapse = " "))
+  cat_of <- goals_area_category()
+  chip <- function(a) sprintf('<span class="gd-chip" style="--gd-c:%s">%s</span>', goals_cat_color(cat_of[[a]]), esc(ar[[a]]))
+  slots <- vapply(seq_len(GOALS_OFFICIAL_MAX), function(i) {
+    if (i > nrow(off)) return(sprintf('<div class="gd-slot gd-slot-empty"><span class="gd-num">%d</span><span class="gd-slot-t">Objective %d &mdash; not defined yet</span></div>', i, i))
+    g <- off$goal_id[i]; a <- mp[[g]] %||% character(0)
+    sprintf('<div class="gd-slot %s"><span class="gd-num">%d</span><div class="gd-slot-main"><div class="gd-slot-t"><b>%s</b> %s</div><div>%s</div></div><span class="gd-tick">%s</span></div>',
+            if (length(a)) "gd-slot-ok" else "gd-slot-no", i, esc(g), esc(off$title[i]),
+            if (length(a)) paste(vapply(a, chip, ""), collapse = "") else '<span class="gd-chip gd-chip-no">no area yet</span>', if (length(a)) "&#10004;" else "!") }, "")
+  cats <- vapply(names(cv$by_cat), function(k) { c <- cv$by_cat[[k]]
+    rows <- vapply(c$areas, function(a) { g <- cv$by_area[[a]]$official
+      sprintf('<div class="gd-arow %s"><span class="gd-amark">%s</span><span class="gd-aname">%s</span><span class="gd-agoals">%s</span></div>', if (length(g)) "gd-arow-ok" else "gd-arow-no",
+              if (length(g)) "&#10004;" else "&#10008;", esc(ar[[a]]), if (length(g)) esc(paste(g, collapse = " \u00b7 ")) else "missing") }, "")
+    sprintf('<div class="gd-cat" style="--gd-c:%s"><div class="gd-cat-h">%s %s <span class="gd-cat-n">%d/%d</span></div>%s</div>',
+            goals_cat_color(k), as.character(icon(c$icon)), esc(c$name), c$served, length(c$areas), paste(rows, collapse = "")) }, "")
+  paste0('<div class="gd-status">', kpis, banner,
+    '<div class="gd-cols"><div class="gd-col"><div class="gd-h">The 12 official objectives</div>', paste(slots, collapse = ""), '</div>',
+    '<div class="gd-col"><div class="gd-h">The 20 areas, by category</div><div class="gd-cats">', paste(cats, collapse = ""), '</div></div></div></div>')
+}
+
+GOALS_CSS2 <- "
+.gd-status{background:linear-gradient(180deg,#F7FBFB 0%,#FFFFFF 100%);border:1px solid #e6ecec;border-radius:12px;padding:14px 16px;margin:6px 0 12px}
+.gd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:12px}
+.gd-kpi{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,44,60,.10)}
+.gd-ring{width:64px;height:64px;flex:0 0 64px;transform:rotate(-90deg)}.gd-ring-bg{fill:none;stroke:#e6ecec;stroke-width:7}
+.gd-ring-fg{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke-dasharray .6s ease}
+.gd-ring-t{transform:rotate(90deg);transform-origin:32px 32px;text-anchor:middle;font-size:14px;font-weight:700;fill:#002C3C}
+.gd-kpi-l{font-weight:700;color:#002C3C;font-size:14px}.gd-kpi-s{color:#6b7a86;font-size:12.5px;margin-top:2px}.gd-ok{color:#1e7e4a}
+.gd-banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px}.gd-big{font-size:18px;margin-right:4px}
+.gd-banner-ok{background:linear-gradient(135deg,#d4edda 0%,#c3e6cb 100%);border-left:4px solid #00A39A;color:#155d3b;font-weight:600}
+.gd-banner-todo{background:linear-gradient(135deg,#fff3cd 0%,#ffeaa7 100%);border-left:4px solid #f39c12;color:#6e4c06}
+.gd-cols{display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.15fr);gap:16px}@media(max-width:1100px){.gd-cols{grid-template-columns:1fr}}
+.gd-h{font-weight:700;color:#002C3C;margin:2px 0 8px;font-size:14.5px;letter-spacing:.2px}
+.gd-slot{display:flex;align-items:flex-start;gap:10px;background:#fff;border:1px solid #e6ecec;border-left:4px solid #00A39A;border-radius:10px;padding:7px 10px;margin-bottom:6px}
+.gd-slot-no{border-left-color:#f39c12}.gd-slot-empty{border-left-color:#cfd8dc;background:#fafcfc;color:#90a4ae;align-items:center}
+.gd-num{flex:0 0 24px;height:24px;border-radius:50%;background:#002C3C;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.gd-slot-empty .gd-num{background:#cfd8dc}.gd-slot-main{flex:1;min-width:0}.gd-slot-t{font-size:13.5px;color:#22313f;margin-bottom:3px}
+.gd-tick{font-weight:700;color:#1e7e4a;font-size:16px}.gd-slot-no .gd-tick{color:#d68910}
+.gd-chip{display:inline-block;font-size:11.5px;border-radius:12px;padding:1px 8px;margin:2px 4px 0 0;color:#fff;background:var(--gd-c)}
+.gd-chip-no{background:#fdebd0;color:#9A5B0B}
+.gd-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.gd-cat{background:#fff;border-radius:10px;border-top:4px solid var(--gd-c);box-shadow:0 4px 14px rgba(0,44,60,.08);padding:8px 10px}
+.gd-cat-h{font-weight:700;color:var(--gd-c);margin-bottom:6px;font-size:13.5px}.gd-cat-n{float:right;color:#6b7a86;font-weight:600}
+.gd-arow{display:flex;gap:6px;align-items:baseline;font-size:13px;padding:2px 0;border-bottom:1px dashed #eef2f2}.gd-arow:last-child{border-bottom:0}
+.gd-amark{width:14px;font-weight:700}.gd-arow-ok .gd-amark{color:#1e7e4a}.gd-arow-no .gd-amark{color:#b3261e}
+.gd-aname{flex:1;color:#22313f}.gd-arow-no .gd-aname{color:#b3261e;font-weight:600}.gd-agoals{color:#6b7a86;font-size:11.5px;text-align:right}
+.gd-pick{margin:4px 0 12px}.gd-pick-label{font-weight:700;color:#002C3C;display:block;margin-bottom:2px}.gd-hint{color:#6b7a86;font-size:12.5px;margin-bottom:6px}
+.gd-pick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.gd-pick-cat{border:1px solid #e6ecec;border-top:3px solid var(--gd-c);border-radius:10px;padding:6px 8px 4px;background:#fff}
+.gd-pick-head{font-size:12.5px;font-weight:700;color:var(--gd-c);margin-bottom:2px}.gd-pick-cat .form-group{margin:0}
+.gd-pick-cat .checkbox-inline{margin:3px 5px 3px 0 !important;padding:3px 10px !important;border-radius:14px;border:1px solid var(--gd-c);color:var(--gd-c);font-size:12.5px;cursor:pointer;transition:all .15s ease;user-select:none}
+.gd-pick-cat .checkbox-inline input{position:absolute;opacity:0;pointer-events:none}
+.gd-pick-cat .checkbox-inline:has(input:checked){background:var(--gd-c);color:#fff}
+.gd-pick-cat .checkbox-inline:has(input:checked)::before{content:'\\2714  ';font-size:11px}
+.gd-pick-cat .checkbox-inline:hover{box-shadow:0 2px 8px rgba(0,44,60,.18)}
+.gd-pick-cat .checkbox-inline:has(input:disabled){opacity:.55;cursor:not-allowed}
+"
+
+# ---- 1.4.74: the 12 objectives x 20 areas matrix and the balance statistics (Annual Goals, bottom row) ----------------
+# Usage of an area = the number of official objectives serving it. Not covered: 0. Over-used: at least 3 and at least
+# twice the average usage of the 20 areas. Balanced: everything in between.
+goals_usage <- function(t) {
+  ar <- goals_dev_areas(); mp <- t$areas %||% list()
+  off <- t$annual[t$annual$goal_type == "official" & t$annual$status != "Dropped", , drop = FALSE]
+  u <- setNames(vapply(names(ar), function(a) sum(vapply(off$goal_id, function(g) a %in% (mp[[g]] %||% character(0)), TRUE)), 0L), names(ar))
+  links <- sum(u); avg <- if (length(u)) links / length(u) else 0; over_at <- max(3L, ceiling(2 * avg))
+  state <- ifelse(u == 0, "none", ifelse(u >= over_at, "over", "ok"))
+  per_goal <- setNames(vapply(off$goal_id, function(g) length(mp[[g]] %||% character(0)), 0L), off$goal_id)
+  list(areas = ar, off = off, map = mp, usage = u, state = state, links = links, avg = avg, over_at = over_at, per_goal = per_goal)
+}
+goals_matrix_html <- function(t) {
+  esc <- function(x) htmltools::htmlEscape(x); U <- goals_usage(t); cats <- goals_dev_categories(); ar <- U$areas
+  cols <- unlist(lapply(cats, function(c) unlist(c$areas)))
+  head1 <- paste0('<th class="gx-corner" rowspan="2">Objective</th>', paste(vapply(cats, function(c) sprintf('<th colspan="%d" class="gx-cat" style="--gd-c:%s">%s %s</th>', length(c$areas), goals_cat_color(c$id), as.character(icon(c$icon)), esc(c$name)), ""), collapse = ""), '<th class="gx-n" rowspan="2">Areas</th>')
+  cat_of <- goals_area_category(); first <- vapply(cats, function(c) unlist(c$areas)[1], "")
+  head2 <- paste(vapply(cols, function(a) sprintf('<th class="gx-area%s" style="--gd-c:%s"><span>%s</span></th>', if (a %in% first) " gx-first" else "", goals_cat_color(cat_of[[a]]), esc(ar[[a]])), ""), collapse = "")
+  rows <- vapply(seq_len(GOALS_OFFICIAL_MAX), function(i) {
+    if (i > nrow(U$off)) return(sprintf('<tr class="gx-empty"><td class="gx-goal"><span class="gd-num">%d</span> <i>not defined yet</i></td>%s<td class="gx-n">&ndash;</td></tr>', i,
+                                        paste(vapply(cols, function(a) sprintf('<td class="%s"></td>', if (a %in% first) "gx-first" else ""), ""), collapse = "")))
+    g <- U$off$goal_id[i]; a <- U$map[[g]] %||% character(0); n <- length(a)
+    cells <- paste(vapply(cols, function(x) sprintf('<td class="%s">%s</td>', paste(c(if (x %in% first) "gx-first", if (x %in% a) "gx-on"), collapse = " "),
+                                                    if (x %in% a) sprintf('<span class="gx-dot" style="background:%s" title="%s serves %s"></span>', goals_cat_color(cat_of[[x]]), esc(g), esc(ar[[x]])) else ""), ""), collapse = "")
+    sprintf('<tr><td class="gx-goal" title="%s"><span class="gd-num">%d</span> <b>%s</b> %s</td>%s<td class="gx-n%s">%d</td></tr>', esc(U$off$title[i]), i, esc(g), esc(substr(U$off$title[i], 1, 34)), cells, if (n == 0) " gx-zero" else "", n) }, "")
+  foot <- paste(vapply(cols, function(a) sprintf('<td class="gx-u gx-%s%s" title="%s: %d objective(s)">%d</td>', U$state[[a]], if (a %in% first) " gx-first" else "", esc(ar[[a]]), U$usage[[a]], U$usage[[a]]), ""), collapse = "")
+  paste0('<div class="gx-wrap"><table class="gx"><thead><tr>', head1, '</tr><tr>', head2, '</tr></thead><tbody>', paste(rows, collapse = ""), '</tbody><tfoot><tr><td class="gx-goal"><b>Objectives per area</b></td>', foot,
+    sprintf('<td class="gx-n"><b>%d</b></td>', U$links), '</tr></tfoot></table></div>',
+    sprintf('<div class="gx-legend"><span class="gx-u gx-none">0</span> not covered yet &nbsp; <span class="gx-u gx-ok">1&ndash;%d</span> balanced &nbsp; <span class="gx-u gx-over">%d+</span> over-used (at least 3 and twice the average of %.1f per area)</div>', U$over_at - 1, U$over_at, U$avg))
+}
+goals_stats_html <- function(t) {
+  esc <- function(x) htmltools::htmlEscape(x); U <- goals_usage(t); cats <- goals_dev_categories(); ar <- U$areas; cat_of <- goals_area_category()
+  n_off <- nrow(U$off); covered <- sum(U$usage > 0); pg <- U$per_goal
+  sdv <- if (length(U$usage) > 1) stats::sd(U$usage) else 0; bal <- if (U$avg > 0) max(0, round(100 * (1 - sdv / (U$avg * sqrt(length(U$usage) - 1))))) else 0   # 100 = every area used the same
+  tile <- function(l, v, s, col) sprintf('<div class="bx-kpi" style="--bx-c:%s"><div class="bx-kpi-l">%s</div><div class="bx-kpi-v">%s</div><div class="bx-kpi-s">%s</div></div>', col, l, v, s)
+  most <- names(U$usage)[U$usage == max(U$usage)]; least <- names(U$usage)[U$usage == min(U$usage)]
+  kp <- paste0('<div class="bx-kpis">',
+    tile("Links", U$links, sprintf("objective &rarr; area, %.1f per objective", if (n_off) U$links / n_off else 0), "#008A82"),
+    tile("Areas covered", sprintf("%d / %d", covered, length(ar)), sprintf("%d not covered", sum(U$usage == 0)), if (covered == length(ar)) "#1e9e5a" else "#c0392b"),
+    tile("Over-used areas", sum(U$state == "over"), if (any(U$state == "over")) esc(paste(ar[U$state == "over"], collapse = ", ")) else "none", if (any(U$state == "over")) "#E67E22" else "#1e9e5a"),
+    tile("Balance", paste0(bal, "%"), "100% = every area served equally", if (bal >= 70) "#1e9e5a" else if (bal >= 40) "#E67E22" else "#c0392b"), '</div>')
+  mx <- max(1L, U$usage)
+  bars <- paste(vapply(cats, function(c) { a <- unlist(c$areas); col <- goals_cat_color(c$id)
+    sprintf('<div class="gs-cat"><div class="gs-cat-h" style="color:%s">%s %s <span>%d links</span></div>%s</div>', col, as.character(icon(c$icon)), esc(c$name), sum(U$usage[a]),
+      paste(vapply(a, function(x) sprintf('<div class="gs-row"><span class="gs-name">%s</span><span class="gs-bar"><span style="width:%.0f%%;background:%s"></span><i style="left:%.0f%%"></i></span><span class="gs-v gx-%s">%d</span></div>',
+                                         esc(ar[[x]]), 100 * U$usage[[x]] / mx, col, 100 * min(1, U$avg / mx), U$state[[x]], U$usage[[x]]), ""), collapse = "")) }, ""), collapse = "")
+  pgh <- if (n_off) { tb <- table(factor(pmin(pg, 5L), 0:5)); mxp <- max(1L, tb)
+    paste(vapply(0:5, function(k) sprintf('<div class="gs-col"><span class="gs-colbar" style="height:%.0fpx"></span><b>%d</b><span>%s</span></div>', 4 + 76 * tb[[as.character(k)]] / mxp, tb[[as.character(k)]], if (k == 5) "5+" else k), ""), collapse = "") } else ""
+  paste0(kp, '<div class="gs-grid"><div class="bx-panel"><div class="bx-h">Objectives per area <span class="bx-sub">the mark is the average (', sprintf("%.1f", U$avg), ')</span></div><div class="gs-cats">', bars, '</div></div>',
+    '<div class="bx-panel"><div class="bx-h">Areas per objective <span class="bx-sub">how many objectives serve 0, 1, 2 ... areas</span></div><div class="gs-hist">', pgh, '</div>',
+    '<div class="bx-note" style="margin-top:8px">Most used: ', esc(paste(ar[most], collapse = ", ")), ' (', max(U$usage), ').<br>Least used: ', esc(paste(utils::head(ar[least], 6), collapse = ", ")), if (length(least) > 6) " ..." else "", ' (', min(U$usage), ').</div></div></div>')
+}
+GOALS_CSS3 <- "
+.gx-wrap{overflow-x:auto;border-radius:10px;border:1px solid #e6ecec;background:#fff}
+table.gx{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
+.gx th,.gx td{padding:4px 5px;text-align:center;border-bottom:1px solid #eef2f2}
+.gx thead th{position:sticky;top:0;background:#fff;z-index:1}
+.gx-corner{text-align:left !important;min-width:230px;color:#002C3C}.gx-goal{text-align:left !important;white-space:nowrap;color:#22313f;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.gx-cat{color:#fff;background:var(--gd-c) !important;font-size:12px;border-left:2px solid #fff}
+.gx-area{height:118px;vertical-align:bottom;width:30px;border-top:3px solid var(--gd-c)}
+.gx-area span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;color:#22313f;font-weight:600;font-size:12px}
+.gx-first{border-left:2px solid #d5dfdf !important}
+.gx-on{background:#F4FAFA}.gx-dot{display:inline-block;width:14px;height:14px;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.gx tbody tr:hover td{background:#F2F8F8}.gx-empty td{color:#b0bec5;background:#fbfcfc}
+.gx-n{font-weight:700;color:#002C3C;border-left:2px solid #d5dfdf}.gx-zero{color:#d68910}
+.gx tfoot td{border-top:2px solid #002C3C;border-bottom:0;background:#F7FBFB}
+.gx-u{display:inline-block;min-width:22px;border-radius:10px;font-weight:700;padding:1px 5px}
+td.gx-u{display:table-cell}.gx-none,.gx tfoot td.gx-none{color:#fff;background:#c0392b}.gx-ok,.gx tfoot td.gx-ok{color:#fff;background:#1e9e5a}.gx-over,.gx tfoot td.gx-over{color:#fff;background:#E67E22}
+.gx-goal .gd-num{display:inline-flex;width:22px;height:22px;vertical-align:middle;margin-right:4px}
+td.gx-none,td.gx-ok,td.gx-over{border-radius:0;border-left:1px solid #fff}
+.gx-legend{font-size:12.5px;color:#4A5A63;margin-top:8px}
+.gs-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}@media(max-width:1100px){.gs-grid{grid-template-columns:1fr}}
+.gs-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 18px}
+.gs-cat-h{font-weight:700;font-size:13px;margin-bottom:4px}.gs-cat-h span{float:right;color:#6b7a86;font-weight:600;font-size:12px}
+.gs-row{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:3px 0}.gs-name{flex:0 0 140px;color:#22313f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-bar{flex:1;height:10px;background:#eef2f2;border-radius:5px;position:relative;overflow:hidden}.gs-bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.gs-bar>i{position:absolute;top:-2px;bottom:-2px;width:2px;background:#002C3C;opacity:.5}
+.gs-v{flex:0 0 24px;text-align:center;border-radius:9px;font-weight:700;font-size:11.5px;padding:0 4px}
+.gs-hist{display:flex;align-items:flex-end;gap:10px;height:130px;padding-top:10px}
+.gs-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px;color:#6b7a86}
+.gs-colbar{width:70%;background:linear-gradient(180deg,#00A39A,#008A82);border-radius:6px 6px 0 0;margin-bottom:4px}.gs-col b{color:#002C3C;font-size:14px}
+"
+
+# ---- 1.4.74: month and week calendars of the plans, coloured by the annual objective they serve ---------------------
+# Weeks run Monday to Sunday. On the calendars: the weekly plans (a bar across their week), the monthly plans (a
+# strip above the month) and every day plan, workout, trip, event and commitment linked to the goals (on its date).
+GOALS_PALETTE <- c("#008A82", "#E67E22", "#8E44AD", "#2E86C1", "#C0392B", "#27AE60", "#D4AC0D", "#16A085", "#7F8C8D", "#D35400", "#2C3E50", "#AF7AC5")
+goals_goal_colors <- function(annual) {   # one colour per annual goal, in goal order (official first), stable through the year
+  a <- annual[order(annual$goal_type != "official", annual$goal_id), , drop = FALSE]
+  setNames(rep(GOALS_PALETTE, length.out = max(1, nrow(a)))[seq_len(nrow(a))], a$goal_id)
+}
+goals_item_goals <- function(ids_annual, ids_monthly, monthly) {   # the annual goals an item serves, directly or via its monthly plans
+  a <- goals_ids(ids_annual); for (p in goals_ids(ids_monthly)) a <- c(a, goals_ids(monthly$annual_goal_ids[monthly$plan_id == p])); unique(a)
+}
+goals_src_label <- function(x) { v <- GOAL_SOURCES[x]; unname(ifelse(is.na(v), gsub("_", " ", x), v)) }
+goals_swatch <- function(goals, col) { if (!length(goals)) return("#90A4AE"); cs <- unname(col[goals]); cs <- cs[!is.na(cs)]; if (!length(cs)) "#90A4AE" else if (length(cs) == 1) cs
+  else sprintf("linear-gradient(90deg,%s)", paste(sprintf("%s %.0f%%,%s %.0f%%", cs, 100 * (seq_along(cs) - 1) / length(cs), cs, 100 * seq_along(cs) / length(cs)), collapse = ",")) }
+goals_cal_items <- function(t, from, to) {   # linked day-level items between two dates
+  L <- t$links; if (is.null(L) || !nrow(L)) return(data.frame())
+  d <- as.Date(L$source_date, format = "%Y-%m-%d"); L <- L[!is.na(d) & d >= from & d <= to, , drop = FALSE]; if (!nrow(L)) return(data.frame())
+  L$date <- as.Date(L$source_date); L$goals <- lapply(seq_len(nrow(L)), function(i) goals_item_goals(L$annual_goal_ids[i], L$monthly_plan_ids[i], t$monthly)); L[order(L$date, L$source_label), , drop = FALSE]
+}
+goals_legend_html <- function(annual, col, used = NULL) {
+  esc <- function(x) htmltools::htmlEscape(x); a <- annual[annual$goal_id %in% names(col), , drop = FALSE]; if (!is.null(used)) a <- a[a$goal_id %in% used, , drop = FALSE]
+  if (!nrow(a)) return('<div class="gc-legend"><span class="bx-note">No objective served in this period yet.</span></div>')
+  paste0('<div class="gc-legend">', paste(sprintf('<span class="gc-key"><i style="background:%s"></i><b>%s</b> %s</span>', col[a$goal_id], esc(a$goal_id), esc(substr(a$title, 1, 40))), collapse = ""), '</div>')
+}
+goals_cal_chip <- function(r, col, esc) sprintf('<div class="gc-it" style="--gc:%s" title="%s: %s"><span class="gc-sw" style="background:%s"></span><span class="gc-k">%s</span> %s</div>',
+  unname(col[r$goals[[1]][1]] %||% "#90A4AE"), esc(goals_src_label(r$source_table)), esc(r$source_label), goals_swatch(r$goals[[1]], col), esc(goals_src_label(r$source_table)), esc(substr(r$source_label, 1, 46)))
+goals_month_cal_html <- function(t, year, month) {
+  esc <- function(x) htmltools::htmlEscape(x); col <- goals_goal_colors(t$annual)
+  first <- as.Date(sprintf("%d-%02d-01", as.integer(year), as.integer(month))); last <- seq(first, by = "month", length.out = 2)[2] - 1
+  start <- goals_monday(first); end <- goals_monday(last) + 6; days <- seq(start, end, by = "day")
+  items <- goals_cal_items(t, start, end); ym <- format(first, "%Y-%m")
+  M <- t$monthly[t$monthly$month == ym & t$monthly$status != "Dropped", , drop = FALSE]
+  strip <- if (!nrow(M)) '<div class="bx-empty">No monthly plan for this month yet.</div>' else paste(vapply(seq_len(nrow(M)), function(i) { g <- goals_ids(M$annual_goal_ids[i])
+    sprintf('<div class="gc-mp" style="background:%s"><b>%s</b> %s <span>%s &middot; %s</span></div>', goals_swatch(g, col), esc(M$plan_id[i]), esc(M$title[i]), esc(M$status[i]), esc(paste(g, collapse = ", "))) }, ""), collapse = "")
+  W <- t$weekly[t$weekly$status != "Dropped", , drop = FALSE]
+  wk_of <- function(mon) { w <- W[W$week_label == goals_week_label(mon), , drop = FALSE]
+    if (!nrow(w)) return("") ; paste(vapply(seq_len(nrow(w)), function(i) { g <- goals_item_goals("", w$monthly_plan_ids[i], t$monthly)
+      sprintf('<div class="gc-wp" style="background:%s" title="%s"><b>%s</b> %s</div>', goals_swatch(g, col), esc(w$title[i]), esc(w$week_label[i]), esc(substr(w$title[i], 1, 70))) }, ""), collapse = "") }
+  rows <- vapply(seq(1, length(days), by = 7), function(k) { wd <- days[k:(k + 6)]
+    cells <- paste(vapply(seq_along(wd), function(j) { d <- wd[[j]]; it <- if (nrow(items)) items[items$date == d, , drop = FALSE] else items
+      chips <- if (NROW(it)) paste(vapply(seq_len(min(nrow(it), 4)), function(i) goals_cal_chip(it[i, ], col, esc), ""), collapse = "") else ""
+      more <- if (NROW(it) > 4) sprintf('<div class="bx-note">+%d more</div>', nrow(it) - 4) else ""
+      sprintf('<div class="gc-day%s%s%s"><div class="gc-dn">%s</div>%s%s</div>', if (format(d, "%m") != sprintf("%02d", as.integer(month))) " gc-out" else "", if (j >= 6) " gc-we" else "",
+              if (d == goals_today()) " gc-today" else "", format(d, "%d"), chips, more) }, ""), collapse = "")
+    sprintf('<div class="gc-week"><div class="gc-wplans">%s</div><div class="gc-days">%s</div></div>', wk_of(wd[[1]]), cells) }, "")
+  used <- unique(c(unlist(lapply(seq_len(nrow(M)), function(i) goals_ids(M$annual_goal_ids[i]))), unlist(if (nrow(items)) items$goals else list())))
+  paste0('<div class="gc-title">', format(first, "%B %Y"), '</div><div class="gc-mps">', strip, '</div>',
+         '<div class="gc-head">', paste(sprintf("<div>%s</div>", c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")), collapse = ""), '</div>', paste(rows, collapse = ""), goals_legend_html(t$annual, col, used))
+}
+goals_week_cal_html <- function(t, monday) {
+  esc <- function(x) htmltools::htmlEscape(x); col <- goals_goal_colors(t$annual); days <- monday + 0:6; items <- goals_cal_items(t, monday, monday + 6)
+  W <- t$weekly[t$weekly$week_label == goals_week_label(monday) & t$weekly$status != "Dropped", , drop = FALSE]
+  head <- if (!nrow(W)) '<div class="bx-empty">No weekly plan for this week yet.</div>' else paste(vapply(seq_len(nrow(W)), function(i) { g <- goals_item_goals("", W$monthly_plan_ids[i], t$monthly)
+    sprintf('<div class="gc-mp" style="background:%s"><b>%s</b> %s <span>%s &middot; %s</span></div>', goals_swatch(g, col), esc(W$plan_id[i]), esc(W$title[i]), esc(W$status[i]), esc(paste(g, collapse = ", "))) }, ""), collapse = "")
+  cols <- paste(vapply(seq_along(days), function(j) { d <- days[[j]]; it <- if (nrow(items)) items[items$date == d, , drop = FALSE] else items
+    body <- if (NROW(it)) paste(vapply(seq_len(nrow(it)), function(i) { r <- it[i, ]
+      sprintf('<div class="gc-wk-it" style="border-left-color:%s"><div class="gc-k">%s</div><div>%s</div><div class="bx-note">%s</div></div>', unname(col[r$goals[[1]][1]] %||% "#90A4AE"),
+              esc(goals_src_label(r$source_table)), esc(substr(r$source_label, 1, 90)), esc(paste(r$goals[[1]], collapse = ", "))) }, ""), collapse = "") else '<div class="gc-free">free</div>'
+    sprintf('<div class="gc-wcol%s%s"><div class="gc-wh"><b>%s</b> %s</div>%s</div>', if (j >= 6) " gc-we" else "", if (d == goals_today()) " gc-today" else "", format(d, "%a"), format(d, "%d %b"), body) }, ""), collapse = "")
+  used <- unique(c(unlist(lapply(seq_len(nrow(W)), function(i) goals_item_goals("", W$monthly_plan_ids[i], t$monthly))), unlist(if (nrow(items)) items$goals else list())))
+  paste0('<div class="gc-title">Week ', esc(goals_week_label(monday)), ': ', format(monday, "%d %b"), ' &ndash; ', format(monday + 6, "%d %b %Y"), '</div><div class="gc-mps">', head, '</div>',
+         '<div class="gc-wgrid">', cols, '</div>', goals_legend_html(t$annual, col, used))
+}
+# Statistics of the month or the week on screen
+goals_period_stats_html <- function(t, from, to, kind = c("month", "week")) {
+  kind <- match.arg(kind); esc <- function(x) htmltools::htmlEscape(x); col <- goals_goal_colors(t$annual); items <- goals_cal_items(t, from, to)
+  plans <- if (kind == "month") t$monthly[t$monthly$month == format(from, "%Y-%m") & t$monthly$status != "Dropped", , drop = FALSE]
+           else t$weekly[t$weekly$week_label == goals_week_label(from) & t$weekly$status != "Dropped", , drop = FALSE]
+  wk <- if (kind == "month") { labs <- unique(goals_week_label(seq(goals_monday(from), to, by = "week"))); t$weekly[t$weekly$week_label %in% labs & t$weekly$status != "Dropped", , drop = FALSE] } else plans
+  pg <- if (kind == "month") lapply(seq_len(nrow(plans)), function(i) goals_ids(plans$annual_goal_ids[i])) else lapply(seq_len(nrow(plans)), function(i) goals_item_goals("", plans$monthly_plan_ids[i], t$monthly))
+  served <- unique(c(unlist(pg), unlist(if (nrow(items)) items$goals else list())))
+  off <- t$annual$goal_id[t$annual$goal_type == "official" & t$annual$status != "Dropped"]
+  done <- sum(plans$status %in% c("Done", "Achieved", "Completed")); ndays <- as.integer(to - from) + 1
+  active_days <- if (nrow(items)) length(unique(items$date)) else 0L
+  tile <- function(l, v, s, c) sprintf('<div class="bx-kpi" style="--bx-c:%s"><div class="bx-kpi-l">%s</div><div class="bx-kpi-v">%s</div><div class="bx-kpi-s">%s</div></div>', c, l, v, s)
+  kp <- paste0('<div class="bx-kpis">',
+    tile(if (kind == "month") "Monthly plans" else "Weekly plans", nrow(plans), sprintf("%d done &middot; %d in progress", done, sum(plans$status == "In progress")), "#008A82"),
+    if (kind == "month") tile("Weekly plans", nrow(wk), "in the weeks of this month", "#2E86C1") else "",
+    tile("Linked activities", nrow(items), sprintf("on %d of %d days", active_days, ndays), "#8E44AD"),
+    tile("Official objectives served", sprintf("%d / %d", length(intersect(served, off)), length(off)), if (length(setdiff(off, served))) paste("not served:", esc(paste(utils::head(setdiff(off, served), 6), collapse = ", ")))
+         else "every official objective", if (length(off) && all(off %in% served)) "#1e9e5a" else "#E67E22"), '</div>')
+  # activities per objective and per kind
+  per_goal <- if (nrow(items)) table(unlist(lapply(items$goals, function(g) if (length(g)) g else "(none)"))) else table(character(0))
+  mx <- max(1, per_goal)
+  bars <- if (!length(per_goal)) '<div class="bx-empty">No linked activity in this period.</div>' else paste(vapply(names(sort(per_goal, decreasing = TRUE)), function(g) {
+    ttl <- t$annual$title[t$annual$goal_id == g]; sprintf('<div class="gs-row"><span class="gs-name" title="%s"><b>%s</b> %s</span><span class="gs-bar"><span style="width:%.0f%%;background:%s"></span></span><span class="gs-v">%d</span></div>',
+      esc(ttl[1] %||% ""), esc(g), esc(substr(ttl[1] %||% "", 1, 18)), 100 * per_goal[[g]] / mx, unname(col[g] %||% "#90A4AE"), per_goal[[g]]) }, ""), collapse = "")
+  kinds <- if (nrow(items)) table(goals_src_label(items$source_table)) else table(character(0))
+  kh <- if (!length(kinds)) '<div class="bx-empty">&mdash;</div>' else paste(sprintf('<div class="gs-row"><span class="gs-name">%s</span><span class="gs-bar"><span style="width:%.0f%%;background:#00A39A"></span></span><span class="gs-v">%d</span></div>',
+    esc(names(kinds)), 100 * as.integer(kinds) / max(kinds), as.integer(kinds)), collapse = "")
+  dow <- if (nrow(items)) table(factor(format(items$date, "%u"), 1:7)) else table(factor(character(0), 1:7)); mxd <- max(1, dow)
+  dh <- paste(vapply(1:7, function(k) sprintf('<div class="gs-col"><span class="gs-colbar" style="height:%.0fpx"></span><b>%d</b><span>%s</span></div>', 4 + 70 * dow[[k]] / mxd, dow[[k]], c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[k]), ""), collapse = "")
+  paste0(kp, '<div class="gs-grid3"><div class="bx-panel"><div class="bx-h">Activities per objective</div>', bars, '</div><div class="bx-panel"><div class="bx-h">By kind</div>', kh,
+         '</div><div class="bx-panel"><div class="bx-h">By day of the week <span class="bx-sub">Monday to Sunday</span></div><div class="gs-hist">', dh, '</div></div></div>')
+}
+GOALS_CSS4 <- "
+.gc-title{font-size:18px;font-weight:800;color:#002C3C;margin:2px 0 8px}
+.gc-mps{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.gc-mp{color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,44,60,.15)}.gc-mp span{float:right;opacity:.9;font-size:12px}
+.gc-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-weight:700;color:#4A5A63;font-size:12.5px;text-align:center;margin-bottom:4px}
+.gc-week{margin-bottom:8px}.gc-wplans{display:flex;flex-direction:column;gap:3px;margin-bottom:3px}
+.gc-wp{color:#fff;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.gc-day{background:#fff;border:1px solid #e6ecec;border-radius:8px;min-height:92px;padding:4px 5px;overflow:hidden}
+.gc-out{background:#f6f8f8;opacity:.6}.gc-we{background:#F7FBFB}.gc-today{border:2px solid #00A39A}
+.gc-dn{font-weight:700;color:#002C3C;font-size:12.5px;margin-bottom:3px}
+.gc-it{font-size:11.5px;line-height:1.25;border-radius:5px;padding:2px 4px;margin-bottom:3px;background:color-mix(in srgb,var(--gc) 12%,#fff);color:#22313f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle}.gc-k{font-weight:700;color:#4A5A63}
+.gc-wgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.gc-wcol{background:#fff;border:1px solid #e6ecec;border-radius:10px;min-height:220px;padding:6px}
+.gc-wh{border-bottom:1px solid #eef2f2;margin-bottom:6px;padding-bottom:4px;color:#002C3C;font-size:13px}
+.gc-wk-it{border-left:4px solid #90A4AE;background:#F7FBFB;border-radius:6px;padding:4px 6px;margin-bottom:6px;font-size:12px}
+.gc-free{color:#b0bec5;font-style:italic;font-size:12px;text-align:center;margin-top:20px}
+.gc-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px}.gc-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.gs-grid3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}@media(max-width:1100px){.gs-grid3{grid-template-columns:1fr}}
+@media(max-width:900px){.gc-days,.gc-head,.gc-wgrid{grid-template-columns:repeat(7,minmax(90px,1fr))}.gc-week,.gc-wgrid{overflow-x:auto}}
+"

@@ -1,0 +1,318 @@
+design_group: data_processing
+design_type: custom
+design_level: advanced
+architecture: state_machine
+title: The life of an insurance claim
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Normal path
+role: path
+note: N/A
+
+@zone
+name: Exceptions
+role: exception
+note: N/A
+
+@zone
+name: Who may move it
+role: support
+note: N/A
+
+@zone
+name: Kept for each move
+role: support
+note: N/A
+
+@zone
+name: Alarms
+role: support
+note: N/A
+
+@component
+id: C1
+label: Reported
+lane: Normal path
+kind: service
+description: first notice, policy found
+technologies: N/A
+
+@component
+id: C2
+label: Registered
+lane: Normal path
+kind: service
+description: number, handler
+technologies: N/A
+
+@component
+id: C3
+label: Assessed
+lane: Normal path
+kind: service
+description: photos or visit
+technologies: N/A
+
+@component
+id: C4
+label: Decided
+lane: Normal path
+kind: service
+description: amount and reason
+technologies: N/A
+
+@component
+id: C5
+label: Paid
+lane: Normal path
+kind: service
+description: bank confirmed
+technologies: N/A
+
+@component
+id: C6
+label: Closed
+lane: Normal path
+kind: store
+description: file complete
+technologies: N/A
+
+@component
+id: C7
+label: Waiting for papers
+lane: Exceptions
+kind: queue
+description: clock paused
+technologies: N/A
+
+@component
+id: C8
+label: Under investigation
+lane: Exceptions
+kind: gateway
+description: special team
+technologies: N/A
+
+@component
+id: C9
+label: Rejected
+lane: Exceptions
+kind: gateway
+description: reason in writing
+technologies: N/A
+
+@component
+id: C10
+label: Appealed
+lane: Exceptions
+kind: actor
+description: second handler
+technologies: N/A
+
+@component
+id: C11
+label: Handler
+lane: Who may move it
+kind: actor
+description: up to own limit
+technologies: N/A
+
+@component
+id: C12
+label: Team lead
+lane: Who may move it
+kind: actor
+description: above the limit
+technologies: N/A
+
+@component
+id: C13
+label: System
+lane: Who may move it
+kind: process
+description: dates and payments
+technologies: N/A
+
+@component
+id: C14
+label: Investigator
+lane: Who may move it
+kind: actor
+description: fraud signals
+technologies: N/A
+
+@component
+id: C15
+label: Time and person
+lane: Kept for each move
+kind: store
+description: cannot be edited
+technologies: N/A
+
+@component
+id: C16
+label: Reason code
+lane: Kept for each move
+kind: store
+description: from a fixed list
+technologies: N/A
+
+@component
+id: C17
+label: Papers used
+lane: Kept for each move
+kind: store
+description: linked copies
+technologies: N/A
+
+@component
+id: C18
+label: Message sent
+lane: Kept for each move
+kind: store
+description: exact text
+technologies: N/A
+
+@component
+id: C19
+label: Too long in one state
+lane: Alarms
+kind: monitor
+description: by claim type
+technologies: N/A
+
+@component
+id: C20
+label: Limit exceeded
+lane: Alarms
+kind: gateway
+description: stops the move
+technologies: N/A
+
+@component
+id: C21
+label: Many appeals
+lane: Alarms
+kind: monitor
+description: by handler
+technologies: N/A
+
+@connection
+from: C1
+to: C2
+label: policy valid
+type: data
+
+@connection
+from: C2
+to: C3
+label: papers complete
+type: data
+
+@connection
+from: C3
+to: C4
+label: damage priced
+type: data
+
+@connection
+from: C4
+to: C5
+label: approved
+type: data
+
+@connection
+from: C5
+to: C6
+label: payment confirmed
+type: data
+
+@connection
+from: C2
+to: C7
+label: papers missing
+type: data
+
+@connection
+from: C7
+to: C2
+label: papers received
+type: feedback
+
+@connection
+from: C3
+to: C8
+label: fraud signal
+type: data
+
+@connection
+from: C8
+to: C3
+label: cleared
+type: feedback
+
+@connection
+from: C8
+to: C9
+label: proven fraud
+type: data
+
+@connection
+from: C4
+to: C9
+label: not covered
+type: data
+
+@connection
+from: C9
+to: C10
+label: customer objects
+type: data
+
+@connection
+from: C10
+to: C4
+label: reopened
+type: feedback
+
+@connection
+from: C4
+to: C3
+label: new damage found
+type: feedback
+
+@connection
+from: C6
+to: C1
+label: reopened within a year
+type: feedback
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

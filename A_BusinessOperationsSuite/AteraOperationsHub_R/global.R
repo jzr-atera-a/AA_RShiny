@@ -157,6 +157,7 @@ source("R/hub_charts.R")             # WP2 chart layer (annotated SVG charts on 
 source("R/hub_comms.R")              # WP11 posts and messages: vision, variants, pre-publish gate
 source("R/hub_outreach.R")           # 1.4.30 one backbone for sending: campaign tags, send, log, follow-ups, contact timeline
 source("R/hub_plan_items.R")         # 1.4.30 keep travel itineraries, Zoom invites and calendar pushes (local log + BigQuery plan_items)
+source("R/hub_bizexec.R")            # 1.4.72 Funding & Projects > Business Execution: targets, queue, sequences, grants, runners
 source("R/hub_funding.R")            # WP10 funding diagrams: real context, reference file, checks, theme
 source("R/api_manager.R")
 source("R/utils_export.R")            # generic HTML/PDF export (Funding Programmes > Visualizations)
@@ -188,6 +189,7 @@ source("R/utils_av.R")                # AV Development: routes, charge points, s
 source("modules/API Settings/openai_base.R")
 
 source("R/suite_cp.R")                # CollaborationPlanning's own storage code: read/write its cp_ tables (see the file)
+source("R/suite_cp5.R")               # 1.4.76: CollaborationPlanning 0.5 tabs on the shared cp_ tables (Funding & Projects)
 source("R/suite_dpet.R")              # DaysPlanningExerciseTravel helpers in their own environment (see the file)
 source("R/suite_ga.R")                # Website Analytics: the Atera Analytics GA4 dashboard in its own environment (see the file)
 source("R/suite_bns.R")               # Knowledge Suite: BooksNetworksStrategySixS in its own environment (see the file)
@@ -263,6 +265,7 @@ create_ui <- function() {
       std_save_body(),                 # the save-folder chooser and the download link of the standard Save bars
       bns_body_ui(),                   # hidden upload input of the Knowledge Suite's "Save to Google Drive"
       ga_top_bar(),                    # Website Analytics pages only: demo/live banner + Period / Compare bar
+      nav_page_head(),                 # 1.4.75: what the prepared screens need, and the script that shows them (R/utils_nav.R)
       do.call(tabItems, tab_item_list)
     )
   )
@@ -291,11 +294,9 @@ create_server <- function() {
     std_save_wire(input, output, session)            # standard Save bars: the save folder, the Knowledge pages' bars, zip downloads
     app_extras_wire(input, output, session, layout, loader$registry)   # Search, recent tabs, What's new
 
-    all_ids <- loader$get_all_module_ids()
-    for (mod_id in all_ids) {
-      server_fn <- loader$get_server_function(mod_id)
-      server_fn(mod_id, api_manager)
-    }
+    # 1.4.74: each section's tabs are built - screens and servers - the first time it is opened (R/utils_nav.R)
+    nav_lazy_wire(input, output, session, layout, loader$registry, function(mid) loader$get_ui_function(mid),
+                  function(mid) loader$get_server_function(mid), api_manager, loader$get_all_module_ids())
 
     # LAST, and after the page has been sent: connect Claude + BigQuery from the local key folder / environment
     # (on Windows: C:/111_SecA/_q_api). Connecting only AUTHENTICATES - the tables of each tab group are checked

@@ -1,0 +1,114 @@
+design_group: algorithms
+design_type: dijkstra_shortest_path
+category: Coding
+domain: Interview
+topic: Patterns
+title: Dijkstra from A
+summary: Min-heap of tentative distances.
+when_to_use: Weighted shortest paths
+complexity: Medium
+tags: dijkstra_shortest_path
+example_kind: graph
+example_data: A-B:4, A-C:2, C-B:1, B-D:5, C-D:8, D-E:3
+
+@component
+id: in
+label: Input
+lane: Input
+kind: actor
+description: The problem input
+
+@component
+id: ds
+label: Min-heap
+lane: Data Structures
+kind: store
+description: Auxiliary structure
+
+@component
+id: s1
+label: Pop closest
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: s2
+label: Relax edges
+lane: Algorithm Steps
+kind: process
+description: step
+
+@component
+id: out
+label: Time and Space
+lane: Result
+kind: monitor
+description: O((V+E) log V)
+
+@connection
+from: in
+to: s1
+label: values
+type: data
+
+@connection
+from: s1
+to: ds
+label: update
+type: event
+
+@connection
+from: ds
+to: s2
+label: lookup
+type: data
+
+@connection
+from: s2
+to: s1
+label: next
+type: feedback
+
+@connection
+from: s2
+to: out
+label: answer
+type: data
+
+@step
+order: 1
+text: Start
+components: in, s1
+
+@trace
+order: 1
+highlight: A
+pointers: N/A
+window: N/A
+state: dist = {A:0, B:4, C:2}
+note: Start at A
+
+@trace
+order: 2
+highlight: C,A-C
+pointers: N/A
+window: N/A
+state: dist = {B:3, D:10}
+note: C is closest; B improves via C
+
+@trace
+order: 3
+highlight: B,C-B
+pointers: N/A
+window: N/A
+state: dist = {D:8}
+note: B next; D improves
+
+@trace
+order: 4
+highlight: D,E,D-E
+pointers: N/A
+window: N/A
+state: dist = {E:11}
+note: D then E, done

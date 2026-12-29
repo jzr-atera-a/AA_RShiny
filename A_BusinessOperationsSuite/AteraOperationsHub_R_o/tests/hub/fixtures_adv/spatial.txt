@@ -1,0 +1,360 @@
+design_group: data_processing
+design_type: custom
+design_level: advanced
+architecture: spatial
+title: Warehouse robots and people
+variant: N/A
+summary: Test design for the layout engine, written the way the Editing Tool returns it.
+when_to_use: When this form suits the content.
+when_not_to_use: When a simple list is enough.
+complexity: High
+tags: test
+
+@zone
+name: Receiving dock
+role: area
+note: doors 1 to 6
+
+@zone
+name: High storage
+role: area
+note: 20 metre racks
+
+@zone
+name: Picking floor
+role: area
+note: people and robots
+
+@zone
+name: Packing and shipping
+role: area
+note: doors 7 to 12
+
+@zone
+name: On the floor
+role: route
+note: N/A
+
+@zone
+name: Control room
+role: support
+note: N/A
+
+@zone
+name: Operations
+role: support
+note: who watches what
+
+@component
+id: C1
+label: Truck check-in
+lane: Receiving dock
+kind: gateway
+description: plate and order
+technologies: N/A
+
+@component
+id: C2
+label: Pallet scanner
+lane: Receiving dock
+kind: external
+description: label, weight
+technologies: N/A
+
+@component
+id: C3
+label: Damage camera
+lane: Receiving dock
+kind: external
+description: photo per pallet
+technologies: N/A
+
+@component
+id: C4
+label: Dock screen
+lane: Receiving dock
+kind: service
+description: which door
+technologies: N/A
+
+@component
+id: C5
+label: Rack cranes
+lane: High storage
+kind: external
+description: two per aisle
+technologies: N/A
+
+@component
+id: C6
+label: Slot map
+lane: High storage
+kind: store
+description: what is where
+technologies: N/A
+
+@component
+id: C7
+label: Weight limits
+lane: High storage
+kind: gateway
+description: per level
+technologies: N/A
+
+@component
+id: C8
+label: Cycle count
+lane: High storage
+kind: process
+description: by drone
+technologies: N/A
+
+@component
+id: C9
+label: Pick stations
+lane: Picking floor
+kind: service
+description: goods to person
+technologies: N/A
+
+@component
+id: C10
+label: Light guides
+lane: Picking floor
+kind: service
+description: which bin
+technologies: N/A
+
+@component
+id: C11
+label: Safety zones
+lane: Picking floor
+kind: gateway
+description: robots slow down
+technologies: N/A
+
+@component
+id: C12
+label: Station scales
+lane: Picking floor
+kind: external
+description: count check
+technologies: N/A
+
+@component
+id: C13
+label: Box choice
+lane: Packing and shipping
+kind: model
+description: smallest that fits
+technologies: N/A
+
+@component
+id: C14
+label: Label printer
+lane: Packing and shipping
+kind: external
+description: carrier rules
+technologies: N/A
+
+@component
+id: C15
+label: Sorter
+lane: Packing and shipping
+kind: external
+description: by route
+technologies: N/A
+
+@component
+id: C16
+label: Load check
+lane: Packing and shipping
+kind: gateway
+description: all parcels aboard
+technologies: N/A
+
+@component
+id: C17
+label: Inbound tug
+lane: On the floor
+kind: external
+description: pallets to racks
+technologies: N/A
+
+@component
+id: C18
+label: Shuttle robot
+lane: On the floor
+kind: external
+description: racks to pickers
+technologies: N/A
+
+@component
+id: C19
+label: Bin robot
+lane: On the floor
+kind: external
+description: bins to stations
+technologies: N/A
+
+@component
+id: C20
+label: Parcel conveyor
+lane: On the floor
+kind: external
+description: to the sorter
+technologies: N/A
+
+@component
+id: C21
+label: Fleet manager
+lane: Control room
+kind: process
+description: routes, traffic
+technologies: N/A
+
+@component
+id: C22
+label: Task queue
+lane: Control room
+kind: queue
+description: by promised time
+technologies: N/A
+
+@component
+id: C23
+label: Site map
+lane: Control room
+kind: store
+description: updated live
+technologies: N/A
+
+@component
+id: C24
+label: Stop button
+lane: Control room
+kind: gateway
+description: whole floor
+technologies: N/A
+
+@component
+id: C25
+label: Freshness alarm
+lane: Operations
+kind: monitor
+description: late source, page owner
+technologies: N/A
+
+@component
+id: C26
+label: Cost by team
+lane: Operations
+kind: monitor
+description: storage and compute
+technologies: N/A
+
+@component
+id: C27
+label: On-call rota
+lane: Operations
+kind: actor
+description: first answer in minutes
+technologies: N/A
+
+@component
+id: C28
+label: Restore drill
+lane: Operations
+kind: process
+description: every quarter
+technologies: N/A
+
+@connection
+from: C2
+to: C17
+label: pallet ready
+type: data
+
+@connection
+from: C17
+to: C5
+label: hand over
+type: data
+
+@connection
+from: C5
+to: C18
+label: order lines
+type: data
+
+@connection
+from: C18
+to: C9
+label: 
+type: data
+
+@connection
+from: C19
+to: C9
+label: bins
+type: data
+
+@connection
+from: C9
+to: C13
+label: items
+type: data
+
+@connection
+from: C13
+to: C14
+label: 
+type: data
+
+@connection
+from: C14
+to: C15
+label: 
+type: data
+
+@connection
+from: C21
+to: C18
+label: route
+type: control
+
+@connection
+from: C11
+to: C19
+label: slow down
+type: control
+
+@connection
+from: C6
+to: C5
+label: position
+type: control
+
+@step
+order: 1
+text: The request starts.
+components: C1
+
+@step
+order: 2
+text: The work is done.
+components: C2
+
+@step
+order: 3
+text: The result is checked and stored.
+components: C3
+
+@tradeoff
+kind: pro
+text: Clear ownership.
+
+@reference
+title: Example source
+author: N/A
+url: N/A

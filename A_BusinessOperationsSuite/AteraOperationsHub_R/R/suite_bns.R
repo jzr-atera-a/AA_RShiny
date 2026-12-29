@@ -130,6 +130,9 @@ bns_wire <- function(input, output, session, layout) {
   b$built <- character(0)
   b$build <- function(id) {
     if (id %in% b$built) return(invisible(FALSE))
+    # 1.4.74: a section's screens are built the first time it is opened; its tabs start once the browser has them
+    rd <- session$userData$nav_ready; sec <- session$userData$nav_sec_of[[id]]
+    if (!is.null(rd) && !is.null(sec) && !isTRUE(rd[[sec]])) return(invisible(FALSE))
     b$built <- c(b$built, id)
     fn <- get0(paste0(id, "_server"), envir = E, inherits = FALSE)
     if (is.null(fn)) return(invisible(FALSE))

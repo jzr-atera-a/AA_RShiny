@@ -1,0 +1,361 @@
+design_id: seed_usecase_analytics
+design_group: ml_genai
+design_type: usecase_analytics
+category: AI use cases
+domain: Mobility & transport
+topic: Data analytics agents
+title: Conversational data analytics (text-to-SQL): Uber QueryGPT
+variant: Multi-agent text-to-SQL over curated domain workspaces
+summary: Every prompt first goes to an intent agent that maps it to one of 12 system workspaces (Mobility, Ads, IT and others) or a custom workspace, which narrows retrieval. A table agent proposes tables, and the user confirms or edits them. A column-prune agent removes irrelevant columns to save tokens. The generator receives the pruned schemas and similar SQL samples and returns SQL with an explanation. A golden set measures intent accuracy, table overlap, whether queries run and whether they return rows.
+when_to_use: This design is built on curated business-domain workspaces and a human check on the tables used. It does not simply retrieve over a whole warehouse schema. Asking data questions in plain language is one of the most common agent jobs. LangChain groups it with research as the second most common primary use case,.
+when_not_to_use: N/A
+complexity: High
+tags: ai use case,knowledge,data analytics agents
+
+@component
+id: user
+label: Ops analyst
+lane: Analyst
+kind: actor
+description: natural-language question
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: confirm
+label: Confirm tables
+lane: Analyst
+kind: actor
+description: 'Looks Good' or edit
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: intent
+label: Intent agent
+lane: Agents
+kind: model
+description: maps to workspaces
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: table
+label: Table agent
+lane: Agents
+kind: model
+description: proposes tables
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: prune
+label: Column prune agent
+lane: Agents
+kind: model
+description: cuts schema tokens
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: ws
+label: Workspaces
+lane: Workspaces & retrieval
+kind: store
+description: 12 system + custom
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: samples
+label: SQL samples + schemas
+lane: Workspaces & retrieval
+kind: store
+description: similarity search
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: gen
+label: SQL generator
+lane: Generation
+kind: model
+description: LLM
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: sql
+label: SQL + explanation
+lane: Generation
+kind: store
+description: N/A
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: golden
+label: Golden question→SQL set
+lane: Evaluation
+kind: store
+description: from real logs
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@component
+id: metrics
+label: Evaluation metrics
+lane: Evaluation
+kind: monitor
+description: intent, tables, runs, rows
+technologies: N/A
+attributes: N/A
+methods: N/A
+
+@connection
+from: user
+to: intent
+label: N/A
+type: data
+
+@connection
+from: intent
+to: ws
+label: narrow search
+type: data
+
+@connection
+from: ws
+to: table
+label: candidate tables
+type: data
+
+@connection
+from: intent
+to: table
+label: N/A
+type: data
+
+@connection
+from: table
+to: confirm
+label: N/A
+type: data
+
+@connection
+from: confirm
+to: prune
+label: confirmed
+type: data
+
+@connection
+from: prune
+to: gen
+label: pruned schemas
+type: data
+
+@connection
+from: samples
+to: gen
+label: examples
+type: data
+
+@connection
+from: gen
+to: sql
+label: N/A
+type: data
+
+@connection
+from: sql
+to: metrics
+label: N/A
+type: event
+
+@connection
+from: golden
+to: metrics
+label: N/A
+type: data
+
+@step
+order: 1
+text: Map the question to a domain
+components: user,intent,ws
+
+@step
+order: 2
+text: Propose tables
+components: ws,intent,table
+
+@step
+order: 3
+text: A person confirms
+components: table,confirm
+
+@step
+order: 4
+text: Prune the schema
+components: confirm,prune
+
+@step
+order: 5
+text: Generate SQL with examples
+components: prune,samples,gen,sql
+
+@step
+order: 6
+text: Evaluate against a golden set
+components: sql,golden,metrics
+
+@scene
+order: 1
+caption: The parts, stage by stage
+move: build
+components: N/A
+flow: N/A
+packet: N/A
+detail: Every prompt first goes to an intent agent that maps it to one of 12 system workspaces (Mobility, Ads, IT and others) or a custom workspace, which narrows retrieval.
+
+@scene
+order: 2
+caption: Map the question to a domain
+move: flow
+components: user,intent,ws
+flow: N/A
+packet: N/A
+detail: The intent agent picks workspaces, shrinking the search space.
+
+@scene
+order: 3
+caption: Propose tables
+move: flow
+components: ws,intent,table
+flow: N/A
+packet: N/A
+detail: The table agent suggests tables from the workspace.
+
+@scene
+order: 4
+caption: A person confirms
+move: flow
+components: table,confirm
+flow: N/A
+packet: N/A
+detail: The analyst accepts or edits the tables before generation.
+
+@scene
+order: 5
+caption: Prune the schema
+move: flow
+components: confirm,prune
+flow: N/A
+packet: N/A
+detail: Irrelevant columns are removed to cut cost and latency.
+
+@scene
+order: 6
+caption: Generate SQL with examples
+move: flow
+components: prune,samples,gen,sql
+flow: N/A
+packet: N/A
+detail: Pruned schemas and similar SQL samples produce the query.
+
+@scene
+order: 7
+caption: Evaluate against a golden set
+move: flow
+components: sql,golden,metrics
+flow: N/A
+packet: N/A
+detail: Runs are scored; changes of about 5 % are treated as noise.
+
+@scene
+order: 8
+caption: The whole flow, end to end
+move: result
+components: N/A
+flow: N/A
+packet: N/A
+detail: This design is built on curated business-domain workspaces and a human check on the tables used.
+
+@layer
+layer: Domain curation
+component: System and custom workspaces
+data: Tables and SQL samples per business domain
+why: Focuses retrieval on what matters
+
+@layer
+layer: Routing
+component: Intent agent
+data: Question → workspace mapping
+why: Smaller, more relevant search space
+
+@layer
+layer: Schema
+component: Table agent + column prune agent
+data: Candidate tables, pruned columns
+why: Accuracy and token savings
+
+@layer
+layer: Generation
+component: LLM with few-shot SQL samples
+data: SQL + explanation
+why: Business-correct queries
+
+@layer
+layer: Evaluation
+component: Golden set from real query logs
+data: Question→SQL pairs, scores
+why: Measured progress across iterations
+
+@decision
+title: Workspaces beat raw RAG
+text: Similarity search over every schema returned poor matches; domain curation fixed relevance.
+
+@decision
+title: Human in the loop on tables
+text: Confirming tables is cheap for the user and prevents most wrong queries.
+
+@decision
+title: Noise-aware evaluation
+text: LLM non-determinism means small score changes are not acted on.
+
+@tradeoff
+kind: risk
+text: Correct-looking SQL with wrong business logic
+
+@tradeoff
+kind: risk
+text: Exposure of restricted tables
+
+@tradeoff
+kind: risk
+text: Huge schemas exceeding context limits
+
+@reference
+title: QueryGPT: natural language to SQL using generative AI
+author: Johnson, J., Busch, C. and Khune, A. (2024)
+url: https://www.uber.com/en-US/blog/query-gpt/
+
+@reference
+title: State of agent engineering
+author: LangChain (2026)
+url: https://www.langchain.com/2026-state-of-agent-engineering
+
+@reference
+title: 2024: the state of generative AI in the enterprise
+author: Menlo Ventures (2024)
+url: https://menlovc.com/2024-the-state-of-generative-ai-in-the-enterprise/
+
