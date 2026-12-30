@@ -69,7 +69,7 @@ goals_weekly_server <- function(id, api_manager) {
       mm <- t$monthly[t$monthly$month %in% goals_week_months(ws()) & t$monthly$status != "Dropped", , drop = FALSE]
       updateSelectizeInput(session, "monthly", choices = goals_choices(mm, "plan_id", "month"), selected = isolate(input$monthly))
       w <- t$weekly[t$weekly$week_label == wl(), , drop = FALSE]; ch <- if (nrow(w)) setNames(w$plan_id, paste0(w$plan_id, " - ", w$title)) else character(0)
-      updateSelectInput(session, "pick", choices = c("+ New plan" = "", ch), selected = if (isolate(input$pick) %in% ch) isolate(input$pick) else "") })
+      updateSelectInput(session, "pick", choices = c("+ New plan" = "", ch), selected = if (isTRUE(isolate(input$pick) %in% ch)) isolate(input$pick) else "") })
     output$plans <- DT::renderDT({ t <- data(); if (is.null(t$weekly)) return(NULL); w <- t$weekly[t$weekly$week_label == wl(), , drop = FALSE]
       if (!nrow(w)) return(DT::datatable(data.frame(Note = sprintf("No plan for %s yet.", wl())), rownames = FALSE, options = list(dom = "t")))
       sv <- vapply(w$monthly_plan_ids, function(x) paste(paste0(goals_ids(x), " ", t$monthly$title[match(goals_ids(x), t$monthly$plan_id)]), collapse = "; "), "")

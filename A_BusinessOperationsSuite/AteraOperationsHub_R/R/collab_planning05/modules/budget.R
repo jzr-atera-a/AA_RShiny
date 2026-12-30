@@ -21,7 +21,7 @@ budget_ui <- function(id) {
 
 budget_server <- function(id, ctx) {
   moduleServer(id, function(input, output, session) {
-    observe(update_opp_select(session, "opp", ctx$data$programmes()))
+    observe(update_opp_select(session, "opp", projects_only(ctx$data$programmes())))   # 1.4.82: a project starts at Decide
     lines <- reactive({ b <- latest_by(ctx$read("budget"), "budget_id"); b[b$programme_id == input$opp & b$category != "deleted", , drop = FALSE] })
     observeEvent(input$opp, { p <- ctx$data$programmes(); r <- num0(p$funding_rate_pct[p$programme_id == input$opp]); if (isTRUE(r[1] > 0)) updateNumericInput(session, "rate", value = r[1]) })
     summ <- reactive({ b <- lines(); if (!nrow(b)) return(data.frame())

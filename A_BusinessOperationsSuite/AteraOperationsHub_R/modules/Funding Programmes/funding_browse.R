@@ -7,16 +7,26 @@ funding_browse_ui <- function(id) {
   tagList(
     fluidRow(
       box(title = "Browse Planned Programmes", status = "primary", solidHeader = TRUE, width = 12,
-          fluidRow(
-            column(2, actionButton(ns("refresh"), "Refresh Data", class = "btn-primary", icon = icon("sync"))),
-            column(2, text_save_ui(ns("save_download"), "Save")),
-            column(2, downloadButton(ns("download_calendar"), "📅 Calendar", class = "btn-success"),
-                      actionButton(ns("to_collab"), "To CollaborationPlanning folder", icon = icon("share-square"), class = "btn-warning btn-xs",
-                                   style = "margin-top:4px;", title = "One CSV per country and category, in its Country/Category/Topic folders")),
-            column(3, numericInput(ns("max_rows"), "Max Rows to Display:", value = 200, min = 10, max = 2000, step = 10)),
-            column(3, selectInput(ns("show"), "Show:", choices = c("All rows" = "all", "Only repeated" = "repeated",
-                                                                   "Only from CollaborationPlanning" = "collab", "Only added in this app" = "ours")))
-          ),
+          # 1.4.77: one tidy toolbar (actions left, filters right, all the same height), the save bar full width below
+          singleton(tags$head(tags$style(HTML("
+            .fp-toolbar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 14px; margin-bottom:12px; }
+            .fp-toolbar .fp-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1 1 420px; }
+            .fp-toolbar .fp-actions .btn { height:36px; padding:6px 14px; white-space:nowrap; font-weight:600; }
+            .fp-toolbar .fp-filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; flex:0 1 auto; }
+            .fp-toolbar .fp-filters .form-group { margin-bottom:0; }
+            .fp-toolbar .fp-filters .fp-rows { width:140px; } .fp-toolbar .fp-filters .fp-show { width:260px; }
+            .fp-savebar { margin-bottom:10px; }")))),
+          tags$div(class = "fp-toolbar",
+            tags$div(class = "fp-actions",
+              actionButton(ns("refresh"), "Refresh data", class = "btn-primary", icon = icon("sync")),
+              downloadButton(ns("download_calendar"), "Deadlines to calendar (.ics)", class = "btn-success"),
+              actionButton(ns("to_collab"), "Export to CollaborationPlanning folder", icon = icon("share-square"), class = "btn-warning",
+                           title = "One CSV per country and category, in its Country/Category/Topic folders")),
+            tags$div(class = "fp-filters",
+              tags$div(class = "fp-show", selectInput(ns("show"), "Show", width = "100%",
+                choices = c("All rows" = "all", "Only repeated" = "repeated", "Only from CollaborationPlanning" = "collab", "Only added in this app" = "ours"))),
+              tags$div(class = "fp-rows", numericInput(ns("max_rows"), "Max rows", value = 200, min = 10, max = 2000, step = 10, width = "100%")))),
+          tags$div(class = "fp-savebar", text_save_ui(ns("save_download"), "Save this list")),
           br(), htmlOutput(ns("status")),
           tags$p(class = "help-block", "Rows highlighted in amber are repeated: the same programme was already in the table when it was ",
                  "imported from CollaborationPlanning (Funding Programmes > Collaboration Sync)."),

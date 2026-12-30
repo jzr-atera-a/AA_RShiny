@@ -157,7 +157,7 @@ hub_options_grid <- function(mid, latex = TRUE, models = NULL) {
       shiny::selectInput(paste0("hubopt_model__", mid), "Model", choices = models %||% mch, selected = hub_default_model_for_tab(mid), width = "100%"),
       shiny::selectInput(paste0("hubopt_effort__", mid), "Effort", choices = ech, selected = "", width = "100%"),
       shiny::div(class = "hub-nsrc", shiny::sliderInput(paste0("hubopt_nsrc__", mid), "Number of URLs", min = 1, max = 8, value = 1, step = 1, ticks = TRUE, width = "100%")),
-      shiny::div(shiny::tags$label(class = "control-label", "Include"),
+      shiny::div(class = "hub-incl-wrap", shiny::tags$label(class = "control-label", "Include"),
         shiny::div(class = "hub-incl",
           if (latex) shiny::checkboxInput(paste0("hubopt_latex__", mid), "LaTeX formulas", value = FALSE, width = "auto"),
           shiny::checkboxInput(paste0("hubopt_src__", mid), "Source URL", value = TRUE, width = "auto")))),

@@ -92,4 +92,7 @@ update_opp_select <- function(session, id, df, types = NULL) {
   updateSelectInput(session, id, choices = opp_choices(df, types), selected = isolate(session$input[[id]]))
 }
 
+# opportunities at Decide or later: the ones that can have a project plan (work packages, RACI, risks, budget, milestones)
+projects_only <- function(p) p[ifelse(p$stage %in% STAGES, match(p$stage, STAGES), 1) >= match("Decide", STAGES), , drop = FALSE]
+
 team_only <- function(ctx) req(!isTRUE(ctx$is_partner()))

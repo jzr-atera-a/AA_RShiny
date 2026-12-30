@@ -32,7 +32,7 @@ outcomes_server <- function(id, ctx) {
       store_append("outcomes", data.frame(programme_id = input$opp, result = input$result, score = input$score, feedback = input$feedback,
         lessons = input$lessons, recorded_by = ctx$user(), recorded_at = now_ts(), stringsAsFactors = FALSE), user = ctx$user())
       pr <- store_read("projects", fresh = TRUE)
-      if (input$opp %in% pr$programme_id) update_row("projects", "programme_id", input$opp, list(status = if (input$result == "won") "live" else input$result), ctx$user(), "outcome")
+      if (isTRUE(input$opp %in% pr$programme_id)) update_row("projects", "programme_id", input$opp, list(status = if (input$result == "won") "live" else input$result), ctx$user(), "outcome")
       if (isTRUE(input$move)) update_opp(input$opp, list(stage = if (input$result == "won") "Deliver" else "Learn"), ctx$user(), paste("outcome:", input$result))
       notify_event("gate", sprintf("Outcome for %s: %s", opp_name(input$opp), input$result))
       ctx$bump(); showNotification("Outcome saved.", type = "message") })

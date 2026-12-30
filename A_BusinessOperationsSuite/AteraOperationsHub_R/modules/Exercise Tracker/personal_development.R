@@ -121,7 +121,7 @@ personal_development_server <- function(id, api_manager) {
     # ---- subcategories (yours) -----------------------------------------------------------------------------------
     area_subs <- reactive({ t <- tree(); a <- area_in(); if (is.null(t$subs)) return(NULL); s <- t$subs[t$subs$area_id == a, , drop = FALSE]; s[order(tolower(s$name)), , drop = FALSE] })
     observe({ s <- area_subs(); ch <- if (NROW(s)) setNames(s$sub_id, s$name) else character(0)
-      updateSelectInput(session, "sub_pick", choices = c("+ New subcategory" = "", ch), selected = if (isolate(input$sub_pick) %in% ch) isolate(input$sub_pick) else "") })
+      updateSelectInput(session, "sub_pick", choices = c("+ New subcategory" = "", ch), selected = if (isTRUE(isolate(input$sub_pick) %in% ch)) isolate(input$sub_pick) else "") })
     observeEvent(input$sub_pick, { s <- isolate(area_subs()); r <- if (NROW(s)) s[s$sub_id == input$sub_pick, , drop = FALSE] else NULL
       updateTextInput(session, "sub_name", value = if (NROW(r)) r$name else ""); updateTextInput(session, "sub_desc", value = if (NROW(r)) r$description else "") }, ignoreInit = TRUE)
     output$subs_list <- renderUI({ t <- tree(); s <- area_subs(); if (is.null(s)) return(NULL)

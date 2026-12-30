@@ -139,22 +139,42 @@ td_usecase_choices <- function() {
   out
 }
 td_usecase_text <- function(slug) { d <- td_usecase_dir(); f <- file.path(d, paste0(basename(slug), ".txt")); if (!nzchar(d) || !file.exists(f)) stop("use case not found: ", slug); paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n") }
-td_usecase_ui <- function(ns) {
+td_usecase_ui <- function(ns) {   # 1.4.79: only the list; the one Open button is in td_start_ui()
   ch <- td_usecase_choices(); if (!length(ch)) return(NULL)
-  tags$div(class = "td-usecases", style = "border:1px solid #D5E3E2;border-radius:8px;padding:8px 12px;margin:6px 0 10px;background:#F6FAFA;",
-    tags$div(style = "font-weight:700;color:#002C3C;margin-bottom:4px;", icon("project-diagram"), " AI use-case architectures (20, from public sources; no API call)"),
-    hub_grid(cols = 4, hub_cell(span = 3, selectInput(ns("usecase"), NULL, choices = ch, width = "100%")),
-      tags$div(actionButton(ns("usecase_open"), "Open use case", icon = icon("eye"), class = "btn-default", style = "width:100%;"))),
-    tags$div(style = "font-size:12px;color:#4A5A63;", "Each one has its boxes, arrows (data, control, event, feedback), steps with why, layers, decisions, risks and sources. Press Play in Animation to walk through it."))
+  tagList(selectInput(ns("usecase"), "AI use case (20, from public sources):", choices = ch, width = "100%"),
+    tags$div(style = "font-size:12px;color:#4A5A63;margin-top:-6px;", "Boxes, arrows (data, control, event, feedback), steps with why, layers, decisions, risks and sources. Press Play in Animation to walk through it."))
+}
+# 1.4.79 (owner, 29 Dec 2026): ONE choice of where the design comes from - a new design, a ready-made AI use case, or the
+# reference design of an architecture form - with only that choice's controls shown and ONE Open button. Opening draws
+# the diagram and scrolls to it, so it is clear that it opened.
+td_start_ui <- function(ns, usecases = FALSE) {
+  ch <- c("Generate a new design (Claude)" = "gen")
+  if (usecases) ch <- c(ch, "Open a ready-made AI use case" = "uc")
+  ch <- c(ch, "Open the reference design of an architecture form" = "ref")
+  open_cond <- sprintf("input['%s'] == 'uc' || input['%s'] == 'ref'", ns("start"), ns("start"))
+  tags$div(class = "td-start", style = "border:1px solid #D5E3E2;border-radius:8px;padding:8px 12px 2px;margin:6px 0 10px;background:#F6FAFA;",
+    radioButtons(ns("start"), tags$span(icon("project-diagram"), " Start from:"), inline = TRUE, choices = ch, selected = "gen"),
+    if (usecases) conditionalPanel(sprintf("input['%s'] == 'uc'", ns("start")), td_usecase_ui(ns)),
+    conditionalPanel(sprintf("input['%s'] == 'ref'", ns("start")),
+      tags$div(style = "font-size:12px;color:#4A5A63;margin:-4px 0 6px;", "Pick the architecture form below and open its own example. No API call.")),
+    conditionalPanel(open_cond,
+      tags$div(style = "margin:0 0 8px;", actionButton(ns("open_selected"), "Open and show the diagram", icon = icon("eye"), class = "btn-primary"),
+               tags$span(style = "font-size:12px;color:#4A5A63;margin-left:10px;", "No API call. The page moves to the diagram when it is drawn."))))
 }
 
 # 1.4.61: Original / Advanced, for every design tab. ns: the tab's namespace; kind_txt: what the original draws.
-td_arch_ui <- function(ns, kind_txt, example = TRUE) tagList(
-  radioButtons(ns("level"), "Diagram style:", inline = TRUE, choices = setNames(c("original", "advanced"), c(sprintf("Original (%s)", sub("^an? ", "", kind_txt)), "Advanced architecture (14 forms, 30-80 boxes)")), selected = "original"),
-  conditionalPanel(condition = sprintf("input['%s'] == 'advanced'", ns("level")),
-    hub_grid(cols = 4, hub_cell(span = 2, selectInput(ns("arch_type"), "Architecture form:", choices = td_arch_choices(), selected = "auto", width = "100%")),
-      if (example) hub_cell(span = 2, tags$label("See the form first (no API call):"), tags$div(actionButton(ns("arch_example"), "Open reference design", icon = icon("eye"), class = "btn-default")))),
-    uiOutput(ns("arch_hint"))))
+td_arch_ui <- function(ns, kind_txt, example = TRUE) {
+  st <- ns("start"); lv <- ns("level")
+  tagList(
+    conditionalPanel(sprintf("!input['%s'] || input['%s'] == 'gen'", st, st),
+      radioButtons(lv, "Diagram style:", inline = TRUE, choices = setNames(c("original", "advanced"), c(sprintf("Original (%s)", sub("^an? ", "", kind_txt)), "Advanced architecture (14 forms, 30-80 boxes)")), selected = "original")),
+    # 1.4.80 (owner, 30 Dec 2026): ONE list per choice. Generate: the Design list only - the drawing layout is picked
+    # from the design and shown as a note. Reference design: the form list only (no Design list).
+    conditionalPanel(sprintf("input['%s'] == 'ref'", st),
+      hub_grid(cols = 4, hub_cell(span = 2, selectInput(ns("arch_type"), "Architecture form:", choices = td_arch_choices()[-1], width = "100%")))),
+    conditionalPanel(sprintf("input['%s'] == 'ref' || ((!input['%s'] || input['%s'] == 'gen') && input['%s'] == 'advanced')", st, st, st, lv),
+      uiOutput(ns("arch_hint"))))
+}
 
 # 1.4.47: the parts of a design tab, laid out by td_std_ui() in the standard six boxes (R/hub_layout.R). Input ids
 # are the same as before, so techdesign_module_server() is unchanged.
@@ -178,19 +198,20 @@ techdesign_module_parts <- function(id, group) {
           actionButton(ns("recommend"), "Recommend and Design", icon = icon("lightbulb"), class = "btn-warning btn-lg", style = "width:100%;")),
         tags$hr(style = "margin:4px 0;")),
       hub_info(tags$strong("How this works:"), sprintf(" pick a design, describe your use case, and the Editing Tool fills in the entities (boxes), relationships (arrows), flow steps, trade-offs and references. The app computes the layout and draws %s, or one of the 14 advanced architectures. Each design is stored as ONE row in the Technical Designs table.", kind_txt)),
-      if (identical(group, "ml_genai")) td_usecase_ui(ns),   # 1.4.68: AI use cases (AgentForge)
+      td_start_ui(ns, usecases = identical(group, "ml_genai")),   # 1.4.79: one choice, one Open button
       td_arch_ui(ns, kind_txt),   # 1.4.61: Original / Advanced
-      hub_grid(cols = 4,
+      conditionalPanel(sprintf("!input['%s'] || input['%s'] == 'gen'", ns("start"), ns("start")), hub_grid(cols = 4,
         hub_cell(span = 2, selectInput(ns("design_type"), "Design: *", choices = choices, width = "100%")),
         hub_cell(span = 2, textInput(ns("title_hint"), "Title (optional):", width = "100%",   # 1.4.46
                   placeholder = "Blank = the Editing Tool chooses one. The saved files and the table row use it."))),
       conditionalPanel(condition = sprintf("input['%s'] == '%s'", ns("design_type"), TD_CUSTOM_VALUE),
-        textInput(ns("custom_name"), "Name of the custom design: *", placeholder = "e.g., Feature Flag Rollout Architecture", width = "100%")),
+        textInput(ns("custom_name"), "Name of the custom design: *", placeholder = "e.g., Feature Flag Rollout Architecture", width = "100%"))),
+      conditionalPanel(sprintf("input['%s'] == 'gen'", ns("start")),
       textAreaInput(ns("context"), "Use case / context to tailor the design to:", rows = 3, width = "100%",
                     placeholder = "e.g., A bank wants employees to ask questions over 50,000 internal policy PDFs with citations."),
       hub_grid(cols = 2,
         textInput(ns("constraints"), "Constraints / preferred stack (optional):", placeholder = "e.g., AWS only, Postgres, no external LLM APIs", width = "100%"),
-        textInput(ns("reference"), "Book or online resource to follow (optional):", placeholder = "e.g., Designing Machine Learning Systems by Chip Huyen", width = "100%")),
+        textInput(ns("reference"), "Book or online resource to follow (optional):", placeholder = "e.g., Designing Machine Learning Systems by Chip Huyen", width = "100%"))),
       hub_anim_strip(ns, radioButtons(ns("detail"), "Level of detail:", inline = TRUE, choices = c("Compact" = "1", "Standard" = "2", "Detailed" = "3"), selected = "2")),
       hub_btns(
         actionButton(ns("generate"), "Generate Design", icon = icon("magic"), class = "btn-primary btn-lg"),
@@ -276,19 +297,33 @@ techdesign_module_server <- function(id, api_manager, group) {
     }
 
     # 1.4.61: "" = the original drawing; otherwise the advanced form ("auto" = the form that suits the chosen design)
-    arch_now <- function(type = chosen_type()) if (!identical(input$level, "advanced")) "" else { a <- input$arch_type %||% "auto"; if (a %in% names(TD_ARCH_TYPES)) a else td_arch_suggest(group, type) }
-    output$arch_hint <- renderUI({ a <- arch_now(); if (!nzchar(a)) return(NULL); T <- TD_ARCH_TYPES[[a]]; hub_note(tags$b(T$label), ": best for ", T$best, ". Zones: ", paste(names(T$roles), collapse = ", "), ".") })
-    observeEvent(input$arch_example, {
+    # 1.4.80: Reference design = the form picked in its own list; Generate + Advanced = the layout that suits the Design
+    # (no second list); Original = the original drawing
+    arch_now <- function(type = chosen_type()) {
+      if (identical(input$start, "ref")) { a <- input$arch_type %||% ""; return(if (a %in% names(TD_ARCH_TYPES)) a else names(TD_ARCH_TYPES)[1]) }
+      if (!identical(input$level, "advanced")) return("")
+      td_arch_suggest(group, type)
+    }
+    output$arch_hint <- renderUI({ a <- arch_now(); if (!nzchar(a)) return(NULL); T <- TD_ARCH_TYPES[[a]]
+      if (identical(input$start, "ref")) hub_note(tags$b(T$label), ": best for ", T$best, ". Zones: ", paste(names(T$roles), collapse = ", "), ".")
+      else hub_note("Drawn as: ", tags$b(T$label), " - picked automatically for ", tags$b(chosen_label()), " (best for ", T$best, ").") })
+    open_reference <- function() {
       a <- arch_now(); tryCatch({ d <- td_arch_reference(a); txt <- td_force_header(techdesign_to_text(d), group, NULL, gt$genre(), gt$topic(), gt$category())
         editing_id(NULL); updateTextAreaInput(session, "gen_text", value = txt); d <- parse_techdesign_text(txt); draw(d)
         set_status("status-success", "fa fa-check-circle", sprintf("Reference design '%s': %d boxes. No API call was made. You can edit the text, save it to BigQuery or save files; Generate makes the same form for your own use case.", TD_ARCH_TYPES[[a]]$label, nrow(d$components)))
       }, error = function(e) set_status("status-error", "fa fa-times-circle", paste("Could not open the reference design:", app_err_text(e))))
-    })
-    observeEvent(input$usecase_open, {   # 1.4.68: no API call; the design keeps its own category, domain and topic
+    }
+    open_usecase <- function() {   # 1.4.68: no API call; the design keeps its own category, domain and topic
       tryCatch({ txt <- td_force_header(td_usecase_text(input$usecase), group); editing_id(NULL)
         updateTextAreaInput(session, "gen_text", value = txt); d <- parse_techdesign_text(txt); draw(d)
         set_status("status-success", "fa fa-check-circle", sprintf("AI use case '%s': %d boxes, %d arrows, %d steps. No API call was made. You can edit the text, save it to BigQuery or save files.", d$meta$title, nrow(d$components), nrow(d$connections), nrow(d$steps)), warn_ui(d))
       }, error = function(e) set_status("status-error", "fa fa-times-circle", paste("Could not open the use case:", app_err_text(e))))
+    }
+    observeEvent(input$open_selected, {   # 1.4.79: the one Open button, then the page moves to the drawn diagram
+      if (identical(input$start, "uc")) open_usecase() else open_reference()
+      shinyjs::runjs(sprintf("(function(){var n=0,t=setInterval(function(){var el=document.getElementById('%s');n++;
+        if(el && el.querySelector('svg,canvas,img,.td-canvas,[class*=diagram]')){clearInterval(t);var b=el.closest('.box')||el;
+          var c=b.querySelector('.collapsed-box');b.scrollIntoView({behavior:'smooth',block:'start'});}else if(n>40){clearInterval(t);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}},150);})();", session$ns("diagram")))
     })
     chosen_type <- reactive({
       dt <- input$design_type %||% ""

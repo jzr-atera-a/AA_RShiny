@@ -288,7 +288,10 @@ bx_save_grant <- function(m, f, id = NULL) {
   if (st %in% c("Submitted", "Successful", "Unsuccessful") && !nzchar(sub_on)) sub_on <- format(bx_today())
   if (st %in% c("Successful", "Unsuccessful") && !nzchar(dec_on)) dec_on <- format(bx_today())
   bx_save(m, "grants", list(programme = trimws(f$programme), competition = trimws(f$competition %bx% ""), funder = trimws(f$funder %bx% "Innovate UK"), deadline = dl, stage = st,
-          submitted_on = sub_on, decided_on = dec_on, amount_requested = num(f$amount_requested), amount_won = if (st == "Successful") num(f$amount_won %bx% f$amount_requested) else NA_real_,
+          submitted_on = sub_on, decided_on = dec_on,
+          # 1.4.82: a field the form did not send keeps its saved value (changing only the stage kept no amount)
+          amount_requested = if (!is.null(f$amount_requested)) num(f$amount_requested) else if (!is.null(cur) && nrow(cur)) cur$amount_requested else NA_real_,
+          amount_won = if (st == "Successful") num(f$amount_won %bx% (f$amount_requested %bx% (if (!is.null(cur) && nrow(cur)) cur$amount_requested else NA))) else NA_real_,
           questions_json = f$questions_json %bx% (if (!is.null(cur) && nrow(cur)) cur$questions_json else "[]"), brief = f$brief %bx% (if (!is.null(cur) && nrow(cur)) cur$brief else ""),
           notes = f$notes %bx% "", goal_id = f$goal_id %bx% "", active = TRUE), id, "GA-")
 }
@@ -386,7 +389,15 @@ bx_fmt <- function(x, unit = "") { if (is.na(x)) return("\u2014"); u <- trimws(u
 
 # Tables are read the first time a Business Execution tab is opened (like every tab group); tests: always open.
 BX_TABS <- c("biz_dashboard", "biz_targets", "biz_queue", "biz_sequences", "biz_grants", "biz_automation")
-bx_opened <- function(session, tabs = BX_TABS) { rv <- tryCatch(bx_root(session)$userData$tabs_opened, error = function(e) NULL); if (is.null(rv)) TRUE else any(tabs %in% rv()) }
+bx_opened <- function(session, tabs = BX_TABS) {   # 1.4.78: depends only on these tabs' own open state (see DPET gate_flag)
+  root <- tryCatch(bx_root(session), error = function(e) NULL); rv <- tryCatch(root$userData$tabs_opened, error = function(e) NULL)
+  if (is.null(rv)) return(TRUE)
+  cache <- root$userData$bx_flags; if (is.null(cache)) { cache <- new.env(); root$userData$bx_flags <- cache }
+  key <- paste(sort(tabs), collapse = ","); f <- cache[[key]]
+  if (is.null(f)) { f <- shiny::reactiveVal(any(tabs %in% shiny::isolate(rv()))); cache[[key]] <- f
+    shiny::observe(f(any(tabs %in% rv())), domain = root) }
+  f()
+}
 
 # The app's senders: LinkedIn with the keys-folder sign-in; e-mail through the app's one send step (Titan or SMTP).
 bx_app_senders <- function(m) list(

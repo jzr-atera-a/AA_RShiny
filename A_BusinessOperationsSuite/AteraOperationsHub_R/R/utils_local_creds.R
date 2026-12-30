@@ -147,6 +147,80 @@ keys_status_box <- function(id) {
 }
 # Google Drive is configured from files (gd_cred.txt / a service-account .json), so there is nothing to connect:
 # the light just says whether it is set up. Re-read at most every 30 seconds, not on every refresh of the box.
+# ---------------------------------------------------------------- 1.4.77: BigQuery reads, as they really happen
+# The BigQuery light used to say "connected" as soon as the key signed in, even when no table could be read
+# (owner, 29 Dec 2026: "never say the connection is OK when it is not"). Every query and table read anywhere in
+# the app (all three BigQuery sign-ins use bigrquery) is now recorded here: the light and the console show the
+# last real read, and every failure is written to the console with the table and BigQuery's own message.
+.hub_bq <- new.env(parent = emptyenv())
+.hub_bq$ok <- 0L; .hub_bq$fail <- 0L
+hub_bq_where <- function(x) tryCatch({
+  if (inherits(x, "bq_table")) paste(x$dataset, x$table, sep = ".") else if (is.character(x)) {
+    m <- regmatches(x, regexpr("`[^`]+`", x)); if (length(m)) gsub("`", "", m) else substr(gsub("\\s+", " ", x), 1, 60)
+  } else "?" }, error = function(e) "?")
+hub_bq_note <- function(what, ok, rows = NA_integer_, secs = NA_real_) {
+  now <- Sys.time()
+  if (ok) {
+    .hub_bq$ok <- .hub_bq$ok + 1L; .hub_bq$last_ok <- list(at = now, what = what, rows = rows)
+    if (!is.na(rows)) cat(sprintf("[BigQuery] %s read %s: %d row(s)%s\n", format(now, "%H:%M:%S"), what, as.integer(rows),
+                                  if (!is.na(secs)) sprintf(" in %.1f s", secs) else ""))
+  } else {
+    msg <- gsub("\\s+", " ", geterrmessage()); msg <- sub("^Error[^:]*:\\s*", "", msg); msg <- trimws(sub("^[:[:space:]]+", "", msg))
+    .hub_bq$fail <- .hub_bq$fail + 1L; .hub_bq$last_fail <- list(at = now, what = what, msg = substr(msg, 1, 300))
+    cat(sprintf("[BigQuery] %s ERROR reading %s: %s\n", format(now, "%H:%M:%S"), what, substr(msg, 1, 300)))
+  }
+  invisible()
+}
+hub_bq_trace <- function() {
+  if (isTRUE(.hub_bq$traced) || !requireNamespace("bigrquery", quietly = TRUE)) return(invisible(FALSE))
+  ns <- asNamespace("bigrquery")
+  ok <- tryCatch({
+    suppressMessages(trace("bq_table_download", where = ns, print = FALSE,
+      tracer = quote(.hub_t0 <- Sys.time()),
+      exit = quote(tryCatch({ .r <- returnValue(default = NULL); .f <- get0("hub_bq_note", envir = globalenv())
+        if (is.function(.f)) .f(get0("hub_bq_where", envir = globalenv())(x), !is.null(.r), if (is.null(.r)) NA_integer_ else NROW(.r),
+                                as.numeric(difftime(Sys.time(), .hub_t0, units = "secs"))) }, error = function(e) NULL))))
+    suppressMessages(trace("bq_project_query", where = ns, print = FALSE,
+      exit = quote(tryCatch({ if (is.null(returnValue(default = NULL))) { .f <- get0("hub_bq_note", envir = globalenv())
+        if (is.function(.f)) .f(get0("hub_bq_where", envir = globalenv())(query), FALSE) } }, error = function(e) NULL))))
+    TRUE }, error = function(e) { cat("[BigQuery] read tracking not available:", conditionMessage(e), "\n"); FALSE })
+  .hub_bq$traced <- ok; invisible(ok)
+}
+# what the light says: signed in is not enough, a table must have been read
+hub_bq_light <- function(signed_in, failed_signin = FALSE) {
+  f <- .hub_bq$last_fail; o <- .hub_bq$last_ok; hm <- function(t) format(t, "%H:%M")
+  if (!signed_in) return(list(col = "#ef4444", txt = if (failed_signin) "key found, sign-in failed: see Debug Console" else "not connected: API Settings"))
+  if (!is.null(f) && (is.null(o) || f$at >= o$at))
+    return(list(col = "#ef4444", txt = sprintf("signed in, but reading %s FAILED at %s: %s", f$what, hm(f$at), substr(f$msg, 1, 110))))
+  if (is.null(o)) return(list(col = "#fbbf24", txt = "signed in - no table read yet (tables load when you open their tab)"))
+  list(col = "#22c55e", txt = sprintf("connected - last read %s, %s row(s) at %s", o$what, if (is.na(o$rows)) "?" else o$rows, hm(o$at)))
+}
+
+# The rest of the connections, each with what it is really doing. grey = not used yet, amber = set up but not proven,
+# green = a real call worked, red = it failed (with the reason). Nothing here connects anything: it only reads state.
+hub_more_lights <- function(session, kn, dpa) {
+  L <- list(); add <- function(name, col, txt) L[[length(L) + 1]] <<- list(name = name, col = col, txt = txt)
+  G <- "#22c55e"; A <- "#fbbf24"; R <- "#ef4444"; N <- "#9aa5ad"
+  ga <- tryCatch(session$userData$ga$app, error = function(e) NULL)
+  if (is.null(ga)) add("Google Analytics", N, "not used yet: opens with Communications & Web") else {
+    md <- shiny::isolate(ga$mode); pid <- shiny::isolate(ga$property_id)
+    if (identical(md, "live")) add("Google Analytics", G, paste0("live data, GA4 property ", pid))
+    else add("Google Analytics", A, "showing DEMO numbers - connect in API Settings > Website Analytics") }
+  if (!is.null(kn)) add("BigQuery (Knowledge tabs)", if (isTRUE(kn$bq_connected)) G else A,
+                        if (isTRUE(kn$bq_connected)) paste0("connected (", kn$bq_dataset_id %||% kn$bq_dataset %||% "dataset", ")") else "not connected yet")
+  if (!is.null(dpa)) add("BigQuery (Plans & Health)", if (isTRUE(dpa$bq_authenticated)) G else A,
+                         if (isTRUE(dpa$bq_authenticated)) "connected" else "not connected yet")
+  st <- tryCatch(get(".store", envir = CP_ENV), error = function(e) NULL)
+  if (!is.null(st)) {
+    used <- !is.null(tryCatch(cp5_state$api, error = function(e) NULL))
+    if (!used) add("CollaborationPlanning", N, "not used yet: opens with Funding & Projects")
+    else if (isTRUE(st$bq_ok)) add("CollaborationPlanning", G, paste0("shared cp_ tables in BigQuery", if (isTRUE(st$sheet_ok)) " + Google Sheet" else ""))
+    else add("CollaborationPlanning", R, paste0("not connected", if (nzchar(st$bq_error %||% "")) paste0(": ", substr(st$bq_error, 1, 100)) else ""))
+    if (nzchar(st$sheet_error %||% "")) add("CollaborationPlanning sheet", R, substr(st$sheet_error, 1, 110))
+  }
+  L
+}
+
 .gd_light_cache <- new.env(parent = emptyenv())
 gd_light_text <- function() {
   now <- Sys.time()
@@ -204,13 +278,19 @@ keys_status_wire <- function(id, api) moduleServer(id, function(input, output, s
       if (!is.null(dps) && !is.null(dps$fail_msg) && !isTRUE(dpa$bq_authenticated))
         light("BigQuery (Plans & Health)", "#ef4444", paste0("failed - ", substr(dps$fail_msg, 1, 120))))
     tagList(
-      light("BigQuery", if (bq) "#22c55e" else "#ef4444",
-            if (bq) "connected" else if (isTRUE(st$bq_failed)) "key found, connection failed" else "not connected: API Settings"),
+      { h <- hub_bq_light(bq, isTRUE(st$bq_failed)); light("BigQuery", h$col, h$txt) },
       sub_lights,
       light("Claude", if (cl && isTRUE(t)) "#22c55e" else if (cl && is.na(t %||% NA)) "#fbbf24" else "#ef4444",
             if (!cl) "no key: API Settings" else if (isTRUE(t)) "ready (tested)" else if (is.na(t %||% NA)) "key loaded, not tested yet" else "test failed"),
       others,
-      { g <- gd_light_text(); light("Google Drive", if (isTRUE(g$ok)) "#22c55e" else "#9aa5ad", g$txt) })
+      { g <- gd_light_text(); light("Google Drive", if (isTRUE(g$ok)) "#22c55e" else "#9aa5ad", g$txt) },
+      # 1.4.78: every other connection the app uses, in a part that opens and closes (owner, 29 Dec 2026)
+      { more <- hub_more_lights(session, kn, dpa)
+        n_bad <- sum(vapply(more, function(x) identical(x$col, "#ef4444"), TRUE))
+        tags$details(class = "bo-more", style = "margin-top:6px;", open = if (n_bad > 0) NA else NULL,
+          tags$summary(style = "cursor:pointer; font-size:11.5px; color:#b2e0db; font-weight:700;",
+                       sprintf("Other connections (%d)%s", length(more), if (n_bad) sprintf(" - %d need attention", n_bad) else "")),
+          lapply(more, function(x) light(x$name, x$col, x$txt))) })
   })
 })
 

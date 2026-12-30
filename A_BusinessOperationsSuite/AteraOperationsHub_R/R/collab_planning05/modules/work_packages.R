@@ -32,7 +32,7 @@ work_packages_ui <- function(id) {
 
 work_packages_server <- function(id, ctx) {
   moduleServer(id, function(input, output, session) {
-    observe(update_opp_select(session, "opp", { p <- ctx$data$programmes(); p[ifelse(p$stage %in% STAGES, match(p$stage, STAGES), 1) >= match("Decide", STAGES), , drop = FALSE] }))
+    observe(update_opp_select(session, "opp", projects_only(ctx$data$programmes())))
     tasks <- reactive({ t <- latest_by(ctx$read("tasks"), "task_id"); t <- t[t$project_id == input$opp & t$status != "deleted", , drop = FALSE]; t[order(t$work_package, t$start_date), , drop = FALSE] })
     output$gantt <- renderPlot({
       t <- tasks(); t <- t[grepl("^\\d{4}-", t$start_date) & grepl("^\\d{4}-", t$end_date), , drop = FALSE]

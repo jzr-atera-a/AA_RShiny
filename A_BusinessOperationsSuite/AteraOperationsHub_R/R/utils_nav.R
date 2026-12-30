@@ -67,8 +67,52 @@ nav_sidebar_items <- function(layout) {
   })
 }
 
+# 1.4.81 (owner, 30 Dec 2026): Number of URLs, LaTeX formulas and Source URL sit with the animation controls, in the box
+# right above the Generate buttons, on their own row ("Sources and formulas"). Same input ids, so nothing else changes.
+# A tab with no animation box keeps them where they were.
+nav_move_src <- function(mid, ui) {
+  q <- tryCatch(htmltools::tagQuery(ui), error = function(e) NULL); if (is.null(q)) return(ui)
+  strips <- q$find(".hub-anim-row"); if (strips$length() < 1) return(ui)
+  tabs <- unique(vapply(strips$selectedTags(), function(x) as.character(htmltools::tagGetAttribute(x, "data-hub-tab") %||% ""), ""))
+  moved <- 0L
+  if (!mid %in% tabs && q$find(paste0("#hubopt_src__", mid))$length() > 0) tabs <- c(tabs, paste0("@", mid))   # 1.4.81: one set for several kinds
+  for (k0 in tabs[nzchar(tabs %||% "")]) {
+    follow <- startsWith(k0, "@"); k <- sub("^@", "", k0)
+    ids <- paste0(c("hubopt_nsrc__", "hubopt_latex__", "hubopt_src__"), k)
+    has <- vapply(ids, function(i) q$find(paste0("#", i))$length() > 0, TRUE)
+    if (!has[1] && !has[3]) next
+    had_latex <- has[2]
+    x <- q$find(paste0("#", ids[1])); if (x$length()) { x$closest(".hub-nsrc")$remove(); x <- q$find(paste0("#", ids[1])); if (x$length()) x$closest(".shiny-input-container")$remove() }
+    for (i in ids[2:3]) { x <- q$find(paste0("#", i)); if (x$length()) { w <- x$closest(".hub-incl-wrap"); x$closest(".shiny-input-container")$remove()
+      if (w$length() && w$find("input")$length() == 0) w$remove() } }
+    row <- shiny::div(class = paste("hub-src-row", if (follow) "hub-src-follow"), `data-for` = k,
+      style = "grid-column:1 / -1; flex-basis:100%; display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px 34px; border-top:1px dashed #C9DEDC; padding-top:8px; margin-top:6px;",
+      shiny::div(style = "font-weight:700;color:#002C3C;font-size:13px;align-self:center;min-width:150px;", shiny::icon("link"), " Sources and formulas"),
+      shiny::div(class = "hub-nsrc", style = "width:260px;", shiny::sliderInput(ids[1], "Number of URLs", min = 1, max = 8, value = 1, step = 1, ticks = TRUE, width = "100%")),
+      shiny::div(style = "display:flex;gap:22px;align-items:center;padding-bottom:10px;",
+        if (had_latex) shiny::checkboxInput(ids[2], "LaTeX formulas", value = FALSE, width = "auto"),
+        shiny::checkboxInput(ids[3], "Source URL", value = TRUE, width = "auto")),
+      shiny::div(style = "font-size:12px;color:#4A5A63;padding-bottom:12px;flex:1 1 220px;",
+        "Sources are searched on the web, checked by the app and shown as Harvard references.", if (had_latex) " Formulas appear under the diagram and in every saved format."))
+    if (follow) q$find(".hub-anim-row")$filter(function(x, i) i == 1)$append(row, shiny::tags$script(shiny::HTML(NAV_SRC_FOLLOW_JS)))
+    else q$find(".hub-anim-row")$filter(function(x, i) identical(htmltools::tagGetAttribute(x, "data-hub-tab"), k))$filter(function(x, i) i == 1)$append(row)
+    moved <- moved + 1L
+  }
+  if (!moved) return(ui)
+  q$allTags()
+}
+
+# The row of a tab with several kinds (Mind Maps & Knowledge Graphs) moves into the animation box of the kind on screen.
+NAV_SRC_FOLLOW_JS <- "(function(){ if (window.__hubSrcFollow) return; window.__hubSrcFollow = 1;
+  function go(){ document.querySelectorAll('.hub-src-follow').forEach(function(r){
+    var tab = r.closest('.tab-pane') || document; var vis = null;
+    tab.querySelectorAll('.hub-anim-row').forEach(function(s){ if (!vis && s.offsetParent !== null) vis = s; });
+    if (vis && r.parentElement !== vis) vis.appendChild(r); }); }
+  $(document).on('shiny:inputchanged shown.bs.tab click', function(){ setTimeout(go, 60); }); setInterval(go, 1500); })();"
+
 # Every tab that generates content with Claude shows the same Content options bar first (R/hub_content.R).
-nav_with_options <- function(mid, ui) {
+nav_with_options <- function(mid, ui) { nav_move_src(mid, nav_with_options0(mid, ui)) }
+nav_with_options0 <- function(mid, ui) {
   if (!exists("hub_options_bar", mode = "function")) return(ui)
   # 1.4.22: every Generate tab sits in a .hub-gen box: the same look for drop-downs, the main "Describe" box (several
   # lines, scrolls), optional boxes (smaller) and buttons (one size). Content of the drop-downs is not touched.
@@ -192,8 +236,22 @@ NAV_FILL_JS <- "
   function open(sec){ if (!sec || !window.Shiny) return; try { fill(sec); } catch(e) { console.error('[Nav] ' + sec, e); }
     Shiny.setInputValue('nav_built', sec, {priority: 'event'}); }
   window.hubNavOpen = open;
-  $(document).on('shiny:inputchanged', function(e){ if (e.name === 'sidebar_menu' && e.value) open(e.value); });
+  // 1.4.77: the section ON SCREEN is what counts. On the owner's PC the sidebar's own input (sidebar_menu) does not
+  // always reach R, so no tab started, no table loaded and no key signed in. The page now reports the section that
+  // is actually shown, as sidebar_menu, on every click and once a second; R and everything that waits for a
+  // tab group then works the same whichever way the tab was opened.
+  var lastSec = '';
+  function onScreen(){ var el = document.querySelector('.content-wrapper .tab-content > .tab-pane.active[id^=shiny-tab-]') ||
+                                document.querySelector('.tab-pane.active[id^=shiny-tab-]');
+    return el ? el.id.replace('shiny-tab-', '') : ''; }
+  function check(){ if (!window.Shiny || !Shiny.setInputValue || !Shiny.shinyapp || !Shiny.shinyapp.isConnected()) return;
+    var sec = onScreen(); if (!sec || sec === lastSec) return; lastSec = sec;
+    Shiny.setInputValue('sidebar_menu', sec); open(sec); }
+  window.hubNavCheck = check;
+  $(document).on('shiny:inputchanged', function(e){ if (e.name === 'sidebar_menu' && e.value && e.value !== lastSec) { lastSec = e.value; open(e.value); } });
+  $(document).on('shown.bs.tab click', function(){ setTimeout(check, 120); });
   $(document).on('shiny:connected', function(){
+    setTimeout(check, 300); setInterval(check, 1000);
     Shiny.addCustomMessageHandler('nav_fill', function(sec){ open(sec); });
     // the rest, quietly, when the browser is idle (each one is then instant to open)
     var ids = Array.prototype.map.call(document.querySelectorAll('template[id^=tpl_]'), function(t){ return t.id.slice(4); }), i = 0;
@@ -219,7 +277,7 @@ nav_tab_items <- function(layout, registry, ui_fn_of) {
 # what the prepared screens need in the page: their CSS/JS libraries, the shared head blocks and the fill script
 nav_page_head <- function() shiny::tagList(.nav_cache$deps, shiny::tags$head(shiny::HTML(.nav_cache$head %||% ""), shiny::tags$script(shiny::HTML(NAV_FILL_JS))))
 nav_lazy_wire <- function(input, output, session, layout, registry, ui_fn_of, server_fn_of, api_manager, all_ids = character(0)) {
-  where <- list(); started <- new.env(); built <- new.env()
+  where <- list(); started <- new.env(); built <- new.env(); logged <- new.env()
   for (g in layout$groups) for (s in g$sections) where[[s$id]] <- list(g = g, s = s)
   start <- function(mid) { if (isTRUE(started[[mid]])) return(invisible()); started[[mid]] <- TRUE
     t0 <- Sys.time(); tryCatch(server_fn_of(mid)(mid, api_manager), error = function(e) cat("[Nav] tab", mid, "failed to start:", conditionMessage(e), "\n"))
@@ -241,8 +299,13 @@ nav_lazy_wire <- function(input, output, session, layout, registry, ui_fn_of, se
   shiny::observeEvent(input$sidebar_menu, build(input$sidebar_menu), ignoreNULL = TRUE)   # a second way in, should the browser's own one miss
   shiny::observeEvent(input$nav_built, { w <- where[[input$nav_built]]; if (is.null(w)) return()
     built[[input$nav_built]] <- TRUE; ready[[input$nav_built]] <- TRUE; t0 <- Sys.time(); for (mid in w$s$modules) start(mid)
-    bb <- session$userData$bns; if (!is.null(bb)) for (mid in w$s$modules) tryCatch(bb$build(mid), error = function(e) NULL)   # Knowledge Suite tabs
-    dt <- as.numeric(difftime(Sys.time(), t0, units = "secs")); if (dt > 0.3) cat(sprintf("[Nav] %s servers started in %.1f s\n", w$s$label, dt)) })
+    bb <- session$userData$bns; if (!is.null(bb)) {
+      for (mid in w$s$modules) tryCatch(bb$build(mid), error = function(e) NULL)   # Knowledge Suite tabs
+      tryCatch(bb$open_visible(input$nav_built), error = function(e) NULL) }       # ... and now their table
+    n <- sum(vapply(w$s$modules, function(m) isTRUE(started[[m]]), TRUE))
+    dt <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    if (!isTRUE(logged[[input$nav_built]])) { logged[[input$nav_built]] <- TRUE   # 1.4.77: always say what opened (once per section)
+      cat(sprintf("[Nav] %s %s > %s: %d tab(s) running (%.1f s)\n", format(Sys.time(), "%H:%M:%S"), w$g$label, w$s$label, n, dt)) } })
   invisible(build)
 }
 

@@ -69,6 +69,7 @@ collaborators_server <- function(id, ctx) {
       req(ctx$is_admin()); r <- people()[input$list_rows_selected, ]
       store_append("allowed_emails", conform(data.frame(email = tolower(r$email), role = "partner", name = r$name, organisation = r$organisation,
         interests = r$interests, active = "TRUE", added_by = ctx$user(), added_date = today_chr(),
+        notes = paste("partner access until", format(Sys.Date() + num0(ctx$settings()$partner_access_days))),   # 1.4.83: allowed_emails has no expiry column in 0.8.0
         expires_on = format(Sys.Date() + num0(ctx$settings()$partner_access_days)), reviewed_at = now_ts(), reviewed_by = ctx$user()), "allowed_emails"), user = ctx$user())
       ctx$bump(); showNotification("Added to the approved list as a partner. Give them access to opportunities in Partners > Partner access.", type = "message", duration = 8)
     })

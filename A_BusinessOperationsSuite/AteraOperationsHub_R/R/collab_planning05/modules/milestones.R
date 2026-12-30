@@ -21,7 +21,7 @@ milestones_ui <- function(id) {
 milestones_server <- function(id, ctx) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    observe(update_opp_select(session, "opp", ctx$data$programmes()))
+    observe(update_opp_select(session, "opp", projects_only(ctx$data$programmes())))   # 1.4.82: a project starts at Decide
     ms <- reactive({ m <- latest_by(ctx$read("milestones"), "milestone_id"); m <- m[m$programme_id == input$opp, , drop = FALSE]; m[order(m$due_date), , drop = FALSE] })
     output$list <- renderDT({ m <- ms(); missed <- m$status != "done" & m$due_date < today_chr()
       datatable(data.frame(Due = m$due_date, Item = m$title, Kind = m$kind, Status = ifelse(missed, "MISSED", m$status), `Claim GBP` = m$amount_gbp, Note = m$note, check.names = FALSE),

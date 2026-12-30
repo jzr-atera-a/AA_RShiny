@@ -304,6 +304,54 @@
     }
   }
 
+  // 1.4.84: drawings whose own size counts for the layout and the scale. MathJax formulas are SVGs too, but their
+  // viewBox is in 1/1000 em (a 250 px formula has a 12,000-unit viewBox): counted as a drawing, it widened a SIPOC page
+  // to ~1,900 px, so its PDF printed at ~4 pt. Formulas and icons are left out.
+  function bigDrawings(root) {
+    return Array.prototype.filter.call(root.querySelectorAll("svg[viewBox]"), function (sv) {
+      if (sv.parentElement && sv.parentElement.closest("svg")) return false;
+      if (sv.closest(".MathJax_SVG, .MathJax_SVG_Display, .MathJax, .MathJax_Display, mjx-container, .katex, .fa, .fas, .far, .fab, i")) return false;
+      var cls = (sv.getAttribute("class") || "") + " " + (sv.getAttribute("role") || "");
+      if (/(^|\s)(svg-inline--fa|fa-|math)/.test(cls)) return false;
+      return true;
+    });
+  }
+  // The size of the small text (10th percentile of the text heights, so a few tiny labels do not decide it), in CSS px.
+  function smallTextPx(root) {
+    var hs = [];
+    root.querySelectorAll("svg text").forEach(function (t) { var r = t.getBoundingClientRect(); if (r.height > 2 && r.width > 4) hs.push(r.height * 0.8); });
+    root.querySelectorAll("p, li, td, th, span, div, label, h1, h2, h3, h4, b, strong, a").forEach(function (e) {
+      if (e.closest(".MathJax_SVG, .MathJax, mjx-container, .katex")) return;
+      if (!e.childNodes || !Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim().length > 2; })) return;
+      var r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 2) return; hs.push(parseFloat(getComputedStyle(e).fontSize) || 12); });
+    hs.sort(function (a, b) { return a - b; });
+    return hs.length ? hs[Math.floor(hs.length * 0.1)] : 12;
+  }
+  // 1.4.85 (owner, 30 Dec 2026): a PDF never cuts a drawing into parts or bands. The drawing (with the title and text
+  // above it) goes on ONE page, shrunk to fit; what follows it (tables, explanation, formulas, sources) is laid out at a
+  // readable A4 width on the next pages. These find the drawing and keep only one side of it in the picture's copy.
+  function mainDrawing(root) {
+    var best = null, area = 0;
+    var cands = bigDrawings(root).concat(Array.prototype.slice.call(root.querySelectorAll("canvas, [data-graphic], .cy-container, .vis-network")));
+    cands.forEach(function (n) {
+      if (n.tagName === "CANVAS" && n.closest("svg, [data-graphic], .cy-container, .vis-network")) return;
+      var r = n.getBoundingClientRect(); if (r.width < 240 || r.height < 120) return;
+      if (r.width * r.height > area) { area = r.width * r.height; best = n; }
+    });
+    if (!best) return null;
+    return best.closest(".td-svg-wrap, [data-graphic], .bos-drawing") || best;
+  }
+  window.bosHasDrawing = function (root) { try { return !!mainDrawing(root); } catch (e) { return false; } };
+  function keepPart(root, part) {
+    var block = mainDrawing(root); if (!block || !root.contains(block)) return false;
+    var n = block;
+    if (part === "top") { while (n && n !== root) { while (n.nextSibling) n.parentNode.removeChild(n.nextSibling); n = n.parentNode; } }
+    else { while (n && n !== root) { while (n.previousSibling) n.parentNode.removeChild(n.previousSibling); n = n.parentNode; } if (block.parentNode) block.parentNode.removeChild(block); }
+    return true;
+  }
+  // Points across the printable width of an A4 page (21 cm less two 28 pt margins), as R/utils_save_formats.R.
+  var PDF_PAGE_PT = 539, PDF_MIN_PT = 8;
+
   // A PNG data URL of the whole visual `targetId`.
   window.bosWholePng = function (targetId, opts) {
     opts = opts || {};
@@ -326,7 +374,8 @@
           host.id = "__xhost";
           host.setAttribute("style", "position:absolute;left:-200000px;top:0;background:#ffffff;padding:10px;box-sizing:border-box;overflow:visible;z-index:-1;");
           var st = document.createElement("style");
-          st.textContent = "#__xhost [data-xfull]{overflow:visible!important;max-height:none!important;max-width:none!important;height:auto!important;}";
+          st.textContent = "#__xhost [data-xfull]{overflow:visible!important;max-height:none!important;max-width:none!important;height:auto!important;}" +
+            "#__xhost td,#__xhost th{word-break:normal!important;overflow-wrap:normal!important;}";   // 1.4.85: no word split across lines ("proces / s") at A4 width
           host.appendChild(st);
           // keep the styles scoped to the visual's ancestors (e.g. ".bns-scope .metric-box"): nest the copy in
           // empty wrappers that carry the same classes
@@ -340,27 +389,37 @@
           setTimeout(function () {   // let pictures in the copy (Cytoscape, canvases) decode first
             try {
               var w0 = (document.getElementById(targetId) || document.body).getBoundingClientRect().width || window.innerWidth;
+              if (opts.part) { host.style.width = Math.ceil(w0) + "px"; if (!keepPart(b.copy, opts.part) || (opts.part === "rest" && (b.copy.textContent || "").trim().length < 20 && !b.copy.querySelector("svg, canvas, img, table"))) { cleanup(); resolve(""); return; } }   // 1.4.85: one side of the drawing only
               // 1.4.67: a drawing shown smaller than its own size (a 1,120-unit design in an 800 px card) makes the copy
               // wider, up to 2,200 px, so the drawing is laid out at its own size and the page gets shorter, not taller
               try {
                 host.style.width = Math.ceil(w0) + "px";
                 var grow = 0;
-                host.querySelectorAll("svg[viewBox]").forEach(function (sv) {
-                  if (sv.parentElement && sv.parentElement.closest("svg")) return;
+                bigDrawings(host).forEach(function (sv) {
                   var vb = sv.viewBox && sv.viewBox.baseVal, bw = sv.getBoundingClientRect().width;
                   if (vb && bw >= 240 && vb.width > bw * 1.05) grow = Math.max(grow, Math.min(2000, vb.width) - bw);
                 });
                 if (grow > 0) w0 = Math.min(2200, w0 + grow + 8);
+                // 1.4.79 (owner, 29 Dec 2026): saved pictures and PDFs are laid out at an A4 page width, not the screen
+                // width. A 1,880 px wide page shrunk onto A4 printed its text at ~4 pt; at 860 px it prints at ~9 pt and
+                // the PDF continues on the next page. Large drawings (their own viewBox wider than the card) keep their width.
+                // 1.4.84: narrower still when the small text needs it: the page is laid out at the width where its small
+                // text prints at 8 pt or more across one A4 page (11.5 px text -> 775 px), so the PDF needs no side-by-side parts
+                // 1.4.86: a page with a main drawing keeps its width (the drawing is not squeezed; the PDF puts it whole on page 1)
+                else if (!mainDrawing(host)) { var fit = Math.max(600, Math.floor(smallTextPx(host) * PDF_PAGE_PT / PDF_MIN_PT)); if (w0 > Math.min(860, fit)) w0 = Math.min(860, fit); }
               } catch (e) {}
               var size = wholeSize(host, w0);
               var w = size[0], h = size[1];
+              // 1.4.86: where the main drawing ends (share of the picture's height): the PDF cuts page 1 from this picture
+              window.__bosLastSplit = null;
+              try { if (!opts.part) { var blk = mainDrawing(b.copy); if (blk) { var hb = host.getBoundingClientRect(), rb = blk.getBoundingClientRect();
+                if (h > 0 && rb.bottom > hb.top) window.__bosLastSplit = Math.min(1, (rb.bottom - hb.top) / h); } } } catch (e) {}
               // 1.4.66: a wide drawing (a 1920-unit architecture, a long timeline) is shown shrunk inside a narrow card, so
               // 3 x the card gave its text only ~14 px. Raise the scale until every large drawing gets enough pixels
               // for each unit of its own size: 4 (5 at High quality), and the rest of the page 4 x (5 x), within the limits below.
               try {
                 var per = hi ? 5 : 4;
-                host.querySelectorAll("svg[viewBox]").forEach(function (sv) {
-                  if (sv.parentElement && sv.parentElement.closest("svg")) return;
+                bigDrawings(host).forEach(function (sv) {
                   var vb = sv.viewBox && sv.viewBox.baseVal, bw = sv.getBoundingClientRect().width;
                   if (vb && vb.width > 0 && bw >= 240) scale = Math.max(scale, Math.min(10, per * vb.width / bw));
                 });
@@ -378,6 +437,10 @@
                 }).then(function (canvas) {
                   var url = canvas.toDataURL("image/png");
                   if (url.length < 200 && s2 > 0.6) { run(s2 * 0.7, maxPx * 0.5); return; }
+                  // 1.4.80: what the PDF needs to keep text readable: the layout width and the size of the small text
+                  // (10th percentile of the rendered text heights, so a few tiny labels do not decide it)
+                  try { window.__bosLastMeasure = { css_w: w, font_px: smallTextPx(host) };
+                  } catch (e) { window.__bosLastMeasure = null; }
                   cleanup(); resolve(url);
                 }).catch(function (e) { cleanup(); reject(e); });
               };
@@ -698,6 +761,8 @@
         brand: brand, footer: footer || "",
         nonce: Date.now() + "_" + Math.random().toString(36).slice(2), bar: barId, target: targetId, dest: dest, auto: opt.auto || "",
         module: targetId.replace(/-.*$/, ""), formats: v.formats, page: v.page, png: png || "",
+        pdf_top: pdfTop, pdf_rest: pdfRest, pdf_split: pdfSplit, rest_measure: restMeasure,   // 1.4.85: the drawing on one PDF page, the rest after it
+        measure: mainMeasure || null,   // 1.4.80: layout width + small-text size, for a readable PDF (1.4.84: of the main picture, not the caption's)
         html: v.formats.indexOf("html") >= 0 || v.formats.indexOf("svg") >= 0 ? snap.html : "", md: snap.md, title: snap.title, type: snap.type || "", meta: snap.meta, path: snap.path,
         tables: (function () { try { return JSON.stringify(window.bosTablesOf(el)); } catch (e) { return ""; } })(),
         caption: capPng || "", has_caption: !!cap,   // 1.4.44: explanation, formulas and sources under a table, for the PDF
@@ -708,7 +773,7 @@
         } catch (e) { return false; } })()
       }, { priority: "event" }); });
     };
-    var capPng = "", cap = el.querySelector(".hub-caption"), go0 = go;
+    var capPng = "", cap = el.querySelector(".hub-caption"), go0 = go, mainMeasure = null, pdfTop = "", pdfRest = "", restMeasure = null, pdfSplit = "";
     // 1.4.44: a table-only visual gets a real-table PDF; its caption (explanation, formulas, sources) is added as a picture
     if (cap && pics.indexOf("pdf") >= 0 && el.querySelector("table")) {
       go = function (png) {
@@ -717,7 +782,21 @@
           .then(function () { if (!had) cap.removeAttribute("id"); go0(png); });
       };
     }
-    if (pics.length) window.bosWholePng(targetId).then(go).catch(function (e) { barStatus(barId, "bos-ds-err", "The picture could not be taken: " + (e && e.message || e)); autoFail("The picture could not be taken: " + (e && e.message || e)); });
+    var split = pics.indexOf("pdf") >= 0 && window.bosHasDrawing(el);
+    var start = function () { return window.bosWholePng(targetId).then(function (png) {
+      mainMeasure = window.__bosLastMeasure || null;
+      if (!split) return go(png);
+      barStatus(barId, "bos-ds-busy", "Laying out the text after the drawing at a readable size...");
+      // 1.4.86: page 1 is cut from this picture (no second capture of the drawing); only the text after it is laid out
+      // again at a readable A4 width, at 3 x (it is text: enough pixels, quicker)
+      pdfSplit = window.__bosLastSplit;
+      if (!pdfSplit || pdfSplit >= 0.995) { pdfSplit = pdfSplit || ""; return go(png); }
+      return window.bosWholePng(targetId, { part: "rest", scale: 3, maxPixels: 50000000 })
+        .then(function (r) { pdfRest = r || ""; restMeasure = window.__bosLastMeasure || null; go(png); })
+        .catch(function () { pdfSplit = ""; pdfRest = ""; go(png); });
+    }); };
+    // 1.4.85: formulas that are still being added (LaTeX ticked) are waited for, so the saved files carry them
+    if (pics.length) (window.hubEnrichWait ? window.hubEnrichWait(el, function (m) { barStatus(barId, "bos-ds-busy", m); }) : Promise.resolve()).then(start).catch(function (e) { barStatus(barId, "bos-ds-err", "The picture could not be taken: " + (e && e.message || e)); autoFail("The picture could not be taken: " + (e && e.message || e)); });
     else go("");
   };
   // 1.4.45: a recorded animation is saved like the other formats of this visual: same folder, same name, ".mp4"

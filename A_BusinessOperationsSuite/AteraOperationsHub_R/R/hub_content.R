@@ -1043,7 +1043,42 @@ hub_enrich_run <- function(text, type, title, key, suite, api, progress = NULL, 
   hub_extras_find(title)
 }
 claude_tool_search <- function(n) list(type = "web_search_20250305", name = "web_search", max_uses = as.integer(n))
+# 1.4.86 (owner, 30 Dec 2026): "LaTeX formulas" ticked and the visual has none (a built-in design, or a reply that came
+# back without them): ONE quick call for the formulas only - no web search, so it takes seconds, not minutes. The
+# formulas join what is stored for the visual (its sources and explanation stay as they are).
+hub_formulas_prompt <- function(body, type = "", title = "") paste0(
+  "Here is a diagram", if (nzchar(type)) paste0(" of the type '", type, "'"), if (nzchar(title)) paste0(" titled '", title, "'"), ":\n\n", substr(body, 1, 9000), "\n\n",
+  paste(hub_formula_rules(), collapse = "\n"), "\nWrite NOTHING else: no body, no sources, no explanation - only the |||FORMULAS||| block.")
+hub_formulas_run <- function(text, type, title, call_fn) {
+  body <- paste0(title, "\n", text)
+  for (k in 1:2) {
+    r <- as.character(call_fn(hub_formulas_prompt(body, type, title)))
+    if (!grepl("|||FORMULAS|||", r, fixed = TRUE)) r <- paste0("|||FORMULAS|||\n", r)
+    fm <- hub_split_reply(paste0("x\n", r))$formulas
+    fm <- fm[vapply(fm$latex, hub_latex_ok, TRUE), , drop = FALSE]
+    if (nrow(fm)) break
+  }
+  if (!nrow(fm)) return(NULL)
+  old <- hub_extras_find(title)
+  ex <- list(sources = old$sources %||% hub_empty_sources(), formulas = fm, explanation = old$explanation %||% hub_empty_explanation(),
+             opts = c(old$opts %||% list(), list(latex = TRUE)))
+  hub_extras_put(body, ex$sources, fm, tab = "formulas", opts = ex$opts, explanation = ex$explanation)
+  hub_extras_find(title)
+}
 hub_enrich_wire <- function(input, session) {
+  shiny::observeEvent(input$hub_formulas, {   # 1.4.86: formulas only (LaTeX ticked, the visual had none)
+    m <- input$hub_formulas; api <- session$userData$bns$api
+    done <- function(html = "", msg = "", cls = "err") session$sendCustomMessage("hub-enrich-done", list(nonce = m$nonce, html = html, msg = msg, cls = cls))
+    if (is.null(api) || !isTRUE(api$claude_authenticated)) return(done(msg = "LaTeX formulas: Claude is not connected yet (API Settings)."))
+    if (nchar(trimws(m$text %||% "")) < 20) return(done(msg = "The drawing has no text to work from."))
+    key <- if (nzchar(m$key %||% "")) m$key else m$title
+    res <- tryCatch(hub_formulas_run(substr(m$text, 1, 9000), m$type %||% "", m$title, function(p) api$call_claude_base(p, 4000, NULL, NULL, NULL, "")), error = function(e) e)
+    if (inherits(res, "error")) return(done(msg = paste("LaTeX formulas not added:", conditionMessage(res))))
+    if (is.null(res) || !NROW(res$formulas)) return(done(msg = "LaTeX formulas: Claude gave no usable formula; press the button to try again."))
+    if (isTRUE(api$bq_authenticated)) try(api$hub_extras_write(list(api$hub_extras_row(key, m$suite %||% "", m$title, res))), silent = TRUE)
+    cat(sprintf("[LaTeX] %d formula(s) added to '%s'\n", NROW(res$formulas), m$title))
+    done(hub_visual_foot(m$type %||% "", m$title, res, key, m$suite %||% ""), sprintf("%d LaTeX formula(s) added.", NROW(res$formulas)), "ok")
+  }, ignoreInit = TRUE)
   shiny::observeEvent(input$hub_enrich, {
     m <- input$hub_enrich; api <- session$userData$bns$api
     done <- function(html = "", msg = "", cls = "err") session$sendCustomMessage("hub-enrich-done", list(nonce = m$nonce, html = html, msg = msg, cls = cls))

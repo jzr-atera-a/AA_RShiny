@@ -3,9 +3,50 @@
 One app that joins the **Business Operations Suite** (funding, applications, Gantt delivery, canvases, contacts, outreach,
 Slack, website analytics, day planner, events, travel, health, media) and **BooksNetworksStrategySixS 1.5.0** (Library,
 book summaries, comparison tables, mind maps, knowledge graphs, Sankey flows, strategic analysis, Six Sigma, technical
-designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.76**; the Android app is at 1.4.73, which has everything up to 1.4.70, and gets 1.4.71 and 1.4.72 next, see
+designs). About 200 tabs, arranged in **11 main groups** plus a **Start Here** page (version **1.4.81**; the Android app is at 1.4.73, which has everything up to 1.4.70, and gets 1.4.71 and 1.4.72 next, see
 "Known gaps with the phone" below). Run it like the suite: open `app.R` and
 press Run App (same packages; keys from `C:/111_SecA/_q_api`).
+
+## 1.4.81 (30 Dec 2026)
+
+* `nav_move_src()` (R/utils_nav.R), run on every tab's UI by `nav_with_options()`: the `hubopt_nsrc__/latex__/src__<k>`
+  controls are removed from the Setup box / options bar and rebuilt (same ids) as a `.hub-src-row` in the `.hub-anim-row`
+  of the same `data-hub-tab`. Combined tabs with one set for several kinds (maps): `.hub-src-follow` + `NAV_SRC_FOLLOW_JS`.
+* `global.css`: `[id$=loading_spinner]` and spinning icons in `.hub-gen/.hub-std` statuses hidden; recommenders added
+  to `HUB_PROGRESS_TABS`.
+
+## 1.4.80 (30 Dec 2026)
+
+* Technical Designs: `arch_type` shown only for Start from = reference (14 forms, no "Best fit"); Generate + Advanced uses
+  `td_arch_suggest()` and shows "Drawn as". Social designs: layout always from the design.
+* PDF: `bos_save.js` sends `measure` (layout width, 10th-percentile text size); `save_pdf_cols()` gives the number of
+  side-by-side page columns for >= 8 pt text; `save_paged_pdf(cols=)` cuts the picture into columns (1.5 % overlap),
+  each paginated down. Test: `tests/hub/test_pdf_cols.R`.
+
+## 1.4.79 (29 Dec 2026)
+
+* Technical Designs: `td_start_ui()` - radio `start` (gen / uc / ref), conditional panels, one `open_selected` button
+  (replaces `usecase_open` and `arch_example`), then `shinyjs::runjs` scrolls to `<tab>-diagram` once it has a drawing.
+* `bos_save.js`: the capture copy is laid out at 860 px (A4 portrait width) unless a drawing's own viewBox is wider
+  than its card (then it keeps its width, as before).
+
+## 1.4.78 (29 Dec 2026)
+
+* `tab_open()` / `keys_gate()` (DPET api) and `bx_opened()` read the whole `tabs_opened` reactiveVal, so every first
+  open of ANY tab re-ran every gated loader (Goals: 12 BigQuery reads, ~13 s, per tab opened). Now each tab/key set has
+  its own reactiveVal flag (`gate_flag`), set by an observer: unchanged value = nothing re-runs. Test: Goals + 3 other
+  sections = 36 reads before, 12 after.
+* Debug Console capture: on reuse, a marker line checks the sink still feeds `debug_log_buffer`; if not, it is re-sunk.
+* Sidebar: `hub_more_lights()` - Google Analytics, Knowledge / Plans & Health BigQuery, CollaborationPlanning.
+
+## 1.4.77 (29 Dec 2026)
+
+* Root cause of "tabs show but nothing loads" (1.4.74-1.4.76): tab servers, on-demand table loading and group key
+  sign-ins all waited for `input$sidebar_menu`, which does not reach R on the owner's PC (the Knowledge Suite already
+  had its own on-screen detector for this, `bns_visible`). `NAV_FILL_JS` now reports the section on screen as
+  `sidebar_menu` (click + 1 s poll) and sends `nav_built`. Reproduced here by unbinding the sidebar input; fixed.
+* `hub_bq_trace()` traces `bigrquery::bq_table_download` / `bq_project_query`: the light uses the last real read.
+* Knowledge: `open_visible` loads a table only after the section's tabs are built; `nav_built` re-runs it.
 
 ## 1.4.76 (29 Dec 2026)
 

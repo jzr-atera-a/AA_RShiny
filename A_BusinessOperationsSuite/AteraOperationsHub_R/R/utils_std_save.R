@@ -78,8 +78,65 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL
   r
 }
 
+# 1.4.85 (owner, 30 Dec 2026): a drawing is never cut in half or into side-by-side parts in a PDF. Page 1: the drawing
+# with the title and text above it, whole, shrunk to fit the page. Next pages: what follows the drawing (tables,
+# explanation, formulas, sources), laid out by the browser at a readable A4 width and continued page by page in gaps.
+std_prep_png <- function(raw, bg, file) {
+  img <- magick::image_flatten(magick::image_background(magick::image_read(raw), bg %|g|% "white"))
+  img <- tryCatch({ t <- magick::image_trim(img, fuzz = 6); ti <- magick::image_info(t)
+    if (ti$width > 50 && ti$height > 50) magick::image_border(t, bg %|g|% "white", paste0(max(24, round(ti$width * 0.015)), "x", max(24, round(ti$width * 0.015)))) else img },
+    error = function(e) img)
+  magick::image_write(img, file, format = "png"); rm(img); gc(); file
+}
+std_pdf_drawing_first <- function(spec, out, tmp, page, title, footer, png_raw = NULL) {
+  # 1.4.86: page 1 = the drawing cut from the main picture (no extra capture), shrunk only if it does not fit; the rest
+  # follows right under it after a small gap (no empty half page), then continues on the next pages, cut in gaps.
+  top_raw <- spec$pdf_top
+  if (is.null(top_raw) && !is.null(png_raw) && length(spec$pdf_split)) {
+    im <- magick::image_read(png_raw); ii <- magick::image_info(im)
+    y <- min(ii$height, max(50L, round(as.numeric(spec$pdf_split) * ii$height) + round(ii$height * 0.004)))
+    top_raw <- magick::image_write(magick::image_crop(im, sprintf("%dx%d+0+0", ii$width, y)), format = "png"); rm(im); gc()
+  }
+  top <- magick::image_read(std_prep_png(top_raw, spec$bg, file.path(tmp, "part_top.png")))
+  rest <- if (length(spec$pdf_rest)) magick::image_read(std_prep_png(spec$pdf_rest, spec$bg, file.path(tmp, "part_rest.png"))) else NULL
+  sz <- SAVE_PDF_PAGES[[page]] %||% SAVE_PDF_PAGES$A4; pw <- sz[1]; ph <- sz[2]; m <- 28 / 72; cw <- pw - 2 * m
+  fimg <- if (!is.null(footer$file)) magick::image_read(footer$file) else NULL
+  fh <- if (!is.null(fimg)) { fi <- magick::image_info(fimg); max(cw * fi$height / fi$width, 14 / 72) } else if (isTRUE(footer$pages)) 14 / 72 else 0
+  ch <- ph - 2 * m - (if (fh > 0) fh + 6 / 72 else 0); gap <- 10 / 72
+  ti <- magick::image_info(top); ts <- min(cw / ti$width, ch / ti$height); th <- ti$height * ts
+  bands <- list(); rs <- 1
+  if (!is.null(rest)) {
+    ri <- magick::image_info(rest); rs <- cw / ri$width
+    left <- ch - th - gap; first <- if (left * 72 >= 60) floor(left / rs) else 0L   # under ~60 pt left: start on page 2
+    bands <- if (first > 0) save_page_bands(rest, floor(ch / rs), first) else save_page_bands(rest, floor(ch / rs))
+    on1 <- first > 0
+  } else on1 <- FALSE
+  total <- 1L + length(bands) - if (on1) 1L else 0L
+  grDevices::pdf(out, width = pw, height = ph, title = title %|s|% "Atera Operations Hub", onefile = TRUE, useDingbats = FALSE)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  newpage <- function(k) {
+    graphics::par(mar = c(0, 0, 0, 0), oma = c(0, 0, 0, 0)); graphics::plot.new()
+    graphics::plot.window(xlim = c(0, pw), ylim = c(0, ph), xaxs = "i", yaxs = "i")
+    if (!is.null(footer$bg) && !toupper(footer$bg) %in% c("#FFFFFF", "WHITE")) graphics::rect(0, 0, pw, ph, col = footer$bg, border = NA)
+    if (!is.null(fimg)) graphics::rasterImage(save_raster(fimg), m, m * 0.6, m + cw, m * 0.6 + fh, interpolate = TRUE)
+    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 4 / 72, sprintf("Page %d of %d", k, total), adj = c(1, 0), cex = 0.75, col = footer$fg %||% "#555E6B")
+  }
+  put <- function(img, scale, top_y) {
+    ii <- magick::image_info(img); bw <- ii$width * scale; bh <- ii$height * scale; x0 <- (pw - bw) / 2
+    graphics::rasterImage(save_raster(img), x0, top_y - bh, x0 + bw, top_y, interpolate = TRUE); bh
+  }
+  newpage(1L); used <- put(top, ts, ph - m)
+  k <- 1L
+  for (bi in seq_along(bands)) {
+    b <- bands[[bi]]; crop <- magick::image_crop(rest, sprintf("%dx%d+0+%d", magick::image_info(rest)$width, b[2] - b[1], b[1]))
+    if (bi == 1L && on1) put(crop, rs, ph - m - used - gap) else { k <- k + 1L; newpage(k); put(crop, rs, ph - m) }
+    rm(crop); gc()
+  }
+  total
+}
+
 .std_build_files_once <- function(spec, formats, png = NULL, page = "A4", brand = NULL) {
-  out <- list(); notes <- character(0)
+  out <- list(); notes <- character(0); png_in <- png   # 1.4.86: the picture as captured (the PDF cuts its drawing from it)
   tmp <- tempfile("std"); dir.create(tmp); on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   png_file <- NULL; img <- NULL
   if (!is.null(png)) {
@@ -128,7 +185,10 @@ std_build_files <- function(spec, formats, png = NULL, page = "A4", brand = NULL
                 if (!isTRUE(ok)) notes <- c(notes, "PDF: the explanation, formulas and sources could not be added after the table.")
               }
               notes <- c(notes, sprintf("PDF: %s, %d page%s - the table as text in its own colours (header repeated on every page).", page, n, if (n == 1) "" else "s")); rd(o)
-            } else { o <- file.path(tmp, "o.pdf"); n <- save_paged_pdf(png_file, o, page, title, footer = pdf_footer, one_page = isTRUE(spec$one_page))
+            } else if (length(spec$pdf_top) || (length(spec$pdf_split) && !is.null(png_in))) {   # 1.4.85/86: the drawing whole on page 1, the rest right after it
+              o <- file.path(tmp, "o.pdf"); n <- std_pdf_drawing_first(spec, o, tmp, page, title, pdf_footer, png_raw = png_in)
+              notes <- c(notes, sprintf("PDF: %s, %d page%s - the drawing whole on page 1, the rest after it at a readable size.", page, n, if (n == 1) "" else "s")); rd(o)
+            } else { o <- file.path(tmp, "o.pdf"); n <- save_paged_pdf(png_file, o, page, title, footer = pdf_footer, one_page = isTRUE(spec$one_page))   # 1.4.85: never side-by-side parts
               notes <- c(notes, sprintf("PDF: %s, %d page%s (%d x %d px picture of the whole content).", page, n, if (n == 1) "" else "s",
                                         img_info$width, img_info$height)); rd(o) },
       pptx = if (length(spec$tables) && !isTRUE(spec$graphics) && !isTRUE(spec$has_caption)) {   # with a caption: the whole visual, so nothing is left out (1.4.44)
@@ -607,6 +667,10 @@ std_save_wire <- function(input, output, session) {
                  graphics = isTRUE(j$graphics),
                  caption = if (nzchar(j$caption %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$caption)) else NULL,
                  vector_svg = std_arch_svg(j$html %||% ""),   # 1.4.61
+                 measure = j$measure,   # 1.4.80: css width and small-text size of the captured picture (readable PDF)
+                 pdf_top = if (nzchar(j$pdf_top %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$pdf_top)) else NULL,   # 1.4.85
+                 pdf_split = suppressWarnings(as.numeric(j$pdf_split %||% NA))[!is.na(suppressWarnings(as.numeric(j$pdf_split %||% NA)))],   # 1.4.86: where the drawing ends (share of the picture's height)
+                 pdf_rest = if (nzchar(j$pdf_rest %||% "")) openssl::base64_decode(sub("^data:image/png;base64,", "", j$pdf_rest)) else NULL,
                  has_caption = isTRUE(j$has_caption))   # 1.4.44: the explanation / formulas / sources under a table   # a diagram besides the tables: PDF / PowerPoint keep the whole content as shown
     b <- if (nzchar(j$video %||% "")) tryCatch(std_video_file(j$video, j$video_ext %||% "webm"), error = function(e) e)   # 1.4.45: a recorded animation
          else tryCatch(std_build_files(spec, unlist(j$formats), png, j$page %|g|% "A4", brand = brand), error = function(e) e)

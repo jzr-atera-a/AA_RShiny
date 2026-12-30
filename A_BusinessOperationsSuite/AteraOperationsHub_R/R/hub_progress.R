@@ -4,7 +4,8 @@
 # the steps: the page is only updated when the request has finished, while a progress bar is sent at once).
 # A tab that already shows its own bar (withProgress: Infographic, Market Matrix ...) keeps it; the steps go into it.
 
-HUB_PROGRESS_TABS <- function() unique(c(get0("HUB_GENERATOR_TABS", ifnotfound = character(0)), get0("HUB_STD_TABS", ifnotfound = character(0))))
+HUB_PROGRESS_TABS <- function() unique(c(get0("HUB_GENERATOR_TABS", ifnotfound = character(0)), get0("HUB_STD_TABS", ifnotfound = character(0)),
+  "diagram_recommender", "sixsigma_recommender", "app_diagram_recommender"))   # 1.4.81: the recommenders show the bar too (no turning circle)
 
 hub_progress_label <- function(tab) {
   reg <- tryCatch(if (exists("loader")) loader$registry else NULL, error = function(e) NULL)

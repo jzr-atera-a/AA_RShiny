@@ -905,8 +905,22 @@ APIManager <- R6::R6Class(
       tryCatch(root$userData$keys_opened, error = function(e) NULL)
     },
     # shared dropdown/taxonomy loaders wait until ANY opened tab uses their table (then the result is cached for the other tabs)
-    keys_gate = function(keys) { rv <- self$keys_opened_rv(); if (!is.null(rv)) shiny::req(any(keys %in% rv())); invisible(TRUE) },
-    tab_open = function(tab) { rv <- self$tabs_opened_rv(); if (is.null(rv)) TRUE else tab %in% rv() },
+    # 1.4.78: a tab (or loader) depends only on ITS OWN open state. Reading the whole opened-tabs list made every
+    # gated loader re-run (and re-query BigQuery) each time ANY other tab was opened: Goals re-read its 12 tables
+    # after every tab opened anywhere, ~13 s of a blocked app each time (owner's log, 29 Dec 2026).
+    gate_flag = function(rv, key, test) {
+      dom <- shiny::getDefaultReactiveDomain(); root <- tryCatch(dom$rootScope(), error = function(e) dom)
+      cache <- root$userData$gate_flags; if (is.null(cache)) { cache <- new.env(); root$userData$gate_flags <- cache }
+      f <- cache[[key]]
+      if (is.null(f)) {
+        f <- shiny::reactiveVal(isTRUE(shiny::isolate(test(rv()))))   # same value again does not wake anything
+        cache[[key]] <- f
+        shiny::observe(f(isTRUE(test(rv()))), domain = root)
+      }
+      f()
+    },
+    keys_gate = function(keys) { rv <- self$keys_opened_rv(); if (!is.null(rv)) shiny::req(self$gate_flag(rv, paste0("k|", paste(sort(keys), collapse = ",")), function(v) any(keys %in% v))); invisible(TRUE) },
+    tab_open = function(tab) { rv <- self$tabs_opened_rv(); if (is.null(rv)) TRUE else self$gate_flag(rv, paste0("t|", tab), function(v) tab %in% v) },
     tab_gate = function(tab) { shiny::req(self$tab_open(tab)); invisible(TRUE) },
     # Called when the user opens a tab group (or a tab in it): verify its tables, then refresh its modules.
     bq_open_unit = function(unit, fire = TRUE) {

@@ -256,6 +256,28 @@ APP_FILE_MARKS <- list(
   # 1.4.74
   "R/utils_nav.R"                                    = "nav_lazy_wire <- function",
   "R/utils_nav.R"                                    = "NAV_FILL_JS <- ",
+  # 1.4.81: sources row in the animation box; no turning circles
+  "R/utils_nav.R"                                    = "nav_move_src <- function",
+  "www/css/global.css"                               = "the progress bar replaces it",
+  "R/hub_progress.R"                                 = "the recommenders show the bar too",
+  # 1.4.80: one list per choice; readable multi-part PDFs
+  "R/utils_save_formats.R"                           = "save_pdf_cols <- function",
+  "www/js/bos_save.js"                               = "window.__bosLastMeasure",
+  "R/bns/utils_techdesign_module.R"                  = "picked automatically for",
+  # 1.4.79: one Start-from choice in Technical Designs; A4-width saved pictures
+  "R/bns/utils_techdesign_module.R"                  = "td_start_ui <- function",
+  "www/js/bos_save.js"                               = "else if (w0 > 860) w0 = 860;",
+  # 1.4.78: no re-reads when other tabs open; Debug Console re-attach; other connections
+  "R/dpet/utils_api.R"                               = "gate_flag = function(rv, key, test)",
+  "R/hub_bizexec.R"                                  = "root$userData$bx_flags",
+  "global.R"                                         = "Log capture re-attached",
+  "R/utils_local_creds.R"                            = "hub_more_lights <- function",
+  # 1.4.77: the section on screen starts its tabs; honest BigQuery light
+  "R/utils_nav.R"                                    = "function onScreen()",
+  "R/utils_local_creds.R"                            = "hub_bq_light <- function",
+  "R/suite_bns.R"                                    = "waiting for its screens before loading its table",
+  "modules/Funding Programmes/funding_browse.R"      = "fp-toolbar",
+  "global.R"                                         = "hub_bq_trace()",
   # 1.4.76: CollaborationPlanning screens on the shared cp_ tables
   "R/suite_cp5.R"                                    = "cp5_to08 <- function",
   "R/suite_cp5.R"                                    = "CP5_ONLY_TABLES",

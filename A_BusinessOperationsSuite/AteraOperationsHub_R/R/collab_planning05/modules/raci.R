@@ -17,7 +17,7 @@ raci_ui <- function(id) {
 raci_server <- function(id, ctx) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    observe(update_opp_select(session, "opp", ctx$data$programmes()))
+    observe(update_opp_select(session, "opp", projects_only(ctx$data$programmes())))   # 1.4.82: a project starts at Decide
     tasks <- reactive({ t <- latest_by(ctx$read("tasks"), "task_id"); t[t$project_id == input$opp & t$status != "deleted", , drop = FALSE] })
     people <- reactive({
       c <- latest_by(ctx$read("consortium"), c("programme_id", "email")); c <- c[c$programme_id == input$opp & c$status != "declined", , drop = FALSE]

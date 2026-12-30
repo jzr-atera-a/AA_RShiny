@@ -70,6 +70,21 @@ test_that("0.5-only tables are new cp_ tables; Bootstrap 3 layout; a failed save
   assign("store_append", real, envir = CP_ENV); ok()
 })
 
+test_that("1.4.82: Go/no-go insights are saved; project screens list Decide or later", {
+  E$store_append("insights", data.frame(insight_id = "i1", programme_id = "p1", text = "Go/no-go: x", weight = "0", stringsAsFactors = FALSE), user = "me@x.co")
+  expect_equal(E$store_read("insights", fresh = TRUE)$text, "Go/no-go: x")
+  for (t in c("insights", "learning_cards", "pocs")) expect_true(length(CP_ENV$SCHEMAS[[t]]) > 0)
+  p <- data.frame(stage = c("Discover", "Decide", "Deliver", ""), programme_id = c("a", "b", "c", "d"), stringsAsFactors = FALSE)
+  expect_equal(E$projects_only(p)$programme_id, c("b", "c")); ok()
+})
+
+test_that("1.4.83: a warning when saves would carry the default address; partner access note", {
+  expect_match(as.character(htmltools::renderTags(cp5_ui("raci", "cp_raci"))$html), "cp_raci-cp5_who")
+  src <- paste(deparse(CP5_ENV$collaborators_server), collapse = "\n"); expect_match(src, "partner access until")
+  expect_equal(CP5_DEFAULT_OWNER, "owner@atera-analytics.co.uk")
+  ok()
+})
+
 test_that("every screen builds its page", {
   for (m in CP5_MODULES) expect_no_error(suppressWarnings(htmltools::renderTags(cp5_ui(m, paste0("cp_", m)))))
   ok()

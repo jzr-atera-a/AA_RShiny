@@ -4,12 +4,45 @@
 # this session, and the plain-text Today summary (Today page "Save", weekly summary email).
 # The Android app's App Lock is phone-only (the phone's screen lock); this app has only the Audit list.
 
-APP_VERSION <- "1.4.76"
+APP_VERSION <- "1.4.86"
 # 1.4.67: the app's own scripts are asked for as "js/x.js?v=<version>", so a browser never keeps running an older copy
 # after an update (it did: a 1.4.66 save still took the 1.4.65 low-resolution picture).
 hub_v <- function(src) if (grepl("^https?:", src)) src else paste0(src, "?v=", if (exists("APP_VERSION")) APP_VERSION else "0")
 
 WHATS_NEW <- list(
+  "1.4.86" = c("PDF quicker again: the drawing is taken once (page 1 is cut from the same picture as the PNG); only the text after it is laid out again, at a readable size.",
+               "PDF page 1: the drawing whole, then the next section right under it after a small gap (no empty half page); the rest continues on the next pages.",
+               "A drawing is no longer squeezed to A4 width before it is saved: it keeps its own width.",
+               "LaTeX formulas: a tailored Social Dynamics design with your own title lost its formulas and sources (they were stored under Claude's title). Fixed.",
+               "LaTeX formulas ticked and the visual has none (a built-in design): ONE quick call adds the formulas only, in seconds, without a web search. Save waits for it (at most 90 s)."),
+  "1.4.85" = c("Saved PDFs never cut a drawing in half or into side-by-side parts. Page 1 holds the drawing whole (with its title and summary), shrunk to fit the page; the tables, explanation, formulas and sources follow on the next pages at a readable size (8 pt or more).",
+               "LaTeX formulas ticked: a visual that has no formulas (a built-in design, or a reply without them) now gets them by itself, with checked sources and the explanation (one Claude call, once per visual). Save waits for them, so every saved file carries the formulas.",
+               "Tables in saved files no longer split a word over two lines.",
+               "The Android app 1.4.76 also puts a drawing whole on one PDF page."),
+  "1.4.84" = c("Saved PDFs are readable again: a page with formulas (SIPOC and others) was saved about 2,200 px wide and shrunk onto one A4 page, with text at about 3 to 4 pt. Formulas no longer count as wide drawings.",
+               "The page is now laid out at the width where its small text prints at 8 pt or more on A4 (about 775 px for 11.5 px text), and continues on the next pages. The PNG uses the same layout.",
+               "The PDF's text size is worked out from the page itself, not from its explanation box."),
+  "1.4.83" = c("CollaborationPlanning screens warn when your email is not set (API Settings > Google Data & Drive > Google Drive, 'Shared by', or a Titan sign-in), so nothing is saved under the default address.",
+               "Collaborators > 'Let ... sign in as a partner' records when the access ends (180 days by default) in the notes, the same as the Android app.",
+               "The Android app 1.4.75 has the same."),
+  "1.4.82" = c("Go/no-go tree: 'Save on the opportunity' now saves the insight (it saved nothing before: its table was missing). The evidence score of Opportunities and the Portfolio map now reads learning cards, insights and POCs. New shared tables: cp_insights, cp_learning_cards, cp_pocs.",
+               "Work packages, RACI, Risk register, Budget by partner and Milestones list only opportunities at stage Decide or later, as 1.4.76 said (only Work packages did).",
+               "Business Execution > Grant Applications: changing the stage of an application keeps its amount requested.",
+               "The Android app 1.4.74 has the same features (except the PC-only ones: Windows scheduled job, Debug Console)."),
+  "1.4.81" = c("Every tab that makes pictures: Number of URLs, LaTeX formulas and Source URL moved into the box with Include animation and Default speed, right above the Generate buttons, on their own row ('Sources and formulas'). Mind Maps & Knowledge Graphs: the row follows the kind you pick.",
+    "Fix: Goals, Monthly/Weekly Plans, Personal Development and a few other tabs could stop the page (grey screen) when opened before their lists reached the app. Made safe in 7 places.",
+    "No more turning circle while a picture is generated (Strategy, Six Sigma, Mind Maps, Knowledge Graphs, Sankey, Technical Designs, Canvases, Recommenders ...): the progress bar 'Generating visualisation: <tab>' shows each step instead."),
+  "1.4.80" = c("Technical Designs: one list per choice. Generate a new design shows only the Design list; the drawing layout is picked from the design and shown as 'Drawn as: ...' (no second list pulling another way). Reference design shows only the architecture forms; AI use case only the use cases.",
+    "Saved PDFs: text is never smaller than 8 pt. A drawing too wide for that on one A4 width (architectures, wide strategy and Six Sigma drawings) is split into side-by-side parts ('Part 1 of 3, left to right'), each at full A4 width and continued down the pages. The PNG and HTML keep the whole drawing in one piece."),
+  "1.4.79" = c("Technical Designs: one 'Start from' choice - generate a new design, open a ready-made AI use case, or open the reference design of an architecture form. Only that choice's controls are shown, there is one Open button, and the page moves to the drawn diagram so you can see it opened.",
+    "Saved pictures and PDFs (Six Sigma, Strategy and every page saved as a picture) are laid out at an A4 page width instead of the screen width: the text prints at about 9 pt instead of 4 pt, and the PDF continues on the next A4 page instead of shrinking everything onto one."),
+  "1.4.78" = c("Fix: after Goals was opened, every tab opened anywhere made Goals (and Personal Development, Monthly/Weekly plans, Business Execution) re-read all their BigQuery tables - 12 queries, about 13 s of a frozen app each time. That froze the Debug Console, the website charts and the sidebar lights. A tab now reacts only to its own opening.",
+    "Fix: the Debug Console stayed empty when the app was started a second time in the same R session (stopping the first run left the log capture detached). It is now re-attached at start.",
+    "API Connections box: a new 'Other connections' part (opens by itself when one needs attention): Google Analytics (live or DEMO), the Knowledge and Plans & Health BigQuery sign-ins, and CollaborationPlanning."),
+  "1.4.77" = c("Fix: since 1.4.74 tabs showed but did nothing on the owner's PC (no tables loaded, Debug Console empty, Strategic Analysis lists empty, OpenAI/Titan never signed in). A tab's work started only when R heard the sidebar change, and on that PC the sidebar's signal does not reach R. The page now tells R which section is on screen, on every click and once a second, so tabs start however they are opened.",
+    "BigQuery light: green only after a table has really been read (with the table, rows and time); amber when signed in but nothing read yet; red with BigQuery's own message when a read fails. Every read and every failure is written to the console and the Debug Console.",
+    "Knowledge tabs: their table is loaded once their screens are running, so the lists fill. The console says which section opened and how many tabs run.",
+    "Browse Planned Programmes: one tidy toolbar (actions left, filters right) and the save bar full width."),
   "1.4.76" = c("Funding & Projects now has the CollaborationPlanning screens (30), working on the same BigQuery tables (cp_...) as the external team's CollaborationPlanning app (0.8.0), so both apps see the same programmes, projects and work.",
     "Funding: Find & Add: Shared live search, add entry, bulk import, programmes list and charts. Funding: Review: eligibility, team scoring and ranking, go / no-go, opportunities, portfolio map, win rate.",
     "Business Execution: decisions, decision log, meet-by-exception, funding rounds, gate reviews, outcomes. Gantt Tasks: work packages (with a starter plan), RACI, risks, budget, milestones, weekly updates. Contacts & Email: organisations, collaborators, consortium, partner match, agreements, IP register.",

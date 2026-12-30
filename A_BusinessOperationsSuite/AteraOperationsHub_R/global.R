@@ -40,7 +40,16 @@ if (!exists(".debug_log_conn", envir = .GlobalEnv) ||
     cat("\u2713 [Debug Console] Log capture initialized\n")
   }, error = function(e) cat("[Debug Console] Log capture is off in this session:", conditionMessage(e), "\n"))
 } else {
-  cat("\u2713 [Debug Console] Reusing existing log capture (already active this R session)\n")
+  # 1.4.78: reused only if it is still receiving R's output. Stopping a run in RStudio can remove the sink while the
+  # connection stays open: the Debug Console then stayed empty for the next run (owner, 29 Dec 2026). Attach it again.
+  .dl_n0 <- length(tryCatch(get("debug_log_buffer", envir = .GlobalEnv), error = function(e) character(0)))
+  cat("\u2713 [Debug Console] checking the log capture ...\n")   # lands in the buffer only if the capture is attached
+  .dl_attached <- length(tryCatch(get("debug_log_buffer", envir = .GlobalEnv), error = function(e) character(0))) > .dl_n0
+  if (!isTRUE(.dl_attached)) {
+    tryCatch({ sink(get(".debug_log_conn", envir = .GlobalEnv), type = "output", split = TRUE)
+               cat("\u2713 [Debug Console] Log capture re-attached (the previous run had left it detached)\n") },
+             error = function(e) cat("[Debug Console] could not re-attach the log capture:", conditionMessage(e), "\n"))
+  } else cat("\u2713 [Debug Console] Reusing existing log capture (already active this R session)\n")
 }
 
 get_debug_log_lines <- function() {
@@ -190,6 +199,7 @@ source("modules/API Settings/openai_base.R")
 
 source("R/suite_cp.R")                # CollaborationPlanning's own storage code: read/write its cp_ tables (see the file)
 source("R/suite_cp5.R")               # 1.4.76: CollaborationPlanning 0.5 tabs on the shared cp_ tables (Funding & Projects)
+hub_bq_trace()   # 1.4.77: every BigQuery read is recorded (sidebar light, console, Debug Console)
 source("R/suite_dpet.R")              # DaysPlanningExerciseTravel helpers in their own environment (see the file)
 source("R/suite_ga.R")                # Website Analytics: the Atera Analytics GA4 dashboard in its own environment (see the file)
 source("R/suite_bns.R")               # Knowledge Suite: BooksNetworksStrategySixS in its own environment (see the file)

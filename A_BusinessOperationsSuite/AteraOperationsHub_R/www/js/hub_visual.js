@@ -58,6 +58,45 @@
     Shiny.setInputValue("hub_enrich", { nonce: id, text: textOf(root), title: foot.getAttribute("data-foot-title"), type: foot.getAttribute("data-foot-type"),
       key: foot.getAttribute("data-foot-key"), suite: foot.getAttribute("data-foot-suite") }, { priority: "event" });
   };
+  // 1.4.85 (owner, 30 Dec 2026): "LaTeX formulas" ticked = every visual of that tab carries formulas, also a built-in
+  // design or a reply that came without them. Such a visual gets them by itself (the same call as the button: formulas,
+  // checked sources and the explanation), once per visual, and a Save waits for it so the saved files carry them.
+  var asked = {};
+  function latexOn(foot) {
+    var pane = foot.closest(".tab-pane") || document;
+    var cb = pane.querySelector('input[id^="hubopt_latex__"]');
+    return !!(cb && cb.checked);
+  }
+  function autoEnrich() {
+    if (!window.Shiny || !Shiny.setInputValue) return;
+    document.querySelectorAll(".hub-foot").forEach(function (foot) {
+      if (foot.offsetParent === null || foot.querySelector(".hub-formulas") || !latexOn(foot)) return;
+      var btn = foot.querySelector(".hub-enrich button"); if (!btn || btn.disabled) return;
+      var k = (foot.getAttribute("data-foot-type") || "") + "|" + (foot.getAttribute("data-foot-title") || "");
+      if (asked[k]) return;
+      asked[k] = 1;
+      // 1.4.86: the formulas only, one quick call without web search (the full search took minutes and held up Save)
+      var root = foot.closest(".hub-visual,.canvas-sheet") || foot.parentElement.closest(".shiny-html-output") || foot.parentElement;
+      var id = "hf" + Date.now(); foot.setAttribute("data-foot-nonce", id); btn.disabled = true;
+      var m = foot.querySelector(".hub-enrich-msg"); if (m) m.textContent = "LaTeX formulas are ticked: adding them (a few seconds)...";
+      Shiny.setInputValue("hub_formulas", { nonce: id, text: textOf(root), title: foot.getAttribute("data-foot-title"), type: foot.getAttribute("data-foot-type"),
+        key: foot.getAttribute("data-foot-key"), suite: foot.getAttribute("data-foot-suite") }, { priority: "event" });
+    });
+  }
+  setInterval(autoEnrich, 2000);
+  // A Save waits (up to 90 s) while a visual's formulas are being added
+  window.hubEnrichWait = function (root, say) {
+    var busy = function () { autoEnrich(); return Array.prototype.some.call((root || document).querySelectorAll(".hub-foot[data-foot-nonce] .hub-enrich button"), function (b) { return b.disabled; }); };
+    return new Promise(function (resolve) {
+      var t0 = Date.now(), was = false;
+      (function tick() {
+        if (!busy() || Date.now() - t0 > 90000) return was ? setTimeout(resolve, 2000) : resolve();   // MathJax typesets the new formulas
+        was = true;
+        if (say) say("Adding the LaTeX formulas first (ticked), then saving...");
+        setTimeout(tick, 1000);
+      })();
+    });
+  };
   function reg() {
     if (!window.Shiny || !Shiny.addCustomMessageHandler) return setTimeout(reg, 200);
     Shiny.addCustomMessageHandler("hub-enrich-done", function (r) {

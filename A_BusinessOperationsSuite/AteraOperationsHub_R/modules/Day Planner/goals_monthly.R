@@ -61,7 +61,7 @@ goals_monthly_server <- function(id, api_manager) {
       updateSelectizeInput(session, "annual", choices = goals_choices(a, "goal_id", "goal_type"), selected = isolate(input$annual))
       mm <- t$monthly[t$monthly$month == month_key(), , drop = FALSE]
       ch <- if (nrow(mm)) setNames(mm$plan_id, paste0(mm$plan_id, " - ", mm$title)) else character(0)
-      updateSelectInput(session, "pick", choices = c("+ New plan" = "", ch), selected = if (isolate(input$pick) %in% ch) isolate(input$pick) else "") })
+      updateSelectInput(session, "pick", choices = c("+ New plan" = "", ch), selected = if (isTRUE(isolate(input$pick) %in% ch)) isolate(input$pick) else "") })
     output$plans <- DT::renderDT({ t <- data(); if (is.null(t$monthly)) return(NULL); mm <- t$monthly[t$monthly$month == month_key(), , drop = FALSE]
       if (!nrow(mm)) return(DT::datatable(data.frame(Note = sprintf("No plans for %s yet.", format(as.Date(paste0(month_key(), "-01")), "%B %Y"))), rownames = FALSE, options = list(dom = "t")))
       ag <- vapply(mm$annual_goal_ids, function(x) paste(paste0(goals_ids(x), " ", t$annual$title[match(goals_ids(x), t$annual$goal_id)]), collapse = "; "), "")

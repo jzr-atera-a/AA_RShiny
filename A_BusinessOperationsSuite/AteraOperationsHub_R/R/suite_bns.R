@@ -216,15 +216,23 @@ bns_wire <- function(input, output, session, layout) {
     if (is.null(mods)) return(FALSE)
     nb <- setdiff(mods, b$built)
     for (m in mods) b$build(m)
-    if (length(nb)) diag("%s: started %d Knowledge tab(s) of %s: %s", why, length(nb), sec, paste(nb, collapse = ", "))
+    now <- intersect(nb, b$built)
+    if (length(now)) diag("%s started %d Knowledge tab(s) of %s: %s", why, length(now), sec, paste(now, collapse = ", "))
+    # 1.4.77: the table is loaded only once the section's tabs are running, or the rows arrive before the tabs that
+    # show them exist and the lists stay empty. The section reports itself ready (nav_built), then this runs again.
+    if (length(setdiff(mods, b$built))) { diag("%s %s: waiting for its screens before loading its table", why, sec); return(TRUE) }
     if (!nzchar(leaf %||% "") || !(leaf %in% mods)) leaf <- mods[[1]]
     request(groups_for(sec, leaf), sprintf("%s %s > %s", why, sec, leaf))
     TRUE
   }
+  b$open_visible <- function(sec, why = "screens ready:") {   # from nav_lazy_wire once a section's screens are in
+    v <- b$visible; if (is.null(v) || !identical(v$sec, sec)) return(invisible(FALSE))
+    open_visible(sec, v$leaf %||% "", why)
+  }
   shiny::observeEvent(input$bns_visible, {
     v <- input$bns_visible; b$visible <- v
     diag("on screen (browser): %s > %s%s", v$sec %||% "?", v$leaf %||% "?", if (is.null(sec_mods[[v$sec %||% ""]])) " (not a Knowledge section)" else "", quiet = TRUE)
-    if (!open_visible(v$sec %||% "", v$leaf %||% "", "on screen:")) b$last_screen <- v$sec
+    if (!open_visible(v$sec %||% "", v$leaf %||% "", "on screen")) b$last_screen <- v$sec
   })
   shiny::observeEvent(api$bq_conn_tick(), {
     v <- b$visible; if (!is.null(v)) open_visible(v$sec %||% "", v$leaf %||% "", "connection ready, on screen:")

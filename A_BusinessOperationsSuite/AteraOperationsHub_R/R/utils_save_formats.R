@@ -63,10 +63,11 @@ save_gap_cut <- function(img, w, from, to, need = 4L) {
   for (r in seq(d[1], 1L)) { run <- if (flat[r]) run + 1L else 0L; if (run >= need) return(as.integer(from + r - 1L + need %/% 2L)) }
   NA_integer_
 }
-save_page_bands <- function(img, band) {
+save_page_bands <- function(img, band, first = band) {   # 1.4.86: `first` = room left on the first page
   info <- magick::image_info(img); w <- info$width; h <- info$height
-  band <- max(1L, as.integer(band)); out <- list(); y <- 0L
+  band0 <- max(1L, as.integer(band)); out <- list(); y <- 0L
   while (y < h) {
+    band <- if (!length(out) && y == 0L) max(1L, as.integer(first)) else band0
     end <- y + band
     if (end >= h) { out[[length(out) + 1]] <- c(y, h); break }
     gap <- save_gap_cut(img, w, max(y + 1L, end - (band * 45L) %/% 100L), end)
@@ -95,7 +96,18 @@ save_page_bands <- function(img, band) {
 
 # The whole picture (PNG file) on PDF pages of `page`. Returns the number of pages.
 # footer: list(file = PNG of the logo / name strip or NULL, pages = TRUE/FALSE, bg = page colour, fg = text colour)
-save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer = NULL, one_page = FALSE) {
+# 1.4.80 (owner, 30 Dec 2026): text on a saved PDF must be readable - at least 8 pt. A drawing too wide for that on one
+# page width is cut into side-by-side columns of pages ("Part 2 of 3"), each at full page width. measure: list(css_w,
+# font_px) from the browser (bos_save.js). Unknown measure -> 1 column, as before.
+SAVE_PDF_MIN_PT <- 8
+save_pdf_cols <- function(measure, page = "A4", max_cols = 6) {
+  cw <- tryCatch(as.numeric(measure$css_w), error = function(e) NA); fp <- tryCatch(as.numeric(measure$font_px), error = function(e) NA)
+  if (!length(cw) || !length(fp) || is.na(cw) || is.na(fp) || cw <= 0 || fp <= 0) return(1L)
+  sz <- SAVE_PDF_PAGES[[page]] %||% SAVE_PDF_PAGES$A4; page_pt <- (sz[1] - 2 * 28 / 72) * 72
+  pt <- fp * page_pt / cw                         # printed size of the small text at one column
+  as.integer(max(1, min(max_cols, ceiling(SAVE_PDF_MIN_PT / pt - 1e-9))))
+}
+save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer = NULL, one_page = FALSE, cols = 1L) {
   img <- magick::image_read(png_file)
   info <- magick::image_info(img); w <- info$width; h <- info$height
   sz <- SAVE_PDF_PAGES[[page]] %||% SAVE_PDF_PAGES$A4
@@ -106,29 +118,43 @@ save_paged_pdf <- function(png_file, out_file, page = "A4", title = "", footer =
   cw <- pw - 2 * m
   fh <- if (!is.null(fimg)) { fi <- magick::image_info(fimg); max(cw * fi$height / fi$width, 14 / 72) } else if (isTRUE(footer$pages)) 14 / 72 else 0
   reserve <- if (fh > 0) fh + 6 / 72 else 0
+  cols <- if (isTRUE(one_page)) 1L else max(1L, as.integer(cols %||% 1L))
+  hdr <- if (cols > 1) 12 / 72 else 0             # room for "Part 2 of 3" at the top
+  # the columns: equal widths with a small overlap so nothing is lost at a cut
+  sw <- ceiling(w / cols); ov <- if (cols > 1) round(w * 0.015) else 0
+  strips <- lapply(seq_len(cols), function(c) { x0 <- max(0, (c - 1) * sw - ov); x1 <- min(w, c * sw + ov); c(x0, x1) })
   # 1.4.44: always the full page width (owner, 25 Dec 2026): what does not fit goes on the next page, cut in a gap;
   # nothing is shrunk to squeeze onto one page. one_page: shrunk onto one page (canvases).
-  lay <- .save_layout(w, h, pw, ph, m, if (isTRUE(one_page)) Inf else 1, reserve)
-  bands <- if (lay$single) list(c(0L, h)) else save_page_bands(img, lay$band)
+  pages <- list()
+  for (c in seq_along(strips)) {
+    sx <- strips[[c]]; simg <- if (cols > 1) magick::image_crop(img, sprintf("%dx%d+%d+0", sx[2] - sx[1], h, sx[1])) else img
+    sw_c <- sx[2] - sx[1]
+    lay <- .save_layout(sw_c, h, pw, ph, m, if (isTRUE(one_page)) Inf else 1, reserve + hdr)
+    bands <- if (lay$single) list(c(0L, h)) else save_page_bands(simg, lay$band)
+    for (b in bands) pages[[length(pages) + 1]] <- list(col = c, x = sx, b = b, scale = lay$scale)
+    if (cols > 1) rm(simg)
+  }
   grDevices::pdf(out_file, width = pw, height = ph, title = title %|s|% "Atera Operations Hub", onefile = TRUE, useDingbats = FALSE)
   on.exit(grDevices::dev.off(), add = TRUE)
-  for (bi in seq_along(bands)) {
-    b <- bands[[bi]]
+  for (pi in seq_along(pages)) {
+    P <- pages[[pi]]; b <- P$b; sx <- P$x
     graphics::par(mar = c(0, 0, 0, 0), oma = c(0, 0, 0, 0))
     graphics::plot.new()
     graphics::plot.window(xlim = c(0, pw), ylim = c(0, ph), xaxs = "i", yaxs = "i")
-    crop <- magick::image_crop(img, sprintf("%dx%d+0+%d", w, b[2] - b[1], b[1]))
-    bw <- w * lay$scale; bh <- (b[2] - b[1]) * lay$scale
+    crop <- magick::image_crop(img, sprintf("%dx%d+%d+%d", sx[2] - sx[1], b[2] - b[1], sx[1], b[1]))
+    bw <- (sx[2] - sx[1]) * P$scale; bh <- (b[2] - b[1]) * P$scale
     x0 <- (pw - bw) / 2
     if (!is.null(footer$bg) && !toupper(footer$bg) %in% c("#FFFFFF", "WHITE")) graphics::rect(0, 0, pw, ph, col = footer$bg, border = NA)
-    top <- ph - m   # 1.4.44: every page starts at the top of the page (owner, 25 Dec 2026); centred left to right by x0
+    top <- ph - m - hdr   # 1.4.44: every page starts at the top of the page (owner, 25 Dec 2026); centred left to right by x0
+    if (cols > 1) graphics::text(pw - m, ph - m * 0.55, sprintf("Part %d of %d, left to right", P$col, cols),
+                                 adj = c(1, 1), cex = 0.7, col = footer$fg %||% "#555E6B")
     graphics::rasterImage(save_raster(crop), x0, top - bh, x0 + bw, top, interpolate = TRUE)
     if (!is.null(fimg)) graphics::rasterImage(save_raster(fimg), m, m * 0.6, m + cw, m * 0.6 + fh, interpolate = TRUE)
-    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 4 / 72, sprintf("Page %d of %d", (footer$offset %||% 0L) + match(list(b), bands), footer$total %||% length(bands)),
+    if (isTRUE(footer$pages)) graphics::text(pw - m, m * 0.6 + 4 / 72, sprintf("Page %d of %d", (footer$offset %||% 0L) + pi, footer$total %||% length(pages)),
                                              adj = c(1, 0), cex = 0.75, col = footer$fg %||% "#555E6B")
     rm(crop); gc()   # 1.4.66: one page's picture in memory at a time
   }
-  length(bands)
+  length(pages)
 }
 
 # ------------------------------------------------------------------ PowerPoint

@@ -92,8 +92,8 @@ goals_annual_server <- function(id, api_manager) {
     observe({
       t <- tree(); a <- t$annual; if (is.null(a)) return()
       ch <- if (nrow(a)) setNames(a$goal_id, paste0(a$goal_id, " - ", a$title, " (", a$goal_type, ")")) else character(0)
-      updateSelectInput(session, "pick", choices = c("+ New goal" = "", ch), selected = if (isolate(input$pick) %in% ch) isolate(input$pick) else "")
-      updateSelectInput(session, "ax_goal", choices = ch, selected = if (isolate(input$ax_goal) %in% ch) isolate(input$ax_goal) else NULL)
+      updateSelectInput(session, "pick", choices = c("+ New goal" = "", ch), selected = if (isTRUE(isolate(input$pick) %in% ch)) isolate(input$pick) else "")
+      updateSelectInput(session, "ax_goal", choices = ch, selected = if (isTRUE(isolate(input$ax_goal) %in% ch)) isolate(input$ax_goal) else NULL)
     })
     observeEvent(input$pick, {   # fill the form from the chosen goal
       t <- isolate(tree()); a <- t$annual; g <- input$pick

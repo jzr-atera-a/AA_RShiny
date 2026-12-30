@@ -111,7 +111,7 @@ project_details_server <- function(id, api_manager) {
 
         if (file.exists(file_path)) {
           wb <- openxlsx::loadWorkbook(file_path)
-          if (input$sheet_name %in% names(wb)) openxlsx::removeWorksheet(wb, input$sheet_name)
+          if (isTRUE(input$sheet_name %in% names(wb))) openxlsx::removeWorksheet(wb, input$sheet_name)
           openxlsx::addWorksheet(wb, input$sheet_name)
           openxlsx::writeData(wb, input$sheet_name, data)
           openxlsx::saveWorkbook(wb, file_path, overwrite = TRUE)

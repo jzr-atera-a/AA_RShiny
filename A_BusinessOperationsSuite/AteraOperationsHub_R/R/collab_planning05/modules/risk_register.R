@@ -22,7 +22,7 @@ risk_register_ui <- function(id) {
 
 risk_register_server <- function(id, ctx) {
   moduleServer(id, function(input, output, session) {
-    observe(update_opp_select(session, "opp", ctx$data$programmes()))
+    observe(update_opp_select(session, "opp", projects_only(ctx$data$programmes())))   # 1.4.82: a project starts at Decide
     risks <- reactive({ r <- latest_by(ctx$read("risks"), "risk_id"); r <- r[r$programme_id == input$opp, , drop = FALSE]
       r$score <- num0(r$likelihood) * num0(r$impact); r[order(-r$score), , drop = FALSE] })
     output$list <- renderDT({ r <- risks()

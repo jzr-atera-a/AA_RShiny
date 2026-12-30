@@ -24,7 +24,8 @@ local({
 CP5_MODULES <- sub("\\.R$", "", list.files(file.path("R", "collab_planning05", "modules"), pattern = "\\.R$"))
 
 # ---- tables: 0.5-only ones join 0.8.0's list; programme extras get their own table -------------------------------
-CP5_ONLY_TABLES <- c("access", "view_log", "gate_reviews", "funding_rounds", "organisations", "agreements", "ip_register")
+CP5_ONLY_TABLES <- c("access", "view_log", "gate_reviews", "funding_rounds", "organisations", "agreements", "ip_register",
+                     "insights", "learning_cards", "pocs")   # 1.4.82: Go/no-go saves an insight; the evidence score reads all three
 CP5_PROG_EXTRA <- setdiff(CP5_ENV$SCHEMAS$programmes, CP_ENV$SCHEMAS$programmes)
 local({
   sch <- CP_ENV$SCHEMAS
@@ -119,6 +120,7 @@ local({
 })
 
 # ---- per session: the app's BigQuery connection, the owner, a shared refresh -------------------------------------
+CP5_DEFAULT_OWNER <- "owner@atera-analytics.co.uk"
 cp5_state <- new.env()
 cp5_ensure <- function() {
   api <- cp5_state$api; if (is.null(api)) stop("Open the tab from the app.", call. = FALSE)
@@ -129,7 +131,7 @@ cp5_owner <- function(api) {
   e <- s$exported_by %||% ""
   if (!nzchar(e)) e <- tryCatch(api$dpet$titan_credentials()$user %||% "", error = function(x) "")
   if (!nzchar(e)) e <- tryCatch({ u <- CP_ENV$get_users(); a <- u$email[u$role == "admin"]; if (length(a)) a[1] else "" }, error = function(x) "")
-  tolower(if (nzchar(e)) e else "owner@atera-analytics.co.uk")
+  tolower(if (nzchar(e)) e else CP5_DEFAULT_OWNER)
 }
 cp5_ctx <- function(session, api) {
   root <- tryCatch(session$rootScope(), error = function(e) session)
@@ -175,12 +177,24 @@ cp5_ui <- function(mod, id) {
   f <- get0(paste0(mod, "_ui"), envir = CP5_ENV, inherits = FALSE)
   shiny::div(class = "cp5", shiny::tags$style(shiny::HTML(CP5_CSS)),
     shiny::div(class = "cp5-src", shiny::icon("people-arrows"), " Shared with CollaborationPlanning: the same BigQuery tables (cp_...) the external team's app uses."),
+    shiny::uiOutput(shiny::NS(id)("cp5_who")),   # 1.4.83: warns when saves would carry the default address
     if (is.null(f)) shiny::p("Tab not found: ", mod) else f(id))
+}
+# 1.4.83: the 'your email is not set' warning above every screen
+cp5_who_server <- function(id, ctx) {
+  shiny::moduleServer(id, function(input, output, session) {
+    output$cp5_who <- shiny::renderUI({
+      if (!identical(tryCatch(ctx$user(), error = function(e) CP5_DEFAULT_OWNER), CP5_DEFAULT_OWNER)) return(NULL)
+      shiny::div(class = "note warn", "Your email is not set, so what you save here would show ", shiny::tags$b(CP5_DEFAULT_OWNER),
+                 " to the CollaborationPlanning team. Set 'Shared by' (an email of yours in that app) in API Settings > Google Data & Drive > Google Drive (CollaborationPlanning box), or sign in to Titan.")
+    })
+  })
 }
 cp5_server <- function(mod, id, api_manager) {
   f <- get0(paste0(mod, "_server"), envir = CP5_ENV, inherits = FALSE); if (is.null(f)) return(invisible())
   session <- shiny::getDefaultReactiveDomain()
   ctx <- cp5_ctx(session, tryCatch(hub_main_mgr(api_manager), error = function(e) api_manager))
+  cp5_who_server(id, ctx)
   f(id, ctx)
 }
 cat(sprintf("✓ [CollaborationPlanning 0.5 tabs] %d tabs on the 0.8.0 tables\n", length(CP5_MODULES)))

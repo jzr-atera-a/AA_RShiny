@@ -187,7 +187,7 @@ techdesign_infographic_server <- function(id, api_manager) {
     observeEvent(list(input$format, input$n_slides, input$layout, input$panels, input$cover, input$text_size), {
       d <- current(); if (is.null(d)) return()
       fmt <- ig_format_id(input$format); sl <- ig_slides_n(input$n_slides)
-      ly <- if (is.null(input$layout)) d$meta$layout else if (input$layout %in% c("stacked", "flow", "dashboard")) input$layout else "stacked"; pn <- as.integer(input$panels %||% d$meta$panels); cv <- input$cover %||% d$meta$cover; ts <- input$text_size %||% d$meta$text_size
+      ly <- if (is.null(input$layout)) d$meta$layout else if (isTRUE(input$layout %in% c("stacked", "flow", "dashboard"))) input$layout else "stacked"; pn <- as.integer(input$panels %||% d$meta$panels); cv <- input$cover %||% d$meta$cover; ts <- input$text_size %||% d$meta$text_size
       if (identical(fmt, ig_format_id(d$meta$format)) && identical(sl, ig_slides_n(d$meta$slides)) && identical(ly, d$meta$layout) && identical(pn, as.integer(d$meta$panels)) && identical(cv, d$meta$cover) && identical(ts, d$meta$text_size)) return()
       d$meta$format <- fmt; d$meta$slides <- sl; d$meta$layout <- ly; d$meta$panels <- pn; d$meta$cover <- cv; d$meta$text_size <- ts; show_text(d); draw(d)
       set_status(if (length(layout_notes()) > 0) "status-warning" else "status-info", "fa fa-th-large", summary_msg(d), warn_ui(d))

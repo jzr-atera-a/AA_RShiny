@@ -42,12 +42,15 @@ social_tab_server <- function(id, api_manager, aud) {
 
     spec <- reactive({ req(input$algo); social_spec(input$algo) })
     base_text <- reactive(social_build_text(spec(), aud))
+    retitled <- reactiveVal("")
     design <- reactive({ t <- tailored(); d <- if (!is.null(t) && identical(t$meta$design_type, spec()$id)) t else parse_techdesign_text(base_text())
       tt <- td_title_clean(input$title_hint); if (nzchar(tt)) d$meta$title <- tt   # 1.4.46: the person's title names the files and the row
+      # 1.4.86: a title typed after tailoring: the tailored reply's formulas and sources follow it
+      if (!is.null(t) && nzchar(d$meta$hub_body %||% "") && !identical(isolate(retitled()), d$meta$title)) { td_extras_retitle(d$meta$hub_body, d); retitled(d$meta$title) }
       d })
 
     observeEvent(input$algo, tailored(NULL), ignoreInit = TRUE)
-    output$arch_hint <- renderUI({ a <- input$arch_type %||% "auto"; if (!a %in% names(TD_ARCH_TYPES)) return(NULL); hub_note(tags$b(TD_ARCH_TYPES[[a]]$label), ": best for ", TD_ARCH_TYPES[[a]]$best, ".") })
+    output$arch_hint <- renderUI({ if (!identical(input$level, "advanced")) return(NULL); hub_note("The drawing layout is picked automatically from the design (two-party, funnel or decision tree).") })   # 1.4.80: no second list
     output$blurb <- renderUI({
       s <- spec()
       div(style = "background:#fdf2f8;border-left:4px solid #C2185B;padding:8px 12px;border-radius:4px;",
@@ -68,14 +71,18 @@ social_tab_server <- function(id, api_manager, aud) {
       if (nchar(ctx) < 10) { showNotification("Describe your situation first (at least a sentence).", type = "warning"); return() }
       set_status("status-info", "fa fa-spinner fa-spin", "Tailoring the design to your situation ...")
       tryCatch({
-        arch <- if (!identical(input$level, "advanced")) "" else if (isTRUE(input$arch_type %in% names(TD_ARCH_TYPES))) input$arch_type else if (grepl("tit|negot|exchange|reciproc", s$id)) "two_party" else if (grepl("fund|investor|funnel", s$id)) "funnel" else "decision_tree"   # 1.4.61
+        arch <- if (!identical(input$level, "advanced")) "" else if (grepl("tit|negot|exchange|reciproc", s$id)) "two_party" else if (grepl("fund|investor|funnel", s$id)) "funnel" else "decision_tree"   # 1.4.61
         prompt <- generate_techdesign_prompt("social_dynamics", s$id, paste0(s$label, " for ", tolower(SOC_AUDIENCES[[aud]])),
                     guidance = paste0("\nBASE DESIGN to adapt (keep its logic, the lanes Input, Signals and State, Procedure, Check and Act, Outcome, and the ethical guardrail box; rename and add boxes to fit the situation):\n", base_text(), "\n"),
                     context = ctx, detail = 2, arch = arch)
         resp <- api_manager$call_claude(prompt = prompt, max_tokens = if (nzchar(arch)) 24000 else 8000)
         d <- parse_techdesign_text(td_force_header(resp, "social_dynamics", s$id))
         d$meta$variant <- SOC_AUDIENCES[[aud]]
-        td_extras_retitle(resp, d)   # 1.4.63
+        d$meta$hub_body <- as.character(resp)
+        # 1.4.86: the formulas and sources are stored under the title the design is SHOWN with: the "Title (optional)"
+        # when given (before, they were stored under Claude's title, so the diagram said "No source is stored" and showed no formulas)
+        tt <- td_title_clean(input$title_hint); dd <- d; if (nzchar(tt)) dd$meta$title <- tt
+        td_extras_retitle(resp, dd); retitled(dd$meta$title)
         tailored(d)
         set_status("status-success", "fa fa-check-circle", sprintf("Tailored: %d boxes, %d connections. Save it to keep this version.", nrow(d$components), nrow(d$connections)))
       }, error = function(e) { set_status("status-error", "fa fa-times-circle", paste("Failed:", app_err_text(e))); showNotification(paste("Error:", app_err_text(e)), type = "error", duration = 12) })
